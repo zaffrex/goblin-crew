@@ -1,5 +1,6 @@
 // 빨래방 v2 (`docs/design/screens/laundromat-v2.md` 9-2절, #1031) 수건 사슬 물건 칸.
-// 이번 조각: N4 세탁기 1번 열린 통 속 마른 수건, N5 세탁기 윗선 투입 홈에 반쯤 낀 동전, N3 바닥 수건 더미, N10 장대 끝 접힌 수건.
+// 이번 조각: N4 세탁기 1번 열린 통 속 마른 수건, N5 세탁기 윗선 투입 홈에 반쯤 낀 동전, N3 바닥 수건 더미, N10 장대 끝 접힌 수건,
+// N6 문 닫힌 세탁기 유리 너머 도는 수건 2칸.
 // 아직 빌드(art/build.mjs)에 연결하지 않았다. 화면 JSON PR이 `washer`·`towel`·`coin` 핫스팟을 만들면 물건 시트에 붙인다
 // (시트가 있는 화면은 핫스팟을 전부 그려야 해서, 핫스팟보다 먼저 시트에 넣으면 순서가 꼬인다).
 //
@@ -7,11 +8,12 @@
 // 색: 마른 수건 tealL(Y188) 몸 + tealM(Y132) 접힌 골 + aqua(Y233) 형광등 반사(왼쪽 위). 젖으면 한 단씩 내린다(N 칸 0, 색 바꿈):
 //   tealL → teal(Y86), tealM → tealD(Y53), aqua → tealM. 마름 ↔ 젖음 명도 차 102(#1061 리뷰).
 //   통 속은 dusk(Y87)·plum(Y54)이라 마른 수건과 101 이상 떨어진다. 젖은 수건은 통 속에 안 남는다(`washer_go`가 `washer.towel`을 끈다).
-// 미리보기·검사: node docs/design/screens/laundromat-v2-washer-preview.mjs (N4·N5), laundromat-v2-towel-item-preview.mjs (N3·N10)
+// 미리보기·검사: node docs/design/screens/laundromat-v2-washer-preview.mjs (N4·N5), laundromat-v2-towel-item-preview.mjs (N3·N10),
+//   laundromat-v2-spin-preview.mjs (N6)
 
 import { C, EMPTY, Image } from '../lib/pixel.mjs';
-import { stamp, outlined } from '../lib/texture.mjs';
-import { WASHER_W } from './laundromat.washer.mjs';
+import { stamp, outlined, bay } from '../lib/texture.mjs';
+import { WASHER_W, WASHER_DOOR } from './laundromat.washer.mjs';
 
 const DRY = { L: C.tealL, M: C.tealM, A: C.aqua };
 const WET = { L: C.teal, M: C.tealD, A: C.tealM };
@@ -169,3 +171,111 @@ export function poleTowel(img, x, y, { wet = false } = {}) {
 
 /** 검사용: 채움 줄(외곽선 빼고). */
 export const TOWEL_ITEM_ROWS = { pile: PILE_ROWS, pole: POLE_TOWEL_ROWS };
+
+// ═════════════ N6 문 닫힌 세탁기 유리 너머 도는 수건 (2칸) ═════════════
+// ⑥ チャリン 뒤 문이 닫히고(열림 → 닫힘 두 그림을 바로 넘김, 0칸) ⑦ 통이 돈다. 칸 A(가라앉음)와 B(오른쪽 벽으로 들림)를 번갈아 놓으면 수건이 통 속에서 뒤집힌다.
+// 세탁기는 방향이 정답과 상관없어서 2칸이면 된다(건조기 O4는 정·역회전을 갈라야 해서 3칸이었다).
+// 문 닫힌 세탁기(`washer({ door: 'empty' })`)를 먼저 그리고 이 함수가 유리 안만 덧칠한다. 유리 너머라 ink 외곽선을 두르지 않는다(N4 열린 통과 다르다).
+// 청록 겹침(#1067 완료 조건): 유리는 tealD(Y53)·teal(Y86), 반사 tealM(Y132)이다. 젖은 수건 색(teal)은 유리 teal과 명도 차 0이라 묻힌다.
+//   그래서 유리 너머 수건은 마른 색(tealL Y188, 유리와 102 이상)으로 두고, 젖은 색은 문이 벌컥 열린 뒤(N7 젖음·N3 젖음)부터 쓴다.
+//   "물에 들어갔다"는 통 아래쪽 물(teal·tealM 섞음)과 거품(white 점)이 말한다. 물결 높이가 두 칸에서 다르게 기울어 출렁인다.
+// 반사 띠(왼쪽 위 사선)는 수건 뒤에 둔다. 수건 위에 aqua로 얹었더니 B칸 수건 머리만 하얗게 떠서 갈고리·물음표로 읽혔다(8배). 수건은 반지름 8.6 안만 칠해 유리 가장자리 tealD 테가 남는다.
+// 단 띠(M 세 칸 줄)가 N3·N4와 같은 말이라 "아까 넣은 그 수건"으로 이어 읽는다.
+// 격자 21×21의 (0,0)은 유리 왼쪽 위(몸 기준 dx 8, dy 20). 물 윗선은 칸마다 줄 번호(왼쪽 끝 → 오른쪽 끝)로 기울인다.
+const SPIN_GRID = { dx: Math.round(WASHER_DOOR.cx - 10.5), dy: Math.round(WASHER_DOOR.cy - 10.5), n: 21 };
+const SPIN_FRAMES = [
+  {
+    // A 가라앉음: 수건이 통 바닥 왼쪽에 뭉쳐 물 위로 등이 솟고, 단 띠 쪽 끝(M 세로줄)이 왼쪽 벽에 기댄다. 오른쪽으로 물과 거품이 보인다. 물은 오른쪽이 높다(B와 반대 기울기).
+    // 첫 시안은 수건이 통 폭을 다 채워서 "하늘색 물이 반 찼다"로 읽혔다(8배). 폭을 10칸으로 줄이고 오른쪽에 물을 남겼다.
+    water: [14, 12],
+    foam: [[15, 11], [17, 12], [3, 12], [13, 10]],
+    rows: [
+      '.....................',
+      '.....................',
+      '.....................',
+      '.....................',
+      '.....................',
+      '.....................',
+      '.....................',
+      '.....................',
+      '.....................',
+      '.....................',
+      '.......LL............',
+      '....MLLLLL...........',
+      '....MLLLLLLL.........',
+      '....MLLMLLLLL........',
+      '.....LLLLMMLLL.......',
+      '.....LLMLLLLLL.......',
+      '......LLLLLML........',
+      '........LLL..........',
+      '.....................',
+      '.....................',
+      '.....................',
+    ],
+  },
+  {
+    // B 들림: 통이 돌아 수건이 오른쪽 벽에 넓게 붙어 올라가고, 끝자락(단 띠 M)이 세로로 늘어져 물 위로 떨어지려 한다. 물은 왼쪽으로 쏠린다.
+    // 첫 시안은 끝자락이 왼쪽 아래로 비스듬해서 유리 반사 띠와 나란히 붙어 한 줄 띠로 읽혔다. 둘째 시안은 몸이 가늘어 갈고리로 읽혀서 벽 쪽 몸을 넓혔다.
+    water: [13, 16],
+    foam: [[4, 12], [7, 13], [9, 14], [14, 15]],
+    rows: [
+      '.....................',
+      '.....................',
+      '.....................',
+      '..........LLLL.......',
+      '.........LLLLLL......',
+      '.........LLLLMLL.....',
+      '..........LLLLML.....',
+      '..........LLLLMLL....',
+      '.........LLLLLMLL....',
+      '.........LLLMLLLL....',
+      '.........LLLLLLL.....',
+      '..........LLL.L......',
+      '..........LLL........',
+      '..........MMM........',
+      '.....................',
+      '.....................',
+      '.....................',
+      '.....................',
+      '.....................',
+      '.....................',
+      '.....................',
+    ],
+  },
+];
+
+/** N6 칸 수(그림 블라인드·검사용). */
+export const SPIN_FRAME_COUNT = SPIN_FRAMES.length;
+
+/**
+ * N6 문 닫힌 세탁기 유리 너머 물·거품·수건. (x, y) = 세탁기 몸 왼쪽 위. 먼저 `washer(img, x, y, { door: 'empty' })`를 그린다.
+ * @param {number} frame 0 = A 가라앉음, 1 = B 들림
+ */
+export function spinTowel(img, x, y, frame) {
+  const f = SPIN_FRAMES[frame];
+  const gx = x + SPIN_GRID.dx, gy = y + SPIN_GRID.dy;
+  const cx = x + WASHER_DOOR.cx, cy = y + WASHER_DOOR.cy, RI = WASHER_DOOR.ri;
+  const at = (px, py) => {
+    const ex = (px + 0.5 - cx) / RI, ey = (py + 0.5 - cy) / RI;
+    return { r: Math.hypot(ex, ey), band: ex + ey < -0.55 && ex + ey > -0.95 && Math.hypot(ex, ey) > 0.35 };
+  };
+  const N = SPIN_GRID.n;
+  for (let j = 0; j < N; j++)
+    for (let i = 0; i < N; i++) {
+      const px = gx + i, py = gy + j;
+      const { r, band } = at(px, py);
+      if (r * RI > 8.6) continue; // 유리 가장자리 tealD 테는 그대로
+      const surf = Math.round(f.water[0] + ((f.water[1] - f.water[0]) * i) / (N - 1));
+      const ch = f.rows[j][i];
+      if (ch === 'L' || ch === 'M') img.set(px, py, ch === 'L' ? C.tealL : C.tealM); // 반사는 수건 뒤(건조기 O4와 같다)
+      else if (j === surf) img.set(px, py, C.tealM); // 물 윗선
+      else if (j > surf) img.set(px, py, band ? C.tealM : bay(px, py, 0.5, C.teal, C.tealM));
+    }
+  for (const [i, j] of f.foam) {
+    const px = gx + i, py = gy + j;
+    if (at(px, py).r * RI <= 8.6 && f.rows[j][i] === '.') img.set(px, py, C.white);
+  }
+}
+
+/** 검사용: N6 칸의 수건 줄·물 윗선·거품 자리(격자 기준)와 격자 왼쪽 위(몸 기준). */
+export const SPIN_TOWEL = { grid: SPIN_GRID, frames: SPIN_FRAMES };

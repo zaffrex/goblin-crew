@@ -13,6 +13,8 @@ import { hash, bay, fill, ellipse } from '../lib/texture.mjs';
 
 /** 한 대 크기(px). 줄 간격은 40(176~336에 4대), 사이 2px. */
 export const WASHER_W = 38, WASHER_H = 56;
+/** 둥근 문 가운데·반지름(몸 기준). ro = 바깥 금속 링, ri = 유리. 유리 너머 그림(N6 돌아가는 수건)이 같이 쓴다. */
+export const WASHER_DOOR = { cx: 18.5, cy: 30.5, ro: 13, ri: 10 };
 
 // 3×5 숫자(번호표). 1~4만 쓴다.
 const DIGIT = {
@@ -66,7 +68,7 @@ export function washer(img, x, y, { n, door = 'empty' }) {
   (DIGIT[n] ?? DIGIT[1]).forEach((row, j) => [...row].forEach((ch, i) => { if (ch === '#') P(5 + i, KY + 1 + j, C.dusk); }));
 
   // ── 둥근 문(가운데 아래쪽). 바깥 링은 금속, 유리 안은 어두운 통
-  const cx = x + 18.5, cy = y + 30.5, RO = 13, RI = 10;
+  const cx = x + WASHER_DOOR.cx, cy = y + WASHER_DOOR.cy, RO = WASHER_DOOR.ro, RI = WASHER_DOOR.ri;
   const ring = (px, py, ex, ey) => (ex + ey < -0.9 ? C.white : ex + ey < -0.2 ? C.lint : ex + ey < 0.8 ? C.lav : C.dusk);
   const glass = (px, py, ex, ey) => {
     const r = Math.hypot(ex, ey);
