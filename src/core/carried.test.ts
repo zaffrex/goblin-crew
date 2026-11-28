@@ -6,7 +6,7 @@ import sheetJson from '../../public/scenes/magpie_nest-objects.json';
 import jjukJson from '../../public/sprites/jjuk-base.json';
 import type { CharactersData, ScreenData } from './puzzle/types';
 import { carried, charPose, createScene, isBusy, runAction, sceneArtView, sceneTick, type SceneData, type SceneState } from './scene';
-import { carriedPlace, parseSceneArt, sceneDraws, type SceneArtMeta } from './sceneArt';
+import { carriedPlace, parseSceneArt, placedShifts, sceneDraws, type SceneArtMeta } from './sceneArt';
 import { parseSpriteMeta, POLE_WIDTH, spriteBox, spriteCarry, spritePole, type Pose, type SpriteMeta } from './sprite';
 
 const clone = <T>(v: T): T => JSON.parse(JSON.stringify(v)) as T;
@@ -113,6 +113,42 @@ describe('carriedPlace', () => {
 
   it('시트에 없는 대상은 null', () => {
     expect(carriedPlace(art, 'no_such', () => ({}), { x: 0, y: 0 })).toBeNull();
+  });
+
+  describe('든 칸 carry(17절, 개정 14, #1078)', () => {
+    /** 바구니 기본 모습에 든 칸(둥지 칸 0번 재사용)을, `basket.used` 모습에 다른 칸(1번)을 단다. 칸 번호만 쓰므로 그림은 상관없다. */
+    const withCarry = (): SceneArtMeta => {
+      const m = clone(sheetJson) as { objects: { key: string; default: Record<string, unknown>; states?: Record<string, unknown>[] }[] };
+      const o = m.objects.find((x) => x.key === 'basket')!;
+      o.default.carry = 0;
+      o.states = [{ when: { flags: { 'basket.used': true } }, frame: BASKET_FRAME, layer: 'back', carry: 1 }];
+      return parseSceneArt(m);
+    };
+
+    it('있으면 그 칸 아래 가운데를 점에, 모습(when)이 바뀌면 손의 칸도 바뀐다', () => {
+      const m = withCarry();
+      const at = { x: 121, y: 180 };
+      const cases: [Record<string, boolean>, number][] = [[{}, 0], [{ 'basket.used': true }, 1]];
+      for (const [flags, frame] of cases) {
+        const [, , w, h] = m.frames[frame]!.src;
+        expect(carriedPlace(m, 'basket', () => flags, at)).toEqual({ frame, x: Math.round(121 - w / 2), y: 180 - h });
+      }
+    });
+
+    it('내려놓은 물건(placedShifts)은 든 칸이 아니라 멈춘 모습으로 옮긴다', () => {
+      const m = withCarry();
+      const at = { x: 300, y: 244 };
+      const f = m.frames[BASKET_FRAME]!;
+      const [, , w, h] = f.src;
+      expect(placedShifts(m, { basket: at }, () => ({}))).toEqual({ basket: { dx: Math.round(300 - w / 2) - f.at[0], dy: 244 - h - f.at[1] } });
+    });
+
+    it('장식 물건에 carry가 있으면 메타 검사가 던진다', () => {
+      const m = clone(sheetJson) as { objects: { key: string; ids: string[]; default: Record<string, unknown> }[] };
+      m.objects[0]!.ids = [];
+      m.objects[0]!.default.carry = 0;
+      expect(() => parseSceneArt(m)).toThrow(/carry/);
+    });
   });
 });
 

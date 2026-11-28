@@ -32,6 +32,11 @@ export interface ScenePicture {
   frame: number | null;
   layer: Layer;
   loop?: Timed;
+  /**
+   * 쭉이가 이 모습의 물건을 들었을 때 장대 끝에 얹을 칸(17절, 개정 14, #1078). 없으면 `frame`을 얹는다.
+   * 칸 `at`은 안 쓴다(엔진이 `carry` 점에 아래 가운데를 맞춘다). 빌드가 ≤ 20×20을 본다(ADR-1031 5절).
+   */
+  carry?: number;
 }
 
 export interface ScenePictureObject {
@@ -159,6 +164,7 @@ export function parseSceneArt(raw: unknown): SceneArtMeta {
     if (hidden && p.frame === null) {
       if (p.loop !== undefined) fail(`${where}: 안 그리는 모습(frame null)에 loop`);
     } else frame(p.frame, where);
+    if (p.carry !== undefined) frame(p.carry, `${where}.carry`);
     layer(p.layer, where);
     if (p.loop !== undefined) timed(p.loop, `${where}.loop`);
   };
@@ -189,6 +195,8 @@ export function parseSceneArt(raw: unknown): SceneArtMeta {
     if (typeof o?.key !== 'string' || !Array.isArray(o.ids) || !o.ids.every((t) => typeof t === 'string')) fail(`${w}: key·ids`);
     // 16절(개정 12): 장식 물건만 평소 안 그릴 수 있다(default `frame: null`). 대상이 없어 임시 상자·히트 박스 문제가 없다.
     picture(o.default, `${w}.default`, Array.isArray(o.ids) && o.ids.length === 0);
+    // 17절(개정 14): 든 물건 칸은 대상 있는 물건만(장식 물건은 들 수 없다).
+    if (o.ids?.length === 0 && [o.default, ...(o.states ?? [])].some((p) => p?.carry !== undefined)) fail(`${w}: 장식 물건에 carry`);
     for (const [j, s] of (o.states ?? []).entries()) {
       picture(s, `${w}.states[${j}]`, true);
       when(s.when, `${w}.states[${j}]`);
@@ -483,11 +491,18 @@ export function headPlace(meta: SceneArtMeta, frame: number, face: HitBox, facin
 }
 
 /** 머리 위 칸 하나를 그릴 자리(`headPlace` 결과)와 그 칸·캐릭터. */
+/** 칸 `frame`의 아래 가운데를 `at`에 맞춘 왼쪽 위. 가로는 `at.x − 폭/2`를 반올림한다(홀수 폭이면 반 px 오른쪽). */
+function bottomCenterAt(meta: SceneArtMeta, frame: number | null | undefined, at: { x: number; y: number }): { frame: number; x: number; y: number } | null {
+  const f = frame === null || frame === undefined ? undefined : meta.frames[frame];
+  if (!f || frame === null || frame === undefined) return null;
+  return { frame, x: Math.round(at.x - f.src[2] / 2), y: at.y - f.src[3] };
+}
+
 /**
- * 쭉이가 든 물건(ADR-1031 5절)을 그릴 칸과 자리. 칸은 그 물건(대상 ID를 맡은 그림 물건)의 지금 멈춘 모습(`pictureOf`)이라
- * 성질 플래그로 모습이 바뀌면(젖은 수건 등) 손에서도 같이 바뀐다. `at`은 `spriteCarry` 점: 그림의 아래 가운데를 맞춘다.
- * 가로는 `at.x − 폭/2`를 반올림한다(홀수 폭이면 반 px 오른쪽). 뒤집지 않는다(물건은 쭉이 방향과 상관없이 같은 모습).
- * 시트에 그 물건이 없거나 안 그리는 모습(`frame: null`)이면 null. 반환 x·y는 그린 그림의 왼쪽 위(화면 좌표).
+ * 쭉이가 든 물건(ADR-1031 5절)을 그릴 칸과 자리. 칸은 그 물건(대상 ID를 맡은 그림 물건)의 지금 모습(`pictureOf`)의 든 칸 `carry`
+ * (17절, 개정 14), 없으면 멈춘 모습 `frame`이다. 그래서 성질 플래그로 모습이 바뀌면(젖은 수건 등) 손에서도 같이 바뀐다.
+ * `at`은 `spriteCarry` 점: 그림의 아래 가운데를 맞춘다. 뒤집지 않는다(물건은 쭉이 방향과 상관없이 같은 모습).
+ * 시트에 그 물건이 없거나, `carry`가 없고 안 그리는 모습(`frame: null`)이면 null. 반환 x·y는 그린 그림의 왼쪽 위(화면 좌표).
  */
 export function carriedPlace(
   meta: SceneArtMeta,
@@ -496,15 +511,13 @@ export function carriedPlace(
   at: { x: number; y: number },
 ): { frame: number; x: number; y: number } | null {
   const o = objectOf(meta, item);
-  const frame = o ? pictureOf(o, flagsOf(o.key)).frame : null;
-  const f = frame === null ? undefined : meta.frames[frame];
-  if (!f || frame === null) return null;
-  return { frame, x: Math.round(at.x - f.src[2] / 2), y: at.y - f.src[3] };
+  const p = o ? pictureOf(o, flagsOf(o.key)) : null;
+  return p ? bottomCenterAt(meta, p.carry ?? p.frame, at) : null;
 }
 
 /**
  * 내려놓은 물건(ADR-1031 4절, `SceneState.placed`)의 그림을 옮길 양. 대상 ID → 멈춘 모습 칸을 아래 가운데가 놓인 점에 오게 하는 dx·dy
- * (`carriedPlace`와 같은 셈). `frameNudges`에 넘기면 그 물건이 지금 그리는 칸(anim·앞판 포함)이 다 같이 옮겨진다.
+ * (`carriedPlace`와 같은 셈). 바닥에 놓였으니 든 칸(`carry`)이 아니라 멈춘 모습(`frame`)을 쓴다. `frameNudges`에 넘기면 그 물건이 지금 그리는 칸(anim·앞판 포함)이 다 같이 옮겨진다.
  * 시트에 없거나 안 그리는 모습이면 뺀다(엔진은 옮긴 핫스팟 상자의 임시 상자를 그린다).
  */
 export function placedShifts(
@@ -514,7 +527,8 @@ export function placedShifts(
 ): Record<string, { dx: number; dy: number }> {
   const out: Record<string, { dx: number; dy: number }> = {};
   for (const [id, at] of Object.entries(placed)) {
-    const p = carriedPlace(meta, id, flagsOf, at);
+    const o = objectOf(meta, id);
+    const p = o ? bottomCenterAt(meta, pictureOf(o, flagsOf(o.key)).frame, at) : null;
     const f = p ? meta.frames[p.frame] : undefined;
     if (p && f) out[id] = { dx: p.x - f.at[0], dy: p.y - f.at[1] };
   }
