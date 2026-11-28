@@ -1,6 +1,6 @@
 // 빨래방 v2 (`docs/design/screens/laundromat-v2.md` 9-2절, #1031) 수건 사슬 물건 칸.
 // 이번 조각: N4 세탁기 1번 열린 통 속 마른 수건, N5 세탁기 윗선 투입 홈에 반쯤 낀 동전, N3 바닥 수건 더미, N10 장대 끝 접힌 수건,
-// N6 문 닫힌 세탁기 유리 너머 도는 수건 2칸.
+// N6 문 닫힌 세탁기 유리 너머 도는 수건 2칸, N7 펼쳐져 나는 수건.
 // 아직 빌드(art/build.mjs)에 연결하지 않았다. 화면 JSON PR이 `washer`·`towel`·`coin` 핫스팟을 만들면 물건 시트에 붙인다
 // (시트가 있는 화면은 핫스팟을 전부 그려야 해서, 핫스팟보다 먼저 시트에 넣으면 순서가 꼬인다).
 //
@@ -9,7 +9,7 @@
 //   tealL → teal(Y86), tealM → tealD(Y53), aqua → tealM. 마름 ↔ 젖음 명도 차 102(#1061 리뷰).
 //   통 속은 dusk(Y87)·plum(Y54)이라 마른 수건과 101 이상 떨어진다. 젖은 수건은 통 속에 안 남는다(`washer_go`가 `washer.towel`을 끈다).
 // 미리보기·검사: node docs/design/screens/laundromat-v2-washer-preview.mjs (N4·N5), laundromat-v2-towel-item-preview.mjs (N3·N10),
-//   laundromat-v2-spin-preview.mjs (N6)
+//   laundromat-v2-spin-preview.mjs (N6), laundromat-v2-fly-preview.mjs (N7)
 
 import { C, EMPTY, Image } from '../lib/pixel.mjs';
 import { stamp, outlined, bay } from '../lib/texture.mjs';
@@ -279,3 +279,53 @@ export function spinTowel(img, x, y, frame) {
 
 /** 검사용: N6 칸의 수건 줄·물 윗선·거품 자리(격자 기준)와 격자 왼쪽 위(몸 기준). */
 export const SPIN_TOWEL = { grid: SPIN_GRID, frames: SPIN_FRAMES };
+
+// ═════════════ N7 펼쳐져 나는 수건 (1칸) ═════════════
+// 한 칸을 두 자리에서 쓴다(색·자리·뒤집기는 코드, 새 칸 0):
+//   ③ 쿵으로 덕트에서 떨어질 때(마름): 덕트 위(116,40) → 바닥 더미(156,232)로 오른쪽 아래로 내려간다. 진행 방향이 오른쪽이라 `flip`으로 뒤집어 쓴다.
+//   ⑧ 문이 벌컥 열린 뒤 튀어나올 때(젖음): 1번 세탁기 문(왼쪽 경첩, x 169까지 열림)에서 왼쪽 아래 바닥 띠(156~188)로 철퍽. 원래 방향 그대로.
+//   7절 3번 웃음(N11 얼굴 덮은 수건)에서 미끄러져 내리는 것도 이 칸을 옮긴다(9-2절).
+// 펼친 수건을 비스듬히(왼쪽이 처지고 오른쪽이 들림) 본 모습이다. 1배에서 "수건"으로 읽히게 하는 것 둘:
+//   ① 양 끝 세로 단 띠(M·L·M)와 끝 술(한 줄 걸러 비움). N1 덕트 위 수건·N3 바닥 더미와 같은 말이라 "아까 그 수건"으로 이어 읽는다.
+//   ② 긴 쪽이 짧은 쪽의 2배 안쪽(채움 29×19, 외곽선 포함 31×21). 첫 시안(30×9 띠)은 술 달린 **목도리**로 읽혔고, 끝이 둘 다 들린 초승달은 날개(박쥐·콧수염)로 읽혔다.
+// 가운데 접힘 골(M + 오른쪽 A 능선)은 **윗선에서 아랫선까지 이어야** 한다. 몸 가운데에 떠 있는 선은 유리 반사·금으로 읽혀서(셋째 시안) 판처럼 보였다.
+//   윗선 골 자리에 1px 홈, 아랫선은 골 왼쪽이 1px 더 처져서 천이 꺾인 게 보인다. 윗선이 크게 꺼지면 엄지가 생겨 **벙어리장갑**이 된다(둘째 시안).
+// 오른쪽 아래 끝은 아랫면(M)이 말려 올라온 입술이라 얇은 천이 펄럭이는 두께를 말한다.
+// 젖은 색(teal Y86)은 아래 벽 띠 plum(Y54)과 32 차라 1배에서 단 띠가 묻힌다. 실루엣 + 윗선 반사(tealM)로 읽고, 바로 다음 박자가 바닥 더미(N3 젖음)라 이어진다.
+export const FLY_TOWEL_W = 31;
+export const FLY_TOWEL_H = 21;
+const FLY_TOWEL_ROWS = [
+  '................AALLLLL......',
+  '...........AA.AALLLLLLLLML...',
+  '.........AALLMALLLLLLLLLMLMLL',
+  '.......AALLLLMALLLLLLLLLMLML.',
+  '.....ALLLLLLLMALLLLLLLLLMLMLL',
+  '...LLLLLLLLLLMALLLLLLLLLMLML.',
+  'LLMLMLLLLLLLMALLLLLLLLLLMLMLL',
+  '.LMLMLLLLLLLMALLLLLLLLLLMLML.',
+  'LLMLMLLLLLLLMALLLLLLLLLLMLMLL',
+  '.LMLMLLLLLLMALLLLLLLLLLLMLML.',
+  'LLMLMLLLLLLMALLLLLLLLLLLMLMLL',
+  '.LMLMLLLLLLMALLLLLLLLLLLMLML.',
+  'LLMLMLLLLLMALLLLLLLLLLLLMLMLL',
+  '.LMLMLLLLLMALLLLLLLLLLLMMMML.',
+  'LLMLMLLLLLMLLLLLLLLLMMMM.ML..',
+  '.LMLMLLLLLMLLLLLMMMM.........',
+  'LLMLMLLLLMMMMMMM.............',
+  '.LMLMLLLLM...................',
+  '..MMMMMM.....................',
+];
+
+/**
+ * N7 펼쳐져 나는 수건. (x, y) = 그림 상자(외곽선 포함 31×21) 왼쪽 위.
+ * @param {{ wet?: boolean, flip?: boolean }} [o] wet = 젖은 색(`towel.wet`), flip = 좌우 뒤집기(덕트에서 오른쪽으로 떨어질 때)
+ */
+export function flyTowel(img, x, y, { wet = false, flip = false } = {}) {
+  const rows = flip ? FLY_TOWEL_ROWS.map((r) => [...r].reverse().join('')) : FLY_TOWEL_ROWS;
+  const t = new Image(img.w, img.h);
+  stamp(t, x + 1, y + 1, rows, wet ? WET : DRY);
+  img.blit(outlined(t), 0, 0);
+}
+
+/** 검사용: N7 채움 줄(외곽선 빼고). */
+export const FLY_TOWEL_ROWS_RAW = FLY_TOWEL_ROWS;
