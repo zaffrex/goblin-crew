@@ -1,5 +1,5 @@
 // 빨래방 v2 (`docs/design/screens/laundromat-v2.md` 9-2절, #1031) 수건 사슬 물건 칸.
-// 이번 조각: N4 세탁기 1번 열린 통 속 마른 수건, N5 세탁기 윗선 투입 홈에 반쯤 낀 동전.
+// 이번 조각: N4 세탁기 1번 열린 통 속 마른 수건, N5 세탁기 윗선 투입 홈에 반쯤 낀 동전, N3 바닥 수건 더미, N10 장대 끝 접힌 수건.
 // 아직 빌드(art/build.mjs)에 연결하지 않았다. 화면 JSON PR이 `washer`·`towel`·`coin` 핫스팟을 만들면 물건 시트에 붙인다
 // (시트가 있는 화면은 핫스팟을 전부 그려야 해서, 핫스팟보다 먼저 시트에 넣으면 순서가 꼬인다).
 //
@@ -7,7 +7,7 @@
 // 색: 마른 수건 tealL(Y188) 몸 + tealM(Y132) 접힌 골 + aqua(Y233) 형광등 반사(왼쪽 위). 젖으면 한 단씩 내린다(N 칸 0, 색 바꿈):
 //   tealL → teal(Y86), tealM → tealD(Y53), aqua → tealM. 마름 ↔ 젖음 명도 차 102(#1061 리뷰).
 //   통 속은 dusk(Y87)·plum(Y54)이라 마른 수건과 101 이상 떨어진다. 젖은 수건은 통 속에 안 남는다(`washer_go`가 `washer.towel`을 끈다).
-// 미리보기·검사: node docs/design/screens/laundromat-v2-washer-preview.mjs
+// 미리보기·검사: node docs/design/screens/laundromat-v2-washer-preview.mjs (N4·N5), laundromat-v2-towel-item-preview.mjs (N3·N10)
 
 import { C, EMPTY, Image } from '../lib/pixel.mjs';
 import { stamp, outlined } from '../lib/texture.mjs';
@@ -102,3 +102,70 @@ export const SLOT_COIN_BOX = {
 
 /** 세탁기 한 대 폭(문 열림 때 왼쪽으로 나오는 8px 포함). 물건 시트에 1번을 자를 때 쓴다. */
 export const WASHER_OPEN_SPAN = { dx: -7, w: WASHER_W + 7 };
+
+// ═════════════ N3 바닥 수건 더미 · N10 장대 끝 접힌 수건 ═════════════
+// 둘 다 같은 `towel` 물건의 모습이다. 마름 ↔ 젖음은 색만 바꾼다(DRY ↔ WET, 0칸). 젖음의 효과(물방울 `pin: bottom`)는 효과 시트(#1059)가 얹는다.
+
+// N3 바닥 더미. 채움 30×10 + 외곽선 = 32×12. 셔터 오른쪽 바닥(`towel` variants 상자 156,232 32×12, 아래 끝 = 발 기준선 244)에 놓인다.
+// 덕트에서 떨어져 바닥에 펼쳐진 수건이다. 가운데가 구겨져 낮은 언덕으로 솟고(사선 주름 M 두 줄), 양 끝은 바닥에 펴져
+// 세로 단 띠(M·L·M)와 끝 술(한 줄 걸러 튀어나온 칸)이 보인다. 단 띠·술은 N1(덕트 위 수건)과 같은 말이라 떨어지는 걸 본 사람이 같은 수건으로 이어 읽는다.
+// 시안 셋을 버렸다(4배): ① 가운데가 꺼진 두 덩이 = 운동화, ② 왼쪽 덩이 + 오른쪽으로 가늘어지는 꼬리 = 물개,
+// ③ 왼쪽 접힌 켜 + 가로 술 줄 = 다시 운동화(높은 뒤꿈치 + 낮은 앞코, 술 줄이 끈 구멍). 한쪽만 높으면 신발이 돼서 좌우 대칭 언덕으로 바꿨고,
+// 술은 몸 가운데 가로줄이 아니라 양 끝 세로 가장자리에만 둔다.
+// 뒤(y 232~235)는 아래 벽 띠 plum·세탁기 1번 받침 grnL, 앞(y 236~243)은 바닥 wood·woodL이다. 반사(A)는 언덕 왼쪽 위 비탈에만 둔다.
+export const PILE_W = 32;
+export const PILE_H = 12;
+const PILE_ROWS = [
+  '...........AALLLLLL...........',
+  '........AALLLMLLLLLLLL........',
+  '......AALLLLLLMLLLLMLLLL......',
+  '....AALLLLLLLLLMLLLLMLLLLL....',
+  'LLLMLMLLLLLLLLLLMLLLLMLLMLMLLL',
+  '.LLMLMLLLLLLLLLLMLLLLMLLMLMLL.',
+  'LLLMLMLLLLLLLLLLLLLLLLLLMLMLLL',
+  '.LLMLMLLLLLLLLLLLLLLLLLLMLMLL.',
+  'LLLMLMLLLLLLLLLLLLLLLLLLMLMLLL',
+  '.MMMMMMMMMMMMMMMMMMMMMMMMMMMM.',
+];
+
+/**
+ * N3 바닥 수건 더미. (x, y) = 그림 상자(외곽선 포함 32×12) 왼쪽 위. 아래 끝 줄이 y + 11이다.
+ * @param {object} [o]
+ * @param {boolean} [o.wet] 젖은 색(`towel.wet`)
+ */
+export function floorTowel(img, x, y, { wet = false } = {}) {
+  const t = new Image(img.w, img.h);
+  stamp(t, x + 1, y + 1, PILE_ROWS, wet ? WET : DRY);
+  img.blit(outlined(t), 0, 0);
+}
+
+// N10 장대 끝 접힌 수건. 채움 16×8 + 외곽선 = 18×10(ADR-1031 5절 ≤ 20×20). 아래 가운데가 쭉이 `carry` 점(갈고리 위)에 온다.
+// 바닥 더미(32×12)를 그대로 달면 높은 대상(y 200 위)과 겹쳐서 작은 그림을 따로 둔다(ADR-1031 5절 "20×20을 넘는 물건만").
+// 9-2절 추정은 16×12였는데, 그 비율(둥근 위 + 가로 띠)은 쭉이 머리 위에서 털모자로 읽혔다(첫 시안). 그래서 납작하게 개켜 얹은
+// 수건(왼쪽 끝 둥근 접힘, 가로 켜 선 두 줄, 오른쪽 끝 켜가 갈라진 홈 + 세로 단 띠)으로 바꾸고 18×10이 됐다. 아래 줄은 다 채워 갈고리 위에 뜨지 않는다.
+export const POLE_TOWEL_W = 18;
+export const POLE_TOWEL_H = 10;
+const POLE_TOWEL_ROWS = [
+  '..AALLLLLLLLLLM.',
+  '.ALLLLLLLLLLLML.',
+  'ALLLLLLLLLLLLMLL',
+  'LMMMMMMMMMMMMMM.',
+  'LLLLLLLLLLLLLMLL',
+  'LMMMMMMMMMMMMMM.',
+  'LLLLLLLLLLLLLMLL',
+  '.MMMMMMMMMMMMMM.',
+];
+
+/**
+ * N10 장대 끝 접힌 수건. (x, y) = 그림 상자(외곽선 포함 18×10) 왼쪽 위.
+ * @param {object} [o]
+ * @param {boolean} [o.wet] 젖은 색(`towel.wet`)
+ */
+export function poleTowel(img, x, y, { wet = false } = {}) {
+  const t = new Image(img.w, img.h);
+  stamp(t, x + 1, y + 1, POLE_TOWEL_ROWS, wet ? WET : DRY);
+  img.blit(outlined(t), 0, 0);
+}
+
+/** 검사용: 채움 줄(외곽선 빼고). */
+export const TOWEL_ITEM_ROWS = { pile: PILE_ROWS, pole: POLE_TOWEL_ROWS };
