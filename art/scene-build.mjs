@@ -13,13 +13,15 @@ import { Image, C, EMPTY, indexedPng } from './lib/pixel.mjs';
 export const SCREEN_W = 480, SCREEN_H = 270;
 export const BG_MAX_BYTES = 100 * 1024; // ADR-0007 결정 8
 export const ANIM_MAX_MS = 1500; // 형식 기록 8절: anim ms 합 상한(busy 길이)
+/** 17절(개정 14): 쭉이가 든 물건 그림(`carry`) 크기 상한. ADR-1031 5절 "20×20을 넘는 물건만 작은 그림 1칸을 따로 그린다". */
+export const CARRY_MAX = 20;
 const SHEET_MAX_W = 512; // 시트 한 줄 폭. 넘으면 다음 줄(선반 쌓기)
 
 const LAYERS = ['back', 'front'];
-const OBJECT_KEYS = ['ids', 'draw', 'loop', 'layer', 'states', 'overlay', 'tilt', 'noFloor'];
+const OBJECT_KEYS = ['ids', 'draw', 'carry', 'loop', 'layer', 'states', 'overlay', 'tilt', 'noFloor'];
 const TILT_KEYS = ['rest', 'weight', 'pivot', 'run', 'draw'];
 const NO_FLOOR_KEYS = ['box', 'y'];
-const STATE_KEYS = ['when', 'draw', 'loop', 'layer'];
+const STATE_KEYS = ['when', 'draw', 'carry', 'loop', 'layer'];
 const OVERLAY_KEYS = ['sortY', 'draw'];
 const ANIM_KEYS = ['ms', 'frames', 'layer', 'tilt', 'variants', 'hold', 'object', 'anchor'];
 const VARIANT_KEYS = ['when', 'ms', 'frames', 'layer', 'tilt'];
@@ -132,7 +134,18 @@ export function buildScene(SCENE, screen, { bgMaxBytes = BG_MAX_BYTES } = {}) {
   // ── 그림 한 장 그리기 → 잘라서 프레임 목록에 넣기
   const pics = []; // { img, at: [x, y], where }
   /** draw(img)를 투명 화면에 그려서 프레임 번호를 돌려준다. boxes가 비어 있지 않으면 불투명 영역이 그중 하나와 겹쳐야 한다(모르는 ID는 이미 따로 잡는다). */
-  function picture(draw, where, boxes, anchored = false) {
+  /**
+   * 17절(개정 14): 든 물건 그림. 화면 자리가 없어서(엔진이 쭉이 `carry` 점에 얹는다) 히트 박스·가장자리 검사는 안 하고 크기만 본다.
+   * 원본은 어디에 그려도 된다. 불투명 영역만 잘라 쓴다.
+   */
+  function carryPicture(draw, where) {
+    const f = picture(draw, where, undefined, false, true);
+    if (f >= 0 && (pics[f].img.w > CARRY_MAX || pics[f].img.h > CARRY_MAX))
+      problems.push(`${where}: 든 물건 그림 ${pics[f].img.w}×${pics[f].img.h}이 ${CARRY_MAX}×${CARRY_MAX}를 넘는다(ADR-1031 5절)`);
+    return f;
+  }
+
+  function picture(draw, where, boxes, anchored = false, carry = false) {
     if (typeof draw !== 'function') {
       problems.push(`${where}: draw가 함수가 아니다`);
       return -1;
@@ -146,7 +159,7 @@ export function buildScene(SCENE, screen, { bgMaxBytes = BG_MAX_BYTES } = {}) {
     }
     if (hasColor(full, C.hint)) problems.push(`${where}: 31번 hint 픽셀이 있다(호버 외곽선은 엔진이 만든다)`);
     // 레터박스가 0번 ink라(ADR-0007 결정 1, #650) 가장자리의 ink 외곽선은 레터박스에 묻혀 "화면 밖으로 이어진다"처럼 보인다(형식 기록 8절, 개정 10, #653)
-    if (colorOnEdge(full, C.ink)) problems.push(`${where}: 0번 ink가 화면 가장자리 1px 줄에 닿는다(레터박스와 붙는다. 1px 안으로 들이거나 그 변은 외곽선 없이 끝낸다, 8절 개정 10)`);
+    if (!carry && colorOnEdge(full, C.ink)) problems.push(`${where}: 0번 ink가 화면 가장자리 1px 줄에 닿는다(레터박스와 붙는다. 1px 안으로 들이거나 그 변은 외곽선 없이 끝낸다, 8절 개정 10)`);
     if (boxes?.length && !boxes.some((box) => box && overlaps(b, box)))
       problems.push(`${where}: 그림 [${b.x},${b.y},${b.w},${b.h}]이 히트 박스 ${boxes.map((x) => `[${x}]`).join(' / ')}와 겹치지 않는다`);
     const img = crop(full, b);
@@ -259,6 +272,13 @@ export function buildScene(SCENE, screen, { bgMaxBytes = BG_MAX_BYTES } = {}) {
     const defLoop = hiddenDecor ? undefined : loopOf(o.loop, `${w}.loop`, baseBoxes);
     if (defLoop) def.loop = defLoop;
     loopStartsAtRest(defLoop, def.frame, `${w}.loop`);
+    // 17절(개정 14): 든 물건 그림. 대상 있는 물건만 들 수 있다.
+    const carryOf = (c, cw, line) => {
+      if (c === undefined) return;
+      if (ids.length === 0) return void problems.push(`${cw}: 장식 물건(ids: [])은 들 수 없어 carry를 둘 수 없다(17절)`);
+      line.carry = carryPicture(c, cw);
+    };
+    carryOf(o.carry, `${w}.carry`, def);
 
     const states = [];
     for (const [i, s] of (o.states ?? []).entries()) {
@@ -275,15 +295,23 @@ export function buildScene(SCENE, screen, { bgMaxBytes = BG_MAX_BYTES } = {}) {
       if (s.draw === null) {
         if (s.loop !== undefined) problems.push(`${sw}: draw가 null(안 그림)이면 loop를 둘 수 없다(개정 9)`);
         if (o.overlay !== undefined || o.tilt !== undefined) problems.push(`${sw}: 앞판(overlay)·기울기(tilt)가 있는 물건은 draw null(안 그림)을 둘 수 없다(개정 9)`);
-        states.push({ when: { flags }, frame: null, layer: layerOf(s.layer, sw) });
+        const hidden = { when: { flags }, frame: null, layer: layerOf(s.layer, sw) };
+        carryOf(s.carry, `${sw}.carry`, hidden);
+        states.push(hidden);
         continue;
       }
       const st = { when: { flags }, frame: picture(s.draw, `${sw}.draw`, boxes), layer: layerOf(s.layer, sw) };
+      carryOf(s.carry, `${sw}.carry`, st);
       const lp = loopOf(s.loop, `${sw}.loop`, boxes);
       if (lp) st.loop = lp;
       loopStartsAtRest(lp, st.frame, `${sw}.loop`);
       states.push(st);
     }
+
+    // 17절(개정 14): 한 줄이라도 carry가 있으면 그림 있는 줄은 전부 둔다. 빠지면 그 줄 멈춘 모습(바닥 더미 등)이 장대 끝에 올라간다.
+    const lines = [{ p: def, w }, ...states.map((p, i) => ({ p, w: `${w}.states[${i}]` }))];
+    if (lines.some((l) => l.p.carry !== undefined))
+      for (const l of lines) if (l.p.frame !== null && l.p.carry === undefined) problems.push(`${l.w}: 다른 줄에 carry가 있으면 이 줄도 carry를 둔다(17절)`);
 
     const out = { key, ids, default: def };
     if (states.length) out.states = states;

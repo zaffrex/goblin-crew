@@ -279,6 +279,44 @@ describe('scene build (format v1)', () => {
       expect(problemsOf((s) => { s.anims!['magpie.fly_down']!.tilt = [1, 2]; })).toEqual([expect.stringContaining('대상 물건에 tilt가 없다')]);
     });
   });
+  describe('든 물건 칸 `carry`(17절, 개정 14, #1078)', () => {
+    /** 둥지(30×16)를 들면 장대 끝에 작은 칸(12×8)을 얹는다. 둥지를 뺀 모습(state)에도 따로 둔다. */
+    const withCarry = (s: SceneSrc) => {
+      s.objects!.nest!.carry = box(0, 0, 12, 8);
+      s.objects!.nest!.states![0]!.carry = box(0, 0, 12, 6, YEL);
+    };
+    it('정상: 메타 default·state에 carry 칸 번호가 붙고, 칸 크기는 그린 크기다(화면 자리·가장자리 검사 없음)', () => {
+      const s = goodScene();
+      withCarry(s);
+      const r = buildScene(s, screen);
+      expect(r.problems).toEqual([]);
+      const nest = r.meta!.objects.find((o) => o.key === 'nest')!;
+      expect(r.meta!.frames[nest.default.carry!]!.src.slice(2)).toEqual([12, 8]);
+      expect(r.meta!.frames[nest.states![0]!.carry!]!.src.slice(2)).toEqual([12, 6]);
+      expect(r.meta!.objects.find((o) => o.key === 'magpie')!.default.carry).toBeUndefined();
+    });
+    it('안 그리는 state(draw: null)에도 둘 수 있고, 거기는 빠져도 된다', () => {
+      const s = goodScene();
+      s.objects!.nest!.carry = box(0, 0, 12, 8);
+      s.objects!.nest!.states![0]!.draw = null;
+      expect(buildScene(s, screen).problems).toEqual([]);
+    });
+    it('20×20을 넘으면 잡는다(ADR-1031 5절)', () => {
+      expect(problemsOf((s) => (s.objects!.magpie!.carry = box(0, 0, 21, 8)))).toEqual([
+        expect.stringContaining('objects.magpie.carry: 든 물건 그림 21×8이 20×20'),
+        expect.stringContaining('objects.magpie.states[0]: 다른 줄에 carry가 있으면'),
+      ]);
+    });
+    it('한 줄에만 있으면 그림 있는 다른 줄을 잡는다(젖은 줄을 빼먹으면 바닥 모습이 장대 끝에 올라간다)', () => {
+      expect(problemsOf((s) => (s.objects!.nest!.states![0]!.carry = box(0, 0, 12, 6)))).toEqual([expect.stringContaining('objects.nest: 다른 줄에 carry가 있으면')]);
+    });
+    it('장식 물건은 들 수 없다', () => {
+      expect(problemsOf((s) => (s.objects!.perch = { ids: [], draw: box(126, 52, 40, 4), carry: box(0, 0, 8, 8) }))).toEqual([
+        expect.stringContaining('objects.perch.carry: 장식 물건'),
+      ]);
+    });
+  });
+
   describe('장식 물건 `ids: []`와 anim 원본 `object`(15절, 개정 11, #901)', () => {
     /** 까치 대상 anim이 핫스팟 없는 둥지 장식을 바꿔 그린다(laundromat `magpie.key_in`과 같은 모양). */
     const withDecor = (s: SceneSrc) => {
