@@ -5,7 +5,7 @@ import { explore, requiredAbilitiesBoth, type BfsHost, type ExploreResult, type 
 import { initialState, step } from './step';
 import type { Action, CharacterId, CharactersData, ChainKind, PuzzleState, RuleDef, ScreenData } from './types';
 import { characterDef } from '../characters';
-import { PICKER } from './types';
+import { PICKER, hotspotPresent } from './types';
 
 /**
  * BFS가 시도할 행동(ADR-1031 3절 "CI 시간"): 한 번 누르기로 낼 수 있는 동사만이다.
@@ -56,6 +56,8 @@ export interface ScreenReport {
   chain: ChainSummary;
   /** ADR-1031 C1·C2·C4(b)·C7 failures. Empty = pass. Screens in `CHAIN_EXEMPT` only get C7. */
   chainErrors: string[];
+  /** Hotspot `variants` rows that are never the first match in any reached state (failures). Empty when truncated. */
+  variantErrors: string[];
 }
 
 /** Warning (not a failure): `solution` is longer than the BFS shortest, so the shortest route may skip the designed beats. */
@@ -241,9 +243,63 @@ export function formatChain(screen: ScreenData, c: ChainSummary): string {
   return `  사슬 C1 결합+쓰기 ${c.uses} 집기 ${c.picks}, C2 변화→결합 ${c.changeIntoCombine.length}, C4(b) ${who}, C7 들 물건 ${c.pickIds.length}${exempt}`;
 }
 
+// --- 변형 가림 검사(#1031, #1072 Kai·Ben "검사로 못 잡음") ---
+
+/**
+ * 핫스팟 `variants`는 첫 일치 하나만 쓴다(`step` `approachFor`, UI `hotspotBox`·`hotspotNameId`). 그래서 넓은 줄이 앞에 오면
+ * 뒤 줄은 데이터에만 있고 화면에는 안 나온다(빨래방 v2: `towel.down` 줄이 `towel.wet` 줄보다 앞이면 젖은 수건 라벨이 안 바뀜).
+ * `flagSets` = BFS가 닿은 상태의 퍼즐 플래그. 핫스팟이 없는(`present` 꺼짐) 상태는 안 센다.
+ * 오류 두 가지: 닿는 상태에서 맞기는 하는데 늘 앞 줄에 가림 / 닿는 상태 중 맞는 곳이 아예 없음.
+ */
+export function variantErrors(screen: ScreenData, flagSets: Iterable<Readonly<Record<string, boolean>>>): string[] {
+  const rows = Object.entries(screen.hotspots).filter(([, h]) => h.variants && h.variants.length > 0);
+  if (rows.length === 0) return [];
+  const sets = [...flagSets];
+  const out: string[] = [];
+  for (const [id, h] of rows) {
+    const variants = h.variants!;
+    const matches = (i: number, f: Readonly<Record<string, boolean>>): boolean =>
+      Object.entries(variants[i]!.when.flags).every(([k, v]) => f[k] === v);
+    const chosen = new Set<number>();
+    // 뒤 줄 i가 맞은 상태에서 대신 이긴 앞 줄(처음 본 것 하나만 적는다).
+    const shadowedBy = new Map<number, number>();
+    for (const f of sets) {
+      if (!hotspotPresent(screen, f, id)) continue;
+      let first = -1;
+      variants.forEach((_, i) => {
+        if (!matches(i, f)) return;
+        if (first < 0) {
+          first = i;
+          chosen.add(i);
+        } else if (!shadowedBy.has(i)) shadowedBy.set(i, first);
+      });
+    }
+    variants.forEach((_, i) => {
+      if (chosen.has(i)) return;
+      const by = shadowedBy.get(i);
+      out.push(
+        by === undefined
+          ? `hotspots.${id}.variants[${i}]: 닿는 상태 중 맞는 곳 없음`
+          : `hotspots.${id}.variants[${i}]: 맞는 상태마다 앞 줄 variants[${by}]가 먼저 맞음(첫 일치). 좁은 줄을 앞으로`,
+      );
+    });
+  }
+  return out;
+}
+
 export function checkScreen(screen: ScreenData, characters?: CharactersData, maxStates?: number): ScreenReport {
   const host = screenHost(screen, characters);
-  const full = explore(host, maxStates === undefined ? {} : { maxStates });
+  // 닿은 상태의 플래그 모음(변형 가림 검사용). 같은 플래그 조합은 한 번만 둔다.
+  const flagSeen = new Map<string, Readonly<Record<string, boolean>>>();
+  const seeFlags = (f: Readonly<Record<string, boolean>>): void => {
+    const k = JSON.stringify(f);
+    if (!flagSeen.has(k)) flagSeen.set(k, f);
+  };
+  seeFlags(host.initial.flags);
+  const full = explore(
+    { ...host, step: (s, a) => { const r = host.step(s, a); seeFlags(r.state.flags); return r; } },
+    maxStates === undefined ? {} : { maxStates },
+  );
   const req = requiredAbilitiesBoth(host, ['stretch', 'stomp', 'squeak'], maxStates);
   const chain = chainSummary(screen, characters);
   return {
@@ -255,6 +311,7 @@ export function checkScreen(screen: ScreenData, characters?: CharactersData, max
     solutionProblems: replaySolution(screen, characters),
     chain,
     chainErrors: chainErrors(screen, chain),
+    variantErrors: full.truncated ? [] : variantErrors(screen, flagSeen.values()),
   };
 }
 
@@ -275,6 +332,7 @@ export function formatReport(screen: ScreenData, r: ScreenReport): string {
   for (const p of r.solutionProblems) lines.push(`  solution: ${p}`);
   lines.push(formatChain(screen, r.chain));
   for (const p of r.chainErrors) lines.push(`  사슬: ${p}`);
+  for (const p of r.variantErrors) lines.push(`  변형: ${p}`);
   return lines.join('\n');
 }
 
@@ -288,5 +346,6 @@ export function reportErrors(r: ScreenReport): string[] {
   if (e.deadEndsKnown && e.deadEnds.length) out.push(`막다른 상태 ${e.deadEnds.length}개`);
   out.push(...r.solutionProblems);
   out.push(...r.chainErrors);
+  out.push(...r.variantErrors);
   return out;
 }
