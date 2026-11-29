@@ -7,7 +7,8 @@
 //   `washer` 1번 세탁기: 빈 통(문 열림) / 수건 든 통(N4) / 동전 낌(N5, 1px 떨림 반복). `washer.spin`(N6 두 칸 + 1px 부르르).
 //   `coin` 바닥 동전(자판기 `spill_coin` 끝 자리, 이 anim이 동전 물건을 그린다).
 //   `gap` 길바닥 열쇠 + `gap.towel_slip`(N8 들뜸) / `gap.towel_cover`(N8 젖음, 들뜸 0).
-//   아직 없음(엔진 폴백 0.5초): `towel.face`(N11 묵직이 얼굴 덮은 수건), `gap.towel_drag`(N9 수건 끝에 대롱 매달린 패).
+//   `gap.towel_drag`(N9 수건 뭉치 끝에 대롱 매달린 패, 쭉이 `pull_back`과 같이 돈다).
+//   아직 없음(엔진 폴백 0.5초): `towel.face`(N11 묵직이 얼굴 덮은 수건).
 // 옛 판 그림(드럼 역회전 O4, 덕트 혹 O6·양말 혹, 열쇠 든 둥지 O2, 내려다보기·틈 속 머리·부리 열쇠 O3, 둥지 모자 O7, 깃털 O8)은
 //   설계 9-3절대로 시트에서 뺐다. 칸 코드는 laundromat.objects.mjs에 남아 있다(미리보기 스크립트가 쓴다).
 //
@@ -29,7 +30,7 @@ import { vending, soapBox, VEND_BUTTON_Y, VEND_BOX as SOAP_BOX, VEND_CHUTE, VEND
 import { keyTag, KEY_ON_STREET, nestEmpty, magpieSit, flySock, bottleCap, sparkStar, coin } from './laundromat.objects.mjs';
 import { ductTowel, magpieDoze } from './laundromat.duct-towel.mjs';
 import { drumTowel, slotCoin, spinTowel, floorTowel, poleTowel, flyTowel, WASHER_OPEN_SPAN } from './laundromat.towel.mjs';
-import { gapTowel, GAP_TOWEL_POSE } from './laundromat.gap-towel.mjs';
+import { gapTowel, GAP_TOWEL_POSE, gapBundle, GAP_BUNDLE_POSE } from './laundromat.gap-towel.mjs';
 import { ANCHOR_ORIGIN } from '../scene-build.mjs';
 import { MAGPIE_FLY, MAGPIE_LEGEND, feather } from './magpie_nest.objects.mjs';
 
@@ -151,8 +152,14 @@ const GLINT = { ms: [80, 200, 100, 120], frames: [keyGlint('small'), keyGlint('b
 const keyAndTowel = (pose) => (img) => { keyStreet(0)(img); gapTowel(img, pose); };
 // T5 `gap.towel_slip`: 마른 수건이 열쇠 위를 아치로 들떠 지나침 → 빈 수건이 가게 바닥으로 돌아옴 → 열쇠 그대로(멈춘 모습).
 const TOWEL_SLIP = { ms: [380, 300, 80], frames: [keyAndTowel(GAP_TOWEL_POSE.slip), keyAndTowel(GAP_TOWEL_POSE.back), keyStreet(0)] };
-// 클리어 첫 박자 `gap.towel_cover`: 젖은 수건이 들뜸 0으로 열쇠를 다 덮는다. 다음 `gap.towel_drag`(N9)가 끌어온다(아직 없음).
-const TOWEL_COVER = { ms: [420], frames: [keyAndTowel(GAP_TOWEL_POSE.cover)] };
+// 클리어 첫 박자 `gap.towel_cover`: 젖은 수건이 들뜸 0으로 열쇠를 다 덮는다. 다음 `gap.towel_drag`(N9)가 끌어온다.
+//   hold(형식 13절): 장대 뻗기가 끝나고 쭉이 `pull_back`이 시작될 때까지(약 13틱) 덮은 칸을 붙든다. 같은 물건의 다음 anim(towel_drag)이
+//   넘겨받아서, 덮은 수건이 사라졌다 다시 나오는 깜빡임이 없다.
+const TOWEL_COVER = { hold: true, ms: [420], frames: [keyAndTowel(GAP_TOWEL_POSE.cover)] };
+// 클리어 둘째 박자 `gap.towel_drag`(N9): 쭉이 `pull_back` 0번 칸 신호로 시작한다. 뭉침 → 셔터 아래 끝 넘음 → 가게 바닥(출렁) → 멈춤 + 반짝.
+//   900ms = 대롱 3박(위·아래·멈춤). `pull_back`(900ms)이 대기열을 막아서 클리어 대사가 끌어오기 **뒤에** 뜬다.
+//   hold: `key.back`이 켜져 멈춘 모습은 그리지 않으므로(열쇠가 틈에서 빠짐), 대사·셔터 roll_up 동안 끌려온 뭉치 + 열쇠를 붙든다.
+const TOWEL_DRAG = { hold: true, ms: [150, 250, 250, 250], frames: GAP_BUNDLE_POSE.map((p) => (img) => gapBundle(img, p)) };
 
 // ═════════════ 까치 (`magpie`) ═════════════
 const sit = (pose, opt) => (img) => magpieSit(img, pose, opt);
@@ -379,6 +386,7 @@ const ANIMS = {
   'gap.nudge': NUDGE,
   'gap.towel_slip': TOWEL_SLIP,
   'gap.towel_cover': TOWEL_COVER,
+  'gap.towel_drag': TOWEL_DRAG,
   'shutter.roll_up': ROLL_UP,
   'dryer_3.burst': BURST,
   'dryer_3.burst#2': BURST_2,

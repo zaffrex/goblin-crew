@@ -65,8 +65,9 @@ const LEDGER: Record<string, { cells: number; base: number }> = {
   //   더한 것: washer.spin 6(N6 두 칸 × 1px 흔들기), towel.fall 4(N7 뒤집음 자리), burst_out 2(N7 젖음 자리), gap.towel_slip 2·towel_cover 1(N8).
   //   이 PR에서 새로 그린 손그림은 0칸이다(전부 #1067 칸 자리 옮김·색 바꿈). 기본 23 = 멈춘 모습·대기 반복·든 칸(조는 까치 z 떠오름,
   //   수건 덕트 두 모습·바닥 두 모습·N10 두 장, 세탁기 세 모습 + 동전 떨림, 바닥 동전, 셔터·틈·둥지·건조기 회전·자판기). 든 칸은 이 PR부터 기본 칸으로 센다. 55 > 48 경고: 반응 칸 대부분이 옛 판에서 남긴 장난감(건조기·자판기 22칸)이다.
-  //   아직 없음: towel.face(N11)·gap.towel_drag(N9) — 붙으면 이 줄을 고친다.
-  laundromat: { cells: 55, base: 23 },
+  // #1067 N9: 반응 +4 = gap.towel_drag 4(뭉치 20×8 손그림 1칸 + O1 열쇠를 자리·출렁·반짝만 바꿔 네 자리). 쭉이 `pull_back`은 stretch 칸 재사용이라 0.
+  //   아직 없음: towel.face(N11) — 붙으면 이 줄을 고친다.
+  laundromat: { cells: 59, base: 23 },
 };
 
 /** 캐릭터 시트에서 반응 비용이 아닌 anim(가만히·걷기·올라서기·들기·공용). */
