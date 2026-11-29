@@ -1,6 +1,6 @@
 {
   "id": "laundromat",
-  "note": "스테이지 3, 후보 B「거꾸로 도는 건조기」(설계 docs/design/screens/laundromat.md, #897 #909). 세 번째 판(order.json). 좌표는 설계 2절 제안값 + Luna #908 그림 값(들창 틀 58,22 56×52, 덕트 세로 x 360~373, 틈 꼭짓점 x 112)이고 이 파일이 진실이다. 시작 좌표(엔진 배치, floor ±40, characters 순서): jjuk 240,244 / mukjik 280,244 / ppik 320,244. 물건 시트는 #764 그림 PR이 만든다(그 전에는 회색 상자, 시트가 생기면 hotspot 전부를 그려야 한다). 머리 위 물건(sock_head·feather_head·nest_hat·hat_perch)은 그림 메타 anchor(형식 개정 12), 둥지 anim(magpie.key_in·key_out)은 메타 object: nest(개정 11)로 그린다(설계 4절 표, 11절 E3·E5).",
+  "note": "스테이지 3 v2「빨래방에서 빨래를 한다」(설계 docs/design/screens/laundromat-v2.md, ADR-1031 첫 적용, #1031). 세 번째 판(order.json). 좌표는 설계 2절 제안 + Luna #1067 그림 값(수건 덕트 위 116,40 32×36, 바닥 더미 156,232 32×12)이고 이 파일이 진실이다. 시작 좌표(엔진 배치, floor ±40, characters 순서): jjuk 240,244 / mukjik 280,244 / ppik 320,244. 이 판의 새 물건 anim(towel.*, washer.*, gap.towel_*)은 물건 시트에 아직 없다(#1067 남은 칸 → 시트 PR). 시트가 붙기 전에는 그 줄이 그림 없이 지나간다.",
   "walkArea": { "top": 244 },
   "start": {
     "at": { "jjuk": "floor", "mukjik": "floor", "ppik": "floor" },
@@ -8,259 +8,109 @@
   },
   "exitFlag": "key.back",
   "flags": {
-    "dryer.reverse": false,
-    "key.in_nest": false,
-    "key.stuck": false,
+    "magpie.gone": false,
+    "coin.down": false,
+    "towel.down": false,
+    "washer.towel": false,
+    "coin.stuck": false,
+    "towel.wet": false,
     "key.back": false
   },
   "solution": [
-    { "char": "mukjik", "verb": "stomp", "target": "dryer_3" },
-    { "char": "ppik", "verb": "squeak", "target": "gap" },
-    { "char": "jjuk", "verb": "stretch", "target": "duct" }
+    { "char": "ppik", "verb": "squeak", "target": "magpie" },
+    { "char": "mukjik", "verb": "stomp", "target": "soap_vending" },
+    { "char": "mukjik", "verb": "stomp", "target": "towel" },
+    { "char": "jjuk", "verb": "stretch", "target": "towel" },
+    { "char": "jjuk", "verb": "item", "target": "washer", "item": "towel" },
+    { "char": "jjuk", "verb": "stretch", "target": "coin" },
+    { "char": "jjuk", "verb": "item", "target": "washer", "item": "coin" },
+    { "char": "ppik", "verb": "squeak", "target": "washer" },
+    { "char": "jjuk", "verb": "stretch", "target": "towel" },
+    { "char": "jjuk", "verb": "item", "target": "gap", "item": "towel" }
   ],
   "spots": {
-    "floor": { "x": 280, "y": 244, "free": true, "note": "이 화면의 유일한 자리(설계 2-2). 서는 자리가 하나라 유지 상태·board 점이 없다" }
+    "floor": { "x": 280, "y": 244, "free": true, "note": "이 화면의 유일한 자리. 서는 자리가 하나라 유지 상태·board 점이 없다. 내려놓기(put)는 free 자리에서만 맞는다" }
   },
   "hotspots": {
     "shutter": {
       "box": [24, 140, 128, 104],
-      "note": "그림과 히트가 같다(잠김 그림은 아래 끝 6px 띄움 + 찌그러진 틈, #908). 세 사람 모두 규칙이라 hintAbility가 없다(설계 2-1). 바닥 대상이라 가까운 쪽 가장자리 옆에 선다"
+      "note": "T2. 그림과 히트가 같다(잠김 그림은 아래 끝 6px 띄움 + 찌그러진 틈, #908). 세 사람 모두 규칙이라 hintAbility가 없다. 바닥 대상이라 가까운 쪽 가장자리 옆에 선다"
     },
     "gap": {
       "box": [80, 222, 40, 24],
-      "hintAbility": "squeak",
-      "note": "★② 셔터 아래 찌그러진 틈과 그 너머 길바닥 열쇠(열쇠 90,236 30×8, #908 → 블라인드 뒤 다시 그림). shutter와 겹치는 칸은 z 0·id 사전순(gap < shutter)으로 틈이 이긴다(설계 E6). 열쇠가 없어도 대상은 남는다(이름 すき間 하나, 12절 Q2)"
-    },
-    "dryer_3": {
-      "box": [344, 164, 48, 72],
-      "hintAbility": "stomp",
-      "note": "★① 3번 건조기. 규칙이 생겨 장난감 목록에서 빠졌다(ADR-0761 5절). soap_vending과 44px 띄움(layout-check stand-neighbor 0)"
-    },
-    "duct": {
-      "box": [352, 64, 30, 100],
-      "hintAbility": "stretch",
-      "reachPoint": [367, 150],
-      "note": "★③ 배기 덕트 세로 구간 전체 y 64~163(가로 구간 y 52~63은 그림만, #908). 휴대폰 1회(#935) Mia가 혹이 지나간 이음 자리(y 약 95)를 눌러 바닥 걷기가 돼서 위로 늘림. 걸림 자리 367,150 = 건조기 뒤 입구 바로 위. 높은 대상(아래 끝 164 < 200)이라 ノビー는 x 367 건조기 앞에 서고(설계 E7), 행동 뒤 dryer_3을 덮으면 첫 대사 때 비켜 선다(#862). 클리어(★③)는 안 비켜 선다"
+      "note": "⑧ 셔터 아래 찌그러진 틈과 그 너머 길바닥 열쇠(90,236 30×8). shutter와 겹치는 칸은 z 0·id 사전순(gap < shutter)으로 틈이 이긴다. 정답이 능력이 아니라 든 물건(젖은 수건)이라 hintAbility가 없다"
     },
     "magpie": {
       "box": [58, 22, 56, 52],
-      "note": "들창 틀(#908 TRANSOM) 전체. 창 너머 후드 위 둥지와 까치. 그림은 물건 둘(nest 장식 ids: [], magpie)이고 대상은 이것 하나(설계 E3). 손 높이 212에서 아래 끝 73까지 139px라 장대 80px로 안 닿는다(T5)"
+      "present": { "flags": { "magpie.gone": false } },
+      "note": "① 들창 틀 전체. 창 너머 후드 위 둥지에서 수건 귀퉁이를 깔고 조는 까치. 날아가면 핫스팟이 없다(빈 둥지는 장식 nest, 볼일 없음은 의도, 설계 11절 2)"
+    },
+    "towel": {
+      "box": [116, 40, 32, 36],
+      "present": { "flags": { "washer.towel": false } },
+      "variants": [
+        { "when": { "flags": { "towel.wet": true } }, "box": [156, 220, 32, 24], "name": "towel_wet" },
+        { "when": { "flags": { "towel.down": true } }, "box": [156, 220, 32, 24] }
+      ],
+      "note": "들 물건. 기본 상자 = 덕트 가로 구간 위 걸쳐진 수건(N1). 떨어진 뒤·젖은 뒤는 셔터 오른쪽 바닥 더미(N3). variants는 towel.wet 줄이 앞이어야 한다(첫 일치, 설계 5절, 검사 variantErrors). 세탁기에 든 동안(washer.towel)은 핫스팟이 없다(take). washer_go가 washer.towel을 끄면 젖은 수건으로 다시 나타난다"
     },
     "soap_vending": {
       "box": [436, 148, 40, 88],
-      "note": "장난감(ADR-0761 H4 미끼, 이 화면 유일). 오른쪽 벽 구석이라 왼쪽에만 선다. 상태 불변·게이지 변화 없음"
+      "hintAbility": "stomp",
+      "note": "② 반환구 끝에 걸친 동전. 오른쪽 벽 구석이라 왼쪽에만 선다"
+    },
+    "coin": {
+      "box": [386, 221, 24, 24],
+      "present": { "flags": { "coin.down": true, "coin.stuck": false, "towel.wet": false } },
+      "note": "들 물건. spill_coin 끝 자리(약 398,245) 둘레. 그림이 5×3이라 상자를 24×16으로 크게 잡았다(설계 2절, Theo 24px). 넣으면(coin.stuck) 사라지고, 빨래가 끝나면(towel.wet) 다시 안 생긴다(설계 5절)"
+    },
+    "washer": {
+      "box": [177, 180, 38, 56],
+      "hintAbility": "squeak",
+      "note": "④⑤⑥⑦ 세탁기 줄 1번(문 열림). 다른 세 대는 배경이라 누를 수 없다. 낀 동전(coin.stuck)은 이 그림의 상태라 라벨도 이 핫스팟이다(#1074)"
+    },
+    "dryer_3": {
+      "box": [344, 164, 48, 72],
+      "note": "장난감(설계 9-3, O5 재사용). X자 테이프가 이유라 '왜'가 필요 없다. 규칙 없이 폴백만 있고 hintAbility가 없다. soap_vending과 44px 띄움"
     }
   },
   "onEnter": [
     { "fx": ["gatan_text", "shutter"] },
     { "anim": ["gap", "glint"] },
-    { "anim": ["magpie", "tilt"] },
     { "say": ["ppik", "laundromat.enter"] }
   ],
   "rules": [
     {
-      "id": "dryer_reverse",
-      "target": "dryer_3",
-      "verb": "stomp",
-      "when": { "flags": { "dryer.reverse": false, "key.in_nest": false, "key.stuck": false } },
-      "do": { "set": { "dryer.reverse": true } },
-      "show": [
-        { "anim": ["mukjik", "common.stomp"] },
-        { "fx": ["stomp_text", "mukjik"] },
-        { "anim": ["dryer_3", "reverse_start"] },
-        { "anim": ["magpie", "ruffle"] },
-        { "anim": ["duct", "sock_through"] },
-        { "anim": ["dryer_3", "burst"] },
-        { "anim": ["dryer_3", "sock_head"] },
-        { "say": ["mukjik", ["laundromat.reverse_first", "laundromat.reverse_again"]] }
-      ],
-      "note": "1-1 ★① 열쇠 길바닥. 쿵 바로 뒤 reverse_start(O4)로 dryer_3 그림이 역회전으로 바뀐다(4-2(a)). 그다음 S3(#935): 까치 털 곤두섬(ruffle) → 말랑한 양말 혹(sock_through, Luna 안 (나) 2칸, O6 길·꼬리 재사용)이 창 → 천장 덕트 → 건조기 뒤로 와서 → 문 벌컥 burst. 혹이 눈을 창에서 건조기로 데려와 '덕트를 타고 밖에서 왔다'가 보인다. burst는 첫 판 행렬(양말·양말·병뚜껑), 두 번째부터 그림 burst#2(양말 하나, #765). sock_head는 anchor 머리 위 양말(ズッシー, E5). 대사는 양말을 쓴 ズッシー(#935 1-1~1-3 화자 헷갈림 3/3). 한 say 줄은 화자를 못 바꿔서 reverse_again도 ズッシー"
-    },
-    {
-      "id": "dryer_reverse_key",
-      "target": "dryer_3",
-      "verb": "stomp",
-      "when": { "flags": { "dryer.reverse": false, "key.in_nest": true } },
-      "do": { "set": { "dryer.reverse": true, "key.in_nest": false, "key.stuck": true } },
-      "show": [
-        { "anim": ["mukjik", "common.stomp"] },
-        { "fx": ["stomp_text", "mukjik"] },
-        { "anim": ["dryer_3", "reverse_start"] },
-        { "anim": ["magpie", "key_out"] },
-        { "anim": ["duct", "lump_travel"] },
-        { "anim": ["dryer_3", "feather_puff"] },
-        { "anim": ["dryer_3", "feather_head"] },
-        { "say": ["mukjik", "laundromat.reverse_key"] }
-      ],
-      "note": "1-2 ★① 열쇠 둥지. 행렬을 건너뛰고 바로 혹을 보낸다(8-3). key_out은 메타 object: nest(둥지 열쇠 반짝 → 빈 둥지). lump_travel(O6) 시작 때 duct 그림이 혹으로 바뀐다. 깃털은 덜컥 뒤 문에서 퐁 → anchor 머리 위(O8). lump_travel 마지막 칸은 80~120ms(8-3 replay 확인 2)"
-    },
-    {
-      "id": "dryer_forward",
-      "target": "dryer_3",
-      "verb": "stomp",
-      "when": { "flags": { "dryer.reverse": true, "key.stuck": false } },
-      "do": { "set": { "dryer.reverse": false } },
-      "show": [
-        { "anim": ["mukjik", "common.stomp"] },
-        { "fx": ["stomp_text", "mukjik"] },
-        { "anim": ["dryer_3", "forward_start"] },
-        { "anim": ["magpie", "fluff"] },
-        { "say": ["mukjik", "laundromat.forward"] }
-      ],
-      "note": "2-1 역회전 → 정회전. forward_start는 reverse_start 칸 거꾸로(0칸). 까치가 따뜻한 바람에 부풀어 편히 앉음(ruffle 코드 재사용)"
-    },
-    {
-      "id": "dryer_forward_stuck",
-      "target": "dryer_3",
-      "verb": "stomp",
-      "when": { "flags": { "dryer.reverse": true, "key.stuck": true } },
-      "do": { "set": { "dryer.reverse": false, "key.stuck": false, "key.in_nest": true } },
-      "show": [
-        { "anim": ["mukjik", "common.stomp"] },
-        { "fx": ["stomp_text", "mukjik"] },
-        { "anim": ["dryer_3", "forward_start"] },
-        { "anim": ["duct", "lump_back"] },
-        { "anim": ["magpie", "key_in"] },
-        { "say": ["ppik", "laundromat.forward_stuck"] }
-      ],
-      "note": "2-2 막다른 상태 대신 되돌림(S3). lump_back은 lump_travel 역순(0칸), key_in은 메타 object: nest"
-    },
-    {
-      "id": "gap_squeak_steal",
-      "target": "gap",
-      "verb": "squeak",
-      "when": { "flags": { "key.in_nest": false, "key.stuck": false, "dryer.reverse": false } },
-      "do": { "set": { "key.in_nest": true } },
-      "show": [
-        { "anim": ["ppik", "common.squeeze_chicken"] },
-        { "fx": ["squeak_text", "ppik"] },
-        { "fx": ["small_squeak_text", "gap"] },
-        { "anim": ["magpie", "fly_out"] },
-        { "anim": ["gap", "snatch"] },
-        { "anim": ["magpie", "fly_in"] },
-        { "anim": ["magpie", "key_in"] },
-        { "anim": ["ppik", "common.shiver"] },
-        { "say": ["ppik", "laundromat.steal"] }
-      ],
-      "note": "3-1 ★② 정회전. fly_out은 메타 hold(마지막 칸 후드 끝 깃털), snatch(O3 틈 속 머리·부리) 시작 때 gap 그림이 빈 길바닥으로 바뀐다. fly_out·fly_in은 back 층(E3)"
-    },
-    {
-      "id": "gap_squeak_suck",
-      "target": "gap",
-      "verb": "squeak",
-      "when": { "flags": { "key.in_nest": false, "key.stuck": false, "dryer.reverse": true } },
-      "do": { "set": { "key.stuck": true } },
-      "show": [
-        { "anim": ["ppik", "common.squeeze_chicken"] },
-        { "fx": ["squeak_text", "ppik"] },
-        { "fx": ["small_squeak_text", "gap"] },
-        { "anim": ["magpie", "fly_out"] },
-        { "anim": ["gap", "snatch"] },
-        { "anim": ["magpie", "fly_in"] },
-        { "anim": ["magpie", "beak_suck"] },
-        { "fx": ["huh_text", "magpie"] },
-        { "anim": ["duct", "lump_travel"] },
-        { "anim": ["dryer_3", "feather_puff"] },
-        { "anim": ["dryer_3", "feather_head"] },
-        { "say": ["ppik", "laundromat.suck"] }
-      ],
-      "note": "3-2 ★② 역회전. 내려앉는 순간 부리에서 열쇠가 쏙(beak_suck 첫 칸 = 앉음 + 부리에 문 고리 합성 1칸, PR #932 Theo) → 빈 부리 ？(huh_text) → 혹이 눈을 창에서 건조기로 데려오고(O6) 덜컥 뒤 깃털(O8). in_nest를 거치지 않는다(설계 3절)"
-    },
-    {
-      "id": "gap_squeak_empty",
-      "target": "gap",
-      "verb": "squeak",
-      "show": [
-        { "anim": ["ppik", "common.squeeze_chicken"] },
-        { "fx": ["squeak_text", "ppik"] },
-        { "fx": ["echo_text", "gap"] },
-        { "say": ["ppik", "laundromat.gap_squeak_empty"] }
-      ],
-      "note": "4 열쇠 길바닥 아님(위 두 규칙이 먼저 잡는다). 길바닥에서 메아리만"
-    },
-    {
-      "id": "gap_poke",
-      "target": "gap",
-      "verb": "stretch",
-      "when": { "flags": { "key.in_nest": false, "key.stuck": false } },
-      "show": [
-        { "anim": ["jjuk", "common.stretch"] },
-        { "anim": ["gap", "nudge"] },
-        { "anim": ["jjuk", "common.bump_bottom"] },
-        { "anim": ["magpie", "peek"] },
-        { "say": ["jjuk", ["laundromat.gap_poke", "laundromat.gap_poke_again"]] }
-      ],
-      "note": "5-1 바닥 대상이라 장대 0px, ビヨーン 글자 없음(#587 안 A). nudge는 O1 패를 at만 바꿔 찍음: 엔진이 물건을 안 자르니 6px 이하(PR #908 리뷰, +6px에서 판 겹침 0칸). peek = 창 너머 까치가 내려다봄(O3)"
-    },
-    {
-      "id": "gap_poke_empty",
-      "target": "gap",
-      "verb": "stretch",
-      "show": [
-        { "anim": ["jjuk", "common.stretch"] },
-        { "say": ["jjuk", "laundromat.gap_poke_empty"] }
-      ],
-      "note": "5-2 열쇠 길바닥 아님. 장대가 틈 밖 허공을 휘젓는다"
-    },
-    {
-      "id": "duct_unstick",
-      "target": "duct",
-      "verb": "stretch",
-      "when": { "flags": { "key.stuck": true } },
-      "do": { "set": { "key.back": true } },
-      "show": [
-        { "anim": ["jjuk", "common.reach_wobble"] },
-        { "fx": ["stretch_text", "jjuk"] },
-        { "anim": ["magpie", "nest_sucked"] },
-        { "anim": ["magpie", "perch_drop"] },
-        { "anim": ["duct", "lump_pop"] },
-        { "anim": ["dryer_3", "door_bang"] },
-        { "anim": ["dryer_3", "nest_hat"] },
-        { "anim": ["magpie", "fly_out"] },
-        { "anim": ["magpie", "hat_perch"] },
-        { "say": ["ppik", "laundromat.clear_magpie"] },
-        { "anim": ["shutter", "roll_up"] }
-      ],
-      "note": "6 ★③ → 클리어(8-2). 둥지는 자기 anim nest_sucked(0.12초, 후드 속으로 쏙)가 시작할 때, 까치는 perch_drop(메타 hold, 0.16초)이 시작할 때 key.back 그림으로 바뀐다. nest_sucked는 장대 닿는 칸 신호로 겹쳐 시작하고, perch_drop은 같은 물건 anim이라 그 끝 틱에 이어 시작한다(#955). 그래서 까치가 빈 자리 위에 뜨지 않는다(형식 4-2 (a), PR #937). perch_drop이 까치를 맨 후드에 붙든다(4절 표 6). lump_pop(O6 재사용) → door_bang(O5 재사용) → nest_hat(anchor ズッシー, 16 → 8 → 0px) → fly_out(hold) → hat_perch(anchor, 까치가 둥지 모자 위) → roll_up 시작 때 셔터가 올라감. 대사는 까치가 앉은 뒤 clear_magpie 한 줄(#802 (d), clear_nest 뺌). 계산 약 7.76초(ADR-0761 8초 안, Theo replay로 확인)"
-    },
-    {
-      "id": "duct_poke_warm",
-      "target": "duct",
-      "verb": "stretch",
-      "when": { "flags": { "dryer.reverse": false } },
-      "show": [
-        { "anim": ["jjuk", "common.reach_wobble"] },
-        { "fx": ["stretch_text", "jjuk"] },
-        { "anim": ["duct", "warm_puff"] },
-        { "say": ["jjuk", "laundromat.duct_warm"] }
-      ],
-      "note": "7-1 걸림 없음, 정회전. 주름 틈에서 따뜻한 바람 훅(머리칼 날림은 warm_puff 칸)"
-    },
-    {
-      "id": "duct_poke_suck",
-      "target": "duct",
-      "verb": "stretch",
-      "when": { "flags": { "dryer.reverse": true } },
-      "show": [
-        { "anim": ["jjuk", "common.reach_wobble"] },
-        { "fx": ["stretch_text", "jjuk"] },
-        { "anim": ["duct", "suck_pole"] },
-        { "anim": ["jjuk", "common.bump_bottom"] },
-        { "say": ["jjuk", "laundromat.duct_suck"] }
-      ],
-      "note": "7-2 걸림 없음, 역회전. 주름 틈이 집게 끝을 빨아 당겨 줄다리기 → 엉덩방아"
-    },
-    {
-      "id": "magpie_snub",
+      "id": "magpie_wake",
       "target": "magpie",
       "verb": "squeak",
+      "chain": "change",
+      "when": { "flags": { "magpie.gone": false } },
+      "do": { "set": { "magpie.gone": true } },
       "show": [
         { "anim": ["ppik", "common.squeeze_chicken"] },
         { "fx": ["squeak_text", "ppik"] },
-        { "anim": ["magpie", "snub"] },
-        { "say": ["ppik", ["laundromat.snub", "laundromat.snub_again"]] }
+        { "anim": ["magpie", "ruffle"] },
+        { "anim": ["magpie", "fly_out"] },
+        { "say": ["ppik", "laundromat.magpie_startle"] }
       ],
-      "note": "8 앞 판 정답이 빗나감(0-3). 조건 없음. snub = 좌우 뒤집기(0칸), 두 번째는 그림 snub#2(등 돌린 뒤 틈 쪽 힐끔, O3 내려다보기 재사용)"
+      "note": "① sound.startle. 털 곤두섬 → 날아감(fly_out 메타 hold). 날아가면 수건 귀퉁이가 늘어진 그림(N1 둘째 칸)은 시트 states가 magpie.gone으로 바꾼다"
+    },
+    {
+      "id": "towel_wake",
+      "target": "towel",
+      "verb": "squeak",
+      "chain": "change",
+      "when": { "flags": { "magpie.gone": false } },
+      "do": { "set": { "magpie.gone": true } },
+      "show": [
+        { "anim": ["ppik", "common.squeeze_chicken"] },
+        { "fx": ["squeak_text", "ppik"] },
+        { "anim": ["magpie", "ruffle"] },
+        { "anim": ["magpie", "fly_out"] },
+        { "say": ["ppik", "laundromat.magpie_startle"] }
+      ],
+      "note": "① 같은 고리를 수건 쪽에서. 까치 바로 옆 수건에 プピッ을 울려도 까치가 깨는 게 sound.startle과 맞는다(설계 이후 추가, 작가 L0)"
     },
     {
       "id": "magpie_reach",
@@ -271,7 +121,305 @@
         { "fx": ["stretch_text", "jjuk"] },
         { "say": ["jjuk", ["laundromat.reach", "laundromat.reach_again"]] }
       ],
-      "note": "9 높은 창까지 못 닿아 부들부들(F2). 두 번째 대사가 S3 E 단서(ぬくそう)"
+      "note": "높은 창까지 못 닿아 부들부들. 두 번째 줄이 '까치가 수건을 깔고 잔다'를 혼잣말로 짚는다"
+    },
+    {
+      "id": "towel_held",
+      "target": "towel",
+      "verb": "stomp",
+      "when": { "flags": { "magpie.gone": false } },
+      "do": { "gauge": -1 },
+      "show": [
+        { "anim": ["mukjik", "common.stomp"] },
+        { "fx": ["stomp_text", "mukjik"] },
+        { "fx": ["rattle", "towel"] },
+        { "anim": ["magpie", "ruffle"] },
+        { "say": ["mukjik", ["laundromat.towel_held", "laundromat.towel_held_again"]] }
+      ],
+      "note": "T4. 수건이 출렁(코드 흔들기)하는데 까치가 발로 꽉 붙들고 털을 곤두세운다. 까치에 쪼여 -1(설계 6절)"
+    },
+    {
+      "id": "towel_drop",
+      "target": "towel",
+      "verb": "stomp",
+      "chain": "change",
+      "when": { "flags": { "magpie.gone": true, "towel.down": false } },
+      "do": { "set": { "towel.down": true } },
+      "show": [
+        { "anim": ["mukjik", "common.stomp"] },
+        { "fx": ["stomp_text", "mukjik"] },
+        { "anim": ["towel", "fall"] },
+        { "anim": ["towel", "face"] },
+        { "say": ["mukjik", "laundromat.towel_drop"] }
+      ],
+      "note": "③ weight.shake_down 두 번째(C5). 수건이 팔랑 떨어져(N7 마른 색) 묵직이 얼굴을 덮었다가(N11 anchor) 바닥 더미로. 새 anim 2개는 시트 PR"
+    },
+    {
+      "id": "towel_stomp_floor",
+      "target": "towel",
+      "verb": "stomp",
+      "when": { "flags": { "towel.down": true } },
+      "show": [
+        { "anim": ["mukjik", "common.stomp"] },
+        { "fx": ["stomp_text", "mukjik"] },
+        { "fx": ["hop", "towel"] },
+        { "say": ["mukjik", "laundromat.towel_stomp"] }
+      ],
+      "note": "바닥 수건을 다시 쿵. 툭 튀기만 한다. 마른·젖은 같은 줄"
+    },
+    {
+      "id": "towel_reach",
+      "target": "towel",
+      "verb": "stretch",
+      "when": { "flags": { "towel.down": false } },
+      "show": [
+        { "anim": ["jjuk", "common.reach_wobble"] },
+        { "fx": ["stretch_text", "jjuk"] },
+        { "say": ["jjuk", ["laundromat.towel_reach", "laundromat.towel_reach_again"]] }
+      ],
+      "note": "T3. 천장 덕트까지 장대가 안 닿는다. 두 번째 줄이 '떨어뜨려야'를 혼잣말로"
+    },
+    {
+      "id": "towel_pick",
+      "target": "towel",
+      "verb": "stretch",
+      "when": { "flags": { "towel.down": true } },
+      "do": { "pick": true },
+      "show": [
+        { "anim": ["jjuk", "common.pick"] }
+      ],
+      "note": "④⑨ 집기(바닥 띠, #1053). 마른 수건·젖은 수건 같은 규칙"
+    },
+    {
+      "id": "towel_puff",
+      "target": "towel",
+      "verb": "squeak",
+      "when": { "flags": { "towel.down": true, "towel.wet": false } },
+      "show": [
+        { "anim": ["ppik", "common.squeeze_chicken"] },
+        { "fx": ["squeak_text", "ppik"] },
+        { "fx": ["hop", "towel"] },
+        { "say": ["ppik", "laundromat.towel_puff"] }
+      ],
+      "note": "sound.puff. 마른 수건이 소리에 팔랑 들썩한다(가볍다는 빵부스러기, 설계 6절)"
+    },
+    {
+      "id": "towel_puff_wet",
+      "target": "towel",
+      "verb": "squeak",
+      "when": { "flags": { "towel.wet": true } },
+      "show": [
+        { "anim": ["ppik", "common.squeeze_chicken"] },
+        { "fx": ["squeak_text", "ppik"] },
+        { "fx": ["rattle", "towel"] },
+        { "say": ["ppik", "laundromat.towel_puff_wet"] }
+      ],
+      "note": "C8 대비. 젖은 수건은 소리에 꿈쩍 안 하고 1px만 떤다(무겁다)"
+    },
+    {
+      "id": "towel_put",
+      "target": "towel",
+      "verb": "item",
+      "when": { "item": "towel" },
+      "do": { "put": true },
+      "show": [
+        { "anim": ["jjuk", "common.put"] }
+      ],
+      "note": "내려놓기(걷지 않음, 손 1칸 기록). 집기 2→1→0 reuse(#1075)"
+    },
+    {
+      "id": "towel_in",
+      "target": "washer",
+      "verb": "item",
+      "chain": "combine",
+      "when": { "item": "towel", "flags": { "towel.down": true, "towel.wet": false, "washer.towel": false } },
+      "do": { "set": { "washer.towel": true }, "take": ["towel"] },
+      "show": [
+        { "anim": ["jjuk", "common.stretch"] },
+        { "say": ["jjuk", "laundromat.washer_load"] }
+      ],
+      "note": "④ 수건을 문 열린 통에 넣는다(N4는 시트 states가 washer.towel로). towel.down 조건은 늘 참이지만 C2 간선(3 → 5)을 잇기 위해 적는다(설계 6절)"
+    },
+    {
+      "id": "towel_in_wet",
+      "target": "washer",
+      "verb": "item",
+      "when": { "item": "towel", "flags": { "towel.wet": true } },
+      "show": [
+        { "anim": ["jjuk", "common.reach_wobble"] },
+        { "say": ["jjuk", "laundromat.washer_wet_again"] }
+      ],
+      "note": "젖은 수건을 또 빨려고 함. 안 넣는다(막다른 상태 막기 + 이미 젖었다 확인)"
+    },
+    {
+      "id": "coin_empty",
+      "target": "washer",
+      "verb": "item",
+      "when": { "item": "coin", "flags": { "washer.towel": false } },
+      "show": [
+        { "anim": ["jjuk", "common.reach_wobble"] },
+        { "say": ["jjuk", "laundromat.washer_coin_wait"] }
+      ],
+      "note": "T6 맞는 재료·틀린 순서. 빈 통엔 돈을 안 쓴다. 동전은 손에 그대로(막다른 상태 막기, 설계 5절)"
+    },
+    {
+      "id": "coin_stick",
+      "target": "washer",
+      "verb": "item",
+      "chain": "combine",
+      "when": { "item": "coin", "flags": { "washer.towel": true, "coin.stuck": false } },
+      "do": { "set": { "coin.stuck": true }, "take": ["coin"] },
+      "show": [
+        { "anim": ["jjuk", "common.stretch"] },
+        { "say": ["jjuk", "laundromat.washer_coin_stick"] }
+      ],
+      "note": "⑤ 표 밖 버릇(C4(c) 1개). 동전이 투입 홈에 반쯤 솟아 멈춘다(N5, 시트 states가 coin.stuck으로, 떨림 반복 states[].loop)"
+    },
+    {
+      "id": "washer_go",
+      "target": "washer",
+      "verb": "squeak",
+      "chain": "combine",
+      "when": { "flags": { "coin.stuck": true, "washer.towel": true } },
+      "do": { "set": { "towel.wet": true, "washer.towel": false, "coin.stuck": false } },
+      "show": [
+        { "anim": ["ppik", "common.squeeze_chicken"] },
+        { "fx": ["squeak_text", "ppik"] },
+        { "fx": ["rattle", "washer"] },
+        { "anim": ["washer", "spin"] },
+        { "anim": ["towel", "burst_out"] },
+        { "say": ["ppik", "laundromat.washer_rattle_go"] }
+      ],
+      "note": "⑥⑦ sound.rattle. 부르르(코드 흔들기) → 문 닫힘·유리 너머 수건 회전(N6) → 문 벌컥, 젖은 수건이 날아(N7 젖은 색) 바닥에 철퍽. 수건 anim(burst_out)이 세탁기 회전 뒤라 바닥 수건이 미리 안 나타난다(#1083 PM 우려, #1084 검사)"
+    },
+    {
+      "id": "washer_hum",
+      "target": "washer",
+      "verb": "squeak",
+      "show": [
+        { "anim": ["ppik", "common.squeeze_chicken"] },
+        { "fx": ["squeak_text", "ppik"] },
+        { "fx": ["rattle", "washer"] },
+        { "say": ["ppik", "laundromat.washer_hum"] }
+      ],
+      "note": "T8. 낀 동전이 없을 때 빈 통이 웅 울린다(sound.rattle 처음 보이기, 안 봐도 풀림)"
+    },
+    {
+      "id": "washer_stomp",
+      "target": "washer",
+      "verb": "stomp",
+      "do": { "gauge": -1 },
+      "show": [
+        { "anim": ["mukjik", "common.stomp"] },
+        { "fx": ["stomp_text", "mukjik"] },
+        { "fx": ["rattle", "washer"] },
+        { "anim": ["mukjik", "common.flatten"] },
+        { "say": ["mukjik", ["laundromat.washer_thud", "laundromat.washer_thud_again"]] }
+      ],
+      "note": "T7. 바닥이 울리는데 세탁기는 꿈쩍 안 하고(낀 동전이 있으면 1px 떨렸다 멈춤, 같은 흔들기) 발이 저려 -1. 쿵은 높은 데 걸친 것만 떨어뜨린다"
+    },
+    {
+      "id": "washer_poke_coin",
+      "target": "washer",
+      "verb": "stretch",
+      "when": { "flags": { "coin.stuck": true } },
+      "show": [
+        { "anim": ["jjuk", "common.stretch"] },
+        { "fx": ["rattle", "washer"] },
+        { "say": ["jjuk", "laundromat.washer_poke_coin"] }
+      ],
+      "note": "낀 동전을 장대로 누르기(그럴듯한 시도). 눌러도 다시 튀어나온다. 손으로 밀 게 아니라 떨게 해야 한다는 빵부스러기"
+    },
+    {
+      "id": "vend_coin",
+      "target": "soap_vending",
+      "verb": "stomp",
+      "chain": "change",
+      "when": { "flags": { "coin.down": false } },
+      "do": { "set": { "coin.down": true } },
+      "show": [
+        { "anim": ["mukjik", "common.stomp"] },
+        { "fx": ["stomp_text", "mukjik"] },
+        { "anim": ["soap_vending", "spill_coin"] },
+        { "say": ["mukjik", "laundromat.soap_stomp"] }
+      ],
+      "note": "② weight.shake_down 첫 번째. 지금 spill_coin 그대로(굴러서 발 앞에 납작), coin 핫스팟이 나타난다"
+    },
+    {
+      "id": "vend_empty",
+      "target": "soap_vending",
+      "verb": "stomp",
+      "do": { "gauge": -1 },
+      "show": [
+        { "anim": ["mukjik", "common.stomp"] },
+        { "fx": ["stomp_text", "mukjik"] },
+        { "fx": ["rattle", "soap_vending"] },
+        { "anim": ["mukjik", "common.flatten"] },
+        { "say": ["mukjik", "laundromat.soap_stomp_empty"] }
+      ],
+      "note": "동전이 이미 나온 뒤 쿵. 더 안 나오고 발만 저리다(-1)"
+    },
+    {
+      "id": "coin_pick",
+      "target": "coin",
+      "verb": "stretch",
+      "do": { "pick": true },
+      "show": [
+        { "anim": ["jjuk", "common.pick"] }
+      ],
+      "note": "⑥번 클릭 집기(바닥 띠)"
+    },
+    {
+      "id": "coin_put",
+      "target": "coin",
+      "verb": "item",
+      "when": { "item": "coin" },
+      "do": { "put": true },
+      "show": [
+        { "anim": ["jjuk", "common.put"] }
+      ],
+      "note": "동전을 먼저 집은 판의 출구(손 1칸). 이게 없으면 막다른 상태(설계 5절)"
+    },
+    {
+      "id": "gap_drag",
+      "target": "gap",
+      "verb": "item",
+      "chain": "use",
+      "when": { "item": "towel", "flags": { "towel.wet": true } },
+      "do": { "set": { "key.back": true } },
+      "show": [
+        { "anim": ["jjuk", "common.stretch"] },
+        { "anim": ["gap", "towel_cover"] },
+        { "anim": ["gap", "towel_drag"] },
+        { "say": ["jjuk", "laundromat.clear_key"] },
+        { "anim": ["shutter", "roll_up"] }
+      ],
+      "note": "⑧ 클리어(설계 7-1). 젖은 수건을 틈 밖으로 밀어 열쇠를 덮고(N8 젖은 색) 끌어온다(N9 패가 수건 끝에 대롱). 셔터 roll_up 재사용. 새 anim 2개는 시트 PR, 길이는 H6 8초 안(추측 5~6초)"
+    },
+    {
+      "id": "gap_dry",
+      "target": "gap",
+      "verb": "item",
+      "when": { "item": "towel" },
+      "show": [
+        { "anim": ["jjuk", "common.stretch"] },
+        { "anim": ["gap", "towel_slip"] },
+        { "say": ["jjuk", ["laundromat.gap_towel_slip", "laundromat.gap_towel_slip_again"]] }
+      ],
+      "note": "T5 핵심 빗나감. 마른 수건이 열쇠 위를 아치로 들떠 지나가고(N8) 빈 수건만 돌아온다. 손은 그대로(수건을 든 채)"
+    },
+    {
+      "id": "gap_poke",
+      "target": "gap",
+      "verb": "stretch",
+      "do": { "gauge": -1 },
+      "show": [
+        { "anim": ["jjuk", "common.stretch"] },
+        { "anim": ["gap", "nudge"] },
+        { "anim": ["jjuk", "common.bump_bottom"] },
+        { "say": ["jjuk", ["laundromat.gap_poke", "laundromat.gap_poke_again"]] }
+      ],
+      "note": "T1 핵심 빗나감. 집게 끝이 패를 밀어 열쇠가 톡 멀어졌다 돌아온다(nudge 재사용) → 엉덩방아 -1. 장대만으로는 밀기만 된다"
     },
     {
       "id": "shutter_stomp",
@@ -285,7 +433,7 @@
         { "anim": ["mukjik", "common.flatten"] },
         { "say": ["mukjik", ["laundromat.shutter_stomp", "laundromat.shutter_stomp_again"]] }
       ],
-      "note": "10 💥 이 화면 유일한 다치는 실패. 이전 초안과 같은 동작(shutter_grab = 손잡이 잡고 엉덩방아 앞 2칸). 두 번째 대사가 열쇠가 필요하다고 말한다"
+      "note": "T2 그대로. 두 번째 대사가 열쇠가 필요하다고 말한다"
     },
     {
       "id": "shutter_hook",
@@ -296,7 +444,7 @@
         { "anim": ["jjuk", "common.bump_bottom"] },
         { "say": ["jjuk", "laundromat.shutter_hook"] }
       ],
-      "note": "11 집게로 손잡이 당김 → 장대가 활처럼 휘었다 튕겨 엉덩방아. 바닥 대상이라 ビヨーン 글자 없음(#587 안 A)"
+      "note": "그대로. 집게로 손잡이 당김 → 장대가 휘었다 튕겨 엉덩방아(게이지 그대로)"
     },
     {
       "id": "shutter_squeak",
@@ -308,7 +456,7 @@
         { "fx": ["echo_text", "shutter"] },
         { "say": ["ppik", "laundromat.shutter_squeak"] }
       ],
-      "note": "12 철판 메아리. 규칙이라 힌트가 안 뜬다"
+      "note": "그대로. 철판 메아리"
     }
   ],
   "fallbacks": {
@@ -319,43 +467,67 @@
         { "fx": ["rattle", "shutter"] },
         { "fx": ["hop", "gap"] },
         { "say": ["mukjik", "laundromat.gap_stomp"] }
-      ], "note": "틈 앞 쿵 → 셔터 덜컹, gap 그림이 통째로 톡 튐(열쇠가 있으면 열쇠, 없으면 빈 길바닥이라 거의 안 보임). 폴백은 플래그로 못 갈라서 fx로 둔다. 두 번째 → 힌트 ② hint_squeak ⚠(S4 C)" }
-    },
-    "dryer_3": {
-      "stretch": { "show": [
-        { "anim": ["jjuk", "common.stretch"] },
-        { "anim": ["dryer_3", "gulp_pole"] },
-        { "anim": ["jjuk", "common.bump_bottom"] },
-        { "say": ["jjuk", "laundromat.dryer_stretch"] }
-      ], "note": "드럼이 장대 끝을 물고 반 바퀴 → 뱉음(정·역회전 같은 그림). 두 번째 → 힌트 ② hint_stomp" },
+      ], "note": "틈 앞 쿵 → 셔터 덜컹, 열쇠가 톡 튐. hintAbility 없음" },
       "squeak": { "show": [
         { "anim": ["ppik", "common.squeeze_chicken"] },
         { "fx": ["squeak_text", "ppik"] },
-        { "fx": ["bee_text", "dryer_3"] },
-        { "say": ["ppik", "laundromat.dryer_squeak"] }
-      ], "note": "건조기 부저가 ビー로 맞받음(글자 fx). 두 번째 → 힌트 ② hint_stomp" }
-    },
-    "duct": {
-      "stomp": { "show": [
-        { "anim": ["mukjik", "common.stomp"] },
-        { "fx": ["stomp_text", "mukjik"] },
-        { "fx": ["rattle", "duct"] },
-        { "say": ["mukjik", "laundromat.duct_stomp"] }
-      ], "note": "덕트가 덜덜(걸렸으면 혹 그림째 덜덜, 안 빠짐). 두 번째 → 힌트 ② hint_stretch" },
-      "squeak": { "show": [
-        { "anim": ["ppik", "common.squeeze_chicken"] },
-        { "fx": ["squeak_text", "ppik"] },
-        { "fx": ["small_squeak_text", "magpie"] },
-        { "anim": ["magpie", "clutch"] },
-        { "say": ["ppik", "laundromat.duct_squeak"] }
-      ], "note": "プピッ이 덕트를 타고 창 밖 배기구에서 …ピッ → 까치가 둥지를 꽉 붙듦(S3 C 보조 단서). 두 번째 → 힌트 ② hint_stretch" }
+        { "fx": ["echo_text", "gap"] },
+        { "say": ["ppik", "laundromat.gap_squeak"] }
+      ], "note": "틈 밖 길바닥에서 메아리만" }
     },
     "magpie": {
       "stomp": { "show": [
         { "anim": ["mukjik", "common.stomp"] },
         { "fx": ["stomp_text", "mukjik"] },
         { "say": ["mukjik", "laundromat.magpie_stomp"] }
-      ], "note": "가게가 흔들려도 까치는 꿈쩍 안 함. hintAbility 없음" }
+      ], "note": "가게가 흔들려도 까치는 안 깬다(쿵은 걸친 것만 떨어뜨림. 소리는 プピ)" }
+    },
+    "towel": {
+      "squeak": { "show": [
+        { "anim": ["ppik", "common.squeeze_chicken"] },
+        { "fx": ["squeak_text", "ppik"] },
+        { "say": ["ppik", "laundromat.towel_squeak_high"] }
+      ], "note": "까치가 간 뒤 덕트 위 수건에 プピッ. 높아서 들썩도 안 보인다" }
+    },
+    "coin": {
+      "stomp": { "show": [
+        { "anim": ["mukjik", "common.stomp"] },
+        { "fx": ["stomp_text", "mukjik"] },
+        { "fx": ["hop", "coin"] },
+        { "say": ["mukjik", "laundromat.coin_stomp"] }
+      ] },
+      "squeak": { "show": [
+        { "anim": ["ppik", "common.squeeze_chicken"] },
+        { "fx": ["squeak_text", "ppik"] },
+        { "say": ["ppik", "laundromat.coin_squeak"] }
+      ] }
+    },
+    "washer": {
+      "stretch": { "show": [
+        { "anim": ["jjuk", "common.stretch"] },
+        { "say": ["jjuk", "laundromat.washer_stretch"] }
+      ], "note": "빈손으로 통 안을 찌름. 두 번째 → 힌트 ② squeak" }
+    },
+    "dryer_3": {
+      "stomp": { "show": [
+        { "anim": ["mukjik", "common.stomp"] },
+        { "fx": ["stomp_text", "mukjik"] },
+        { "anim": ["dryer_3", "burst"] },
+        { "anim": ["dryer_3", "sock_head"] },
+        { "say": ["mukjik", ["laundromat.dryer_stomp", "laundromat.dryer_stomp_again"]] }
+      ], "note": "O5 장난감(설계 9-3). 쿵 → 문 벌컥, 양말이 머리에" },
+      "stretch": { "show": [
+        { "anim": ["jjuk", "common.stretch"] },
+        { "anim": ["dryer_3", "gulp_pole"] },
+        { "anim": ["jjuk", "common.bump_bottom"] },
+        { "say": ["jjuk", "laundromat.dryer_stretch"] }
+      ] },
+      "squeak": { "show": [
+        { "anim": ["ppik", "common.squeeze_chicken"] },
+        { "fx": ["squeak_text", "ppik"] },
+        { "fx": ["bee_text", "dryer_3"] },
+        { "say": ["ppik", "laundromat.dryer_squeak"] }
+      ] }
     },
     "soap_vending": {
       "stretch": { "show": [
@@ -363,20 +535,14 @@
         { "anim": ["soap_vending", "spill_boxes"] },
         { "anim": ["jjuk", "common.flatten"] },
         { "say": ["jjuk", "laundromat.soap_stretch"] }
-      ] },
-      "stomp": { "show": [
-        { "anim": ["mukjik", "common.stomp"] },
-        { "fx": ["stomp_text", "mukjik"] },
-        { "anim": ["soap_vending", "spill_coin"] },
-        { "say": ["mukjik", "laundromat.soap_stomp"] }
-      ] },
+      ], "note": "두 번째 → 힌트 ② stomp" },
       "squeak": { "show": [
         { "anim": ["ppik", "common.squeeze_chicken"] },
         { "fx": ["squeak_text", "ppik"] },
         { "fx": ["pipit_text", "soap_vending"] },
         { "anim": ["ppik", "hide_in_basket"] },
         { "say": ["ppik", "laundromat.soap_squeak"] }
-      ] }
+      ], "note": "두 번째 → 힌트 ② stomp" }
     }
   }
 }

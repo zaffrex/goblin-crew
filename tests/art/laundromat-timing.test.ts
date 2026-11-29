@@ -1,23 +1,17 @@
-// 화면 3 `laundromat` 중간 성공 길이 상한 (#764, ADR-0761 H5: 붙인 엉뚱함은 담백한 판보다 1.5초 안).
+// 화면 3 `laundromat` 연출 길이 상한 (#764, ADR-0761 H5: 붙인 엉뚱함은 담백한 판보다 1.5초 안 · H6: 클리어 8초 안).
 // `park-fountain-timing.test.ts`와 같은 방식이다. 붙인 엉뚱함 대부분이 시트 칸 시간이라 그림 쪽에서 늘리면 H5를 조용히 넘는다.
-// 무엇이 "붙인 엉뚱함"인지는 설계 `docs/design/screens/laundromat.md` 8-3절 표를 따른다.
 //
-// 11/25 시트 1/2(#937) 기준 엔진 타임라인(틱 단위로 돌림, 2/2 칸 없는 anim은 엔진 기본 0.5초):
-// - 3-2 `gap_squeak_suck`(커밋된 정답 길): 빈 부리(`magpie.beak_suck` 마지막 칸 160ms) + `huh_text` fx 500ms가 이미 0.66초다.
-//   깃털(`feather_puff` + `feather_head`, 시트 2/2)에 남는 몫은 0.84초다. 설계 어림 +0.8초는 `？` fx 0.5초를 안 셌다.
-// - ★① `dryer_reverse`: 양말 혹(`duct.sock_through`, #935) + 문 벌컥 행렬(`burst`) + 머리 위 양말(`sock_head`)이 붙인 엉뚱함이다
-//   (11/26 시트 합 580 + 570 + 330 = 1480ms). 혹 앞 털 곤두섬(`magpie.ruffle`)은 S3 단서 B라 안 센다.
-// 2/2 anim이 시트에 아직 없으면 그 줄은 건너뛴다. 시트 2/2 PR이 칸을 넣는 순간부터 막는다.
-// 상한을 고치고 싶으면 이 파일을 고치는 PR에서 replay로 H5를 다시 재서 본문에 적는다.
+// v2(#1031, 설계 docs/design/screens/laundromat-v2.md): 옛 판 정답 길 H5 검사(3-2 빈 부리 멍 + 깃털, ★① 양말 혹)는 그 연출이
+// 시트에서 빠져서(설계 9-3) 지웠다. 남은 3번 건조기 장난감(O5 문 벌컥 → 머리 위 양말)만 본다.
+// 시트에 칸이 아직 없는 anim은 그 줄을 건너뛴다. 상한을 고치고 싶으면 이 파일을 고치는 PR에서 replay로 다시 재서 본문에 적는다.
 
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { TICK_MS } from '../../src/core/config';
-import { fxTicks } from '../../src/core/fx';
 import { CHARACTERS } from '../../src/core/characters';
 import type { Action, CharactersData, ScreenData } from '../../src/core/puzzle/types';
-import { createScene, isBusy, sceneLayout, sceneTap, sceneTick, TIMING, type SceneData, type SceneState } from '../../src/core/scene';
+import { createScene, isBusy, sceneLayout, sceneTap, sceneTick, type SceneData, type SceneState } from '../../src/core/scene';
 import { parseSceneArt } from '../../src/core/sceneArt';
 import { parseSpriteMeta } from '../../src/core/sprite';
 import { CASES_BY_SCREEN } from '../../scripts/playtest/cases/index';
@@ -28,8 +22,6 @@ const sheet = parseSceneArt(JSON.parse(readFileSync(join(ROOT, 'public', 'scenes
 
 /** ADR-0761 H5. */
 const H5_MAX_MS = 1500;
-/** 시트에 칸이 없는 물건 anim의 엔진 길이(`scene.ts` `TIMING.anim`). */
-const ENGINE_ANIM_FALLBACK_MS = TIMING.anim * TICK_MS;
 
 const has = (...names: string[]): boolean => names.every((n) => n in sheet.anims);
 
@@ -41,49 +33,17 @@ const msOf = (name: string): number[] => {
 };
 const totalMs = (name: string): number => msOf(name).reduce((a, b) => a + b, 0);
 
-/** 빈 부리 멍: 열쇠가 빨려 든 뒤 칸(마지막 칸) + `？` 글자 fx. 칸 0개 대기 연출이라 시트 1/2에 이미 있다. */
-const blankBeakMs = (): number => msOf('magpie.beak_suck').at(-1)! + fxTicks('huh_text') * TICK_MS;
-
-describe('laundromat 중간 성공 길이 (H5, 설계 8-3)', () => {
-  it('빈 부리 멍(시트 1/2)은 H5 절반 안이다. 넘으면 깃털 몫이 없다', () => {
-    expect(blankBeakMs()).toBeLessThanOrEqual(H5_MAX_MS / 2);
-  });
-
-  it.skipIf(!has('dryer_3.feather_puff', 'dryer_3.feather_head'))(
-    `3-2 suck: 빈 부리 멍 + 깃털 퐁 + 머리 위 깃털 ≤ ${H5_MAX_MS}ms`,
-    () => {
-      const blank = blankBeakMs();
-      const feather = totalMs('dryer_3.feather_puff') + totalMs('dryer_3.feather_head');
-      expect(blank + feather, `빈 부리 ${blank}ms + 깃털 ${feather}ms`).toBeLessThanOrEqual(H5_MAX_MS);
-    },
-  );
-
-  // #935 S3: 문 벌컥 앞에 말랑한 양말 혹(`duct.sock_through`, Luna 안 (나))이 창 → 천장 덕트 → 건조기 뒤로 온다. 이것도 ★① 첫 판에
-  // 붙은 시간이라 같이 센다. 시트에 아직 없으면 엔진 기본(`TIMING.anim` 30틱 = 0.5초)이 돈다. 혹 앞 `magpie.ruffle`은 전처럼 안 센다
-  // (S3 단서 B, 설계 8-3 표 "붙인 엉뚱함" 밖).
-  it.skipIf(!has('dryer_3.burst', 'dryer_3.sock_head'))(`★① 첫 판: 양말 혹 + 문 벌컥 행렬 + 머리 위 양말 ≤ ${H5_MAX_MS}ms`, () => {
-    const lump = has('duct.sock_through') ? totalMs('duct.sock_through') : ENGINE_ANIM_FALLBACK_MS;
+describe('laundromat 장난감 길이 (H5)', () => {
+  // 3번 건조기 × ズッシー(9-3절 O5 재사용): 문 벌컥 행렬 + 머리 위 양말이 붙인 엉뚱함이다. 옛 판 양말 혹(`duct.sock_through`)은 v2에서 뺐다.
+  it.skipIf(!has('dryer_3.burst', 'dryer_3.sock_head'))(`3번 건조기 쿵: 문 벌컥 행렬 + 머리 위 양말 ≤ ${H5_MAX_MS}ms`, () => {
     const burst = totalMs('dryer_3.burst');
     const sock = totalMs('dryer_3.sock_head');
-    expect(lump + burst + sock, `sock_through ${lump}ms + burst ${burst}ms + sock_head ${sock}ms`).toBeLessThanOrEqual(H5_MAX_MS);
+    expect(burst + sock, `burst ${burst}ms + sock_head ${sock}ms`).toBeLessThanOrEqual(H5_MAX_MS);
   });
 
-  it.skipIf(!has('dryer_3.burst', 'dryer_3.burst#2'))('★① 두 번째부터: `burst#2`가 첫 판보다 짧다(H5 짧은 판)', () => {
+  it.skipIf(!has('dryer_3.burst', 'dryer_3.burst#2'))('두 번째부터: `burst#2`가 첫 판보다 짧다(H5 짧은 판)', () => {
     expect(totalMs('dryer_3.burst#2')).toBeLessThan(totalMs('dryer_3.burst'));
   });
-
-  // 두 번째 판도 같은 show라 혹이 매번 돈다(#991 Theo 리뷰). 혹은 S3 단서라 짧은 판에서도 그대로 둔다(Luna, #992).
-  // 나중에 `duct.sock_through#2`를 그리면 그걸 세고, 첫 판보다 길면 안 된다.
-  it.skipIf(!has('dryer_3.burst#2', 'dryer_3.sock_head', 'duct.sock_through'))(
-    `★① 두 번째부터: 양말 혹 + \`burst#2\` + 머리 위 양말 ≤ 첫 판, ≤ ${H5_MAX_MS}ms`,
-    () => {
-      const lump = has('duct.sock_through#2') ? totalMs('duct.sock_through#2') : totalMs('duct.sock_through');
-      const second = lump + totalMs('dryer_3.burst#2') + totalMs('dryer_3.sock_head');
-      const first = totalMs('duct.sock_through') + totalMs('dryer_3.burst') + totalMs('dryer_3.sock_head');
-      expect(second, `두 번째 ${second}ms, 첫 판 ${first}ms`).toBeLessThan(first);
-      expect(second).toBeLessThanOrEqual(H5_MAX_MS);
-    },
-  );
 });
 
 // ADR-0761 H6(클리어 연출 8초 안): 빨래방 클리어는 이미 넘는다(#802 (d), 11/25 replay 10.95초). 셔터 올라감(`shutter.roll_up`, 2/2-c1)은
@@ -96,7 +56,7 @@ describe('laundromat 클리어 길이 (H6, 그림이 늘리지 않음)', () => {
   });
 });
 
-// ADR-0761 H6 전체 길이: 마지막 탭 → 대기열이 빔(클리어 카드). `aha-s6-clear` 사례를 실제 scene.ts에 넣고 틱으로 잰다(#802 (d)).
+// ADR-0761 H6 전체 길이: 마지막 탭 → 대기열이 빔(클리어 카드). `aha-10-clear` 사례(v2 #1086, 전 `aha-s6-clear`)를 실제 scene.ts에 넣고 틱으로 잰다(#802 (d)).
 // 엔진과 같은 재료를 쓴다: 물건 시트 메타, 캐릭터 시트 메타(`public/sprites/*-base.json`), 글 파일(말풍선 길이 = 글자 수).
 // 시트 알파는 안 넣는다(누를 대상 고르기에만 쓰여 길이와 상관없음).
 //
@@ -140,7 +100,7 @@ function tapAndWait(s: SceneState, a: Action, input: Input): number {
 }
 
 function clearTicks(input: Input): number {
-  const c = CASES_BY_SCREEN.laundromat!.find((x) => x.id === 'aha-s6-clear')!;
+  const c = CASES_BY_SCREEN.laundromat!.find((x) => x.id === 'aha-10-clear')!;
   const s = createScene(sceneData);
   while (isBusy(s)) sceneTick(sceneData, s);
   for (const a of c.pre ?? []) tapAndWait(s, a, input);

@@ -2,7 +2,7 @@
 schema: 1
 id: 14d7ce03-1173-40c1-9a9b-4d06247f4972
 title: 빨래방 클리어 clear_magpie는 한 줄 12자 `先輩、住みつかれてます！`로 바꾸고, 구조(clear_nest 없음, 대사 한 줄)와 8초 안은 그대로 둔다
-status: accepted
+status: superseded
 accepted_via: pr-merge
 decided_at: 2026-11-26
 owner: "@zaffrex"
