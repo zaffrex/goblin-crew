@@ -14,8 +14,8 @@ import jjukJson from '../../public/sprites/jjuk-base.json';
 import mukjikJson from '../../public/sprites/mukjik-base.json';
 import ppikJson from '../../public/sprites/ppik-base.json';
 import type { CharactersData, ScreenData } from './puzzle/types';
-import { createScene, isBusy, runAction, sceneArtView, sceneTick, type SceneData, type SceneState } from './scene';
-import { parseSceneArt, sceneDraws } from './sceneArt';
+import { createScene, isBusy, runAction, sceneTick, type SceneData, type SceneState } from './scene';
+import { parseSceneArt } from './sceneArt';
 import { parseSpriteMeta } from './sprite';
 
 const texts = jaJson as Record<string, string>;
@@ -49,23 +49,8 @@ function solved(data: SceneData): SceneState {
   return s;
 }
 
-const heads = (data: SceneData, s: SceneState) => sceneDraws(data.art!, sceneArtView(data, s)).heads;
-
 describe('클리어 카드 동안 붙든 칸 (#973)', () => {
   const data = dataOf('laundromat', laundromatJson, laundromatArt);
-
-  it('laundromat: 카드가 뜬 뒤에도 둥지 모자와 그 위 까치를 ズッシー 머리 위에 그린다', () => {
-    const s = solved(data);
-    expect(Object.keys(s.heldArt).sort()).toEqual(['magpie', 'nest']);
-    const h = heads(data, s);
-    expect(h.map((x) => x.char)).toEqual(['mukjik', 'mukjik']);
-    // 머리 위 칸만 남긴다. チュック 마지막 장(`common.reach_wobble`)은 지금처럼 놓는다.
-    expect(s.held).toEqual({});
-    // 카드는 탭할 때까지 떠 있다. 몇 초가 지나도(틱이 돌아도) 그대로다.
-    const before = JSON.stringify(h);
-    for (let i = 0; i < 600; i++) sceneTick(data, s);
-    expect(JSON.stringify(heads(data, s))).toBe(before);
-  });
 
   it('클리어 전 행동은 지금처럼 대기열이 비면 놓는다(결정 2026-11-24 머리 위 물건 그대로)', () => {
     const s = createScene(data);
@@ -82,9 +67,13 @@ describe('클리어 카드 동안 붙든 칸 (#973)', () => {
 
   // 완료 조건 "화면 1·2 클리어 카드 모양은 그대로": 둘 다 머리 위 칸이 없어서 카드 뒤에 붙든 칸이 0이다.
   // `park_fountain`은 손님·관리인 `hold`와 チュック `take_off` 마지막 장이 클리어 끝에 있는데, 이건 지금처럼 놓는다.
+  // `laundromat` v2(#1086)는 클리어가 젖은 수건으로 열쇠 끌어오기 → 셔터 `roll_up`이라 머리 위 칸(둥지 모자·까치)이 없다.
+  // 카드 뒤 모습은 `key.back` 상태 그림(셔터 열림)이 정한다. 그래서 `cleared`일 때 `anchor` 칸을 남기는 `settle` 갈래는
+  // 지금 쓰는 화면이 없다(결정 cb472bb7은 그대로, 머리 위 칸으로 끝나는 클리어가 다시 생기면 여기 사례를 더한다).
   it.each([
     ['magpie_nest', magpieJson, magpieArt],
     ['park_fountain', parkJson, parkArt],
+    ['laundromat', laundromatJson, laundromatArt],
   ])('%s: 카드 뒤에 남는 붙든 칸이 없다(예전과 같은 모습)', (id, screen, art) => {
     const s = solved(dataOf(id, screen, art));
     expect(s.heldArt).toEqual({});

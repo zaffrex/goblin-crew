@@ -1,120 +1,109 @@
-// `laundromat`(화면 3, 후보 B「거꾸로 도는 건조기」) 프레임 사례(#764, 설계 `docs/design/screens/laundromat.md`).
-// 시트(`public/scenes/laundromat-objects.json`)가 생기는 그림 PR 뒤 바로 찍으려고 먼저 둔다. 행동·대사는 `cases.test.ts`가 지금 JSON으로 본다.
-// 사례 ID 앞머리: `clue-sN-`(7절 단서 사슬 표 S0~S6 줄), `aha-sN-`(그 단계 정답 결과, 8절 박자·8-3 replay 확인), `fail-`(다치는 실패),
-// `decoy-`(미끼, ADR-0761 H4), `toy-`(폴백·되돌림). 길 이름 3-1·3-2·1-2·2-1·2-2는 설계 4절 규칙 번호다.
-// `idle`(대기 loop)은 시트 1/2(#937)의 `magpie` loop(2500·150·300ms)로 잰다. loop 시계는 진입 `magpie.tilt`(0.9초)가 끝난 뒤 다시 돌아서,
-// 로컬 캡처(2026-11-25)에서 첫 loop 움직임은 카드 닫고 4350~4800ms였다(`cases.test.ts` 어림 2500~2650 + 여유 1000보다 늦다). 그래서 창을 6000ms로 둔다.
+// `laundromat`(화면 3) v2 「젖은 수건 사슬」 프레임 사례(#1031, 설계 `docs/design/screens/laundromat-v2.md`).
+// 행동·대사는 `cases.test.ts`가 지금 JSON으로 본다. 그림은 시트(`public/scenes/laundromat-objects.json`)가 v2 states·anim을 붙인 뒤 찍는다.
+// 사례 ID 앞머리: `try-tN-`(1절 그럴듯한 첫 시도 T1~T7), `aha-N-`(7절 정답 길 박자, N = 클릭 번호), `put-`(내려놓기),
+// `toy-`(폴백·곁가지), `decoy-`(미끼, ADR-0761 H4). 든 물건 행동(`item`)은 `plan.ts` `planItem`이 HUD 얼굴 칸·대상 탭으로 바꾼다.
+// `idle`(대기 loop)은 시트 1/2(#937)의 `magpie` loop(2500·150·300ms)로 잰다. 로컬 캡처(2026-11-25)에서 첫 loop 움직임은
+// 카드 닫고 4350~4800ms였다. 그래서 창을 6000ms로 둔다.
 import type { Action } from '../../../src/core/puzzle/types.ts';
 import type { FrameCase } from './types.ts';
 
-const REVERSE: Action = { char: 'mukjik', verb: 'stomp', target: 'dryer_3' };
-const SQUEAK_GAP: Action = { char: 'ppik', verb: 'squeak', target: 'gap' };
-const POKE_DUCT: Action = { char: 'jjuk', verb: 'stretch', target: 'duct' };
+const WAKE: Action = { char: 'ppik', verb: 'squeak', target: 'magpie' };
+const COIN: Action = { char: 'mukjik', verb: 'stomp', target: 'soap_vending' };
+const DROP: Action = { char: 'mukjik', verb: 'stomp', target: 'towel' };
+const PICK_TOWEL: Action = { char: 'jjuk', verb: 'stretch', target: 'towel' };
+const LOAD: Action = { char: 'jjuk', verb: 'item', target: 'washer', item: 'towel' };
+const PICK_COIN: Action = { char: 'jjuk', verb: 'stretch', target: 'coin' };
+const STICK: Action = { char: 'jjuk', verb: 'item', target: 'washer', item: 'coin' };
+const GO: Action = { char: 'ppik', verb: 'squeak', target: 'washer' };
+const DRAG: Action = { char: 'jjuk', verb: 'item', target: 'gap', item: 'towel' };
+
+/** 설계 4절 `solution` 순서. 단계별 앞 상태(`pre`)를 여기서 자른다. */
+const UP_TO_TOWEL_HELD = [WAKE, DROP, PICK_TOWEL];
+const UP_TO_STUCK = [WAKE, COIN, DROP, PICK_TOWEL, LOAD, PICK_COIN, STICK];
+const UP_TO_WET = [...UP_TO_STUCK, GO];
 
 const CASES: FrameCase[] = [
-  // S0 목표 + 진입 연출(설계 12절 끝): 셔터 ガタン → 틈 너머 열쇠 패 반짝 → 까치 갸웃 → プピ `enter`.
-  { id: 'enter', why: 'S0 ③: 셔터 ガタン → 틈 너머 길바닥 열쇠(O1, #929 다시 그림) 반짝 → 창 너머 까치 갸웃 → プピ enter. 목표(열쇠)와 도둑(까치)이 첫 3초에 같이 보이는가. 시작부터 도는 3번 건조기 드럼(#942)이 열쇠·까치보다 먼저 눈을 끌지 않는가' },
-  { id: 'idle', why: 'S0·H7 대기: 창 너머 까치가 가끔 갸웃(멈춘 모습 loop, 새 칸 0). 3번 건조기 드럼은 시계 방향으로 계속 돈다(정회전 loop 150ms × 3, #942). 진입 갸웃 뒤 loop 갸웃이 한 번 더 찍히는가, 드럼이 시계 방향으로 읽히는가, 둘 말고 다른 물건은 가만히 있는가', minMs: 6000, every: 150 },
+  // 진입·대기
+  { id: 'enter', why: '진입: 셔터 ガタン → 틈 너머 길바닥 열쇠 반짝 → プピ enter. 목표(열쇠)와 덕트 위 수건 깔고 조는 까치가 첫 3초에 같이 보이는가' },
+  { id: 'idle', why: '대기: 창 너머 까치가 가끔 갸웃(멈춘 모습 loop). 다른 물건은 가만히 있는가', minMs: 6000, every: 150 },
 
-  // S1 직접은 안 된다.
-  { id: 'clue-s1-poke', action: { char: 'jjuk', verb: 'stretch', target: 'gap' }, says: 'laundromat.gap_poke', why: 'T2·S1 ①: 집게가 틈에 들어가 열쇠를 밀어냄 → 셔터 끝에 걸려 끙 → 엉덩방아, 열쇠는 제자리로. "안에서는 밀 수만 있다"가 읽히는가' },
-  { id: 'clue-s1-reach', action: { char: 'jjuk', verb: 'stretch', target: 'magpie' }, says: 'laundromat.reach', why: 'T5·S1 ④: 장대가 높은 창까지 못 닿아 부들부들(F2)' },
-  { id: 'clue-s1-hook', action: { char: 'jjuk', verb: 'stretch', target: 'shutter' }, says: 'laundromat.shutter_hook', why: 'S1 ③: ノビー × 셔터' },
+  // 1절 그럴듯한 첫 시도 T1~T7
+  { id: 'try-t1-poke', action: { char: 'jjuk', verb: 'stretch', target: 'gap' }, says: 'laundromat.gap_poke', why: 'T1 핵심 빗나감: 집게가 패를 밀어 열쇠가 톡 멀어졌다 돌아옴 → 엉덩방아(-1). "장대로는 밀기만"이 읽히는가. 비켜 선 사람이 틈을 가리지 않는가(#1086)' },
   {
-    id: 'clue-s1-shutter-again',
-    pre: [{ char: 'mukjik', verb: 'stomp', target: 'shutter' }],
-    action: { char: 'mukjik', verb: 'stomp', target: 'shutter' },
-    says: 'laundromat.shutter_stomp_again',
-    why: 'S1 ②: 💥 두 번째 「…やっぱり痛い。カギがないとな。」. 목표(열쇠)를 다시 말하는가, 게이지가 두 칸 줄었는가',
-  },
-
-  // S2 건조기가 밖과 이어져 있다(★①).
-  { id: 'aha-s2-reverse', action: REVERSE, says: 'laundromat.reverse_first', why: 'T1·★①·박자 A + S3(#935): 쿵 → 역회전 → 까치 털 곤두섬 → 말랑한 양말 혹(sock_through)이 창 → 천장 덕트 → 건조기 뒤 → 문 벌컥, 양말·양말·병뚜껑 퐁퐁, 양말 하나가 ズッシー 머리에(anchor) → 양말 쓴 ズッシー 「…どこから来た。」. 혹이 눈을 창에서 건조기로 데려오는가, 말랑한 혹이 열쇠 혹(각진 패)과 달라 보이는가. 8-3 H5. ズッシー 말풍선이 머리 위 양말을 가리지 않고 대사 끝까지 1.0초 넘게 보이는가(8-1 ④)' },
-  {
-    id: 'aha-s2-reverse-again',
-    pre: [REVERSE, REVERSE],
-    action: REVERSE,
-    says: 'laundromat.reverse_again',
-    why: '★① 두 번째(역회전 → 정회전 → 역회전): 양말 혹 + burst#2 양말 하나(#765 짧은 판) → ズッシー 「…また、頭に靴下。」. 8-3 H5',
-  },
-
-  // S3 들어온 것은 둥지의 것이다.
-  { id: 'clue-s3-duct-squeak', action: { char: 'ppik', verb: 'squeak', target: 'duct' }, says: 'laundromat.duct_squeak', why: 'S3 C: プピッ 소리가 배기구로 나가 까치가 움찔. 덕트 끝 = 둥지 밑이 읽히는가' },
-  {
-    id: 'clue-s3-reach-again',
-    pre: [{ char: 'jjuk', verb: 'stretch', target: 'magpie' }],
-    action: { char: 'jjuk', verb: 'stretch', target: 'magpie' },
-    says: 'laundromat.reach_again',
-    why: 'S3 E: 두 번째 「あの巣、ぬくそうやな」. 둥지가 배기 후드 위라는 그림과 같이 읽히는가',
-  },
-
-  // S4 열쇠를 까치에게 넘긴다(★②). 이 판에서 가장 큰 빈칸 위험(7절 끝).
-  { id: 'clue-s4-snub', action: { char: 'ppik', verb: 'squeak', target: 'magpie' }, says: 'laundromat.snub', why: 'T3·S4 A: 앞 판 수(プピ × 까치)가 빗나감. 까치가 흘끗 보고 "흥", 등을 돌림' },
-  {
-    id: 'clue-s4-snub-again',
-    pre: [{ char: 'ppik', verb: 'squeak', target: 'magpie' }],
-    action: { char: 'ppik', verb: 'squeak', target: 'magpie' },
-    says: 'laundromat.snub_again',
-    why: 'S4 A 두 번째: 등 돌린 채 틈 쪽 열쇠를 힐끔. "고무 닭보다 열쇠"가 보이는가(⚠ 반)',
-  },
-  {
-    id: 'clue-s4-poke-again',
+    id: 'try-t1-poke-again',
     pre: [{ char: 'jjuk', verb: 'stretch', target: 'gap' }],
     action: { char: 'jjuk', verb: 'stretch', target: 'gap' },
     says: 'laundromat.gap_poke_again',
-    why: 'S4 B: 「なんか上から見られてる」 + 까치가 고개를 내밀어 열쇠를 내려다봄(O3). 블라인드 의도 0/2였던 칸, 움직임과 대사로는 읽히는가',
+    why: 'T1 두 번째 「いてて…つつくと逃げるわ」. 게이지가 두 칸 줄었는가',
   },
-  { id: 'aha-s4-steal', action: SQUEAK_GAP, says: 'laundromat.steal', why: '3-1·★② 정회전·박자 B: 까치 fly_out → 틈 속 머리·부리가 열쇠를 물어 감(블라인드 까치 0/2, 순서로는 2/2) → fly_in 둥지에 열쇠. 내려앉을 때 열쇠가 툭 생기지 않는가(Luna #934 우려). H5 +0.4초' },
+  { id: 'try-t2-shutter', action: { char: 'mukjik', verb: 'stomp', target: 'shutter' }, says: 'laundromat.shutter_stomp', why: 'T2: ズッシー × 셔터. 열쇠가 있어야 한다(목표 확인)' },
   {
-    id: 'aha-s4-suck',
-    pre: [REVERSE],
-    action: SQUEAK_GAP,
-    says: 'laundromat.suck',
-    why: '3-2·★② 역회전·박자 B\' (커밋 순서): beak_suck 첫 칸 부리에 문 열쇠(#934) → 빈 부리 멍 → 혹이 천장 덕트를 가로질러 덜컥 → 깃털 퐁, ズッシー 머리에. 8-3 확인 (2) 덜컥과 깃털이 한 박자로 붙는가(lump_travel 마지막 칸 80~120ms). H5 +0.8초',
+    id: 'try-t2-shutter-again',
+    pre: [{ char: 'mukjik', verb: 'stomp', target: 'shutter' }],
+    action: { char: 'mukjik', verb: 'stomp', target: 'shutter' },
+    says: 'laundromat.shutter_stomp_again',
+    why: 'T2 두 번째. 목표를 다시 말하는가',
   },
+  { id: 'try-t3-reach-towel', action: PICK_TOWEL, says: 'laundromat.towel_reach', why: 'T3: 장대가 천장 덕트 위 수건까지 못 닿아 부들부들. "누가 떨어뜨려야"가 읽히는가' },
+  { id: 'try-t4-towel-held', action: DROP, says: 'laundromat.towel_held', why: 'T4: 까치가 앉은 채 쿵 → 수건이 출렁하는데 까치가 꽉 붙듦(-1). "까치를 먼저 비켜야"가 읽히는가' },
+  { id: 'try-t5-dry-towel', pre: UP_TO_TOWEL_HELD, action: DRAG, says: 'laundromat.gap_towel_slip', why: 'T5 핵심 빗나감: 마른 수건이 열쇠 위를 팔랑 지나쳐 빈 수건만 돌아옴(N8 마른 색). "가볍다"가 읽히는가' },
+  {
+    id: 'try-t5-dry-towel-again',
+    pre: [...UP_TO_TOWEL_HELD, DRAG],
+    action: DRAG,
+    says: 'laundromat.gap_towel_slip_again',
+    why: 'T5 두 번째 「ペラペラやもんな」. 세탁기 줄로 눈이 가는가',
+  },
+  { id: 'try-t6-coin-empty', pre: [COIN, PICK_COIN], action: STICK, says: 'laundromat.washer_coin_wait', why: 'T6: 빈 통에 동전을 넣으려다 멈칫, 동전은 손에 그대로. 막다른 상태 막기' },
+  { id: 'try-t7-washer-stomp', pre: UP_TO_STUCK, action: { char: 'mukjik', verb: 'stomp', target: 'washer' }, says: 'laundromat.washer_thud', why: 'T7: 낀 동전이 1px 떨렸다 멈춤, 발 저림(-1). "바깥 쿵으로는 모자라다"가 읽히는가' },
 
-  // S5 열쇠가 들어오다 걸린다(다른 순서 1-2).
+  // 7절 정답 길 박자
+  { id: 'aha-1-wake', action: WAKE, says: 'laundromat.magpie_startle', why: '클릭 1: 조는 까치가 プピッ에 공중으로 튀었다가 날아감, 수건 귀퉁이가 툭 풀려 늘어짐' },
+  { id: 'aha-1-wake-towel', action: { char: 'ppik', verb: 'squeak', target: 'towel' }, says: 'laundromat.magpie_startle', why: '클릭 1 다른 길(towel_wake): 까치 옆 수건에 プピッ = 같은 결과' },
+  { id: 'aha-2-coin', action: COIN, says: 'laundromat.soap_stomp', why: '클릭 2: spill_coin + 동전이 바닥에(재사용). 동전 그림(5×3)이 1배에서 보이는가' },
+  { id: 'aha-3-drop', pre: [WAKE], action: DROP, says: 'laundromat.towel_drop', why: '클릭 3: 수건이 팔랑 떨어져(N7 마른 색 뒤집음) ズッシー 얼굴을 덮었다가(N11 anchor) 바닥 더미로(N3)' },
+  { id: 'aha-4-load', pre: UP_TO_TOWEL_HELD, action: LOAD, says: 'laundromat.washer_load', why: '클릭 5: 든 수건을 문 열린 통에(N4). 손의 수건이 통으로 옮겨 가는가(두 장 안 됨)' },
+  { id: 'aha-7-stick', pre: UP_TO_STUCK.slice(0, -1), action: STICK, says: 'laundromat.washer_coin_stick', why: '클릭 7: 동전이 반쯤 들어가다 카칫 멈춤(N5 떨림 loop)' },
+  { id: 'aha-8-go', pre: UP_TO_STUCK, action: GO, says: 'laundromat.washer_rattle_go', every: 150, why: '클릭 8: 부르르 → チャリン → 문 닫힘·유리 너머 수건 회전(N6) → 문 벌컥, 젖은 수건 철퍽(N7 젖은 색). 바닥 수건이 회전보다 먼저 나타나지 않는가(#1084)' },
   {
-    id: 'aha-s5-reverse-key',
-    pre: [SQUEAK_GAP],
-    action: REVERSE,
-    says: 'laundromat.reverse_key',
-    why: '1-2·★① 다른 순서: 행렬 없이 key_out(둥지 빈 칸) → 혹 여행 → 덜컥 → 깃털 → 「…カギが来る。…詰まった。」. 8-3 확인 (1) 혹이 창 쪽 첫 자리에서 1~2칸 머문 뒤 출발하는가. H5 +0.8초',
-  },
-
-  // S6 뚫는다(★③) → 클리어 연출(8-2, H6 처음 8초 안). 클리어 카드 프레임은 진마씨께 보이는 자료에서 뺀다.
-  {
-    id: 'aha-s6-clear',
-    pre: [REVERSE, SQUEAK_GAP],
-    action: POKE_DUCT,
-    says: 'laundromat.clear_magpie',
+    id: 'aha-10-clear',
+    pre: [...UP_TO_WET, PICK_TOWEL],
+    action: DRAG,
+    says: 'laundromat.clear_key',
     every: 150,
-    why: '★③·박자 C: 쿡 → 혹 쑥 + 둥지 사라짐 → perch_drop(쿡 바로 다음 줄, 사이가 안 뜨는가, 8-3 확인 (3)) → 문 벌컥, 둥지가 ズッシー 머리에 16 → 8 → 0px → fly_out 첫 칸이 둥지 높이에서 몇 px 튀는가 → 까치가 둥지 위에 → clear_magpie(대사 한 줄, #802 (d)) → 셔터 촤르르. 계산 약 7.76초',
+    why: '클리어(7-1절, H6 8초 안): 젖은 수건이 열쇠를 덮고(N8 젖은 색) → 끌어옴, 패가 수건 끝에 대롱(N9) → ノビー 「取ったで！」 → 셔터 roll_up. 비켜 선 ズッシー가 틈을 가리지 않는가(#1086). 클리어 카드 프레임은 진마씨께 보이는 자료에서 뺀다',
   },
 
-  // 되돌림·폴백.
-  { id: 'toy-forward', pre: [REVERSE], action: REVERSE, says: 'laundromat.forward', why: '2-1: 역회전 → 정회전(reverse_start 칸 거꾸로), 까치가 따뜻한 바람에 부풂(fluff)' },
-  {
-    id: 'toy-forward-stuck',
-    pre: [REVERSE, SQUEAK_GAP],
-    action: REVERSE,
-    says: 'laundromat.forward_stuck',
-    why: '2-2: 걸린 혹이 덕트를 거꾸로 돌아가고(lump_back) 열쇠가 둥지로(key_in). 막다른 상태 대신 되돌림이 읽히는가',
-  },
-  { id: 'toy-duct-warm', action: POKE_DUCT, says: 'laundromat.duct_warm', why: '덕트 쿡(정회전): 따뜻함. ★③ 자리 미리 보기' },
-  { id: 'toy-duct-suck', pre: [REVERSE], action: POKE_DUCT, says: 'laundromat.duct_suck', why: '덕트 쿡(역회전, 혹 없음)' },
-  { id: 'toy-duct-stomp', action: { char: 'mukjik', verb: 'stomp', target: 'duct' }, says: 'laundromat.duct_stomp', why: '폴백: ズッシー × 덕트' },
-  { id: 'toy-gap-stomp', action: { char: 'mukjik', verb: 'stomp', target: 'gap' }, says: 'laundromat.gap_stomp', why: '폴백: 틈 앞 쿵 → 셔터 덜컹(rattle) + gap 그림 톡(hop). 열쇠가 튀어 보이는가' },
-  { id: 'toy-gap-empty-squeak', pre: [SQUEAK_GAP], action: SQUEAK_GAP, says: 'laundromat.gap_squeak_empty', why: '열쇠가 둥지로 간 뒤 빈 틈에 プピッ' },
-  { id: 'toy-gap-empty-poke', pre: [SQUEAK_GAP], action: { char: 'jjuk', verb: 'stretch', target: 'gap' }, says: 'laundromat.gap_poke_empty', why: '열쇠가 둥지로 간 뒤 빈 틈에 장대' },
-  { id: 'toy-dryer-stretch', action: { char: 'jjuk', verb: 'stretch', target: 'dryer_3' }, says: 'laundromat.dryer_stretch', why: '폴백: ノビー × 건조기' },
-  { id: 'toy-dryer-squeak', action: { char: 'ppik', verb: 'squeak', target: 'dryer_3' }, says: 'laundromat.dryer_squeak', why: '폴백: プピ × 건조기(부저가 대답)' },
-  { id: 'toy-magpie-stomp', action: { char: 'mukjik', verb: 'stomp', target: 'magpie' }, says: 'laundromat.magpie_stomp', why: '폴백: ズッシー × 까치' },
-  { id: 'toy-shutter-squeak', action: { char: 'ppik', verb: 'squeak', target: 'shutter' }, says: 'laundromat.shutter_squeak', why: '폴백: プピ × 셔터' },
+  // 내려놓기(HUD 쭉이 얼굴 칸)
+  { id: 'put-towel', pre: UP_TO_TOWEL_HELD, action: { char: 'jjuk', verb: 'item', target: 'towel', item: 'towel' }, why: '내려놓기: 수건이 쭉이 몸 앞 바닥에 놓임(#1066). 장대 끝에서 바닥으로 튀지 않는가' },
+  { id: 'put-coin', pre: [COIN, PICK_COIN], action: { char: 'jjuk', verb: 'item', target: 'coin', item: 'coin' }, why: '내려놓기: 동전(24px 상자)이 순간이동처럼 보이지 않는가(#1075 Luna 우려)' },
 
-  // 미끼(ADR-0761 H4): 자판기 셋.
+  // 곁가지·폴백
+  { id: 'toy-reach', action: { char: 'jjuk', verb: 'stretch', target: 'magpie' }, says: 'laundromat.reach', why: 'ノビー × 까치: 높은 창까지 못 닿음' },
+  { id: 'toy-reach-again', pre: [{ char: 'jjuk', verb: 'stretch', target: 'magpie' }], action: { char: 'jjuk', verb: 'stretch', target: 'magpie' }, says: 'laundromat.reach_again', why: '두 번째 「タオルの上で寝てるやん」. 수건 깔고 자는 게 그림과 같이 읽히는가' },
+  { id: 'toy-towel-squeak-high', pre: [WAKE], action: { char: 'ppik', verb: 'squeak', target: 'towel' }, says: 'laundromat.towel_squeak_high', why: '까치가 간 뒤 덕트 위 수건에 プピッ: 소리가 안 닿음' },
+  { id: 'toy-towel-stomp-floor', pre: [WAKE, DROP], action: DROP, says: 'laundromat.towel_stomp', why: '바닥 수건 다시 쿵' },
+  { id: 'toy-towel-puff', pre: [WAKE, DROP], action: { char: 'ppik', verb: 'squeak', target: 'towel' }, says: 'laundromat.towel_puff', why: '마른 수건이 プピッ에 들썩: 가볍다(T5 앞 단서)' },
+  { id: 'toy-towel-puff-wet', pre: UP_TO_WET, action: { char: 'ppik', verb: 'squeak', target: 'towel' }, says: 'laundromat.towel_puff_wet', why: '젖은 수건은 꿈쩍 안 함: 무겁다' },
+  { id: 'toy-towel-in-wet', pre: [...UP_TO_WET, PICK_TOWEL], action: LOAD, says: 'laundromat.washer_wet_again', why: '젖은 수건을 또 빨려 함' },
+  { id: 'toy-washer-hum', action: GO, says: 'laundromat.washer_hum', why: '빈 통이 울림(sound.rattle 처음 보여 주기)' },
+  { id: 'toy-washer-poke-coin', pre: UP_TO_STUCK, action: { char: 'jjuk', verb: 'stretch', target: 'washer' }, says: 'laundromat.washer_poke_coin', why: '낀 동전을 장대로 누름 → 다시 튀어나옴' },
+  { id: 'toy-washer-stretch', action: { char: 'jjuk', verb: 'stretch', target: 'washer' }, says: 'laundromat.washer_stretch', why: '폴백: 빈손으로 통을 찌름' },
+  { id: 'toy-vend-empty', pre: [COIN], action: COIN, says: 'laundromat.soap_stomp_empty', why: '동전이 더 안 나옴(-1)' },
+  { id: 'toy-coin-stomp', pre: [COIN], action: { char: 'mukjik', verb: 'stomp', target: 'coin' }, says: 'laundromat.coin_stomp', why: '폴백: 동전 쿵, 톡 튐' },
+  { id: 'toy-coin-squeak', pre: [COIN], action: { char: 'ppik', verb: 'squeak', target: 'coin' }, says: 'laundromat.coin_squeak', why: '폴백: 동전에 プピッ' },
+  { id: 'toy-item-miss', pre: [COIN, PICK_COIN], action: { char: 'jjuk', verb: 'item', target: 'shutter', item: 'coin' }, says: 'char.jjuk.item_miss', why: '쭉이 공용 폴백: 든 물건을 엉뚱한 데 씀 → 부들부들. 동전이 손에 그대로인가' },
+  { id: 'toy-gap-stomp', action: { char: 'mukjik', verb: 'stomp', target: 'gap' }, says: 'laundromat.gap_stomp', why: '폴백: 틈 앞 쿵 → 셔터 덜컹 + 열쇠 톡' },
+  { id: 'toy-gap-squeak', action: { char: 'ppik', verb: 'squeak', target: 'gap' }, says: 'laundromat.gap_squeak', why: '폴백: 틈 밖 메아리만' },
+  { id: 'toy-shutter-hook', action: { char: 'jjuk', verb: 'stretch', target: 'shutter' }, says: 'laundromat.shutter_hook', why: 'ノビー × 셔터' },
+  { id: 'toy-shutter-squeak', action: { char: 'ppik', verb: 'squeak', target: 'shutter' }, says: 'laundromat.shutter_squeak', why: 'プピ × 셔터' },
+  { id: 'toy-magpie-stomp', action: { char: 'mukjik', verb: 'stomp', target: 'magpie' }, says: 'laundromat.magpie_stomp', why: '폴백: 가게가 흔들려도 까치는 안 깸' },
+  { id: 'toy-dryer-stomp', action: { char: 'mukjik', verb: 'stomp', target: 'dryer_3' }, says: 'laundromat.dryer_stomp', why: '장난감(X자 테이프 건조기): 쿵' },
+  { id: 'toy-dryer-stretch', action: { char: 'jjuk', verb: 'stretch', target: 'dryer_3' }, says: 'laundromat.dryer_stretch', why: '장난감: ノビー × 건조기' },
+  { id: 'toy-dryer-squeak', action: { char: 'ppik', verb: 'squeak', target: 'dryer_3' }, says: 'laundromat.dryer_squeak', why: '장난감: プピ × 건조기' },
+
+  // 미끼(ADR-0761 H4): 자판기 둘(쿵은 정답 클릭 2)
   { id: 'decoy-soap-stretch', action: { char: 'jjuk', verb: 'stretch', target: 'soap_vending' }, says: 'laundromat.soap_stretch', why: '미끼: ノビー × 자판기' },
-  { id: 'decoy-soap-stomp', action: { char: 'mukjik', verb: 'stomp', target: 'soap_vending' }, says: 'laundromat.soap_stomp', why: '미끼: ズッシー × 자판기' },
   { id: 'decoy-soap-squeak', action: { char: 'ppik', verb: 'squeak', target: 'soap_vending' }, says: 'laundromat.soap_squeak', why: '미끼: プピ × 자판기' },
 ];
 

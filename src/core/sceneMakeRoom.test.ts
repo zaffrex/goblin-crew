@@ -11,8 +11,8 @@ import { bodies, createScene, isBusy, runAction, sceneTick, takeWalkStart, type 
 const data: SceneData = { screen: laundromatJson as unknown as ScreenData, characters: charactersJson as CharactersData };
 
 const STOMP: Action = { char: 'mukjik', verb: 'stomp', target: 'dryer_3' };
-const SQUEAK: Action = { char: 'ppik', verb: 'squeak', target: 'gap' };
-const POKE: Action = { char: 'jjuk', verb: 'stretch', target: 'duct' };
+/** v2 정답 10클릭(#1086). 첫 클릭이 プピッ × 까치라 '순서 바꾸기'는 그 뒤에 쿵을 끼운다. */
+const SOLUTION: readonly Action[] = data.screen.solution!;
 
 function settle(s: SceneState): void {
   for (let i = 0; i < 20000 && (isBusy(s) || Object.values(s.walkers).some((w) => w.target)); i++) sceneTick(data, s);
@@ -61,7 +61,8 @@ describe('자리 비켜 주기 (#968, laundromat)', () => {
     expect(s.walkers.ppik.target!.y).toBe(s.walkers.ppik.y);
   });
 
-  it('쿵 → プピッ → 쿡: ★① 뒤·클리어 뒤 아무도 안 겹치고 プピ는 ズッシー 쪽을 본다', () => {
+  // 클리어 클릭(쭉이 × 틈)에서 ズッシー(덕트 수건 쿵 자리 x 132)가 쭉이 설 곳에 있어 한 번 더 비켜 선다.
+  it('쿵 → 정답 10클릭: 쿵 뒤·클리어 뒤 아무도 안 겹치고 プピ는 ズッシー 쪽을 본다', () => {
     const s = ready();
     play(s, [STOMP]);
     expect(overlaps(s)).toEqual([]);
@@ -69,17 +70,17 @@ describe('자리 비켜 주기 (#968, laundromat)', () => {
     expect(s.walkers.ppik.facing).toBe(1);
     expect(overlap(bodies(data, s).ppik, dryer3())).toBe(false);
     expect(s.puzzle.at.ppik).toBe('floor');
-    play(s, [SQUEAK, POKE]);
+    play(s, SOLUTION);
     expect(s.cleared).toBe(true);
     expect(overlaps(s)).toEqual([]);
   });
 
-  it('プピッ → 쿵 → 쿡: 순서가 바뀌어도 같다', () => {
+  it('プピッ(까치) → 쿵 → 남은 정답: 순서가 바뀌어도 같다', () => {
     const s = ready();
-    play(s, [SQUEAK, STOMP]);
+    play(s, [SOLUTION[0]!, STOMP]);
     expect(overlaps(s)).toEqual([]);
     expect(s.walkers.ppik.facing).toBe(1);
-    play(s, [POKE]);
+    play(s, SOLUTION.slice(1));
     expect(s.cleared).toBe(true);
     expect(overlaps(s)).toEqual([]);
   });
