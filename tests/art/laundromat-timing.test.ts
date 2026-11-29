@@ -11,7 +11,8 @@ import { join } from 'node:path';
 import { TICK_MS } from '../../src/core/config';
 import { CHARACTERS } from '../../src/core/characters';
 import type { Action, CharactersData, ScreenData } from '../../src/core/puzzle/types';
-import { createScene, isBusy, sceneLayout, sceneTap, sceneTick, type SceneData, type SceneState } from '../../src/core/scene';
+import { carried, createScene, isBusy, sceneLayout, sceneTap, sceneTick, shownFlags, type SceneData, type SceneState } from '../../src/core/scene';
+import { hotspotPresent } from '../../src/core/puzzle/types';
 import { parseSceneArt } from '../../src/core/sceneArt';
 import { parseSpriteMeta } from '../../src/core/sprite';
 import { CASES_BY_SCREEN } from '../../scripts/playtest/cases/index';
@@ -122,5 +123,35 @@ describe('laundromat 클리어 전체 길이 (H6, 마지막 탭 → 카드)', ()
   it.skipIf(KNOWN_OVER_TICKS === null)('8초 안에 들어왔으면 KNOWN_OVER_TICKS를 null로 바꿔 H6로 잠근다', () => {
     const t = clearTicks('mouse');
     expect(t, `클리어 ${secs(t)}로 8초 안이에요. 이 파일 KNOWN_OVER_TICKS를 null로 바꿔 주세요(#802 (d))`).toBeGreaterThan(H6_TICKS);
+  });
+});
+
+// 클리어 뒤 수건은 한 장만 보인다(#1090 Luna 우려 1, Kai). `gap_drag`가 든 젖은 수건을 `take`하고 `key.back`으로 바닥 더미 핫스팟을 끈다.
+// 장대 연출(stretch)이 끝나 수건이 틈 밖(`gap.towel_cover` → `towel_drag`)으로 넘어간 뒤에는 쭉이 장대 끝에도, 바닥 더미 자리에도 수건이 없어야 한다.
+describe('laundromat 클리어: 장대 연출 뒤 수건은 틈 밖 한 장', () => {
+  it('pull_back·대사·셔터·카드 동안 쭉이 손이 비고 바닥 더미가 안 그려진다', () => {
+    const c = CASES_BY_SCREEN.laundromat!.find((x) => x.id === 'aha-10-clear')!;
+    const s = createScene(sceneData);
+    while (isBusy(s)) sceneTick(sceneData, s);
+    for (const a of c.pre ?? []) tapAndWait(s, a, 'mouse');
+    expect(s.puzzle.hands, '클리어 직전에 젖은 수건을 들고 있어야 한다').toBe('towel');
+    const plan = planAction(sceneData.screen, sceneLayout(sceneData, s), c.action!, 'mouse', {});
+    for (const t of plan.taps) sceneTap(sceneData, s, t.at, 0, false);
+    let sawStretchCarry = false;
+    let afterStretch = 0;
+    for (let i = 0; i < 20_000 && isBusy(s); i++) {
+      sceneTick(sceneData, s);
+      const ev = s.current?.ev;
+      const name = ev && ev.type === 'anim' && ev.target === 'jjuk' ? ev.name : null;
+      if (name === 'common.stretch' && carried(sceneData, s)?.item === 'towel') sawStretchCarry = true;
+      if (name === 'common.stretch' || afterStretch === 0 && name !== 'pull_back') continue;
+      afterStretch++;
+      expect(carried(sceneData, s), `장대 연출 뒤 ${afterStretch}틱: 쭉이 손에 수건`).toBeNull();
+      expect(hotspotPresent(sceneData.screen, shownFlags(s, 'towel'), 'towel'), `장대 연출 뒤 ${afterStretch}틱: 바닥 더미가 다시 보임`).toBe(false);
+    }
+    expect(sawStretchCarry, '장대로 밀 때는 수건이 장대 끝에 있어야 한다').toBe(true);
+    expect(afterStretch).toBeGreaterThan(0);
+    expect(s.cleared).toBe(true);
+    expect(carried(sceneData, s), '카드 동안 쭉이 손에 수건').toBeNull();
   });
 });

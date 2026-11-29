@@ -47,12 +47,12 @@
     },
     "towel": {
       "box": [116, 40, 32, 36],
-      "present": { "flags": { "washer.towel": false } },
+      "present": { "flags": { "washer.towel": false, "key.back": false } },
       "variants": [
         { "when": { "flags": { "towel.wet": true } }, "box": [156, 220, 32, 24], "name": "towel_wet" },
         { "when": { "flags": { "towel.down": true } }, "box": [156, 220, 32, 24] }
       ],
-      "note": "들 물건. 기본 상자 = 덕트 가로 구간 위 걸쳐진 수건(N1). 떨어진 뒤·젖은 뒤는 셔터 오른쪽 바닥 더미(N3). variants는 towel.wet 줄이 앞이어야 한다(첫 일치, 설계 5절, 검사 variantErrors). 세탁기에 든 동안(washer.towel)은 핫스팟이 없다(take). washer_go가 washer.towel을 끄면 젖은 수건으로 다시 나타난다"
+      "note": "들 물건. 기본 상자 = 덕트 가로 구간 위 걸쳐진 수건(N1). 떨어진 뒤·젖은 뒤는 셔터 오른쪽 바닥 더미(N3). variants는 towel.wet 줄이 앞이어야 한다(첫 일치, 설계 5절, 검사 variantErrors). 세탁기에 든 동안(washer.towel)은 핫스팟이 없다(take). washer_go가 washer.towel을 끄면 젖은 수건으로 다시 나타난다. 클리어(gap_drag)도 수건을 take하고 key.back으로 핫스팟을 끈다(틈 밖으로 넘어간 수건 한 장만 보이게)"
     },
     "soap_vending": {
       "box": [436, 148, 40, 88],
@@ -386,7 +386,7 @@
       "verb": "item",
       "chain": "use",
       "when": { "item": "towel", "flags": { "towel.wet": true } },
-      "do": { "set": { "key.back": true } },
+      "do": { "set": { "key.back": true }, "take": ["towel"] },
       "show": [
         { "anim": ["jjuk", "common.stretch"] },
         { "anim": ["gap", "towel_cover"] },
@@ -395,7 +395,7 @@
         { "say": ["jjuk", "laundromat.clear_key"] },
         { "anim": ["shutter", "roll_up"] }
       ],
-      "note": "⑧ 클리어(설계 7-1). 젖은 수건을 장대로 틈 밖으로 밀어 열쇠를 덮고(stretch, N8 젖은 색) 당겨 온다(pull_back 0번 칸 신호로 N9 패가 수건 뭉치 끝에 대롱). pull_back 900ms가 대기열을 막아 대사는 끌어오기 뒤. 셔터 roll_up 재사용. 길이는 H6 8초 안"
+      "note": "⑧ 클리어(설계 7-1). 젖은 수건을 장대로 틈 밖으로 밀어 열쇠를 덮고(stretch, N8 젖은 색) 당겨 온다(pull_back 0번 칸 신호로 N9 패가 수건 뭉치 끝에 대롱). pull_back 900ms가 대기열을 막아 대사는 끌어오기 뒤. 수건은 take(손이 stretch 끝에 비고, present가 key.back으로 꺼짐). 셔터 roll_up 재사용. 길이는 H6 8초 안"
     },
     {
       "id": "gap_dry",
