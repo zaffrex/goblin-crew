@@ -124,7 +124,7 @@ export function damageWarnings(e: ExploreResult<PuzzleState, Action>): string[] 
  * 아직 ADR-1031대로 다시 짜지 않은 화면(2절 "옮겨 가는 동안의 예외"). C7만 보고 C1·C2·C4(b)는 건너뛴다.
  * 비어 가기만 한다: 테스트가 "이 목록 ⊆ 처음 세 개"를 고정한다. 다시 짠 화면 PR이 자기 id를 지운다.
  */
-export const CHAIN_EXEMPT: readonly string[] = ['magpie_nest', 'park_fountain', 'laundromat'];
+export const CHAIN_EXEMPT: readonly string[] = ['magpie_nest', 'park_fountain'];
 /** 튜토리얼 화면(ADR-0018 M6, ADR-0905 순서의 첫 판). C1이 "집기 ≥1"로 바뀌고 C2·C4(b)는 안 본다. */
 export const CHAIN_TUTORIAL: readonly string[] = ['magpie_nest'];
 /** C1 일반 화면 하한: `solution`에서 맞은 `combine`+`use` 규칙 수. */

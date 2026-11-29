@@ -3,7 +3,8 @@
     "jjuk": {
       "look": { "show": [{ "say": ["self", "char.jjuk.look"] }] },
       "hand": { "show": [{ "say": ["self", "char.jjuk.hand"] }] },
-      "stretch": { "show": [{ "say": ["self", "char.jjuk.stretch"] }] }
+      "stretch": { "show": [{ "say": ["self", "char.jjuk.stretch"] }] },
+      "item": { "show": [{ "anim": ["self", "common.reach_wobble"] }, { "say": ["self", "char.jjuk.item_miss"] }] }
     },
     "mukjik": {
       "look": { "show": [{ "say": ["self", "char.mukjik.look"] }] },
