@@ -2,7 +2,7 @@
 schema: 1
 id: 04a66fb3-9458-4373-9e86-bafb92043dc8
 title: 빨래방 N11 얼굴 덮은 수건은 머리 위 anchor 칸(towel.face)으로 그리고, 바닥까지 미끄러지는 건 화면 좌표 anim(towel.slide)으로 나눈다
-status: accepted
+status: superseded
 accepted_via: pr-merge
 decided_at: 2026-11-29
 owner: "@zaffrex"

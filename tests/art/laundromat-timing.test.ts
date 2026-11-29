@@ -42,6 +42,13 @@ describe('laundromat 장난감 길이 (H5)', () => {
     expect(burst + sock, `burst ${burst}ms + sock_head ${sock}ms`).toBeLessThanOrEqual(H5_MAX_MS);
   });
 
+  // ③ 쿵 → 수건이 ズッシー 얼굴을 덮고 가만히 → 바닥 더미(v2 7절 3번, N11 #1095): 정답 길 웃긴 박자. 멈춤을 늘리면 여기서 H5를 넘는다.
+  it.skipIf(!has('towel.fall', 'towel.face', 'towel.slide'))(`수건 쿵: fall + face + slide ≤ ${H5_MAX_MS}ms`, () => {
+    const parts = ['towel.fall', 'towel.face', 'towel.slide'].map((n) => `${n} ${totalMs(n)}ms`).join(' + ');
+    const sum = totalMs('towel.fall') + totalMs('towel.face') + totalMs('towel.slide');
+    expect(sum, parts).toBeLessThanOrEqual(H5_MAX_MS);
+  });
+
   it.skipIf(!has('dryer_3.burst', 'dryer_3.burst#2'))('두 번째부터: `burst#2`가 첫 판보다 짧다(H5 짧은 판)', () => {
     expect(totalMs('dryer_3.burst#2')).toBeLessThan(totalMs('dryer_3.burst'));
   });
