@@ -764,14 +764,27 @@ function deferHands(s: SceneState, before: string | undefined, events: readonly 
 }
 
 /**
- * 든 물건을 대상에 쓰고 손에 그대로 남는 행동(`item`, 물건 ≠ 대상, 앞뒤 손이 같음)이면 그 행동 이벤트 범위와 대상의 물건 키를 적는다.
- * 대상 그림이 그 물건을 그리는 동안(틈 밖으로 나간 수건) 손에서 빼려는 것이다. 손이 바뀌는 행동은 `deferHands`가 맡는다.
+ * 든 물건을 대상에 쓰는 행동(`item`, 물건 ≠ 대상, 행동 앞 손 = 그 물건)이고, 뒤 손이 그 물건이거나 이 규칙이 그 물건을 `take`해 빈손이면
+ * 그 행동 이벤트 범위와 대상의 물건 키를 적는다. 대상 물건 anim 이벤트가 없으면(세탁기 `towel_in`·`coin_stick`) 안 적는다.
+ * 대상 그림이 그 물건을 그리는 동안(틈 밖으로 나간 수건) 손에서 빼려는 것이다. `take`로 손이 바뀌는 시점은 그대로 `deferHands`가 맡는다.
  * 순번은 `deferShown`과 같은 셈이다(걷기는 이미 대기열에 있고, 이 행동 이벤트가 그 뒤에 붙는다).
  */
-function lendHand(data: SceneData, s: SceneState, before: string | undefined, action: Action, events: readonly PuzzleEvent[]): void {
+function lendHand(
+  data: SceneData,
+  s: SceneState,
+  before: string | undefined,
+  action: Action,
+  ruleId: string | undefined,
+  events: readonly PuzzleEvent[],
+): void {
   delete s.lent;
   if (action.verb !== 'item' || action.item === undefined || action.item === action.target) return;
-  if (before !== action.item || s.puzzle.hands !== action.item || !data.art) return;
+  if (before !== action.item || !data.art) return;
+  // 손에 남거나, 이 규칙이 그 물건을 `take`해서 빈손이 되는 경우(빨래방 클리어 `gap_drag`, #1091).
+  // 든 물건 `take`는 이벤트를 안 낸다(손 이벤트 없음, 결정 042fb914). 그래서 맞은 규칙의 `do.take`로 본다.
+  const rule = ruleId === undefined ? undefined : data.screen.rules.find((r) => r.id === ruleId);
+  const took = s.puzzle.hands === undefined && (rule?.do?.take?.includes(action.item) ?? false);
+  if (s.puzzle.hands !== action.item && !took) return;
   const objects = new Set<string>();
   for (const e of events) {
     if (e.type !== 'anim' || e.target !== action.target) continue;
@@ -1159,7 +1172,7 @@ export function runAction(data: SceneData, s: SceneState, action: Action, to: Po
   }
   deferShown(data, s, before, events);
   deferHands(s, prev.hands, events);
-  lendHand(data, s, prev.hands, action, events);
+  lendHand(data, s, prev.hands, action, r.ruleId, events);
   if (to) s.floorTo[action.char] = standAside(data, s, action.char, clampToArea(floorTarget(data, to), walkAreaOf(data.screen)));
   // 장대 대상 점: `reachPoint`, 없으면 대상 상자 아래 끝 가운데(#284: 고리 뻗기 실패는 집게가 고리 "바로 아래"에서 멈춘다).
   const rp = data.screen.hotspots[action.target]?.reachPoint;

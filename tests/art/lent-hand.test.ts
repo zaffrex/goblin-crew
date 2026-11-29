@@ -57,16 +57,30 @@ describe('든 물건이 대상 그림 속에 나가 있는 동안 손에서 뺀�
     expect(timeline(4, GAP)).toEqual(['gap=- hand=drawn rest=out', 'gap=on hand=hidden rest=out', 'gap=- hand=drawn rest=out']);
   });
 
-  it('gap_drag(클리어): towel_cover 동안 손 수건을 안 그린다', () => {
+  it('gap_drag(클리어, 수건 take): towel_cover 칸 신호부터 손 수건을 안 그리고, 장대 연출 끝에 빈손이 된다', () => {
+    // #1091이 클리어에 `take: ["towel"]`을 넣었다. 손은 결정 d86e6c85대로 쭉이 첫 연출(`common.stretch`) 끝에 빈다.
+    // 그 전 칸 신호로 `towel_cover`가 뜨는 순간부터 손에서 빠진다. `towel_cover`는 `hold`라 겹침이 끝나도(`gap=-`) 붙든 칸이 그린다.
     const n = SOLUTION.length - 1;
     expect(SOLUTION[n]).toEqual(GAP);
-    expect(timeline(n, GAP)).toEqual(['gap=- hand=drawn rest=out', 'gap=on hand=hidden rest=out', 'gap=- hand=drawn rest=out']);
+    expect(timeline(n, GAP)).toEqual([
+      'gap=- hand=drawn rest=out',
+      'gap=on hand=hidden rest=out',
+      'gap=- hand=hidden rest=out',
+      'gap=on hand=none rest=out',
+      'gap=- hand=none rest=out',
+    ]);
   });
 
-  it('손이 바뀌는 행동(세탁기에 넣기)과 물건 없는 행동은 `lent`를 안 적는다', () => {
+  it('대상 물건 anim이 없는 `take` 행동(세탁기 `towel_in`·`coin_stick`)과 물건 없는 행동은 `lent`를 안 적는다', () => {
+    // `towel_in`·`coin_stick`은 show가 `common.stretch` + 대사뿐이라 세탁기 물건 anim이 없다. 손은 지금처럼 `deferHands`대로 그린다.
     const s = sceneAfter(4);
     runAction(data, s, SOLUTION[4]!, null);
     expect(s.lent).toBeUndefined();
+    const c = sceneAfter(6);
+    expect(SOLUTION[6]).toEqual({ char: 'jjuk', verb: 'item', target: 'washer', item: 'coin' });
+    runAction(data, c, SOLUTION[6]!, null);
+    expect(c.puzzle.hands).toBeUndefined();
+    expect(c.lent).toBeUndefined();
     const t = sceneAfter(3);
     runAction(data, t, { char: 'jjuk', verb: 'stretch', target: 'gap' }, null);
     expect(t.lent).toBeUndefined();

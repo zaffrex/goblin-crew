@@ -3,7 +3,7 @@
 - 레벨: L1
 - 날짜: 2026-11-29
 - 결정자: **[FE Theo]**
-- 참여: Luna(#1086 시트 커밋 우려 "틈 밖 수건 anim 동안 장대 끝 수건도 같이 그려져서 두 장"), Theo(#1086 엔진 커밋 우려 같은 내용)
+- 참여: Luna(PR #1089 리뷰: `take` 경우까지 넓히기, #1086 시트 커밋 우려 "틈 밖 수건 anim 동안 장대 끝 수건도 같이 그려져서 두 장"), Theo(#1086 엔진 커밋 우려 같은 내용)
 - 출처: `#goblin-dev` 2026-11-29 #1086 엔진·시트 보고, PR #1086
 
 ## 배경
@@ -16,7 +16,10 @@
 
 ## 결정
 A. 지금 해당하는 대상 anim(`towel_slip`, `towel_cover`, 다음 `towel_drag`)은 전부 그 물건을 그리는 칸이고, B는 같은 결과에 형식 개정이 더 든다.
-- `scene.ts` `lendHand`: `item` 행동이고 물건 ≠ 대상이며 행동 앞뒤 손이 그 물건으로 같을 때, 그 행동 이벤트 순번 범위와 대상의 물건 키(`animObject`)를 `SceneState.lent`에 적는다.
+- `scene.ts` `lendHand`: `item` 행동이고 물건 ≠ 대상이며 행동 앞 손이 그 물건이고, **뒤 손도 그 물건이거나 맞은 규칙이 그 물건을 `take`해 빈손**일 때, 그 행동 이벤트 순번 범위와 대상의 물건 키(`animObject`)를 `SceneState.lent`에 적는다. 대상 물건 anim 이벤트가 없으면 안 적는다.
+  - `take` 경우는 PR #1089 Luna 리뷰로 넓혔다. #1091이 클리어 `gap_drag`에 `take: ["towel"]`을 넣어서, 손은 결정 d86e6c85대로 `common.stretch` 끝에 빈다. 그 전 `towel_cover` 칸 신호부터 장대 연출 끝까지 39틱(650ms) 두 장이 남았다. 넓힌 뒤 클리어는 `drawn → hidden(39틱) → none`.
+  - 든 물건 `take`는 이벤트를 안 내서(결정 042fb914) 맞은 규칙의 `do.take`로 본다.
+  - 세탁기 `towel_in`·`coin_stick`(`common.stretch` + `take`)은 show에 세탁기 물건 anim이 없어서 대상이 아니다. 손은 지금처럼 `deferHands`대로.
 - `carried`: 그 범위 이벤트가 도는 동안 대상 물건 anim이 재생(`current`)·겹침(`overlays`)·붙듦(`heldArt`) 중이면 `{ item, at: null }`을 준다 = 들고 있되 손에도 제자리에도 안 그린다. 그 anim이 끝나면 손으로 돌아온다.
 - 손이 바뀌는 행동(집기·내려놓기·재료로 쓰기)은 지금처럼 `deferHands`가 맡는다. 퍼즐 상태·BFS·세이브·클리어 길이는 안 바뀐다.
 - 고정: `tests/art/lent-hand.test.ts`(빨래방 실제 시트로 두 행동 타임라인).
