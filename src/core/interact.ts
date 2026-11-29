@@ -8,7 +8,7 @@
 
 import { characterDef, CHARACTERS, type CharacterId } from './characters';
 import { hitTest, type HitBox, type HitTarget } from './hit';
-import { CHAR_SLOTS, inHudZone, type HudId } from './hud';
+import { CHAR_SLOTS, HELD_BADGE_ZONE, inHudZone, type HudId } from './hud';
 import { FLOOR, hotspotPresent, PICKER, type Action, type Box, type PuzzleState, type ScreenData, type Verb } from './puzzle/types';
 import type { Point } from './viewport';
 
@@ -310,6 +310,13 @@ export function resolveTap(ctx: TapContext, ui: UiState, p: Point, slop: number)
     return char === me ? ownFaceIntent(ctx, me) : { kind: 'switch', char, label: { verb: null, target: char } };
   }
   if (inHudZone(p)) return { kind: 'none', label: null };
+
+  // 1-1. 든 물건 배지(6-4-6a절, #1093 묶음 2-3 #52-53): 쭉이가 들고 있는 동안만 쭉이 얼굴 칸과 같다.
+  // 쭉이면 내려놓기(free 자리), 다른 사람이면 쭉이로 전환. 상자는 배지 최대 자리라 그림 크기와 상관없이 같다.
+  // 빈손이면 지금처럼 월드로 간다(그 자리는 화면 대상이 없게 검사로 막는다, `tests/content/held-badge-zone.test.ts`).
+  if (ctx.puzzle.hands !== undefined && hitTest([{ id: 'held', box: HELD_BADGE_ZONE, z: 0 }], p, slop)) {
+    return me === PICKER ? ownFaceIntent(ctx, me) : { kind: 'switch', char: PICKER, label: { verb: null, target: PICKER } };
+  }
 
   // 2. 월드.
   const hit = hitTest(worldTargets(ctx, ui), p, slop);

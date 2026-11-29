@@ -2,7 +2,7 @@
 schema: 1
 id: 73250029-c752-4d16-b5b6-edb224d29073
 title: 쭉이가 든 물건은 `hotspotBox`가 null을 줘서 클릭·라벨·대상 상자·걷기에서 한 곳으로 빠지고, 내려놓기는 HUD 쭉이 얼굴 칸으로만 낸다
-status: accepted
+status: superseded
 accepted_via: pr-merge
 decided_at: 2026-11-28
 owner: "@zaffrex"
