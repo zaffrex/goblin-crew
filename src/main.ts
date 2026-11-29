@@ -15,8 +15,9 @@ import { drawnByShape, frameNudges, fxNudges, particleFx, shapeParticles, type N
 import type { HitBox } from './core/hit';
 import { cutCenter } from './core/cutPlace';
 import { cardFacePx, cardInput, cardPointer, cardRowGapPx, cardReady, cardText, cardTick, cardTight, createStartCard, entryCardKind, reopenCard, type CardKind } from './core/startCard';
-import { createFirstNotes, currentNote, labelKey, noteAction, noteGauge, noteHover, noteStood, noteSwitch, noteSwitched, noteTap, noteWalkDone, noteWalkSkipped, noteWalkStart, noteWalkTap, selectLabelText, standLabel, standSelect } from './core/firstNotes';
-import { cutFontPx, firstSwitchText, GAUGE_BAND, GAUGE_SEGS, GAUGE_TRACK, GOAL_AT, goalMaxWidthPx, HUD_AREA, hudHoverText, hudTagFontPx, hudTags, hudTagTight, LABEL_BOTTOM, labelFontPx, switchText, type HudId } from './core/hud';
+import { createFirstNotes, currentNote, labelKey, noteAction, noteGauge, noteHover, notePicked, noteStood, noteSwitch, noteSwitched, noteTap, noteWalkDone, noteWalkSkipped, noteWalkStart, noteWalkTap, selectLabelText, standLabel, standSelect } from './core/firstNotes';
+import { createHeldWatch, heldBadgeLit, settledHands, watchHeld, type HeldWatch } from './core/heldBadge';
+import { cutFontPx, firstSwitchText, GAUGE_BAND, GAUGE_SEGS, GAUGE_TRACK, GOAL_AT, goalMaxWidthPx, heldBadgeBox, HUD_AREA, hudHoverText, pickedText, hudTagFontPx, hudTags, hudTagTight, LABEL_BOTTOM, labelFontPx, switchText, type HudId } from './core/hud';
 import { hotspotNameId, labelText, resolveTap, type Label } from './core/interact';
 import { PICKER, type CharactersData, type ScreenData } from './core/puzzle/types';
 import { pickScreen, screenTextKey } from './core/screenPick';
@@ -27,7 +28,7 @@ import type { SaveData } from './core/save/schema';
 import orderJson from '../content/screens/order.json';
 import { activeFx, activeMarkerVisible, boardDrop, carried, charPose, headAnchor, charWalking, createScene, currentBubble, drawOrder, speakerFaceBox, stepOffBubbleBox, gaugeDrop, introHoverScene, isBusy, isHanging, sceneArtView, shownFlags, sceneLayout, mouseHoverThroughSay, sceneTap, sceneTick, selectsDuringSay, takeHeldTap, takeWalkStart, tapContext, type SceneData, type SceneState } from './core/scene';
 import { spentTable } from './core/hintSpent';
-import { animFrameBox, carriedPlace, coveredIds, placedShifts, headKeepBoxes, headPlaces, litFrames, loopStarts, sceneDraws, type HeadPlaced, type LoopStarts, type SceneDraws, type SceneView } from './core/sceneArt';
+import { animFrameBox, carriedFrame, carriedPlace, coveredIds, placedShifts, headKeepBoxes, headPlaces, litFrames, loopStarts, sceneDraws, type HeadPlaced, type LoopStarts, type SceneDraws, type SceneView } from './core/sceneArt';
 import { internalToScreen, screenToInternal, type Point, type Rect } from './core/viewport';
 import { isTapKey } from './core/keys';
 import { createRestartButton, loadingDone, RESTART_BOX, restartArmed, restartPress } from './core/restart';
@@ -37,7 +38,7 @@ import { onPointerTap } from './engine/input';
 import { startLoop } from './engine/loop';
 import { drawHud } from './engine/hud';
 import { drawActiveMarker, drawCharacter, drawOutline, drawRoom, drawSpark, drawStompDust, drawTarget, drawTargets } from './engine/placeholder';
-import { drawHeadFrame, drawParticles, drawSceneBg, drawSceneFrame, drawSceneFx, loadSceneArt, sceneArtMeta, type SceneArt } from './engine/sceneArt';
+import { drawHeadFrame, drawParticles, drawSceneBg, drawSceneFrame, drawSceneFrameScaled, drawSceneFx, loadSceneArt, sceneArtMeta, type SceneArt } from './engine/sceneArt';
 import { drawHead, drawSprite, spriteAlpha, spriteMetas, spriteState, type SpriteTop } from './engine/sprites';
 import { drawFxText, fxTextState, fxTextWidth } from './engine/fxText';
 import { hudIconState, paintHudIcon } from './engine/hudIcons';
@@ -249,6 +250,8 @@ let hoverLabel: Label | null = null;
 let hoverHud: HudId | 'gauge' | null = null;
 /** 처음 한 번 안내(첫 전환 특기 설명, 첫 감소 게이지 뜻, 올라선 뒤 그 자리 라벨, 설계 6-4-3·6-2-5·6-4-1a절). */
 const notes = createFirstNotes(session.scene.shownGauge, session.scene.ui.active);
+/** 든 물건 배지·집기 알림의 때(설계 6-4-6a절, #1098). 판(장면)이 바뀌면 새로 만든다(`pollHeld`). */
+let heldWatch: { scene: SceneState; w: HeldWatch } = { scene: session.scene, w: createHeldWatch(session.scene) };
 /** 마지막 마우스 자리(내부 좌표). busy가 풀리면 여기로 호버 라벨을 다시 잰다(6-4-1a절). 터치 탭이 오면 지운다. */
 let lastMouse: Point | null = null;
 /** 지난 틱에 busy였나. busy가 풀린 첫 틱을 알아본다. */
@@ -567,6 +570,23 @@ function onSettled(): void {
     }
   }
   if (lastMouse) updateHover(lastMouse);
+}
+
+/**
+ * 매 틱(`onSettled` 뒤라 쉴 때면 호버 라벨이 이미 다시 재졌다). 배지 물건은 장대 끝 그림과 같은 `carried()`를 따르고,
+ * 집기 연출이 끝나 손이 확정되는 틱에 집기 알림 `{item}を持った`를 띄운다(설계 6-4-6a절 2). 글 키(`ui.picked`)가 없으면 안 띄운다.
+ * 이름은 라벨과 같은 화면 이름 글(`variants[].name` 반영)이다.
+ */
+function pollHeld(): void {
+  const { data, scene } = session;
+  if (heldWatch.scene !== scene) heldWatch = { scene, w: createHeldWatch(scene) };
+  const picked = watchHeld(heldWatch.w, carried(data, scene)?.item ?? null, settledHands(scene), scene.tick);
+  if (picked === null || scene.cleared || flow.phase !== 'play') return;
+  const text = pickedText(t(`${data.screen.id}.name.${hotspotNameId(data.screen, scene.puzzle, picked)}`), t);
+  if (!text) return;
+  // 연출 중이면 호버를 못 쟀다(`updateHover`가 끈다). 그때는 기준 없이 띄우고 다음 호버 키를 기준으로 삼는다(PR #1100 리뷰).
+  const hoverKey = lastMouse && !isBusy(scene) ? labelKey(hoverLabel) : null;
+  notePicked(notes, text, scene.tick, lastTapTouch, hoverKey);
 }
 
 /**
@@ -940,7 +960,19 @@ function render(): void {
     if (box && !(art?.outlined && lit.size > 0)) drawOutline(ctx, box, scene.tick);
   }
   ctx.restore();
-  drawHud(ctx, layout.hud, { band: GAUGE_BAND, track: GAUGE_TRACK, segs: GAUGE_SEGS }, { active: layout.active, gauge: layout.gauge, gaugeDrop: gaugeDrop(scene) }, drawHead);
+  // 든 물건 배지(6-4-6a절): 장대 끝과 같은 칸(젖은 수건은 젖은 칸)을 쭉이 얼굴 칸 왼쪽에. 시트가 없으면 안 그린다.
+  const badge = art && heldWatch.scene === scene ? heldWatch.w.badge : null;
+  const badgeFrame = badge === null ? null : carriedFrame(art!.meta, badge, (k) => shownFlags(scene, k));
+  const badgeSrc = badgeFrame === null ? undefined : art!.meta.frames[badgeFrame]?.src;
+  const held = badgeSrc ? { ...heldBadgeBox(badgeSrc[2], badgeSrc[3]), lit: heldBadgeLit(heldWatch.w, scene.tick) } : null;
+  drawHud(
+    ctx,
+    layout.hud,
+    { band: GAUGE_BAND, track: GAUGE_TRACK, segs: GAUGE_SEGS },
+    { active: layout.active, gauge: layout.gauge, gaugeDrop: gaugeDrop(scene), held },
+    drawHead,
+    (c, at, s) => drawSceneFrameScaled(c, art!, badgeFrame!, at, s),
+  );
   // 화면 전환 덮개(11-1절): 0번 ink로 HUD까지 덮는다. ORDER가 없으면 늘 0이다. 타이틀 뒤 밝아짐(2-4절)도 같은 덮개다.
   const fv = flowView(flow, false);
   const cover = Math.max(fv.cover, entryFadeCover(entryLeft));
@@ -1109,6 +1141,7 @@ startLoop({
     const busy = isBusy(session.scene);
     if (wasBusy && !busy && flow.phase === 'play' && !session.scene.cleared) onSettled();
     wasBusy = busy;
+    pollHeld();
     // 말풍선 잠금 전에 맡아 둔 마우스 클릭(예외 넷 3, #601 6회차): 잠금이 풀리는 틱에 같은 점을 다시 누른다.
     if (flow.phase === 'play') {
       const held = takeHeldTap(session.data, session.scene);
