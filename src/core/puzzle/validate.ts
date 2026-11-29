@@ -107,7 +107,7 @@ const SPOT_KEYS = fieldsOf<SpotDef>({
   hintAbility: true,
 });
 const HOTSPOT_KEYS = fieldsOf<HotspotDef>({ box: true, approach: true, variants: true, present: true, hintAbility: true, reachPoint: true });
-const VARIANT_KEYS = fieldsOf<HotspotVariant>({ when: true, box: true, approach: true, name: true });
+const VARIANT_KEYS = fieldsOf<HotspotVariant>({ when: true, box: true, approach: true, name: true, hint: true });
 const RULE_KEYS = fieldsOf<RuleDef>({ id: true, target: true, verb: true, when: true, do: true, show: true, chain: true });
 const COND_KEYS = fieldsOf<Condition>({ who: true, at: true, flags: true, has: true, lacks: true, item: true, occupied: true, holds: true });
 const EFFECT_KEYS = fieldsOf<Effect>({ set: true, pick: true, put: true, give: true, take: true, move: true, gauge: true });
@@ -570,6 +570,9 @@ export function validateScreen(raw: unknown, ctx: ValidateContext): ValidationRe
         if (v.name !== undefined && c.id(v.name, `${vp}.name`) && typeof raw.id === 'string' && ctx.texts[`${raw.id}.name.${v.name}`] === undefined) {
           c.err(`${vp}.name`, 'ref-text', `없는 이름 글: ${raw.id}.name.${v.name}`);
         }
+        // 힌트 ② 끄기(#1116): 끌 수만 있고, 끌 힌트(`hintAbility`)가 있는 핫스팟에만 둔다.
+        if (v.hint !== undefined && v.hint !== false) c.err(`${vp}.hint`, 'schema', 'hint는 false만(이 상태에서 힌트 ② 끄기)');
+        else if (v.hint === false && h.hintAbility === undefined) c.err(`${vp}.hint`, 'schema', '끌 힌트가 없다: 핫스팟에 hintAbility가 없음');
       });
     }
   }

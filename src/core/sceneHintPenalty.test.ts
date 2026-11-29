@@ -7,6 +7,7 @@ import laundromatJson from '../../content/screens/laundromat.json';
 import magpieJson from '../../content/screens/magpie_nest.json';
 import parkJson from '../../content/screens/park_fountain.json';
 import { hintIsPenalty, hintSpent, spentTable } from './hintSpent';
+import { hotspotHintOff } from './interact';
 import { initialState, step } from './puzzle/step';
 import type { Action, CharactersData, ScreenData } from './puzzle/types';
 import { createScene, isBusy, runAction, sceneTick, takeWalkStart, type SceneData, type SceneState } from './scene';
@@ -116,5 +117,28 @@ describe('아직 이른 덫의 시작 힌트는 그대로 (PR #1107 Kai 리뷰 �
     const s = ready(d);
     expect(hinted(s, a, text, d)).toBe(false);
     expect(hinted(s, a, text, d)).toBe(true);
+  });
+});
+
+// #1116 Kai: 빈 통에서 쭉이가 세탁기를 두 번 찌르면 「これはプピの担当ちゃう？」가 떴는데, 그때 プピ × 세탁기는 `washer_hum`(헛행동)이다.
+// 세탁기 힌트 ② 폴백은 빈 통에서만 난다(수건이 들면 쭉이 찌르기가 `washer_poke_full`·`washer_poke_coin` 규칙). 그래서 빈 통만 끈다.
+describe('힌트 ② 상태별 끄기 variants[].hint: false (#1116, laundromat washer)', () => {
+  const POKE_WASHER: Action = { char: 'jjuk', verb: 'stretch', target: 'washer' };
+  const SQUEAK_TEXT = 'char.jjuk.hint_squeak';
+
+  it('빈 통: 쭉이 × 세탁기를 몇 번 찔러도 힌트가 없고, 세지도 않는다', () => {
+    const s = ready();
+    expect(s.puzzle.flags['washer.towel'] ?? false).toBe(false);
+    for (let i = 0; i < 3; i++) expect(hinted(s, POKE_WASHER, SQUEAK_TEXT)).toBe(false);
+    expect(s.counts['hint:washer']).toBeUndefined();
+  });
+
+  it('첫 일치 variants로 고른다: 빈 통 꺼짐, 수건 든 통 켜짐(washer_full 줄), 핫스팟 아닌 ID는 false', () => {
+    const start = initialState(laundromat);
+    expect(hotspotHintOff(laundromat, start, 'washer')).toBe(true);
+    const full = { ...start, flags: { ...start.flags, 'washer.towel': true } };
+    expect(hotspotHintOff(laundromat, full, 'washer')).toBe(false);
+    expect(hotspotHintOff(laundromat, start, 'soap_vending')).toBe(false);
+    expect(hotspotHintOff(laundromat, start, 'floor')).toBe(false);
   });
 });

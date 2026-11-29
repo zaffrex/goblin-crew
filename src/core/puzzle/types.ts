@@ -100,6 +100,12 @@ export interface HotspotVariant {
    * 없으면 핫스팟 ID 이름. 퍼즐 판정은 안 읽는다(UI 라벨만). `box`와 같은 첫 일치 변형에서 읽는다.
    */
   name?: string;
+  /**
+   * `false`면 이 상태에서는 힌트 ②를 띄우지도 세지도 않는다(#1116: 빨래방 빈 통 × `squeak` = `washer_hum`인데
+   * 「これはプピの担当ちゃう？」가 떴다). 핫스팟 `hintAbility`는 그대로 둔다: "장난감이 아닌 퍼즐 대상" 표시로도 쓰여서
+   * (말풍선 가림, 비켜 서기, `cover.ts`) 상태마다 빼면 그쪽까지 바뀐다. 퍼즐 판정은 안 읽는다. `box`와 같은 첫 일치 변형에서 읽는다.
+   */
+  hint?: false;
 }
 
 export interface HotspotDef {

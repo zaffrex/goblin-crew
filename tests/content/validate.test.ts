@@ -242,6 +242,15 @@ describe('validateScreen', () => {
     expect(codes(mutate((s) => (s.hotspots.magpie.variants[0].name = 'Bad Name')))).toEqual(['id']);
   });
 
+  it('variant hint is false only, on a hotspot with hintAbility (#1116 hint 2 off per state)', () => {
+    expect(mutate((s) => (s.hotspots.magpie.variants[0].hint = false)).errors).toEqual([]);
+    const on = mutate((s) => (s.hotspots.magpie.variants[0].hint = true));
+    expect(on.errors).toEqual([expect.objectContaining({ code: 'schema', path: 'hotspots.magpie.variants[0].hint' })]);
+    // 장난감(hintAbility 없음)에는 끌 힌트가 없다.
+    const toy = mutate((s) => (s.hotspots.basket.variants = [{ when: s.hotspots.magpie.variants[0].when, hint: false }]));
+    expect(toy.errors).toEqual([expect.objectContaining({ code: 'schema', path: 'hotspots.basket.variants[0].hint' })]);
+  });
+
   it('checks box size, screen bounds, and warns on HUD overlap', () => {
     expect(codes(mutate((s) => (s.hotspots.basket.box = [144, 212, 20, 24])))).toEqual(['box-small']);
     expect(codes(mutate((s) => (s.hotspots.basket.box = [470, 212, 24, 24])))).toEqual(['box-offscreen']);
