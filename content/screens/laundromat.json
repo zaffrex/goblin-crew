@@ -150,9 +150,10 @@
         { "fx": ["stomp_text", "mukjik"] },
         { "anim": ["towel", "fall"] },
         { "anim": ["towel", "face"] },
+        { "anim": ["towel", "slide"] },
         { "say": ["mukjik", "laundromat.towel_drop"] }
       ],
-      "note": "③ weight.shake_down 두 번째(C5). 수건이 팔랑 떨어져(N7 마른 색) 묵직이 얼굴을 덮었다가(N11 anchor) 바닥 더미로. 새 anim 2개는 시트 PR"
+      "note": "③ weight.shake_down 두 번째(C5). 수건이 팔랑 떨어져(fall, N7 마른 색) 묵직이 얼굴을 덮었다가(face, N11 머리 위 anchor) 미끄러져(slide, N7) 바닥 더미로"
     },
     {
       "id": "towel_stomp_floor",

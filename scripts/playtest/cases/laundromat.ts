@@ -62,6 +62,7 @@ const CASES: FrameCase[] = [
   { id: 'aha-1-wake-towel', action: { char: 'ppik', verb: 'squeak', target: 'towel' }, says: 'laundromat.magpie_startle', why: '클릭 1 다른 길(towel_wake): 까치 옆 수건에 プピッ = 같은 결과' },
   { id: 'aha-2-coin', action: COIN, says: 'laundromat.soap_stomp', why: '클릭 2: spill_coin + 동전이 바닥에(재사용). 동전 그림(5×3)이 1배에서 보이는가' },
   { id: 'aha-3-drop', pre: [WAKE], action: DROP, says: 'laundromat.towel_drop', why: '클릭 3: 수건이 팔랑 떨어져(N7 마른 색 뒤집음) ズッシー 얼굴을 덮었다가(N11 anchor) 바닥 더미로(N3)' },
+  { id: 'aha-3-drop-from-coin', pre: [WAKE, COIN], action: DROP, says: 'laundromat.towel_drop', why: '클릭 3 정답 길 순서: 자판기에서 와서 왼쪽을 본 ズッシー. 얼굴 덮은 수건(N11)이 뒤집혀도 얼굴에 맞고, 미끄러져 오른쪽 더미로 가는 게 튀지 않는가' },
   { id: 'aha-4-load', pre: UP_TO_TOWEL_HELD, action: LOAD, says: 'laundromat.washer_load', why: '클릭 5: 든 수건을 문 열린 통에(N4). 손의 수건이 통으로 옮겨 가는가(두 장 안 됨)' },
   { id: 'aha-7-stick', pre: UP_TO_STUCK.slice(0, -1), action: STICK, says: 'laundromat.washer_coin_stick', why: '클릭 7: 동전이 반쯤 들어가다 카칫 멈춤(N5 떨림 loop)' },
   { id: 'aha-8-go', pre: UP_TO_STUCK, action: GO, says: 'laundromat.washer_rattle_go', every: 150, why: '클릭 8: 부르르 → チャリン → 문 닫힘·유리 너머 수건 회전(N6) → 문 벌컥, 젖은 수건 철퍽(N7 젖은 색). 바닥 수건이 회전보다 먼저 나타나지 않는가(#1084)' },

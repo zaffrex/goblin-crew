@@ -3,12 +3,11 @@
 //
 // v2 물건 시트(#1031 화면 JSON PR #1086, 칸은 #1067): 젖은 수건 사슬.
 //   `magpie` 조는 까치(N2) + 대기 z 떠오름 → プピッ에 부르르·날아감(창 안 날기 재사용).
-//   `towel` 덕트 위 수건(N1 귀퉁이 눌림/풀림) → 바닥 더미(N3 마름/젖음), 든 칸 N10(마름/젖음). `towel.fall`(N7 뒤집음), `towel.burst_out`(N7 젖음).
+//   `towel` 덕트 위 수건(N1 귀퉁이 눌림/풀림) → 바닥 더미(N3 마름/젖음), 든 칸 N10(마름/젖음). `towel.fall`(N7 뒤집음) → `towel.face`(N11 머리 위) → `towel.slide`(N7 뒤집음), `towel.burst_out`(N7 젖음).
 //   `washer` 1번 세탁기: 빈 통(문 열림) / 수건 든 통(N4) / 동전 낌(N5, 1px 떨림 반복). `washer.spin`(N6 두 칸 + 1px 부르르).
 //   `coin` 바닥 동전(자판기 `spill_coin` 끝 자리, 이 anim이 동전 물건을 그린다).
 //   `gap` 길바닥 열쇠 + `gap.towel_slip`(N8 들뜸) / `gap.towel_cover`(N8 젖음, 들뜸 0).
 //   `gap.towel_drag`(N9 수건 뭉치 끝에 대롱 매달린 패, 쭉이 `pull_back`과 같이 돈다).
-//   아직 없음(엔진 폴백 0.5초): `towel.face`(N11 묵직이 얼굴 덮은 수건).
 // 옛 판 그림(드럼 역회전 O4, 덕트 혹 O6·양말 혹, 열쇠 든 둥지 O2, 내려다보기·틈 속 머리·부리 열쇠 O3, 둥지 모자 O7, 깃털 O8)은
 //   설계 9-3절대로 시트에서 뺐다. 칸 코드는 laundromat.objects.mjs에 남아 있다(미리보기 스크립트가 쓴다).
 //
@@ -29,7 +28,7 @@ import { dryer, DRYER_DOOR_SWING, DRUM_STEP } from './laundromat.dryer.mjs';
 import { vending, soapBox, VEND_BUTTON_Y, VEND_BOX as SOAP_BOX, VEND_CHUTE, VEND_COIN_RETURN } from './laundromat.vending.mjs';
 import { keyTag, KEY_ON_STREET, nestEmpty, magpieSit, flySock, bottleCap, sparkStar, coin } from './laundromat.objects.mjs';
 import { ductTowel, magpieDoze } from './laundromat.duct-towel.mjs';
-import { drumTowel, slotCoin, spinTowel, floorTowel, poleTowel, flyTowel, WASHER_OPEN_SPAN } from './laundromat.towel.mjs';
+import { drumTowel, slotCoin, spinTowel, floorTowel, poleTowel, flyTowel, faceTowel, WASHER_OPEN_SPAN } from './laundromat.towel.mjs';
 import { gapTowel, GAP_TOWEL_POSE, gapBundle, GAP_BUNDLE_POSE } from './laundromat.gap-towel.mjs';
 import { ANCHOR_ORIGIN } from '../scene-build.mjs';
 import { MAGPIE_FLY, MAGPIE_LEGEND, feather } from './magpie_nest.objects.mjs';
@@ -110,13 +109,26 @@ const WASHER_SPIN = {
 const towelCarry = (wet = false) => (img) => poleTowel(img, 1, 1, { wet });
 const pile = (wet = false) => (img) => floorTowel(img, PILE_AT.x, PILE_AT.y, { wet });
 const fly = (x, y, o) => (img) => flyTowel(img, x, y, o);
-// ③ `towel.fall`: 풀린 수건이 덕트에서 뒤집힌 N7(마름, 오른쪽 아래로)로 떨어져 바닥 더미가 된다(결정 87e298d6).
-//   N11(묵직이 얼굴 덮음, `towel.face`)이 아직 없어서 바닥까지 바로 간다. N11이 붙으면 떨어짐 끝을 머리 위로 바꾼다.
-//   그리는 순서가 towel < shutter라(까치 밑에 깔려야 해서) 뒤 층이면 셔터 통·처마 뒤로 숨는다. 사람 앞(front)에서 떨어진다.
+// ③ `towel.fall` → `towel.face` → `towel.slide`(설계 7절 3번 웃음): 풀린 수건이 덕트에서 뒤집힌 N7(마름, 오른쪽 아래로)로 떨어져(결정 87e298d6)
+//   ズッシー 얼굴을 덮고(N11, 머리 위 anchor) 한 박자 멈췄다가 앞으로 미끄러져 바닥 더미가 된다.
+//   그리는 순서가 towel < shutter라(까치 밑에 깔려야 해서) 뒤 층이면 셔터 통·처마 뒤로 숨는다. 떨어짐·미끄러짐은 사람 앞(front)이다.
+//   ズッシー는 수건 상자 가운데(x 132)에 선다(높은 대상, approachPoint). 정답 길에서는 자판기(오른쪽)에서 와서 왼쪽을 보고, 처음부터 쿵하면 오른쪽을 본다.
+//   그래서 얼굴 덮기만 머리 기준(anchor, 발 y가 244~252로 달라도 얼굴에 맞음)이고, 떨어짐·미끄러짐은 화면 좌표다(형식 16절: 한 anim에 못 섞음).
 const TOWEL_FALL = {
   layer: 'front',
-  ms: [90, 90, 90, 100, 140],
-  frames: [fly(118, 70, { flip: true }), fly(124, 108, { flip: true }), fly(132, 148, { flip: true }), fly(142, 192, { flip: true }), pile()],
+  ms: [90, 90, 90],
+  frames: [fly(118, 70, { flip: true }), fly(124, 108, { flip: true }), fly(130, 146, { flip: true })],
+};
+// N11: 머리 6px 위에서 내려앉음(60ms) → 덮은 채 멈춤(520ms, ズッシー는 가만히 서 있다 = 웃음 자리) → 2px 흘러내림(120ms).
+//   덮은 동안 눈 줄·입이 안 보이고 턱 수염만 보인다. 대사(`…踏んだら、\n顔にタオル。`)는 미끄러진 뒤에 뜬다.
+const onFace = (dy) => (img) => faceTowel(img, ANCHOR_ORIGIN[0], ANCHOR_ORIGIN[1], { dy });
+const TOWEL_FACE = { ms: [60, 520, 120], frames: [onFace(-6), onFace(0), onFace(2)] };
+// 미끄러짐: 얼굴 높이(발 244 기준 가슴 앞)에서 뒤집힌 N7로 오른쪽 아래 바닥 더미(N3) 자리까지 세 칸. 칸 사이 가운데 이동 21px 안.
+//   왼쪽을 본 판에서는 등 쪽으로 흘러내리는 셈이다(더미 자리가 화면 데이터라 한쪽뿐).
+const TOWEL_SLIDE = {
+  layer: 'front',
+  ms: [90, 90, 100],
+  frames: [fly(122, 202, { flip: true }), fly(137, 216, { flip: true }), fly(146, 222, { flip: true })],
 };
 // ⑧ `towel.burst_out`: 문이 열린 통에서 젖은 수건이 N7(젖음, 안 뒤집음)로 왼쪽 아래로 튀어나와 바닥에 철퍽.
 //   `washer.spin` 뒤에 둬서 바닥 수건이 회전보다 먼저 나타나지 않는다(#1084 검사, 4-2 (a)).
@@ -380,6 +392,8 @@ const ANIMS = {
   'magpie.ruffle': RUFFLE,
   'magpie.fly_out': FLY_OUT,
   'towel.fall': TOWEL_FALL,
+  'towel.face': { anchor: { char: 'mukjik', point: 'head' }, ...TOWEL_FACE },
+  'towel.slide': TOWEL_SLIDE,
   'towel.burst_out': TOWEL_BURST_OUT,
   'washer.spin': WASHER_SPIN,
   'gap.glint': GLINT,
