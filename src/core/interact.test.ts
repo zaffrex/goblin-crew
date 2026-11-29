@@ -3,7 +3,7 @@ import screenJson from '../../content/screens/magpie_nest.json';
 import texts from '../../content/text/ja.json';
 import { characterDef, characterFaceBox, characterHitBox, CHARACTERS, type CharacterId } from './characters';
 import type { HitBox } from './hit';
-import { CHAR_SLOTS, HUD_AREA } from './hud';
+import { CHAR_SLOTS, HELD_BADGE_ZONE, HUD_AREA } from './hud';
 import { hitTest } from './hit';
 import { hotspotNameId, hudTargets, labelText, resolveTap, tap, targetIntent, worldTargets, type TapContext, type UiState } from './interact';
 import { initialState, step } from './puzzle/step';
@@ -663,6 +663,33 @@ describe('쭉이 손 1칸 입력 (ADR-1031 4절 표)', () => {
       action: { char: 'mukjik', verb: 'stomp', target: 'dryer' },
     });
     expect(resolveTap(ctxFor(p, hs), ui('mukjik'), center(CHAR_SLOTS.jjuk), 0)).toMatchObject({ kind: 'switch', char: 'jjuk' });
+  });
+
+  it('든 물건 배지 자리 = 쭉이 얼굴 칸: 쭉이면 내려놓기, 다른 사람이면 쭉이로 전환(#1093 2-3 #52-53)', () => {
+    const p = holding();
+    const at = center(HELD_BADGE_ZONE);
+    const r = resolveTap(ctxFor(p, hs), ui('jjuk'), at, 0);
+    expect(r).toMatchObject({ kind: 'act', action: { char: 'jjuk', verb: 'item', target: 'sock', item: 'sock' }, to: null });
+    expect(labelText(r.label!, hs.id, tx)).toBe('靴下をおろす');
+    // 동전 배지(280,11 18×14)처럼 작은 그림도 자리 왼쪽 끝·위 끝까지 같다.
+    expect(resolveTap(ctxFor(p, hs), ui('jjuk'), { x: HELD_BADGE_ZONE.left, y: HELD_BADGE_ZONE.top }, 0).kind).toBe('act');
+    expect(resolveTap(ctxFor(p, hs), ui('ppik'), at, 0)).toMatchObject({ kind: 'switch', char: 'jjuk' });
+    // free가 아닌 자리면 얼굴 칸과 같게 아무 일 없음(월드 걷기로 새지 않는다).
+    expect(resolveTap(ctxFor(holding({ jjuk: 'stool' }), hs), ui('jjuk'), at, 0).kind).toBe('none');
+  });
+
+  it('터치 여유 8px 안이면 배지다. 터치도 내려놓기는 2번', () => {
+    const ctx = ctxFor(holding(), hs);
+    const near = { x: HELD_BADGE_ZONE.left - 6, y: HELD_BADGE_ZONE.top + 2 };
+    expect(resolveTap(ctx, ui('jjuk'), near, 0).kind).toBe('walk');
+    const first = tap(ctx, ui('jjuk'), near, 8, true);
+    expect(first.intent.kind).toBe('select');
+    expect(tap(ctx, first.ui, near, 8, true).intent).toMatchObject({ kind: 'act', action: { target: 'sock' } });
+  });
+
+  it('빈손이면 배지 자리는 지금처럼 월드(바닥 걷기)', () => {
+    expect(resolveTap(ctxFor(empty, hs), ui('jjuk'), center(HELD_BADGE_ZONE), 0).kind).toBe('walk');
+    expect(resolveTap(ctxFor(empty, hs), ui('ppik'), center(HELD_BADGE_ZONE), 0).kind).toBe('walk');
   });
 
   it('누를 수 있는 행동은 전부 step이 invalid로 버리지 않는 모양이다(화면 전체 점, 세 캐릭터, 빈손·든 손)', () => {

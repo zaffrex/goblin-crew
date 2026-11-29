@@ -89,7 +89,8 @@ export const HUD_AREA: HitBox = { left: 300, top: 4, width: 102, height: 44 };
 
 /**
  * 든 물건 배지(설계 6-4-6a절, #1098): 쭉이 얼굴 칸 **왼쪽 바깥**. 오른쪽 끝 x 298(칸 300과 2px 틈), 세로 가운데 y 18(칸 가운데).
- * 그림일 뿐 누르는 자리가 아니다. `HUD_AREA`·`HUD_BOX`는 그대로라 이 자리 클릭은 지금처럼 월드로 간다.
+ * 쭉이가 들고 있는 동안 `HELD_BADGE_ZONE`을 누르면 쭉이 얼굴 칸과 같다(내려놓기 또는 쭉이로 전환, `resolveTap`, #1093 ⓕ).
+ * `HUD_AREA`·`HUD_BOX`는 그대로라 빈손일 때 이 자리 클릭은 지금처럼 월드로 간다.
  */
 export const HELD_BADGE_RIGHT = CHAR_SLOTS.jjuk.left - 2;
 export const HELD_BADGE_MID_Y = CHAR_SLOTS.jjuk.top + SLOT / 2;
