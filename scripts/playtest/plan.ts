@@ -24,6 +24,8 @@ export interface Layout {
   gauge: number;
   /** 캐릭터별 지금 퍼즐 자리 id (`state.at`의 사본). */
   at: Record<CharacterId, string>;
+  /** 쭉이가 든 물건 ID(`PuzzleState.hands`, #1086). 빈손이면 없다. */
+  hands?: string;
   chars: Partial<Record<CharacterId, HitBox>>;
   spots: Record<string, HitBox>;
   hotspots: Record<string, HitBox>;
@@ -114,6 +116,40 @@ export function clearPoint(box: HitBox, blockers: readonly HitBox[]): Point | nu
   return pts.find((p) => blockers.every((b) => !inside(p, b))) ?? null;
 }
 
+function planItem(screen: ScreenData, layout: Layout, action: Action, input: Input, taps: Tap[]): Plan {
+  if (action.item === undefined || layout.hands !== action.item) unreachable(action, `든 물건이 ${layout.hands ?? '없음'}이라 ${action.item ?? '?'}을(를) 쓸 수 없다`);
+  const times = input === 'touch' ? 2 : 1;
+  const why = (i: number) => (times === 2 ? `item ${i === 0 ? '선택(첫 탭)' : '실행(같은 곳 다시 탭)'}` : 'item 실행');
+  const put = action.target === action.item;
+  if (put) {
+    if (screen.spots[layout.at[action.char] ?? '']?.free !== true && layout.at[action.char] !== 'floor') unreachable(action, '내려놓기는 바닥(free 자리)에서만');
+    const b = layout.hud[HUD.char(action.char)];
+    if (!b) throw new Error(`훅 hud에 ${HUD.char(action.char)} 없음`);
+    for (let i = 0; i < times; i++) taps.push({ id: HUD.char(action.char), at: clearPoint(b, [])!, why: `put ${why(i)}` });
+    return { taps, verbByDefault: true, warnings: [] };
+  }
+  const warnings: string[] = [];
+  const box = layout.spots[action.target] ?? layout.hotspots[action.target];
+  if (!box) throw new Error(`훅에 대상 상자 없음: ${action.target}`);
+  const blockers: HitBox[] = [
+    HUD_GUARD,
+    ...Object.entries(layout.spots).filter(([id]) => id !== action.target).map(([, b]) => b),
+    ...Object.entries(layout.hotspots).filter(([id]) => id !== action.target).map(([, b]) => b),
+    ...(Object.entries(layout.chars) as [CharacterId, HitBox][]).filter(([id]) => id !== action.char).map(([, b]) => b),
+  ];
+  let point = clearPoint(box, blockers);
+  if (!point) {
+    warnings.push(`${action.target}: 다른 대상에 다 가려서 중심을 누름 (판정이 다른 대상으로 갈 수 있음)`);
+    point = clearPoint(box, [])!;
+  }
+  for (let i = 0; i < times; i++) {
+    const tap: Tap = { id: action.target, at: point, why: why(i) };
+    if (times === 2 && i === 0) tap.skipIfSelected = actionKey(action);
+    taps.push(tap);
+  }
+  return { taps, verbByDefault: true, warnings };
+}
+
 /** 정답 행동 하나 → 누를 곳 (6-4-7절). 배치 사본 하나로 전환·올라섬 뒤 상태까지 따라간다. */
 export function planAction(screen: ScreenData, layout: Layout, action: Action, input: Input, opts: PlanOptions = {}): Plan {
   const char = action.char;
@@ -128,6 +164,10 @@ export function planAction(screen: ScreenData, layout: Layout, action: Action, i
 
   // 1. 캐릭터 전환
   if (layout.active !== char) hudTap(HUD.char(char), `${char}로 전환`);
+
+  // 든 물건 행동(ADR-1031 4절 표, `interact.ts` `targetIntent`·`ownFaceIntent`, #1086). 든 채로 쭉이는 아무 대상이나 누르면 `item`이고,
+  // 내려놓기(`target === item`)는 HUD 내 얼굴 칸이다. 둘 다 step 행동이라 터치는 2번(선택 → 실행).
+  if (action.verb === 'item') return planItem(screen, layout, action, input, taps);
 
   // 2. 동사: 기본 탭과 같으면 대상만. 아니면 자기 능력 + 빈 서는 자리일 때만 올라선 뒤 한 번 더(6-4-7절 3).
   let charAt = layout.at[char];

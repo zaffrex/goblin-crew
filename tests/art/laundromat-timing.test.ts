@@ -56,7 +56,7 @@ describe('laundromat 클리어 길이 (H6, 그림이 늘리지 않음)', () => {
   });
 });
 
-// ADR-0761 H6 전체 길이: 마지막 탭 → 대기열이 빔(클리어 카드). `aha-s6-clear` 사례를 실제 scene.ts에 넣고 틱으로 잰다(#802 (d)).
+// ADR-0761 H6 전체 길이: 마지막 탭 → 대기열이 빔(클리어 카드). `aha-10-clear` 사례(v2 #1086, 전 `aha-s6-clear`)를 실제 scene.ts에 넣고 틱으로 잰다(#802 (d)).
 // 엔진과 같은 재료를 쓴다: 물건 시트 메타, 캐릭터 시트 메타(`public/sprites/*-base.json`), 글 파일(말풍선 길이 = 글자 수).
 // 시트 알파는 안 넣는다(누를 대상 고르기에만 쓰여 길이와 상관없음).
 //
@@ -100,7 +100,7 @@ function tapAndWait(s: SceneState, a: Action, input: Input): number {
 }
 
 function clearTicks(input: Input): number {
-  const c = CASES_BY_SCREEN.laundromat!.find((x) => x.id === 'aha-s6-clear')!;
+  const c = CASES_BY_SCREEN.laundromat!.find((x) => x.id === 'aha-10-clear')!;
   const s = createScene(sceneData);
   while (isBusy(s)) sceneTick(sceneData, s);
   for (const a of c.pre ?? []) tapAndWait(s, a, input);

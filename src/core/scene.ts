@@ -940,7 +940,7 @@ function lowPuzzleTargets(data: SceneData, puzzle: PuzzleState, placed: Placemen
 /**
  * 자리 비켜 주기(#968, `ui-interaction.md` 5-2-7절). 행동하는 캐릭터가 대상 앞까지 걸어갈 때(5-1절) 설 곳(`ap`)의 서 있기 몸 상자가
  * **가만히 서 있는 동료**(바닥 자리, 걷기·깡충 없음, 이번 행동 이벤트에 안 나옴)의 몸과 겹치면, 그 동료가 엔진 걷기로 비켜 선다.
- * 설 곳: 지금 x에서 가장 가까운 x 중 걷기 영역 안이고 행동하는 몸(설 곳 기준)·다른 동료와 안 겹치며 낮은 퍼즐 대상과
+ * 설 곳: 지금 x에서 가장 가까운 x 중 걷기 영역 안이고 행동하는 몸(설 곳 기준)·다른 동료와 안 겹치며 낮은 퍼즐 대상·이번 행동 대상(낮을 때)과
  * `APPROACH_GAP` 넘게 떨어진 곳(같으면 왼쪽). 대상을 피하는 x가 없으면 몸만 피하는 x, 그것도 없으면 그대로 둔다. y는 그대로.
  * 도착하면 행동하는 쪽을 본다(`stepOff` 착지 돌아서기를 같이 쓴다). 걷기는 탭한 틱에 시작해 행동하는 쪽 걷기와 나란히 간다.
  * 퍼즐 상태·BFS·세이브·`approachPoint`는 그대로다. 화면 3: ズッシー × 3번 건조기 설 곳(몸 x 303~342)이 プピ 시작 자리(x 301~334)를 덮었다.
@@ -952,6 +952,10 @@ function makeRoom(data: SceneData, s: SceneState, action: Action, events: readon
   const now = bodies(data, s);
   const area = walkAreaOf(data.screen);
   const low = lowPuzzleTargets(data, s.puzzle, s.placed);
+  // 이번 행동 대상도 피한다(#1086): 빨래방 v2 `gap`은 든 물건 대상이라 `hintAbility`가 없어서, 쭉이 × 틈 때 ズッシー(수건 쿵 자리 x 132)가
+  // 틈·열쇠 위(x 100)로 비켜 서서 클리어 그림(수건이 열쇠를 덮어 끌어옴)을 가렸다. 높은 대상은 바닥 몸과 안 겹치니 낮을 때만 넣는다.
+  const tb = targetBox(data.screen, s.puzzle, action.target, s.placed);
+  if (tb && tb.top + tb.height > HIGH_TARGET_LINE) low.push(tb);
   const placed: Partial<Record<CharacterId, HitBox>> = {};
   for (const c of CHARACTERS) {
     if (c.id === char) continue;
@@ -2188,6 +2192,8 @@ export interface SceneLayout {
   /** 화면 가운데 컷 글 ID(`ui.faint`). 없으면 null. */
   cut: string | null;
   at: Record<CharacterId, string>;
+  /** 쭉이가 든 물건 ID(`PuzzleState.hands`). 빈손이면 없다. 재생 도구가 든 물건 행동(`item`)을 누를 곳으로 바꿀 때 본다(#1086). */
+  hands?: string;
   chars: Record<CharacterId, HitBox>;
   spots: Record<string, HitBox>;
   hotspots: Record<string, HitBox>;
@@ -2217,6 +2223,7 @@ export function sceneLayout(data: SceneData, s: SceneState): SceneLayout {
     gauge: s.shownGauge,
     cut: currentCut(s),
     at: { ...s.puzzle.at },
+    ...(s.puzzle.hands === undefined ? {} : { hands: s.puzzle.hands }),
     chars: bodies(data, s),
     spots,
     hotspots,

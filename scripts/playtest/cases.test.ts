@@ -70,6 +70,8 @@ describe('frames.ts 사례 (#466 2부)', () => {
           const said = act(data, s, c.action, input, c.id, c.floor);
           // scene.ts 말풍선 글은 대사 키 그대로다(글 파일은 엔진 쪽에서 바꾼다).
           if (c.says) expect(said, c.id).toContain(c.says);
+          // 내려놓기(HUD 얼굴 칸, #1086)는 대사가 없으니 손이 비었는지로 본다.
+          if (c.action.verb === 'item' && c.action.target === c.action.item) expect(s.puzzle.hands, c.id).toBeUndefined();
         }
       });
     }
@@ -82,9 +84,10 @@ describe('frames.ts 사례 (#466 2부)', () => {
     }
   });
 
-  it('laundromat: 7절 단서 사슬 S0~S6 줄과 8-3 replay 확인 세 길(3-2 suck·1-2 reverse_key·클리어)이 다 있다', () => {
+  it('laundromat v2: 1절 첫 시도 T1~T7과 7절 박자(1·2·3·5·7·8·10)·내려놓기가 다 있다', () => {
     const ids = CASES_BY_SCREEN.laundromat!.map((c) => c.id);
-    for (const p of ['enter', 'clue-s1', 'aha-s2', 'clue-s3', 'clue-s4', 'aha-s4-suck', 'aha-s4-steal', 'aha-s5-reverse-key', 'aha-s6-clear']) {
+    const tries = ['try-t1', 'try-t2', 'try-t3', 'try-t4', 'try-t5', 'try-t6', 'try-t7'];
+    for (const p of ['enter', 'idle', ...tries, 'aha-1-', 'aha-2-', 'aha-3-', 'aha-4-', 'aha-7-', 'aha-8-', 'aha-10-clear', 'put-towel', 'put-coin']) {
       expect(ids.some((id) => id.startsWith(p)), p).toBe(true);
     }
   });

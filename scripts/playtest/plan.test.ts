@@ -191,3 +191,28 @@ describe('playtest plan (ui-interaction 6-4-7절)', () => {
     expect(p.x).toBe(8);
   });
 });
+
+describe('든 물건 행동 item (#1086, ADR-1031 4절 표)', () => {
+  const state = initialState(screen);
+  const held = (active: CharacterId, hands?: string): Layout => ({ ...fakeLayout(state, active), ...(hands ? { hands } : {}) });
+
+  it('든 물건이 다르거나 빈손이면 기본 탭으로 못 낸다', () => {
+    const a: Action = { char: 'jjuk', verb: 'item', target: 'magpie', item: 'towel' };
+    expect(() => planAction(screen, held('jjuk'), a, 'mouse')).toThrow(/든 물건이 없음/);
+    expect(() => planAction(screen, held('jjuk', 'coin'), a, 'mouse')).toThrow(/든 물건이 coin/);
+  });
+
+  it('대상에 쓰기: 대상 탭(터치 2번, 첫 탭은 이미 골라져 있으면 건너뜀)', () => {
+    const a: Action = { char: 'jjuk', verb: 'item', target: 'magpie', item: 'towel' };
+    expect(planAction(screen, held('jjuk', 'towel'), a, 'mouse').taps.map((t) => t.id)).toEqual(['magpie']);
+    const touch = planAction(screen, held('ppik', 'towel'), a, 'touch').taps;
+    expect(touch.map((t) => t.id)).toEqual(['char.jjuk', 'magpie', 'magpie']);
+    expect(touch[1]!.skipIfSelected).toBe('jjuk|item|magpie|towel');
+  });
+
+  it('내려놓기(target = item): HUD 쭉이 얼굴 칸. 다른 사람이면 전환 탭이 먼저', () => {
+    const a: Action = { char: 'jjuk', verb: 'item', target: 'towel', item: 'towel' };
+    expect(planAction(screen, held('jjuk', 'towel'), a, 'mouse').taps.map((t) => t.id)).toEqual(['char.jjuk']);
+    expect(planAction(screen, held('mukjik', 'towel'), a, 'touch').taps.map((t) => t.id)).toEqual(['char.jjuk', 'char.jjuk', 'char.jjuk']);
+  });
+});

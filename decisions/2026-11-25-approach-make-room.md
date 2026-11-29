@@ -2,7 +2,7 @@
 schema: 1
 id: ed1aa819-eab5-4a9e-b4b3-1c99f3fe8823
 title: 대상 앞까지 걷는 사람의 설 곳이 가만히 서 있는 동료와 겹치면 그 동료가 비켜 서고 행동하는 쪽을 본다
-status: accepted
+status: superseded
 accepted_via: pr-merge
 decided_at: 2026-11-25
 owner: "@zaffrex"
