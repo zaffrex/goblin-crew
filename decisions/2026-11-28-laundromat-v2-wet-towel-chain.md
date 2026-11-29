@@ -2,7 +2,7 @@
 schema: 1
 id: 498efd4d-7252-460c-b273-eb51b0fdee0e
 title: 빨래방 다시 짜기는 후보 B 전제(문 밖 열쇠를 안에서 되찾기)를 지키고, 역회전 건조기 대신 젖은 수건 물건 사슬로 짠다
-status: accepted
+status: superseded
 accepted_via: pr-merge
 decided_at: 2026-11-28
 owner: "@zaffrex"
