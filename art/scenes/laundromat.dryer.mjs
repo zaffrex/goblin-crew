@@ -73,14 +73,12 @@ export function dryer(img, x, y, { duct = true, spin, door = 'closed' } = {}) {
   if (door === 'open') openDoor(img, x, y);
   else closedDoor(img, x, y, spin);
 
-  // ── 아래: 보풀 필터 창(가로 홈 4줄) + 번호표 "3" + 발판
+  // ── 아래: 보풀 필터 창(가로 홈 4줄) + 발판
   const FY = 57;
   fill(img, x + 14, y + FY, 26, 9, (px, py) => (py === y + FY ? C.dusk : (py - y - FY) % 2 === 0 ? C.pur : C.lav));
   fill(img, x + 14, y + FY + 9, 26, 1, C.pinkL); // 필터 창 아래 턱(빛 받는 쪽)
-  // 번호표: cotton 판 5×7에 dusk 숫자 3 (세탁기 번호표와 같은 글꼴)
-  fill(img, x + 4, y + FY, 5, 7, C.cotton);
-  fill(img, x + 4, y + FY, 5, 1, C.white);
-  ['##.', '..#', '.#.', '..#', '##.'].forEach((row, j) => [...row].forEach((ch, i) => { if (ch === '#') P(5 + i, FY + 1 + j, C.dusk); }));
+  // 번호표 없음(#1093 G3): 세탁기 줄과 같은 cotton 판 + 숫자 "3"이 있으면 세탁기 3번으로 읽혀
+  // Mia가 "×세탁기를 乾燥機라 부른다"고 헷갈렸다. 번호표는 세탁기만의 말이다
   // 발판: 아래 3줄 한 단 어둡게
   fill(img, x + 1, y + H - 3, W - 5, 2, (px, py) => (py === y + H - 3 ? C.pur : C.purL));
   fill(img, x, y + H - 1, W, 1, C.pur);
