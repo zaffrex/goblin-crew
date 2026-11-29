@@ -2,7 +2,7 @@
 schema: 1
 id: 2ee89c9e-25b2-46c9-bb49-a94370ec7c47
 title: 빨래방 v1 문서 laundromat.md는 지우거나 덮지 않고 '대체됨' 안내만 달고, v2 문서는 laundromat-v2.md 이름 그대로 진실로 둔다
-status: accepted
+status: superseded
 accepted_via: pr-merge
 decided_at: 2026-11-29
 owner: "@zaffrex"

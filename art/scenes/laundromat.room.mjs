@@ -1,5 +1,5 @@
 // 화면 `laundromat` 방 껍데기 (#764, m2-art-split.md "구도·바닥 타일 붓"은 L칸). 천장·형광등·벽·아래 벽 띠·바닥·인방·벽시계·빈 열쇠 걸이,
-//   그리고 스테이지 3 B 설계(laundromat.md 2-1, 9-2 R1+R2)의 덕트 길 + 들창(판자 + 바깥 배기 후드).
+//   그리고 현역 그림 규칙(docs/design/art/laundromat-room.md 2절)의 덕트 길 + 들창(판자 + 바깥 배기 후드).
 // 아직 빌드(art/build.mjs)에 연결하지 않았다. 세탁기(laundromat.washer.mjs)·셔터(laundromat.shutter.mjs)와 같이
 //   배경 시트를 만들 때 부른다(시트가 생기는 순간 hotspot-coverage 검사가 켜진다).
 // 퍼즐과 상관없는 방 껍데기라(#802 재료 목록 1절 "그대로 두는 것") `laundromat` 다시 보기 전에 먼저 그린다.
@@ -26,14 +26,14 @@ export const WAINSCOT_Y = 172;
 export const FLOOR_Y = 236;
 /** 셔터 통 위 인방. 윗선 y 118~119가 설계 1절 "천장선 y 120"이다 */
 export const LINTEL = { x: 14, y: 118, w: 148, h: 6 };
-/** 빈 열쇠 걸이(laundromat.md 1-1 배경, 클리어 컷 `clear_hook`) */
+/** 빈 열쇠 걸이(docs/design/art/laundromat-room.md 1절, 클리어 컷 `clear_hook`) */
 export const KEY_HOOK = { x: 176, y: 150, w: 12, h: 10 };
 /** 벽시계 4시 10분. 세탁기 줄 위 선반보다 높이(사람 말풍선이 뜨는 높이 y 128~186을 피한다) */
 export const CLOCK = { cx: 268, cy: 100, r: 9 };
 /** 세탁기 줄 위 선반(세제 상자·바구니). 열쇠 걸이(176~188)를 피해 200부터 */
 export const SHELF = { x: 200, y: 160, w: 136 };
 /**
- * 건조기 배기 덕트(laundromat.md 2-1 "덕트 길 + 들창", 9-2 R1). 3번 건조기 뒤(위 끝 164)에서 세로로 올라가 runY에서 꺾이고,
+ * 건조기 배기 덕트(docs/design/art/laundromat-room.md 2절 "덕트 길 + 들창 + 후드"). 3번 건조기 뒤(위 끝 164)에서 세로로 올라가 runY에서 꺾이고,
  * 위쪽 벽을 가로질러 왼쪽 들창까지 간다. 끝(endX)에서 판자를 뚫고 밖으로 나간다.
  *   가로 구간 y 52~63은 바깥 배기 후드(HOOD)와 같은 높이다: 덕트 → 판자 → (창살 뒤) → 후드 → 둥지가 한 줄로 읽힌다.
  *   세로 구간(x 360~373, y 64~163)이 `duct` 핫스팟(352,120 30×44)이고, 열쇠패가 걸리는 자리(367, 150)도 여기다.
@@ -54,7 +54,7 @@ export const BOARD = { x: 150, y: 76, w: 36, h: 28 };
 
 const LIGHT = { x: LAMP_ON.x + LAMP_ON.w / 2, y: CEIL_Y + 6 };
 
-/** 방 껍데기 전부를 그린다(뒤 → 앞, laundromat.md 1-4 1번 줄의 세탁기 줄 전까지). */
+/** 방 껍데기 전부를 그린다(뒤 → 앞, 세탁기 줄 전까지. docs/design/art/laundromat-room.md 1절). */
 export function room(img) {
   ceiling(img);
   wall(img);
@@ -266,7 +266,7 @@ function hood(img) {
 // ── 건조기 배기 덕트: 은색 주름관(lint 몸, 빛 쪽 1px cotton, 그늘 쪽 2px lav, 8px마다 주름 lav).
 //    세로: 3번 건조기 뒤에서 runY까지. 가로: runY에서 왼쪽으로 위쪽 벽을 가로질러 들창 판자까지(약 270px).
 //    가로 구간은 천장에서 내린 걸이 셋으로 매달았다. 왼쪽 끝은 판자를 뚫고 나가며 둘레에 뜯긴 구멍(plum)과 은색 테이프.
-//    덕트 lint(Y178)는 벽 cotton(222)과 44, 천장 dusk(87)와 91 차(laundromat.md 2-1 "명도 차 30").
+//    덕트 lint(Y178)는 벽 cotton(222)과 44, 천장 dusk(87)와 91 차(docs/design/art/laundromat-room.md 1절 "명도 차 30").
 function duct(img) {
   const { x, w, bottom, runY, runH, endX } = DUCT;
   const x1 = x + w; // 세로 구간 오른쪽 끝(제외)
