@@ -25,6 +25,17 @@ const DIGIT = {
 };
 
 /**
+ * 빨래 든 통(`door: 'load'`)의 더미 색. 통마다 주색 하나(5개 중 3개)를 둔다(#1093 H3).
+ * 2번 분홍, 3번 겨자(yelD, プピ 비옷 yel·yelL보다 한 단 어둡다), 4번 보라. 빨강은 안 쓴다: 시작 때 ノビー 빨간 셔츠가 2번 앞에 서고,
+ * 방 그림 6절 빨강 규칙(빨강이 배경에 안 묻히게)과 같은 쪽이다. 4번에 빨강·분홍이 없어서 머리 위 빨간 양말이 겹쳐도 더미에 안 섞인다(#985 1-1).
+ */
+export const LAUNDRY_BY_N = {
+  2: [C.pink, C.lint, C.pink, C.pinkL, C.pink],
+  3: [C.yelD, C.lint, C.yelD, C.wood, C.yelD],
+  4: [C.pur, C.lav, C.pur, C.lint, C.pur],
+};
+
+/**
  * 세탁기 한 대를 (x, y) 왼쪽 위에 그린다.
  * @param {object} o
  * @param {number} o.n 번호표 숫자(1~4)
@@ -81,10 +92,12 @@ export function washer(img, x, y, { n, door = 'empty' }) {
     ellipse(img, cx, cy, RI, RI, glass);
     if (door === 'load') {
       // 통 바닥에 빨래 더미: 색 덩어리 몇 개(유리 너머라 한 단 어둡게 보이는 색만)
-      const LAUNDRY = [C.red, C.yelD, C.pink, C.pur, C.lint];
-      for (let i = 0; i < 9; i++) {
-        const bx = cx - 7 + hash(n, i, 1) * 14, by = cy + 3 + hash(n, i, 2) * 4;
-        ellipse(img, bx, by, 2.6, 1.8, (px, py) => (Math.hypot(px + 0.5 - cx, py + 0.5 - cy) < RI - 1 ? LAUNDRY[(i + n) % 5] : undefined));
+      // 통마다 주색이 다르다(#1093 H3): 사람이 한 통을 가려도 다른 통 빨래가 "옮겨 간" 것으로 안 읽힌다(#985)
+      const LAUNDRY = LAUNDRY_BY_N[n] ?? LAUNDRY_BY_N[2];
+      // 더미는 유리 아래 절반까지 찬다(#1093 H3: 아래 1/3뿐이면 "빈 통"으로 읽혔다). 13덩이, 높이 cy+1 ~ cy+7
+      for (let i = 0; i < 13; i++) {
+        const bx = cx - 7 + hash(n, i, 1) * 14, by = cy + 1 + hash(n, i, 2) * 6;
+        ellipse(img, bx, by, 2.6, 1.8, (px, py) => (Math.hypot(px + 0.5 - cx, py + 0.5 - cy) < RI - 1 ? LAUNDRY[i % LAUNDRY.length] : undefined));
       }
       // 반사 띠는 빨래 위에도 남는다
       ellipse(img, cx, cy, RI, RI, (px, py, ex, ey) => (ex + ey < -0.55 && ex + ey > -0.95 && Math.hypot(ex, ey) > 0.35 ? C.tealM : undefined));
