@@ -171,6 +171,50 @@ export function poleTowel(img, x, y, { wet = false } = {}) {
 /** 검사용: 채움 줄(외곽선 빼고). */
 export const TOWEL_ITEM_ROWS = { pile: PILE_ROWS, pole: POLE_TOWEL_ROWS };
 
+// ═════════════ N12 흠뻑 수건 밑 물웅덩이 (16-6절, C3 다시 짜기 B #1132) ═════════════
+// ⑦ 탈수 전에 문이 벌컥 열려 나온 흠뻑 수건(`towel.soaked`) 밑에 고인 물. 짜면(`weight.wring`, ズッシー 쿵) 웅덩이만 사라지고 N3 젖음이 남는다.
+// 흠뻑 ↔ 짠 뒤를 가르는 그림은 이 칸 하나다. 수건 색은 둘 다 N3 젖음(WET)이고, 성질 효과 시트(prop-fx 물방울)는 아직 엔진에 안 붙었다.
+// 물방울 있음/없음으로 가르지 않는 이유: 물방울은 `ぬれた` 표시라(결정 ecaf5e6b·682a4a40) 이 화면에서만 뜻이 한 단 올라가면 안 된다.
+//
+// 크기 44×6(설계 표 "약 36×4"에서 키움, #1132 Luna 리뷰 4번). 더미(32×12) 아래 끝에 36×4를 맞추면 양옆 2px만 보여 눈에 안 들어온다.
+// 그래서 더미 아래로 4줄(y 244~247)을 내민다. 캐릭터는 발 기준선 위로만 그려지니(시트 anchor 아래 끝 = 발 y), 동료가 더미 앞에 서도
+// 이 앞쪽 띠는 남는다. ⑦은 プピ가 세탁기를 울려 일어나고, 왼쪽(까치 쪽)에서 오면 プピ는 세탁기 왼쪽 x 156에 서서 더미 왼쪽을 가린다.
+// 그래서 웅덩이를 오른쪽으로 치우쳤다(더미 왼쪽 밖 4px, 오른쪽 밖 8px). 왼쪽 끝 x 152는 틈 상자 오른쪽 끝 120에서 32px 떨어져 수건 → 틈을 미리 잇지 않는다.
+//
+// 색: 몸 teal(Y86) + 형광등 반사 tealL(Y188) 가로 줄 + 반짝 white 1점, 가장자리 tealD(Y53). 바닥 woodL(Y149)과 63·39·96 차.
+// 가장자리를 tealD로 두른 건 바닥 판자 이음매 wood(Y103, y 244·252)와 teal 차가 17뿐이라서다(tealD는 50). tealM(Y132)은 woodL과 17 차라 안 쓴다(띠 결정 fac85337).
+// 외곽선(ink)은 없다: 만지는 물건은 수건이고 물은 바닥이다(ADR-0007 결정 3-1). 그리는 순서는 웅덩이 → 더미(더미가 위).
+export const PUDDLE_W = 44;
+export const PUDDLE_H = 6;
+/** N12 자리: N3 더미 그림 상자(외곽선 포함 32×12) 왼쪽 위 기준. 더미 아래 끝 줄(dy 11) 위 2줄 + 아래 4줄 */
+export const PUDDLE_AT = { dx: -4, dy: 10 };
+const PUDDLE_ROWS = [
+  '...DLLLLLTTTTTTTTTTTTTTTTTTTTTTTTTTTLLLTTD..',
+  '.DLLTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTD',
+  'DTTTTTTTTTTTTTTTTTTTTLLLWLLLTTTTTTTTTTTTTTTD',
+  'DTTTTTLLLLLTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTD.',
+  '..DTTTTTTTTTTTTTTTTTTTTTTTTTTTLLLLTTTTTTD...',
+  '.......DTTTTTTTTTTTTTTTTTTTTTTTTTTTD........',
+];
+const PUDDLE_LEGEND = { T: C.teal, L: C.tealL, W: C.white, D: C.tealD };
+
+/** N12 물웅덩이만. (x, y) = 웅덩이 상자(44×6) 왼쪽 위. 외곽선 없음. */
+export function soakPuddle(img, x, y) {
+  stamp(img, x, y, PUDDLE_ROWS, PUDDLE_LEGEND);
+}
+
+/**
+ * 흠뻑 수건 멈춘 모습 = N12 웅덩이 + N3 젖음. (x, y) = N3 더미 그림 상자 왼쪽 위(`floorTowel`과 같은 자리).
+ * 물건 시트 `towel`의 `towel.soaked` 줄과 `towel.burst_out` 마지막 칸이 쓴다(화면 JSON PR에서 붙임).
+ */
+export function soakedPile(img, x, y) {
+  soakPuddle(img, x + PUDDLE_AT.dx, y + PUDDLE_AT.dy);
+  floorTowel(img, x, y, { wet: true });
+}
+
+/** 검사용: N12 채움 줄과 색 */
+export const PUDDLE = { rows: PUDDLE_ROWS, legend: PUDDLE_LEGEND };
+
 // ═════════════ N6 문 닫힌 세탁기 유리 너머 도는 수건 (2칸) ═════════════
 // ⑥ チャリン 뒤 문이 닫히고(열림 → 닫힘 두 그림을 바로 넘김, 0칸) ⑦ 통이 돈다. 칸 A(가라앉음)와 B(오른쪽 벽으로 들림)를 번갈아 놓으면 수건이 통 속에서 뒤집힌다.
 // 세탁기는 방향이 정답과 상관없어서 2칸이면 된다(건조기 O4는 정·역회전을 갈라야 해서 3칸이었다).
