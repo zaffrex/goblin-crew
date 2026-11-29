@@ -94,10 +94,11 @@
         { "fx": ["squeak_text", "ppik"] },
         { "anim": ["magpie", "ruffle"] },
         { "anim": ["magpie", "fly_out"] },
+        { "anim": ["towel", "loosen"] },
         { "fx": ["rattle", "towel"] },
         { "say": ["ppik", "laundromat.magpie_startle"] }
       ],
-      "note": "① sound.startle. 털 곤두섬 → 날아감(fly_out 메타 hold). 날아가면 수건 귀퉁이가 늘어진 그림(N1 둘째 칸)은 시트 states가 magpie.gone으로 바꾼다. 그 뒤 수건이 출렁(코드 흔들기, 0칸)해서 눈을 빈 둥지에서 수건으로 데려온다(단서 사슬 표 C3 길 D, #1093)"
+      "note": "① sound.startle. 털 곤두섬 → 날아감(fly_out 메타 hold). 날아간 뒤 `towel.loosen`(N1 늘어짐 칸 150ms, 0칸)이 귀퉁이를 푼다. 이 줄이 있어야 수건 그림의 magpie.gone이 까치가 떠난 뒤에 바뀐다(없으면 プピ 쥐기 끝, 털 곤두섬 중에 먼저 풀림). 그 뒤 수건이 출렁(코드 흔들기, 0칸)해서 눈을 빈 둥지에서 수건으로 데려온다(단서 사슬 표 C3 길 D, #1093)"
     },
     {
       "id": "towel_wake",
@@ -111,6 +112,7 @@
         { "fx": ["squeak_text", "ppik"] },
         { "anim": ["magpie", "ruffle"] },
         { "anim": ["magpie", "fly_out"] },
+        { "anim": ["towel", "loosen"] },
         { "fx": ["rattle", "towel"] },
         { "say": ["ppik", "laundromat.magpie_startle"] }
       ],

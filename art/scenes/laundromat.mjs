@@ -131,6 +131,11 @@ const TOWEL_SLIDE = {
   ms: [90, 90, 100],
   frames: [fly(122, 202, { flip: true }), fly(137, 216, { flip: true }), fly(146, 222, { flip: true })],
 };
+// ① `towel.loosen`: 까치가 창 밖으로 빠져나간 **뒤에** 귀퉁이가 풀린다(N1 늘어짐 칸 그대로, 0칸).
+//   이 anim이 없으면 수건 그림이 magpie.gone을 첫 anim(プピ 쥐기) 끝에 따라가서, 까치가 아직 털을 곤두세우는 동안
+//   귀퉁이가 먼저 풀렸다(출렁보다 0.73초 앞, #1112 리뷰). 수건 자기 anim이 생기면 보이는 플래그가 이 anim 시작에 바뀐다(4-2절).
+//   150ms 멈춤 = "풀렸다" 한 박자 → 바로 뒤 `rattle` 출렁. 칸 수가 아니라 시점만 고친다.
+const TOWEL_LOOSEN = { ms: [150], frames: [(img) => ductTowel(img, { corner: 'loose' })] };
 // ⑧ `towel.burst_out`: 문이 열린 통에서 젖은 수건이 N7(젖음, 안 뒤집음)로 왼쪽 아래로 튀어나와 바닥에 철퍽.
 //   `washer.spin` 뒤에 둬서 바닥 수건이 회전보다 먼저 나타나지 않는다(#1084 검사, 4-2 (a)).
 const TOWEL_BURST_OUT = { ms: [90, 110, 160], frames: [fly(168, 190, { wet: true }), fly(156, 208, { wet: true }), pile(true)] };
@@ -392,6 +397,7 @@ const OBJECTS = {
 const ANIMS = {
   'magpie.ruffle': RUFFLE,
   'magpie.fly_out': FLY_OUT,
+  'towel.loosen': TOWEL_LOOSEN,
   'towel.fall': TOWEL_FALL,
   'towel.face': { anchor: { char: 'mukjik', point: 'head' }, ...TOWEL_FACE },
   'towel.slide': TOWEL_SLIDE,
