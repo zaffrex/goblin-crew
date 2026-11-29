@@ -275,6 +275,10 @@ export interface SceneState {
    * 그 전에 다른 곳으로 걷기 시작하면(목표가 `to`가 아니게 되면) 돌지 않고 지운다. 그림 전용이다.
    */
   stepOff: Partial<Record<CharacterId, StepOff>>;
+  /**
+   * 그 캐릭터의 대사가 없는 행동의 비켜 서기(#1093 ⓔ, 5-1-1절): 대기열이 빌 때 엔진 걷기를 시작한다. 새 행동이 오면 지운다. 그림 전용이다.
+   */
+  stepOffIdle: StepOff | null;
   cleared: boolean;
   /**
    * 남은 이벤트가 모두 시작 연출(`onEnter`)인가(`ui-interaction.md` 5절 예외 넷 1, #700). 월드 탭이 오면 남은 시작 연출을 끝내고 그 탭을 평소대로 처리한다.
@@ -478,6 +482,7 @@ export function createScene(data: SceneData): SceneState {
     riding,
     pinDrop: {},
     stepOff: {},
+    stepOffIdle: null,
     cleared: false,
     intro: false,
     walkStart: null,
@@ -928,12 +933,22 @@ export function approachPoint(
 }
 
 /**
- * 높은 대상 뒤 비켜 설 점(#862, `ui-interaction.md` 5-1-1절). 바닥에서 높은 대상(상자 아래쪽이 `HIGH_TARGET_LINE` 위)으로 걸어가
- * 행동했고 행동 뒤에도 바닥에 있는데, 설 곳(`ap`)의 서 있기 몸 상자가 **낮은 퍼즐 대상**(`hintAbility` 있는 핫스팟·자리, 행동 뒤 상자)과
- * 겹치면, 그 대상들·동료 몸과 안 겹치는 가장 가까운 x를 준다. 온 쪽(`fromX`)을 먼저 보고 없으면 반대쪽. y는 그대로. 아니면 null.
- * `hintAbility` 없는 핫스팟(장난감·배경 물건, #598)은 덮어도 된다: 분수 테두리처럼 높은 대상 바로 아래에 늘 있는 것이라서다.
- * 퍼즐 상태와 무관한 연출 계산이고, 걷기는 그 행동의 이 캐릭터 첫 `say`가 시작될 때 엔진 걷기로 한다(말풍선 잠금 안에 끝난다).
- * 화면 2: 오리 → 재킷 `high` 뒤 ノビー(x 224)가 땅 비둘기 상자 가운데를 덮어 ズッシー 탭이 전환으로 먹혔다(#601 모바일 1회 #27).
+ * 낮은 대상 뒤 비켜 서기(#1093 ⓔ)의 가장 먼 거리(px). 1.5px/틱이라 1.07초, 그 캐릭터 첫 대사 잠금(1.0초)과 비슷하다.
+ * 빨래방에서 재 보니 쭉이 × 동전 뒤(동료 둘이 세탁기 줄에 섬) 건조기를 안 덮는 자리가 83px, ズッシー × 자판기 쿵 뒤 동전을 안 덮는 자리가
+ * 133px(건조기·동료 너머)였다. 앞은 비키고 뒤는 안 비킨다: 행동 직후 130px 넘게 걸으면 "자리를 뜬다"로 읽힌다.
+ */
+export const STEP_OFF_LOW_MAX = 96;
+
+/**
+ * 행동 뒤 비켜 설 점(#862, #1093 ⓔ, `ui-interaction.md` 5-1-1절). 바닥에서 대상으로 걸어가 행동했고 행동 뒤에도 바닥에 있는데,
+ * 설 곳(`ap`)의 서 있기 몸 상자가 덮으면 안 되는 대상(행동 뒤 상자)과 겹치면, 그 대상들·동료 몸과 안 겹치는 가장 가까운 x를 준다.
+ * 온 쪽(`fromX`)을 먼저 보고 없으면 반대쪽. y는 그대로. 아니면 null.
+ * - 높은 대상(상자 아래쪽이 `HIGH_TARGET_LINE` 위): 낮은 **퍼즐** 대상(`hintAbility` 있는 핫스팟·자리)만 본다. `hintAbility` 없는
+ *   핫스팟(장난감·배경 물건, #598)은 덮어도 된다: 분수 테두리처럼 높은 대상 바로 아래에 늘 있는 것이라서다.
+ *   화면 2: 오리 → 재킷 `high` 뒤 ノビー(x 224)가 땅 비둘기 상자 가운데를 덮어 ズッシー 탭이 전환으로 먹혔다(#601 모바일 1회 #27).
+ * - 낮은 대상: 이번 대상을 뺀 **모든** 낮은 핫스팟과 낮은 퍼즐 자리를 본다. 설 곳은 대상 옆이라 이웃을 덮는 건 우연이고, 장난감도 누르는 대상이다.
+ *   화면 3: 쭉이 × 동전(왼쪽에서 옴) 설 곳 x 369가 건조기 상자 35%를 덮어 ズッシー × 건조기 탭이 ノビー 전환으로 먹혔다(Mia 2-3 #39-41).
+ * 퍼즐 상태와 무관한 연출 계산이다. 걷기는 그 행동의 이 캐릭터 첫 `say`가 시작될 때, 대사가 없으면 대기열이 빌 때 엔진 걷기로 한다.
  */
 function stepOffPoint(
   data: SceneData,
@@ -947,11 +962,12 @@ function stepOffPoint(
 ): { to: Point; face: Facing } | null {
   const char = action.char;
   const tb = targetBox(data.screen, before, action.target, s.placed);
-  if (!tb || tb.top + tb.height > HIGH_TARGET_LINE) return null;
+  if (!tb) return null;
   if (!isFree(data, after.at[char] ?? '')) return null;
   if (events.some((e) => (e.type === 'walk' || e.type === 'place' || e.type === 'release') && e.char === char)) return null;
   if (events.some((e) => e.type === 'faint' || e.type === 'clear')) return null;
-  const low = lowPuzzleTargets(data, after, s.placed, action.target);
+  const high = tb.top + tb.height <= HIGH_TARGET_LINE;
+  const low = high ? lowPuzzleTargets(data, after, s.placed, action.target) : lowTargets(data, after, s.placed, action.target);
   const def = characterDef(char);
   const face = ap.face ?? s.walkers[char].facing;
   if (!low.some((b) => boxesOverlap(characterHitBox(def, ap.x, ap.y, face), b))) return null;
@@ -962,20 +978,45 @@ function stepOffPoint(
     const o = s.walkers[c.id];
     mates.push(o.target ? characterHitBox(characterDef(c.id), o.target.x, o.target.y, o.facing) : now[c.id]);
   }
+  // 낮은 대상이면 비켜 설 곳은 이번 대상(행동 뒤 상자)도 피한다(자리 비켜 주기 #1086과 같은 이유). 처음 설 곳은 대상 옆이라 조건에는 안 넣는다.
+  const afterBox = high ? null : targetBox(data.screen, after, action.target, s.placed);
+  const avoid = afterBox ? [...low, afterBox] : low;
   const clear = (x: number, f: Facing): boolean => {
     const body = characterHitBox(def, x, ap.y, f);
     const grown = { left: body.left - APPROACH_GAP, top: body.top, width: body.width + 2 * APPROACH_GAP, height: body.height };
-    return !low.some((b) => boxesOverlap(grown, b)) && !mates.some((b) => boxesOverlap(body, b));
+    return !avoid.some((b) => boxesOverlap(grown, b)) && !mates.some((b) => boxesOverlap(body, b));
   };
   const area = walkAreaOf(data.screen);
   const first: Facing = fromX < ap.x ? -1 : 1;
-  for (const dir of [first, -first as Facing]) {
-    for (let x = ap.x + dir; x >= area.left && x <= area.right; x += dir) {
-      // 도착하면 처음 대상 쪽으로 돌아선다(#865 Luna): 등지고 서면 "포기하고 간다"로 읽힌다.
-      if (clear(x, dir)) return { to: { x, y: ap.y }, face: tb.left + tb.width / 2 < x ? -1 : 1 };
+  // 도착하면 처음 대상 쪽으로 돌아선다(#865 Luna): 등지고 서면 "포기하고 간다"로 읽힌다.
+  const land = (x: number): { to: Point; face: Facing } => ({ to: { x, y: ap.y }, face: tb.left + tb.width / 2 < x ? -1 : 1 });
+  const inArea = (x: number): boolean => x >= area.left && x <= area.right;
+  if (high) {
+    // 높은 대상: 온 쪽을 끝까지 먼저 본다(#862).
+    for (const dir of [first, -first as Facing]) {
+      for (let x = ap.x + dir; inArea(x); x += dir) if (clear(x, dir)) return land(x);
+    }
+    return null;
+  }
+  // 낮은 대상: 가장 가까운 x, 같으면 온 쪽, `STEP_OFF_LOW_MAX` 안(#1093 ⓔ). 빨래방 바닥은 대상이 촘촘해서 온 쪽만 끝까지 보면 120px씩 걸었다.
+  for (let d = 1; d <= STEP_OFF_LOW_MAX; d++) {
+    for (const dir of [first, -first as Facing]) {
+      const x = ap.x + dir * d;
+      if (inArea(x) && clear(x, dir)) return land(x);
     }
   }
   return null;
+}
+
+/** 낮은 대상 뒤 비켜 서기(#1093 ⓔ)가 피하는 상자: 낮은 퍼즐 대상 + `hintAbility` 없는 낮은 핫스팟(장난감·든 물건 대상). `skip`은 뺀다. */
+function lowTargets(data: SceneData, puzzle: PuzzleState, placed: Placements, skip: string): HitBox[] {
+  const low = lowPuzzleTargets(data, puzzle, placed, skip);
+  for (const [id, def] of Object.entries(data.screen.hotspots)) {
+    if (id === skip || def.hintAbility !== undefined) continue;
+    const b = targetBox(data.screen, puzzle, id, placed);
+    if (b && b.top + b.height > HIGH_TARGET_LINE) low.push(b);
+  }
+  return low;
 }
 
 /** 낮은 퍼즐 대상(`hintAbility` 있는 핫스팟·자리 중 아래쪽이 `HIGH_TARGET_LINE` 아래인 것)의 지금 상자. `skip`은 뺀다. */
@@ -1187,6 +1228,7 @@ export function runAction(data: SceneData, s: SceneState, action: Action, to: Po
   else if (tb) s.reach[action.char] = { x: tb.left + tb.width / 2, y: tb.top + tb.height };
   else delete s.reach[action.char];
   const n = bump(s, variantKey(r.source, r.ruleId, action));
+  s.stepOffIdle = null;
   let off = ap && fromFloor && !sb ? stepOffPoint(data, s, prev, r.state, action, events, ap, w.x) : null;
   for (const ev of events) {
     if (ev.type === 'say' && off && ev.speaker === action.char) {
@@ -1199,6 +1241,8 @@ export function runAction(data: SceneData, s: SceneState, action: Action, to: Po
     else if (ev.type === 'anim') s.queue.push({ ...ev, name: nthAnim(data, ev.target, ev.name, n) });
     else s.queue.push(ev === leaving?.walk && downFace !== null ? { ...ev, face: downFace } : ev);
   }
+  // 그 캐릭터의 대사가 없는 행동(집기 등, #1093 ⓔ): 대기열이 빌 때 비켜 선다.
+  if (off) s.stepOffIdle = { char: action.char, ...off };
   const hint = hintEvent(data, s, r.source, action);
   if (hint) s.queue.push(hint);
   if (events.some((e) => e.type === 'clear')) s.clearAt = s.tick;
@@ -1288,6 +1332,17 @@ export function takeWalkStart(s: SceneState): { char: CharacterId; dist: number 
 export function charWalking(s: SceneState, char: CharacterId): boolean {
   const cur = s.current?.ev;
   return s.walkers[char].target !== null || s.hops[char] !== undefined || (cur?.type === 'walk' && cur.char === char);
+}
+
+/** 대사 없는 행동의 비켜 서기(#1093 ⓔ): 대기열이 비었고 그 사람이 아직 행동 자리에 서 있으면 엔진 걷기를 시작한다. */
+function startIdleStepOff(data: SceneData, s: SceneState): void {
+  const off = s.stepOffIdle;
+  if (!off) return;
+  s.stepOffIdle = null;
+  const w = s.walkers[off.char];
+  if (w.target || s.hops[off.char] || !isFree(data, s.puzzle.at[off.char] ?? '')) return;
+  walkTo(w, off.to, walkAreaOf(data.screen));
+  s.stepOff[off.char] = off;
 }
 
 /** 비켜 서기(#862) 도착: `to`에 서 있으면 처음 대상 쪽으로 돈다. 다른 곳으로 걷기 시작했으면 돌지 않고 잊는다. */
@@ -1852,6 +1907,7 @@ export function sceneTick(data: SceneData, s: SceneState): void {
       if (!next) {
         prunePlaced(data, s);
         settle(s);
+        startIdleStepOff(data, s);
         return;
       }
       s.current = start(data, s, next);

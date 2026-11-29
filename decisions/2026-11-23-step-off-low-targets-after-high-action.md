@@ -2,7 +2,7 @@
 schema: 1
 id: 56576de5-4721-4a10-8828-cb63356d0e1f
 title: 높은 대상 밑에서 행동한 뒤 몸이 낮은 퍼즐 대상(hintAbility 있음)을 덮으면 그 캐릭터 첫 대사 시작 때 비켜 선다
-status: accepted
+status: superseded
 accepted_via: pr-merge
 decided_at: 2026-11-23
 owner: "@zaffrex"
