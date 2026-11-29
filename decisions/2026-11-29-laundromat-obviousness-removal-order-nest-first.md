@@ -2,7 +2,7 @@
 schema: 1
 id: d902eb01-f9b5-43fd-9279-d7a380d66aae
 title: 빨래방 묶음 3이 '뻔함'으로 나오면 단서는 글부터 빼되 맨 앞에 H1 빈 둥지 줄의 수건 낱말을 빼고(⓪ → C3 A 첫 줄 → 힌트 ② → 출렁), 판정 셈은 그대로 한다
-status: accepted
+status: superseded
 accepted_via: pr-merge
 decided_at: 2026-11-29
 owner: "@zaffrex"
