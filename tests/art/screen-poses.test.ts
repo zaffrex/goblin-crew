@@ -144,8 +144,7 @@ function missingObjectAnims(screen: ScreenData): string[] | null {
 const MISSING_OBJECT_ANIMS: Record<string, string[]> = {
   magpie_nest: [],
   park_fountain: [],
-  // v2(#1031): N11 face는 칸을 아직 안 그렸다(#1067). 그 전까지 엔진 폴백 0.5초.
-  laundromat: ['towel.face'],
+  laundromat: [],
 };
 
 describe('물건 anim 장부 (#764, 실패 반응 그림)', () => {
