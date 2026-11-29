@@ -25,7 +25,7 @@ export interface FirstNotes {
    * `hover`가 있으면 마우스 전환 알림이다(#692): 마우스가 다른 대상으로 옮겨 가면(`noteHover`) 호버 라벨에 자리를 내준다.
    * `walk`가 있으면 긴 걷기 안내다(#38): 그 캐릭터의 걷기가 끝나면(`noteWalkDone`) 지운다.
    */
-  note: { text: string; until: number | null; hover?: string; walk?: CharacterId } | null;
+  note: { text: string; until: number | null; hover?: string | null; walk?: CharacterId } | null;
   /**
    * 서는 자리로 가는 중인 사람(6-4-1a절). busy가 풀리면 `noteStood`가 본다.
    * `touch`: 올라서기를 실행한 탭이 터치였나. 터치면 안내 글 대신 그 자리 특기를 고른 상태로 만든다(6-4-1a-1절, #710).
@@ -77,9 +77,24 @@ export function noteSwitched(n: FirstNotes, text: string, tick: number, touch: b
   n.note = touch ? { text, until: null } : { text, until: tick + SWITCH_NOTE_TICKS, hover: hoverKey };
 }
 
-/** 마우스 호버 라벨이 다시 정해졌다. 전환 알림을 띄운 자리와 다른 대상이면 알림을 지운다(#692, "마우스는 호버가 바꾼다"). */
+/**
+ * 집기 알림 `{item}を持った`(설계 6-4-6a절 2, #1098). 집기 연출이 끝나는 틱에 부른다(누른 순간이 아니다). 시간·지우기는 전환 알림과 같다:
+ * 마우스 0.8초(그 사이 다른 대상으로 가면 호버), 터치는 다음 탭까지. 다른 안내가 떠 있으면 덮지 않는다.
+ * `hoverKey`는 지금 마우스 아래 라벨 키다. 연출 중이라 호버를 못 쟀으면 null을 넘긴다: 클릭 때 키를 쓰면 연출 뒤 라벨(`あるく`)과 달라
+ * 1px만 움직여도 지워진다(PR #1100 리뷰). null이면 다음 호버 키를 기준으로 삼는다(`noteHover`).
+ */
+export function notePicked(n: FirstNotes, text: string, tick: number, touch: boolean, hoverKey: string | null): void {
+  if (n.note) return;
+  n.note = touch ? { text, until: null } : { text, until: tick + SWITCH_NOTE_TICKS, hover: hoverKey };
+}
+
+/**
+ * 마우스 호버 라벨이 다시 정해졌다. 전환 알림을 띄운 자리와 다른 대상이면 알림을 지운다(#692, "마우스는 호버가 바꾼다").
+ * 기준이 아직 없으면(`hover: null`, 연출 중에 뜬 집기 알림) 이 키를 기준으로 삼는다.
+ */
 export function noteHover(n: FirstNotes, hoverKey: string): void {
-  if (n.note?.hover !== undefined && n.note.hover !== hoverKey) n.note = null;
+  if (n.note?.hover === null) n.note.hover = hoverKey;
+  else if (n.note?.hover !== undefined && n.note.hover !== hoverKey) n.note = null;
 }
 
 /** 호버 라벨 비교용 키. 라벨이 없으면 빈 글. */

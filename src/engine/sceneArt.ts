@@ -85,6 +85,16 @@ export function drawSceneFrame(ctx: CanvasRenderingContext2D, art: SceneArt, fra
   ctx.drawImage(source, sx, sy, w, h, f.at[0] + (nudge?.dx ?? 0), f.at[1] + (nudge?.dy ?? 0), w, h);
 }
 
+/** 칸 하나를 (x, y)에 정수 배율로 그린다(HUD 든 물건 배지, 6-4-6a절). 외곽선 없음. 시트가 아직이면 false. */
+export function drawSceneFrameScaled(ctx: CanvasRenderingContext2D, art: SceneArt, frame: number, at: { x: number; y: number }, scale: number): boolean {
+  if (!art.objectsReady) return false;
+  const f = art.meta.frames[frame];
+  if (!f) return false;
+  const [sx, sy, w, h] = f.src;
+  ctx.drawImage(art.objects, sx, sy, w, h, at.x, at.y, w * scale, h * scale);
+  return true;
+}
+
 /**
  * 머리 위 칸(형식 기록 16절) 하나를 `headPlace` 자리에 그린다. `flip`이면 좌우로 뒤집는다(캐릭터가 왼쪽을 본다).
  * 외곽선은 없다(대상 아님). 시트가 아직이면 아무것도 안 한다.
