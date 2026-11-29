@@ -57,12 +57,12 @@
 
 ## 6. 빨강 규칙 (옛 X4)
 - 셔터·3번 건조기·세제 자판기(큰 배경 물건)에는 **빨강을 안 쓴다.** 원래 이유는 옛 초안("높은 걸쇠", `b23c748` 시점 `laundromat.md` X4)에서 빨강을 걸쇠 단서와 プピ 장화 전용으로 두려던 것이다. v2에 걸쇠는 없지만, 빨강 셔츠(ノビー)·빨강이 배경 기계에 묻히지 않게 하는 쓸모가 남아서 세 파일이 계속 따른다.
-- 예외 둘(작은 단서·장식): 길바닥 열쇠 끈 redD 3px(4절), 세탁기 유리 속 빨래 점(`laundromat.washer.mjs` `LAUNDRY`). v2 수건은 빨강 대신 teal 계열이다(v2 문서 2절 수건 색).
+- 예외 둘(작은 단서·장식): 길바닥 열쇠 끈 redD 3px(4절), 세탁기 유리 속 빨래 점(`laundromat.washer.mjs` `LAUNDRY_BY_N`). #1093 H3부터 빨래 더미는 빨강을 안 쓴다(2번 분홍·3번 겨자·4번 보라, 시작 때 ノビー 빨간 셔츠가 2번 앞에 선다). v2 수건은 빨강 대신 teal 계열이다(v2 문서 2절 수건 색).
 
 ## 7. 고정 물건 그림 파일과 자리
 | 물건 | 그림 | 자리(핫스팟) | 메모 |
 |---|---|---|---|
-| 세탁기 줄 | [`laundromat.washer.mjs`](../../../art/scenes/laundromat.washer.mjs) 3모습 | `washer` 177,180 38×56(1번) | 1번 `open`이 v2 기본(N4~N6이 이 위에 그린다) |
+| 세탁기 줄 | [`laundromat.washer.mjs`](../../../art/scenes/laundromat.washer.mjs) 3모습 | `washer` 177,180 38×56(1번) | 1번 `open`이 v2 기본(N4~N6이 이 위에 그린다). 2~4번은 배경에 구운 `load`(남의 빨래가 든 통, #1093 H3). 통마다 더미 주색이 달라 사람이 한 통을 가려도 빨래가 "옮겨 간" 것으로 안 읽힌다(#985). 핫스팟은 없다(결정 1c2a84b9) |
 | 3번 건조기 | [`laundromat.dryer.mjs`](../../../art/scenes/laundromat.dryer.mjs) 정지 | `dryer_3` 344,164 48×72 | 몸 purL 라일락(세탁기 민트와 색상이 달라 "혼자 다른 기계"). 문 X자 테이프. 문틈 분홍 양말 |
 | 세제 자판기 | [`laundromat.vending.mjs`](../../../art/scenes/laundromat.vending.mjs) | `soap_vending` 436,148 40×88 | `spill_coin` 동전 털기 그대로 |
 | 셔터 | [`laundromat.shutter.mjs`](../../../art/scenes/laundromat.shutter.mjs) | `shutter` 24,140 128×104 | 3절 |

@@ -40,7 +40,7 @@ const VEND_BOX = [436, 148, 40, 88];
 const WASHER_BOX = [177, 180, 38, 56];
 /** 세탁기 줄(배경). laundromat-bg-sketch.mjs와 같은 값(#853). 1번(i = 0)은 `washer` 물건이라 배경에서 뺀다 */
 const ROW = { x0: 176, y: 180, pitch: 40 };
-const ROW_DOORS = ['open', 'load', 'empty', 'empty']; // #935 후보 11: 빨래 든 통은 2번 하나뿐
+const ROW_DOORS = ['open', 'load', 'load', 'load']; // #1093 H3: 2~4번은 남의 빨래가 든 통(1번만 `空いてる洗濯機`). 통마다 주색이 달라 #985 "옮겨 감"을 막는다
 /** 바닥 수건 더미 자리(`towel` variants 상자 156,220 32×24 안, 아래 끝 = 발 기준선 244) */
 const PILE_AT = { x: 156, y: 232 };
 
