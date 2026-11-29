@@ -5,6 +5,7 @@
 //   laundromat-v2-face-4x.png        ズッシー 서 있기 머리 둘레 4배: 맨얼굴 / face 세 칸(내려앉기·멈춤·흘러내림), 위 줄 오른쪽 봄·아래 줄 왼쪽 봄
 //   laundromat-v2-face-1x.png        진짜 배경 한 화면 1배: 수건 상자 밑(발 132,244)에서 얼굴을 덮은 순간
 //   laundromat-v2-face-anim-3x.png   ③ 흐름 APNG(진짜 배경 자른 곳 3배): fall 3칸 → face 3칸 → slide 3칸 → 바닥 더미(N3). 칸 시간은 시트 ms 그대로
+//   laundromat-v2-face-anim-left-3x.png  같은 흐름, 왼쪽 봄(정답 길: 자판기에서 와서 x 132에 선 판, #1095 PM 리뷰). 수건이 가슴 앞을 지나 등 쪽 더미로 간다
 // 검사(어기면 종료 코드 1):
 //   - 멈춤 칸(face[1])이 얼굴 상자 안 눈 줄(+14~+19) 전부와 코·입(+20~+21의 앞쪽 반)의 맨얼굴 픽셀을 0px 남긴다(오른쪽·왼쪽 봄 둘 다).
 //     +20~+21 뒤쪽 반(두 자락 사이 볼·수염)은 보여도 된다
@@ -143,17 +144,19 @@ for (const facing of [1, -1])
     }
   }
 
-// ── 5. ③ 흐름 APNG
-{
+// ── 5. ③ 흐름 APNG(오른쪽 봄 / 왼쪽 봄 = 정답 길)
+for (const [facing, name] of [[1, 'laundromat-v2-face-anim-3x.png'], [-1, 'laundromat-v2-face-anim-left-3x.png']]) {
   const frames = [];
   const win = (img) => crop(img, 84, 52, 120, 200);
-  const stand = (heads) => { const l = layers(FEET[0], FEET[1], 1, heads); return [l.body, l.head]; };
+  const stand = (heads) => { const l = layers(FEET[0], FEET[1], facing, heads); return [l.body, l.head]; };
   frames.push({ img: win(scene({ 'magpie.gone': true }, stand([]))), ms: 600 });
   FALL.frames.forEach((d, i) => { const [b] = stand([]); frames.push({ img: win(scene(air, [b, only(d)])), ms: FALL.ms[i] }); });
   FACE.frames.forEach((d, i) => frames.push({ img: win(scene(air, stand([d]))), ms: FACE.ms[i] }));
   SLIDE.frames.forEach((d, i) => { const [b] = stand([]); frames.push({ img: win(scene(air, [b, only(d)])), ms: SLIDE.ms[i] }); });
   frames.push({ img: win(scene(down, stand([]))), ms: 1200 });
-  writeFileSync(join(HERE, 'laundromat-v2-face-anim-3x.png'), animatedPng(frames, 3));
+  writeFileSync(join(HERE, name), animatedPng(frames, 3));
+}
+{
   const total = [...FALL.ms, ...FACE.ms, ...SLIDE.ms].reduce((a, b) => a + b, 0);
   console.log(`③ 수건 연출 합 ${total}ms (fall ${FALL.ms.reduce((a, b) => a + b)} + face ${FACE.ms.reduce((a, b) => a + b)} + slide ${SLIDE.ms.reduce((a, b) => a + b)})`);
 }

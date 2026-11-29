@@ -791,6 +791,8 @@ Object.assign(POSES, {
   //   말풍선 동안 2번 칸이 남는다(#193) = 뻗은 채로 대사. 장대가 안 펴지므로 바닥 대상(시소·바구니·분수 등)에만 쓴다.
   //   높은 대상(까치·내복)은 common.reach_wobble이다(#587 C2).
   //   손은 턱 아래 오른쪽(얼굴을 가리지 않게), 장대는 코(칸 30~38열) 오른쪽을 지나 위로 비스듬히 나간다. 집게는 칸 안에 다 들어온다.
+  //   `carry`(갈고리 위 외곽선 행)는 세 칸 다 둔다(#1067). 없으면 서 있기 첫 칸 점(머리 위 y 0)으로 가서, 빨래방 클리어 0번 끙 칸(150ms)에
+  //   든 수건이 장대 끝보다 16px 위에 떠 보였다(#1089 Luna 리뷰). 이 연출을 재사용하는 `pull_back`도 같은 점을 따른다(클리어에선 손이 비어 안 보임).
   'common.stretch'(k) {
     if (k === 0) {
       const wr = [22.0, 24.6], top = [29.6, 17.0];
@@ -799,7 +801,7 @@ Object.assign(POSES, {
         head: { eyes: 'squint', mouth: 'grit', hair: 1 },
         back: { sh: [13, 20.8], el: [10.2, 25.0], wr: [9.4, 29.8], hand: { rows: 'back', at: handAt([9.4, 29.8], -2, -1) } },
         el: [19.0, 27.4], wr, grip: wr,
-        pole: { top, bot: poleThrough(top, wr, 3) },
+        pole: { top, bot: poleThrough(top, wr, 3), carry: true },
         legs: { back: { x: -2.6, lift: 0, toe: false }, front: { x: 2.9, lift: 0, toe: false } },
       });
     }
@@ -810,7 +812,7 @@ Object.assign(POSES, {
       head: k === 1 ? { eyes: 'up', mouth: 'open', brows: 'up', hair: 0 } : { eyes: 'up', mouth: 'shut', hair: 1 },
       back: { sh: [13.4, 19.4], el: [9.6, 21.6], wr: [6.6, 20.0], hand: { rows: 'spread', at: handAt([6.6, 20.0], -3, -2) } }, // 균형 잡는 뒷손
       el: [21.8, 21.6], wr, grip: wr,
-      pole: { top, bot: poleThrough(top, wr, 5), shut: k === 2 },
+      pole: { top, bot: poleThrough(top, wr, 5), shut: k === 2, carry: true },
       legs: TIPTOE,
       fx: k === 1 ? (K) => streaks(K, [[47, 10, 20], [39, 2, 8]]) : undefined,
     });

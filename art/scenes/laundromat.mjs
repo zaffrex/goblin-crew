@@ -119,12 +119,13 @@ const TOWEL_FALL = {
   ms: [90, 90, 90],
   frames: [fly(118, 70, { flip: true }), fly(124, 108, { flip: true }), fly(130, 146, { flip: true })],
 };
-// N11: 머리 6px 위에서 내려앉음(60ms) → 덮은 채 멈춤(520ms, ズッシー는 가만히 서 있다 = 웃음 자리) → 2px 흘러내림(120ms).
+// N11: 머리 6px 위에서 내려앉음(60ms) → 덮은 채 멈춤(700ms, ズッシー는 가만히 서 있다 = 웃음 자리) → 2px 흘러내림(120ms).
+//   멈춤은 처음 520ms였는데 Mia 전에 700ms로 늘렸다(#1095 PM 리뷰): 정답 길 웃긴 박자 자리라 "가만히"가 한 박자로 읽혀야 한다. 수건 합 1.43초(H5 1.5초 안, 검사 laundromat-timing).
 //   덮은 동안 눈 줄·입이 안 보이고 턱 수염만 보인다. 대사(`…踏んだら、\n顔にタオル。`)는 미끄러진 뒤에 뜬다.
 const onFace = (dy) => (img) => faceTowel(img, ANCHOR_ORIGIN[0], ANCHOR_ORIGIN[1], { dy });
-const TOWEL_FACE = { ms: [60, 520, 120], frames: [onFace(-6), onFace(0), onFace(2)] };
+const TOWEL_FACE = { ms: [60, 700, 120], frames: [onFace(-6), onFace(0), onFace(2)] };
 // 미끄러짐: 얼굴 높이(발 244 기준 가슴 앞)에서 뒤집힌 N7로 오른쪽 아래 바닥 더미(N3) 자리까지 세 칸. 칸 사이 가운데 이동 21px 안.
-//   왼쪽을 본 판에서는 등 쪽으로 흘러내리는 셈이다(더미 자리가 화면 데이터라 한쪽뿐).
+//   정답 길(자판기에서 옴)은 왼쪽을 본 판이라 가슴 앞을 지나 발뒤꿈치 뒤 더미로 간다. 실제 빌드 프레임에서 순간이동으로 안 보였다(#1095 PM 리뷰 뒤 확인).
 const TOWEL_SLIDE = {
   layer: 'front',
   ms: [90, 90, 100],
