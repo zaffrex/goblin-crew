@@ -162,3 +162,30 @@ describe('laundromat 클리어: 장대 연출 뒤 수건은 틈 밖 한 장', ()
     expect(carried(sceneData, s), '카드 동안 쭉이 손에 수건').toBeNull();
   });
 });
+
+// ① 까치 깨우기 뒤 수건 귀퉁이(N1)는 까치가 창 밖으로 나간 **뒤에** 풀린다(#1112 Luna 리뷰 발견, C3 길 D).
+// 수건 자기 anim(`towel.loosen`)이 없으면 보이는 플래그가 첫 anim(プピ 쥐기) 끝에 바뀌어, 털 곤두섬 동안 귀퉁이가 먼저 풀렸다(출렁보다 0.73초 앞).
+// 규칙 두 개(`magpie_wake`·`towel_wake`) 다 본다. 대상이 수건이어도 같은 줄이다.
+describe('laundromat ① 까치가 떠난 뒤에 수건 귀퉁이가 풀린다', () => {
+  for (const target of ['magpie', 'towel'] as const) {
+    it.skipIf(!has('towel.loosen'))(`ppik squeak ${target}: ruffle·fly_out 동안 귀퉁이는 눌린 채, loosen 시작에 풀림`, () => {
+      const s = createScene(sceneData);
+      while (isBusy(s)) sceneTick(sceneData, s);
+      const plan = planAction(sceneData.screen, sceneLayout(sceneData, s), { char: 'ppik', verb: 'squeak', target }, 'mouse', {});
+      expect(plan.warnings).toEqual([]);
+      for (const t of plan.taps) sceneTap(sceneData, s, t.at, 0, false);
+      const seen: string[] = [];
+      let loosenedAt: string | null = null;
+      for (let i = 0; i < 20_000 && isBusy(s); i++) {
+        sceneTick(sceneData, s);
+        const ev = s.current?.ev;
+        const name = ev && ev.type === 'anim' ? `${ev.target}.${ev.name}` : null;
+        if (name && seen.at(-1) !== name) seen.push(name);
+        if (loosenedAt === null && shownFlags(s, 'towel')['magpie.gone'] === true) loosenedAt = name ?? ev?.type ?? 'idle';
+      }
+      expect(s.puzzle.flags['magpie.gone']).toBe(true);
+      expect(seen).toEqual(expect.arrayContaining(['magpie.ruffle', 'magpie.fly_out', 'towel.loosen']));
+      expect(loosenedAt, `연출 순서 ${seen.join(' → ')}`).toBe('towel.loosen');
+    });
+  }
+});

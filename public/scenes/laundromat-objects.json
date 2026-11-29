@@ -1219,6 +1219,16 @@
       ],
       "layer": "back"
     },
+    "towel.loosen": {
+      "object": "towel",
+      "frames": [
+        6
+      ],
+      "ms": [
+        150
+      ],
+      "layer": "back"
+    },
     "towel.fall": {
       "object": "towel",
       "frames": [
