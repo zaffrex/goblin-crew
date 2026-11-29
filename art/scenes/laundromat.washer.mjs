@@ -62,7 +62,7 @@ export function washer(img, x, y, { n, door = 'empty' }) {
   const KY = H - 7;
   fill(img, x + 1, y + KY, W - 3, 6, (px, py) => (py === y + KY ? C.grn : (px - x) % 4 === 1 && px - x > 18 && py > y + KY + 1 && py < y + H - 2 ? C.grnD : C.grnL));
   fill(img, x, y + H - 1, W, 1, C.grn); // 바닥에 닿는 줄
-  // 번호표: cotton 판 5×7에 dusk 숫자(Mia가 "3번이 없다"를 보진 않는다, 건조기가 3번이라 세탁기는 1~4 따로 센다)
+  // 번호표: cotton 판 5×7에 dusk 숫자(번호표는 세탁기만 단다. 건조기는 판이 없어서 숫자가 겹치지 않는다, #1093 G3)
   fill(img, x + 4, y + KY, 5, 7, C.cotton);
   fill(img, x + 4, y + KY, 5, 1, C.white);
   (DIGIT[n] ?? DIGIT[1]).forEach((row, j) => [...row].forEach((ch, i) => { if (ch === '#') P(5 + i, KY + 1 + j, C.dusk); }));

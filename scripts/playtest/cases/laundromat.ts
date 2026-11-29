@@ -77,6 +77,7 @@ const CASES: FrameCase[] = [
 
   // 내려놓기(HUD 쭉이 얼굴 칸)
   { id: 'put-towel', pre: UP_TO_TOWEL_HELD, action: { char: 'jjuk', verb: 'item', target: 'towel', item: 'towel' }, why: '내려놓기: 수건이 쭉이 몸 앞 바닥에 놓임(#1066). 장대 끝에서 바닥으로 튀지 않는가' },
+  { id: 'pick-coin', pre: [COIN], action: PICK_COIN, every: 100, why: '집기(#1098): 장대 끝에 동전이 얹히는 틱에 쭉이 얼굴 칸 왼쪽 배지(2배, 0.5초 hint 테두리), 집기 연출이 끝나면 라벨 자리에 `100円玉を持った`' },
   { id: 'put-coin', pre: [COIN, PICK_COIN], action: { char: 'jjuk', verb: 'item', target: 'coin', item: 'coin' }, why: '내려놓기: 동전(24px 상자)이 순간이동처럼 보이지 않는가(#1075 Luna 우려)' },
 
   // 곁가지·폴백

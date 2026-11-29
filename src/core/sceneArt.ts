@@ -510,9 +510,18 @@ export function carriedPlace(
   flagsOf: (objectKey: string) => Flags,
   at: { x: number; y: number },
 ): { frame: number; x: number; y: number } | null {
+  const f = carriedFrame(meta, item, flagsOf);
+  return f === null ? null : bottomCenterAt(meta, f, at);
+}
+
+/**
+ * 든 물건이 지금 장대 끝에 그려지는 칸(`carry ?? frame`, 보이는 플래그 반영: 젖은 수건은 젖은 칸). HUD 든 물건 배지(설계 6-4-6a절)도 이 칸이다.
+ * 시트에 없거나 안 그리는 모습(`frame: null`)이면 null.
+ */
+export function carriedFrame(meta: SceneArtMeta, item: string, flagsOf: (objectKey: string) => Flags): number | null {
   const o = objectOf(meta, item);
   const p = o ? pictureOf(o, flagsOf(o.key)) : null;
-  return p ? bottomCenterAt(meta, p.carry ?? p.frame, at) : null;
+  return p ? (p.carry ?? p.frame ?? null) : null;
 }
 
 /**

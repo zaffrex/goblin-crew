@@ -87,6 +87,29 @@ export const GOAL_ZONE: HitBox = { left: GOAL_AT.x, top: GOAL_AT.y, width: GOAL_
  */
 export const HUD_AREA: HitBox = { left: 300, top: 4, width: 102, height: 44 };
 
+/**
+ * 든 물건 배지(설계 6-4-6a절, #1098): 쭉이 얼굴 칸 **왼쪽 바깥**. 오른쪽 끝 x 298(칸 300과 2px 틈), 세로 가운데 y 18(칸 가운데).
+ * 그림일 뿐 누르는 자리가 아니다. `HUD_AREA`·`HUD_BOX`는 그대로라 이 자리 클릭은 지금처럼 월드로 간다.
+ */
+export const HELD_BADGE_RIGHT = CHAR_SLOTS.jjuk.left - 2;
+export const HELD_BADGE_MID_Y = CHAR_SLOTS.jjuk.top + SLOT / 2;
+/** 배지가 쓸 수 있는 가장 큰 자리 (272,11)–(298,25): 그림 폭 22·높이 10(1배)까지. 화면 대상 상자가 여기와 겹치면 배지가 단서를 덮는다. */
+export const HELD_BADGE_ZONE: HitBox = { left: HELD_BADGE_RIGHT - 26, top: HELD_BADGE_MID_Y - 7, width: 26, height: 14 };
+/** 배지가 나타난 뒤 테두리를 hint 색으로 두는 틱(0.5초). 깜빡이지 않고 한 번 바뀐다. */
+export const HELD_BADGE_LIT_TICKS = 30;
+
+/**
+ * 배지 상자와 그림 배율. 그림 w×h를 정수 배율 s로 키우고(w·2 ≤ 16, h·2 ≤ 12면 2, 아니면 1, 줄이지 않는다) 사방 1px 여백 + 1px 테두리를 두른다.
+ * 오른쪽 끝을 `HELD_BADGE_RIGHT`에, 세로 가운데를 `HELD_BADGE_MID_Y`에 맞춘다. 그림은 (left + 2, top + 2)에 그린다.
+ * 동전 7×5 → s 2, (280,11) 18×14. 수건 18×10 → s 1, (276,11) 22×14.
+ */
+export function heldBadgeBox(w: number, h: number): { box: HitBox; scale: 1 | 2 } {
+  const scale = w * 2 <= 16 && h * 2 <= 12 ? 2 : 1;
+  const width = w * scale + 4;
+  const height = h * scale + 4;
+  return { box: { left: HELD_BADGE_RIGHT - width, top: HELD_BADGE_MID_Y - Math.floor(height / 2), width, height }, scale };
+}
+
 /** 탭이 월드(걷기·대사 넘기기)로 가지 않는 곳: 오른쪽 위 HUD 영역과 맨 아래 게이지 띠(6-3-5절). */
 export function inHudZone(p: Point): boolean {
   return inBox(p, HUD_AREA) || inBox(p, GAUGE_BAND);
@@ -186,6 +209,12 @@ export function switchText(char: CharacterId, t: Text): string {
  */
 export function firstSwitchText(char: CharacterId, t: Text): string {
   return fill(t('ui.switch_first'), { name: t(`char.${char}.name`), desc: t(`ui.ability.${characterDef(char).ability}`) });
+}
+
+/** 집기 알림 `{item}を持った`(설계 6-4-6a절 2, #1098). `name`은 화면 이름 글(라벨과 같은 말). 글 키가 없으면 null(안 띄운다). */
+export function pickedText(name: string, t: Text): string | null {
+  const s = t('ui.picked');
+  return s === 'ui.picked' ? null : fill(s, { item: name });
 }
 
 /** 데스크톱 호버 설명(대상 라벨 자리). 얼굴 칸 = 그 사람 특기 설명, `gauge` = 게이지 설명. */

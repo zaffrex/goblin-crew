@@ -29,7 +29,15 @@ export interface HudView {
   gauge: number;
   /** 게이지가 줄어드는 연출 중이면 잃은 칸 [from, to)와 경과 틱(크림 조각 + 흔들림, 설계 6-3-4절). */
   gaugeDrop: { from: number; to: number; t: number } | null;
+  /**
+   * 쭉이가 든 물건 배지(설계 6-4-6a절, #1098): 상자(`heldBadgeBox`), 그림 배율, 나타난 뒤 0.5초 강조 중인가. 손이 비었거나 그림이 없으면 null.
+   * 지금 캐릭터가 쭉이가 아니어도 그린다(손은 쭉이 것).
+   */
+  held?: { box: HitBox; scale: number; lit: boolean } | null;
 }
+
+/** 배지 안 그림을 (x, y)에 정수 배율로 그린다. 시트가 아직이면 false(바탕·테두리만 남는다). */
+export type DrawHeld = (ctx: CanvasRenderingContext2D, at: { x: number; y: number }, scale: number) => boolean;
 
 /** 얼굴을 그린다. 시트가 없거나 아직이면 false(→ 임시 색 칸). */
 export type DrawFace = (ctx: CanvasRenderingContext2D, id: CharacterId, at: { x: number; y: number }) => boolean;
@@ -97,8 +105,14 @@ export function drawGauge(ctx: CanvasRenderingContext2D, g: GaugeLayout, gauge: 
   }
 }
 
-/** 얼굴 칸 3개(`hud`, id `char.<id>`)와 게이지. 지금 캐릭터는 hint 테두리 + 칸 아래 2px 막대(y 33–34). */
-export function drawHud(ctx: CanvasRenderingContext2D, hud: Record<string, HitBox>, gauge: GaugeLayout, view: HudView, drawFace: DrawFace): void {
+/** 든 물건 배지: 테두리 1px(cream, 나타난 뒤 0.5초 hint) + plum 바탕 + 그림(사방 1px 여백 안). 6-4-6a절 1. */
+function drawHeldBadge(ctx: CanvasRenderingContext2D, held: NonNullable<HudView['held']>, draw: DrawHeld): void {
+  frame(ctx, held.box, C.plum, held.lit ? C.hint : C.cream);
+  draw(ctx, { x: held.box.left + 2, y: held.box.top + 2 }, held.scale);
+}
+
+/** 얼굴 칸 3개(`hud`, id `char.<id>`)와 게이지. 지금 캐릭터는 hint 테두리 + 칸 아래 2px 막대(y 33–34). 든 물건이 있으면 쭉이 칸 왼쪽에 배지. */
+export function drawHud(ctx: CanvasRenderingContext2D, hud: Record<string, HitBox>, gauge: GaugeLayout, view: HudView, drawFace: DrawFace, drawHeld?: DrawHeld): void {
   for (const [id, b] of Object.entries(hud)) {
     const char = id.slice('char.'.length) as CharacterId;
     const on = char === view.active;
@@ -113,5 +127,6 @@ export function drawHud(ctx: CanvasRenderingContext2D, hud: Record<string, HitBo
       ctx.fillRect(b.left, b.top + b.height + 1, b.width, 2);
     }
   }
+  if (view.held && drawHeld) drawHeldBadge(ctx, view.held, drawHeld);
   drawGauge(ctx, gauge, view.gauge, view.gaugeDrop);
 }
