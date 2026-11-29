@@ -603,6 +603,27 @@ describe('쭉이 손 1칸 입력 (ADR-1031 4절 표)', () => {
     expect(resolveTap(ctxFor(p, hs), ui('jjuk'), { x: 60, y: 246 }, 0).kind).toBe('walk');
   });
 
+  it('든 채로 걷기 라벨은 든 물건을 붙인다: 집은 직후 같은 자리 = `靴下を持ってあるく`(#1093 Mia 1-1 #9)', () => {
+    const p = holding();
+    const at = mid(hs.hotspots.sock!.box);
+    // 집기 전 같은 자리는 장대, 집은 뒤에는 그 자리가 바닥이 된다. 연출이 끝나면 엔진이 같은 커서 자리로 라벨을 다시 잰다(`main.ts`).
+    expect(labelText(resolveTap(ctxFor(empty, hs), ui('jjuk'), at, 0).label!, hs.id, tx)).toBe('靴下までのばす');
+    const r = resolveTap(ctxFor(p, hs), ui('jjuk'), at, 0);
+    expect(r).toEqual({ kind: 'walk', to: at, label: { verb: 'walk', target: null, item: 'sock', held: true } });
+    expect(labelText(r.label!, hs.id, tx)).toBe('靴下を持ってあるく');
+    // 서는 자리에서 내려오는 걷기(move floor)도 같다.
+    const fromStool = resolveTap(ctxFor(holding({ jjuk: 'stool' }), hs), ui('jjuk'), { x: 60, y: 246 }, 0);
+    expect(labelText(fromStool.label!, hs.id, tx)).toBe('靴下を持ってあるく');
+    // 다른 사람과 빈손 쭉이는 그냥 あるく.
+    expect(labelText(resolveTap(ctxFor(p, hs), ui('mukjik'), { x: 60, y: 246 }, 0).label!, hs.id, tx)).toBe('あるく');
+    expect(labelText(resolveTap(ctxFor(empty, hs), ui('jjuk'), { x: 60, y: 246 }, 0).label!, hs.id, tx)).toBe('あるく');
+  });
+
+  it('`ui.verb.walk_held` 글이 없으면 든 채로 걷기도 그냥 あるく', () => {
+    const noKey = (id: string): string => (id === 'ui.verb.walk_held' ? id : tx(id));
+    expect(labelText({ verb: 'walk', target: null, item: 'sock', held: true }, hs.id, noKey)).toBe('あるく');
+  });
+
   it('든 물건은 화면 대상이 아니다: 제자리를 누르면 바닥 걷기, 라벨도 없다', () => {
     const p = holding();
     expect(worldTargets(ctxFor(p, hs), ui('jjuk')).map((t) => t.id)).not.toContain('hotspot:sock');

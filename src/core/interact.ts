@@ -69,7 +69,7 @@ export interface Label {
   verb: LabelVerb;
   /** 대상 ID(핫스팟·서는 자리·캐릭터). `walk`·`release`는 대상이 없다. */
   target: string | null;
-  /** `verb === 'item'`·`'put'`일 때. */
+  /** `verb === 'item'`·`'put'`일 때. `walk`이면 든 채로 걷기(`held`와 같이, 쭉이가 든 화면 물건). */
   item?: string;
   /** `item`이 쭉이가 든 화면 물건(핫스팟 ID)이다(ADR-1031). 이름을 파티 아이템 키가 아니라 화면 이름 키에서 찾는다. */
   held?: true;
@@ -233,9 +233,12 @@ function ability(char: CharacterId, target: string): Resolved {
 function floorIntent(ctx: PuzzleView, char: CharacterId, p: Point): Resolved {
   const here = ctx.puzzle.at[char];
   const spot = ctx.screen.spots[here];
-  if (here === FLOOR || spot?.free) return { kind: 'walk', to: p, label: { verb: 'walk', target: null } };
-  const verb: LabelVerb = spot?.hold ? 'release' : 'walk';
-  return act({ char, verb: 'move', target: FLOOR }, { verb, target: null }, p);
+  // 든 채로 걷기는 라벨에 든 물건을 붙인다(`{item}を持ってあるく`, #1093 Mia 1-1 #9). 집은 직후 같은 커서 자리가
+  // 바닥이 되면서 라벨이 그냥 `あるく`로 바뀌어 "걷기만 했다"로 읽혔다. 집기에는 대사가 없다.
+  const held = heldBy(ctx, char);
+  const walk: Label = held === undefined ? { verb: 'walk', target: null } : { verb: 'walk', target: null, item: held, held: true };
+  if (here === FLOOR || spot?.free) return { kind: 'walk', to: p, label: walk };
+  return act({ char, verb: 'move', target: FLOOR }, spot?.hold ? { verb: 'release', target: null } : walk, p);
 }
 
 /**
@@ -352,6 +355,11 @@ export function labelText(label: Label, screenId: string, t: (id: string) => str
   const name = (id: string): string =>
     id in characterNames ? t(`char.${id}.name`) : t(`${screenId}.name.${nameOf(id)}`);
   if (label.verb === null) return label.target === null ? '' : name(label.target);
+  // 든 채로 걷기(`walk` + `held`)는 `ui.verb.walk_held`. 글이 없으면 그냥 `あるく`(t가 ID를 돌려준 경우).
+  if (label.verb === 'walk' && label.held && label.item !== undefined) {
+    const heldWalk = t('ui.verb.walk_held');
+    if (heldWalk !== 'ui.verb.walk_held') return heldWalk.replace('{item}', name(label.item));
+  }
   const item = label.verb !== 'item' && label.verb !== 'put' ? '' : label.held ? name(label.item ?? '') : t(`${label.item ?? ''}.name`);
   if (label.target === null) return t(`ui.verb.${label.verb}`).replace('{item}', item);
   const vars: Record<string, string> = { target: name(label.target), item };

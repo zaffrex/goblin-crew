@@ -220,6 +220,7 @@ function labelLines(tx: Record<string, string>, picks: Map<string, string[]> = P
     }
     for (const held of picks.get(screen) ?? []) {
       both(lt({ verb: "put", target: null, item: held, held: true }));
+      both(lt({ verb: "walk", target: null, item: held, held: true }));
       for (const target of ids)
         if (target !== held) both(lt({ verb: "item", target, item: held, held: true }));
     }
