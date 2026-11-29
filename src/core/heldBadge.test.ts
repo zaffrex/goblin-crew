@@ -1,7 +1,7 @@
 // 든 물건 배지·집기 알림(설계 6-4-6a절, #1098).
 import { describe, expect, it } from 'vitest';
 import charactersJson from '../../content/characters.json';
-import orderJson from '../../content/screens/order.json';
+import laundromatJson from '../../content/screens/laundromat.json';
 import texts from '../../content/text/ja.json';
 import laundromatSheet from '../../public/scenes/laundromat-objects.json';
 import jjukJson from '../../public/sprites/jjuk-base.json';
@@ -17,9 +17,7 @@ import { parseSpriteMeta } from './sprite';
 const clone = <T>(v: T): T => JSON.parse(JSON.stringify(v)) as T;
 const TEXT = texts as Record<string, string>;
 const t = (id: string): string => TEXT[id] ?? id;
-const screens = import.meta.glob<{ default: unknown }>('../../content/screens/*.json', { eager: true });
-const screenOf = (id: string): ScreenData => clone(screens[`../../content/screens/${id}.json`]!.default) as ScreenData;
-const ORDER = orderJson as unknown as string[];
+const laundromat = (): ScreenData => clone(laundromatJson) as unknown as ScreenData;
 const boxesOverlap = (a: HitBox, b: HitBox): boolean =>
   a.left < b.left + b.width && b.left < a.left + a.width && a.top < b.top + b.height && b.top < a.top + a.height;
 
@@ -48,23 +46,11 @@ describe('heldBadgeBox (6-4-6a절 1)', () => {
   });
 });
 
-describe('배포 순서 화면 검사 (6-4-6a절 4)', () => {
-  it('핫스팟·서는 자리 상자(variants 포함)가 배지 최대 자리 (272,11)–(298,25)와 겹치지 않는다', () => {
-    expect(ORDER.length).toBeGreaterThan(0);
-    for (const id of ORDER) {
-      const s = screenOf(id) as unknown as { hotspots: Record<string, { box?: number[]; variants?: { box?: number[] }[] }>; spots: Record<string, { box?: number[] }> };
-      const boxes = [
-        ...Object.entries(s.hotspots).flatMap(([h, v]) => [[h, v.box], ...(v.variants ?? []).map((x, i) => [`${h} variants[${i}]`, x.box])] as [string, number[] | undefined][]),
-        ...Object.entries(s.spots).map(([h, v]) => [h, v.box] as [string, number[] | undefined]),
-      ].filter((e): e is [string, number[]] => !!e[1]);
-      expect(boxes.length, id).toBeGreaterThan(3);
-      for (const [h, [left, top, w, hh]] of boxes) expect(boxesOverlap(HELD_BADGE_ZONE, { left: left!, top: top!, width: w!, height: hh! }), `${id} ${h}`).toBe(false);
-    }
-  });
-
+// 배포 순서 화면 전체의 핫스팟·서는 자리 겹침 검사는 tests/content/held-badge-zone.test.ts(Node에서 화면 목록을 읽는다).
+describe('빨래방 pick 대상 (6-4-6a절 4)', () => {
   it('들 수 있는 물건(pick 대상)의 모든 모습 칸은 배지가 최대 자리 안에 든다', () => {
     const sheet = parseSceneArt(clone(laundromatSheet)) as SceneArtMeta;
-    const picks = new Set(screenOf('laundromat').rules.filter((r) => r.do?.pick).map((r) => r.target));
+    const picks = new Set(laundromat().rules.filter((r) => r.do?.pick).map((r) => r.target));
     expect([...picks].sort()).toEqual(['coin', 'towel']);
     for (const item of picks) {
       const o = objectOf(sheet, item)!;
@@ -119,7 +105,7 @@ describe('notePicked: 전환 알림과 같은 시간·지우기 규칙', () => {
 describe('watchHeld: 실제 빨래방 정답 길', () => {
   const characters = charactersJson as CharactersData;
   const sheet = parseSceneArt(clone(laundromatSheet)) as SceneArtMeta;
-  const data: SceneData = { screen: screenOf('laundromat'), characters, art: sheet, sprites: { jjuk: parseSpriteMeta(clone(jjukJson)) } };
+  const data: SceneData = { screen: laundromat(), characters, art: sheet, sprites: { jjuk: parseSpriteMeta(clone(jjukJson)) } };
   const solution = data.screen.solution as Action[];
 
   /** 행동 하나를 넣고 대기열이 빌 때까지 매 틱 watch를 돌린다. 배지가 나타난 틱과 알림이 뜬 틱(들)을 적는다. */
