@@ -2,7 +2,7 @@
 schema: 1
 id: a203b002-5d29-4c62-afb5-be26ab4b8d12
 title: 빨래방 묶음 2가 '뻔함'으로 나오면 단서는 글부터 빼고(C3 A 첫 줄 → 힌트 ② → 출렁), 뻔함은 세는 줄 4개 바로 뒤 정답 단계 수로 판정한다
-status: accepted
+status: superseded
 accepted_via: pr-merge
 decided_at: 2026-11-29
 owner: "@zaffrex"

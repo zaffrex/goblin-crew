@@ -1051,7 +1051,18 @@
             500
           ]
         }
-      }
+      },
+      "states": [
+        {
+          "when": {
+            "flags": {
+              "magpie.gone": true
+            }
+          },
+          "frame": null,
+          "layer": "back"
+        }
+      ]
     },
     {
       "key": "shutter",
