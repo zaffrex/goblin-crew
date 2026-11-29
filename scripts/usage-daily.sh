@@ -13,7 +13,9 @@ MARK="[사용량 기록 $TODAY]"
 if [ "$HOUR" -lt 9 ]; then echo "before 09:00 KST, skip"; exit 0; fi
 # Check since today's 09:00 KST (not "last N messages": a busy channel pushes the marker out). 999 = API max per page.
 OLDEST=$(TZ=Asia/Seoul date -d "$TODAY 09:00" +%s)
-if "$SLACK" --as infra history dev 999 "$OLDEST" | grep -qF "$MARK"; then echo "already posted today"; exit 0; fi
+# Capture first: `slack.sh | grep -q` + pipefail turns grep's early exit (SIGPIPE) into "not found" and double-posts.
+HIST=$("$SLACK" --as infra history dev 999 "$OLDEST")
+if grep -qF "$MARK" <<<"$HIST"; then echo "already posted today"; exit 0; fi
 R24=$(scripts/usage-report.sh 24 2>&1)
 R7=$(scripts/usage-report.sh 168 2>&1)
 SUM7=$(grep -F '*total*' <<<"$R7" | sed 's/^| \*total\* | \([0-9]*\) .*| \([0-9]*\) | | \([0-9]*\) |$/\1회 \/ \2분 \/ 실패 \3/')
