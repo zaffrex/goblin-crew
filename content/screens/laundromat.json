@@ -50,8 +50,8 @@
       "hintAbility": "stomp",
       "present": { "flags": { "washer.towel": false, "key.back": false } },
       "variants": [
-        { "when": { "flags": { "towel.wet": true } }, "box": [156, 220, 32, 24], "name": "towel_wet" },
-        { "when": { "flags": { "towel.down": true } }, "box": [156, 220, 32, 24] }
+        { "when": { "flags": { "towel.wet": true } }, "box": [156, 224, 32, 29], "name": "towel_wet" },
+        { "when": { "flags": { "towel.down": true } }, "box": [156, 224, 32, 29] }
       ],
       "note": "들 물건. 기본 상자 = 덕트 가로 구간 위 걸쳐진 수건(N1). 떨어진 뒤·젖은 뒤는 셔터 오른쪽 바닥 더미(N3). variants는 towel.wet 줄이 앞이어야 한다(첫 일치, 설계 5절, 검사 variantErrors). 세탁기에 든 동안(washer.towel)은 핫스팟이 없다(take). washer_go가 washer.towel을 끄면 젖은 수건으로 다시 나타난다. 클리어(gap_drag)도 수건을 take하고 key.back으로 핫스팟을 끈다(틈 밖으로 넘어간 수건 한 장만 보이게)"
     },
@@ -61,9 +61,9 @@
       "note": "② 반환구 끝에 걸친 동전. 오른쪽 벽 구석이라 왼쪽에만 선다"
     },
     "coin": {
-      "box": [386, 221, 24, 24],
+      "box": [386, 229, 24, 24],
       "present": { "flags": { "coin.down": true, "coin.stuck": false, "towel.wet": false } },
-      "note": "들 물건. spill_coin 끝 자리(약 398,245) 둘레. 그림이 5×3이라 상자를 24×16으로 크게 잡았다(설계 2절, Theo 24px). 넣으면(coin.stuck) 사라지고, 빨래가 끝나면(towel.wet) 다시 안 생긴다(설계 5절)"
+      "note": "들 물건. 상자 가운데 = 동전 그림 가운데(398,241, 그림 395,239 7×5). 아래는 걷기 영역 끝 252까지 덮는다(그림 아래 9px, #1093 2-3 #9 빗나감, tests/content/pick-item-hitbox.test.ts). 넣으면(coin.stuck) 사라지고, 빨래가 끝나면(towel.wet) 다시 안 생긴다(설계 5절)"
     },
     "washer": {
       "box": [177, 180, 38, 56],
