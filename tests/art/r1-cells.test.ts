@@ -6,7 +6,7 @@
 // - 칸: 캐릭터면 `public/sprites/<캐릭터>-base.json`의 `anims[이름].frames`. `@자리`·`self`면 진짜 `step`이 그 연출을
 //   실제로 준 캐릭터(없으면 그 이름을 가진 모든 캐릭터). 물건·NPC면 `public/scenes/<화면>-objects.json`의
 //   `anims["<대상>.<이름>"]`과 n번째 변형 `anims["<대상>.<이름>#k"]`(#765)의 `frames` + 모든 `variants[].frames`.
-// - 빼는 칸(기본 칸): 캐릭터 `idle`·`walk`·`step_up`·`hold`·`common.*`, 물건 `default`·`states[]`의 `frame`과 `loop.frames`,
+// - 빼는 칸(기본 칸): 캐릭터 `idle`·`walk`·`step_up`·`hold`·`common.*`, 물건 `default`·`states[]`의 `frame`·`carry`(든 칸, 형식 17절)와 `loop.frames`,
 //   `tilt.frames` 값, `overlay.frame`.
 // - 시트별 칸 번호의 합집합. `reuse`(앞 칸 다시 잇기)·효과 anim(칸 없음)은 저절로 0칸이다.
 // 분류 검사(3절): 물건 시트의 모든 칸은 기본 칸이나 반응 칸이어야 한다. 아니면 **실패**다. 빼는 칸 목록은 시트 형식에
@@ -59,7 +59,14 @@ const LEDGER: Record<string, { cells: number; base: number }> = {
   //   77 > 48: 이 2칸은 처음부터 설계(3절 10번 "손잡이 잡고 2칸")에 있던 칸이고, 시트 2/2에서 빠뜨린 것이다(Luna).
   // #935 S3(묶음 1 어려움, PM 결정 (나)): 반응 +7 = duct.sock_through 7(말랑한 양말 혹 가로 1·세로 1 손그림 2칸을
   //   lump_travel 길 + lump_pop 꼬리 자리에 찍음, 꼬리는 2자리). 각진 열쇠 혹을 그대로 쓰면 S5(패가 넓다)가 흐려져서 모양만 새로 그렸다.
-  laundromat: { cells: 84, base: 17 },
+  // v2(#1031 화면 JSON PR #1086, 칸 #1067): 옛 판 시트를 갈아엎었다. 84/17 → 55/23. 뺀 것: 덕트 혹·양말 혹, 열쇠 든 둥지·빨림, 틈 속 머리,
+  //   까치 내려다보기·부리 열쇠·뒤돌기·날아 듦·털썩, 둥지 모자·깃털, 역회전 시작, 덕트 바람·빨림(설계 9-3). 남긴 것: 부르르·날아 나감, glint·nudge,
+  //   roll_up, 건조기 burst·sock_head·gulp_pole, 자판기 spill_boxes·spill_coin(+2칸: 동전이 `coin` 상자 안까지 더 굴러감), ズッシー shutter_grab 2, プピ 4.
+  //   더한 것: washer.spin 6(N6 두 칸 × 1px 흔들기), towel.fall 4(N7 뒤집음 자리), burst_out 2(N7 젖음 자리), gap.towel_slip 2·towel_cover 1(N8).
+  //   이 PR에서 새로 그린 손그림은 0칸이다(전부 #1067 칸 자리 옮김·색 바꿈). 기본 23 = 멈춘 모습·대기 반복·든 칸(조는 까치 z 떠오름,
+  //   수건 덕트 두 모습·바닥 두 모습·N10 두 장, 세탁기 세 모습 + 동전 떨림, 바닥 동전, 셔터·틈·둥지·건조기 회전·자판기). 든 칸은 이 PR부터 기본 칸으로 센다. 55 > 48 경고: 반응 칸 대부분이 옛 판에서 남긴 장난감(건조기·자판기 22칸)이다.
+  //   아직 없음: towel.face(N11)·gap.towel_drag(N9) — 붙으면 이 줄을 고친다.
+  laundromat: { cells: 55, base: 23 },
 };
 
 /** 캐릭터 시트에서 반응 비용이 아닌 anim(가만히·걷기·올라서기·들기·공용). */
@@ -155,6 +162,7 @@ function r1Cells({ screen, objects, sheets, played }: R1Input): R1Result {
     const pics = [o.default, ...(o.states ?? [])];
     for (const p of pics) {
       if (p.frame !== null) objBase.add(p.frame);
+      if (p.carry !== undefined) objBase.add(p.carry);
       for (const f of p.loop?.frames ?? []) objBase.add(f);
     }
     for (const f of Object.values(o.tilt?.frames ?? {})) objBase.add(f);

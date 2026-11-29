@@ -144,8 +144,8 @@ function missingObjectAnims(screen: ScreenData): string[] | null {
 const MISSING_OBJECT_ANIMS: Record<string, string[]> = {
   magpie_nest: [],
   park_fountain: [],
-  // v2 화면 JSON(#1031) 새 anim. N6 spin·N7 fall/burst_out·N8 towel_slip/cover·N9 towel_drag·N11 face(#1067 칸 → 시트 PR).
-  laundromat: ['gap.towel_cover', 'gap.towel_drag', 'gap.towel_slip', 'towel.burst_out', 'towel.face', 'towel.fall', 'washer.spin'],
+  // v2(#1031): N9 towel_drag·N11 face는 칸을 아직 안 그렸다(#1067). 그 전까지 엔진 폴백 0.5초.
+  laundromat: ['gap.towel_drag', 'towel.face'],
 };
 
 describe('물건 anim 장부 (#764, 실패 반응 그림)', () => {
