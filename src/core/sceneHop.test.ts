@@ -204,6 +204,9 @@ describe('판 끝에서 다른 대상 한 번 누르기 = 내려서기 → 대�
     s.walkers[id].x = at.x;
     s.walkers[id].y = at.y;
     runAction(base, s, { char: id, verb: verb as never, target }, null);
+    // 행동 뒤 비켜 서기(#862·#1093 ⓔ)는 바닥에서 걸어간 행동에만 붙고 판에서 내려온 길에는 안 붙는다. 그래서 비켜 서기 전 설 곳과 비교한다.
+    for (const e of s.queue) if (e.type === 'say') delete e.stepOff;
+    s.stepOffIdle = null;
     while (isBusy(s)) sceneTick(base, s);
     return { at: pos(s, id), facing: s.walkers[id].facing };
   }
