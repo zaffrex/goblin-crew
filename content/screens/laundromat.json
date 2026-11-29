@@ -68,7 +68,8 @@
     "washer": {
       "box": [177, 180, 38, 56],
       "hintAbility": "squeak",
-      "note": "④⑤⑥⑦ 세탁기 줄 1번(문 열림). 다른 세 대는 배경이라 누를 수 없다. 낀 동전(coin.stuck)은 이 그림의 상태라 라벨도 이 핫스팟이다(#1074)"
+      "variants": [{ "when": { "flags": { "washer.towel": true } }, "name": "washer_full" }],
+      "note": "④⑤⑥⑦ 세탁기 줄 1번(문 열림). 수건이 든 동안 이름만 washer_full(빈 통이 아니라서, 설계 15-1 K15). 상자는 그대로. 다른 세 대는 배경이라 누를 수 없다. 낀 동전(coin.stuck)은 이 그림의 상태라 라벨도 이 핫스팟이다(#1074)"
     },
     "dryer_3": {
       "box": [344, 164, 48, 72],
