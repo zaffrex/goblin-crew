@@ -2,10 +2,14 @@
 // QA 실행에서 Write 도구 권한이 안 맞아 actions 파일을 못 만들 때도 `--steps`로 플레이할 수 있게 한다.
 // 구분자: 줄바꿈 또는 `;`. `#`로 시작하는 항목은 메모.
 // `shot <이름>`(#643): 재생 도중 그 순간을 한 장 더 찍는다. 말풍선·라벨은 몇 초 뒤 사라져서 끝 화면 한 장으로는 못 본다.
+// `speed <1|2|4>`(#1093): 그 뒤 동작을 그 배수로 빨리 감는다(`clock.ts`). 이미 본 앞부분 앞에 `speed 4`, 새 동작 앞에 `speed 1`.
+import { SPEEDS, type Speed } from './clock.ts';
+
 export type Step =
   | { cmd: 'click'; x: number; y: number }
   | { cmd: 'wait'; ms: number }
-  | { cmd: 'shot'; name: string };
+  | { cmd: 'shot'; name: string }
+  | { cmd: 'speed'; rate: Speed };
 
 /** `wait` 한 번의 상한. 넘으면 자르지 않고 거부한다(#772). 더 기다리려면 이어 쓴다. */
 export const MAX_WAIT_MS = 5000;
@@ -41,8 +45,16 @@ export function parseSteps(text: string): Step[] {
         if (Number.isFinite(ms) && ms >= 0) return { cmd, ms };
       }
       if (cmd === 'shot' && a !== undefined && b === undefined && SHOT_NAME.test(a)) return { cmd, name: a };
+      if (cmd === 'speed' && a !== undefined && b === undefined) {
+        const rate = SPEEDS.find((r) => String(r) === a);
+        if (rate === undefined) throw new Error(`speed는 ${SPEEDS.join('·')} 중 하나예요 (${l})`);
+        return { cmd, rate };
+      }
       throw new Error(`모르는 동작: ${l}`);
     });
+  // 빨리 감은 부분의 글은 기록에서 뺀다(browse.ts). 끝까지 빠르면 새로 본 것까지 빠져서 막는다.
+  const speeds = steps.flatMap((s) => (s.cmd === 'speed' ? [s.rate] : []));
+  if (speeds.length && speeds.at(-1) !== 1) throw new Error('빨리 감기는 `speed 1`로 끝내세요. 새로 볼 동작은 `speed 1` 뒤에 둬요');
   const names = steps.flatMap((s) => (s.cmd === 'shot' ? [s.name] : []));
   if (names.length > MAX_SHOTS) throw new Error(`shot은 한 실행에 ${MAX_SHOTS}장까지예요 (${names.length}장). 앞에서 이미 본 장면의 shot은 빼고 이어 붙이세요`);
   const dup = names.find((n, i) => names.indexOf(n) !== i);

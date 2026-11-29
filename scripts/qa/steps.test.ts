@@ -57,4 +57,19 @@ describe('parseSteps (#603)', () => {
     expect(midShotPath('qa-work/D5.PNG', 'peck')).toBe('qa-work/D5-peck.png');
     expect(midShotPath('qa-work/d5', 'peck')).toBe('qa-work/d5-peck.png');
   });
+
+  it('reads speed 1·2·4 and requires the run to end at speed 1 so new actions are logged (#1093)', () => {
+    expect(parseSteps('speed 4; click 1 2; wait 5000; speed 1; click 3 4')).toEqual([
+      { cmd: 'speed', rate: 4 },
+      { cmd: 'click', x: 1, y: 2 },
+      { cmd: 'wait', ms: 5000 },
+      { cmd: 'speed', rate: 1 },
+      { cmd: 'click', x: 3, y: 4 },
+    ]);
+    expect(parseSteps('speed 2; wait 100; speed 1')).toHaveLength(3);
+    for (const bad of ['speed 3', 'speed 8', 'speed 0', 'speed 0.5', 'speed x']) expect(() => parseSteps(bad)).toThrow('1·2·4 중 하나');
+    expect(() => parseSteps('speed')).toThrow('모르는 동작');
+    expect(() => parseSteps('speed 4; click 1 2')).toThrow('`speed 1`로 끝내세요');
+    expect(() => parseSteps('speed 4; speed 1; speed 2')).toThrow('`speed 1`로 끝내세요');
+  });
 });
