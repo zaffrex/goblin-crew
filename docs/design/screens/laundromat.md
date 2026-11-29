@@ -1,4 +1,6 @@
-# 스테이지 3 화면 설계: `laundromat` 빨래방 (후보 B: 거꾸로 도는 건조기)
+# 스테이지 3 화면 설계: `laundromat` 빨래방 (후보 B: 거꾸로 도는 건조기) — **v1, 대체됨**
+
+> **이 문서는 더 이상 배포본의 설명이 아니다 (2026-11-29, #1086).** 지금 빨래방의 진실은 [`laundromat-v2.md`](laundromat-v2.md)와 [`content/screens/laundromat.json`](../../../content/screens/laundromat.json)이다. 이 문서는 옛 판(거꾸로 도는 건조기, 둥지 모자 클리어)의 기록으로 남긴다. 옛 판 그림 칸 코드(`art/scenes/laundromat.objects.mjs`, 미리보기 `laundromat-*-preview.mjs`)와 옛 결정 기록이 이 문서의 절 번호를 가리키므로 파일 이름과 본문은 그대로 둔다. 근거: [결정 기록](../../../decisions/2026-11-28-laundromat-v2-wet-towel-chain.md)(498efd4d) "화면 JSON PR이 v2 문서대로 바뀌는 날 `laundromat.md`를 대체한다".
 
 - 작성: **[퍼즐 Kai]**, 2026-11-24 (#897)
 - 상태: **초안 (draft), 리뷰 반영 2차**(PR #900 Luna ①~④·깃털 순서, Theo 고칠 것 1~4·재리뷰 1~4). 리뷰: Luna(그림 비용, 그림 쪽 거부권, 세계관), Theo(엔진·데이터). 머지되면 Luna가 9-2절 표를 #764 칸 목록으로 옮기고, Theo가 화면 JSON을 이 문서대로 고친다(13절).
