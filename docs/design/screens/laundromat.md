@@ -1,4 +1,6 @@
-# 스테이지 3 화면 설계: `laundromat` 빨래방 (후보 B: 거꾸로 도는 건조기)
+# 스테이지 3 화면 설계: `laundromat` 빨래방 (후보 B: 거꾸로 도는 건조기) — **v1, 대체됨**
+
+> **퍼즐·규칙·대사·클리어는 더 이상 이 문서가 아니다 (2026-11-29, #1086).** 지금 빨래방의 진실은 [`laundromat-v2.md`](laundromat-v2.md)와 [`content/screens/laundromat.json`](../../../content/screens/laundromat.json)이다. **단 그림은 예외다.** v2 9-1절이 "그대로 쓴다"고 한 방 껍데기·명도 띠·덕트·들창·후드·셔터·길바닥 열쇠·틈 찌그러짐·자판기는 이 문서 2-1절·9-1절·9-2절 R1~R3(덕트 길, 셔터 6~8px 띄움, 틈 14px, 명도 차 30)과 그 결정 기록이 계속 근거다. 코드 `laundromat.room.mjs`·`laundromat.shutter.mjs`·`laundromat.dryer.mjs`·`laundromat.vending.mjs`·`laundromat.objects.mjs` 일부가 v2 시트(`laundromat.mjs`)에서 그대로 돈다. 빨강 규칙 X4(빨강은 걸쇠·プピ 장화만)는 그보다 앞 초안(`b23c748` 시점 이 파일)에 있고 코드 주석이 그대로 따른다. v2 9-3절이 지운 그림(역회전 드럼·덕트 혹·열쇠 든 둥지·틈 속 머리·둥지 모자)의 절은 옛 판 기록이다. 절 번호를 코드·결정 기록이 가리키므로 파일 이름과 본문은 그대로 둔다. 근거: [결정 기록](../../../decisions/2026-11-28-laundromat-v2-wet-towel-chain.md)(498efd4d).
 
 - 작성: **[퍼즐 Kai]**, 2026-11-24 (#897)
 - 상태: **초안 (draft), 리뷰 반영 2차**(PR #900 Luna ①~④·깃털 순서, Theo 고칠 것 1~4·재리뷰 1~4). 리뷰: Luna(그림 비용, 그림 쪽 거부권, 세계관), Theo(엔진·데이터). 머지되면 Luna가 9-2절 표를 #764 칸 목록으로 옮기고, Theo가 화면 JSON을 이 문서대로 고친다(13절).
