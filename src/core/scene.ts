@@ -11,7 +11,7 @@ import { hintSpent } from './hintSpent';
 import { hitTest, type HitBox } from './hit';
 import { inHudZone } from './hud';
 import type { AlphaMask } from './alpha';
-import { hotspotBox, hudTargets, placedBox, tap, type DrawnBody, type Intent, type Placements, type TapContext, type UiState } from './interact';
+import { hotspotBox, hotspotHintOff, hudTargets, placedBox, tap, type DrawnBody, type Intent, type Placements, type TapContext, type UiState } from './interact';
 import { animObject, animOf, animTicks, coverFrames, frameOpaqueAt, restingBox, tiltDrop, timedIndex, type SceneAnim, type SceneArtMeta, type SceneObject, type SceneView } from './sceneArt';
 import { FX_TICKS, fxTicks } from './fx';
 import { sayText, seenSayKey } from './sayText';
@@ -710,6 +710,8 @@ function hintEvent(data: SceneData, s: SceneState, source: StepSource, a: Action
   if (source !== 'hotspotFallback' || a.verb === 'look') return null;
   const ability = data.screen.hotspots[a.target]?.hintAbility ?? data.screen.spots[a.target]?.hintAbility;
   if (!ability || ability === characterDef(a.char).ability) return null;
+  // 이 상태에서 꺼 둔 힌트(`variants[].hint: false`, #1116)도 세지 않는다. 세면 그 대상의 2번째를 엉뚱한 상태에서 써 버린다.
+  if (hotspotHintOff(data.screen, s.puzzle, a.target)) return null;
   // 힌트가 가리키는 행동이 "다 쓴 덫"(지금 벌점이고 닿는 어느 상태에서도 벌점 아닌 쪽으로 안 돌아옴)이면 띄우지도 세지도 않는다
   // (#1093 1-1 다시 #18: 동전이 이미 나온 자판기에 「ズッシーの重さがいる」 → 쿵 = `vend_empty` −1). "아직 이른 덫"은 띄운다(PR #1107 Kai).
   if (hintSpent(data.screen, s.puzzle, ability, a.target, data.characters)) return null;
