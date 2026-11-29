@@ -1,4 +1,4 @@
-// 스테이지 3 `laundromat` 물건 그림 (#764, 설계 docs/design/screens/laundromat.md 9-2). 시트(art/scenes/laundromat.mjs)가 부른다.
+// 스테이지 3 `laundromat` 물건 그림 (#764, 옛 설계 docs/design/screens/laundromat.md 9-2. v2가 그대로 쓰는 칸의 현역 규칙은 docs/design/art/laundromat-room.md 4·5절). 시트(art/scenes/laundromat.mjs)가 부른다.
 // 만질 수 있는 것이라 바깥 1px ink 외곽선(ADR-0007 결정 3-1). 광원은 배경과 같은 왼쪽 위. 금색(yel 계열)은 열쇠 전용(magpie_nest와 같은 약속).
 //
 // 지금 있는 것:
@@ -56,7 +56,7 @@ export function keyTag(img, x, y) {
 
 // ═════════════ O2 후드 위 둥지 (빈 둥지 1칸 + 열쇠 든 둥지·반짝 2칸) ═════════════
 // 들창 왼쪽 칸 안, 배기 후드(laundromat.room.mjs HOOD) 위에 얹힌다. magpie_nest 둥지(36×13)보다 작은 22×11:
-// 창 칸 높이 48 안에 까치 18 + 둥지 11 + 후드 9가 들어가야 한다(laundromat.md 2-1).
+// 창 칸 높이 48 안에 까치 18 + 둥지 11 + 후드 9가 들어가야 한다(docs/design/art/laundromat-room.md 2·5절).
 // 이번 둥지는 잔가지 반, **날아간 손님 양말 반**으로 지었다: 테두리에 줄무늬 양말이 감겨 있고, 분홍 양말 한 귀퉁이가
 // 후드 갓 쪽으로 늘어져 있다(S3 D, 3번 건조기 문틈 양말과 같은 pinkL/pink, 펄럭 루프 없는 정지 그림).
 // 병뚜껑(lint 4px + white 1px 십자)은 2026-11-29 지웠다: 까치가 간 뒤 빈 둥지에서 "光る物"로 읽혀 볼일 없는 둥지로
