@@ -1,5 +1,5 @@
 // 칸 신호로 겹쳐 뜬 물건 anim 뒤에 같은 물건 anim이 이어지면 겹친 채 이어 시작한다(#955).
-// 빨래방 v2 클리어 `gap_drag`: 장대가 닿는 칸에 젖은 수건이 열쇠를 덮고(`gap.towel_cover`), 그 끝 틱에 끌어오기(`gap.towel_drag`)가 이어진다.
+// 빨래방 v2 클리어 짝(합성): 장대가 닿는 칸에 젖은 수건이 열쇠를 덮고(`gap.towel_cover`), 그 끝 틱에 끌어오기(`gap.towel_drag`)가 이어진다.
 // 이어 붙이지 않으면 `towel_drag`가 `common.stretch` 끝까지 기다려서, 덮은 수건이 0.22초(13틱) 멈춰 있다.
 import { describe, expect, it } from 'vitest';
 import charactersJson from '../../content/characters.json';
@@ -25,7 +25,10 @@ function ready(): SceneState {
   return s;
 }
 
-/** 클리어 show 앞 세 줄(`content/screens/laundromat.json` `gap_drag`). 쭉이 `common.stretch`는 칸 신호가 하나(1번 칸)다. */
+/**
+ * 합성: 클리어 show 앞 세 줄에서 쭉이 `pull_back`을 뺀 것. #1067 뒤 실제 `gap_drag`는 `towel_cover`와 `towel_drag` 사이에 `pull_back`이 있어
+ * 이어 붙이기가 안 일어난다(`towel_cover` hold가 틈을 메움). 이 짝은 #955 이어 붙이기 자체를 지키려고 남긴다. `common.stretch`는 칸 신호가 하나(1번 칸)다.
+ */
 const CLEAR_HEAD: PlayEvent[] = [
   { type: 'anim', target: 'jjuk', name: STRETCH },
   { type: 'anim', target: 'gap', name: 'towel_cover' },

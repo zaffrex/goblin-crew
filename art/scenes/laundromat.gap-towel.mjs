@@ -16,6 +16,7 @@
 import { C, EMPTY, Image } from '../lib/pixel.mjs';
 import { outlined } from '../lib/texture.mjs';
 import { SHUTTER, gapLift } from './laundromat.shutter.mjs';
+import { keyTag, sparkStar } from './laundromat.objects.mjs';
 
 const DRY = { L: C.tealL, M: C.tealM, A: C.aqua };
 const WET = { L: C.teal, M: C.tealD, A: C.tealM };
@@ -67,6 +68,68 @@ export function gapTowel(img, { x, y, lift = 0, wet = false }) {
   const o = outlined(t);
   for (let py = 0; py < img.h; py++) for (let px = 0; px < img.w; px++) {
     const c = o.get(px, py);
+    if (c !== EMPTY && gapVisible(px, py)) img.set(px, py, c);
+  }
+}
+
+// ═════════════ N9 수건 뭉치 끝에 대롱 매달린 열쇠 패 (1칸, 클리어 둘째 박자 `gap.towel_drag`) ═════════════
+// 덮은 젖은 수건(cover)이 끌려오며 주름져 뭉친다. 나무 패가 젖은 수건 오른쪽 끝 주름에 **반쯤 먹혀** 붙어 있고,
+// 빨간 끈 → 금색 고리·몸이 그 뒤에 매달려 따라온다. 손그림은 뭉치 20×8 한 장(N9)이고, 열쇠는 O1 그림(keyTag)을 그대로 쓴다.
+// "대롱"은 끈에 매달린 고리·몸이 패보다 1px 늦게 오르내리는 것(코드 이동 0칸)으로 보인다. 틈이 6~14px뿐이라
+// 열쇠를 세워 매다는 그림은 들어갈 자리가 없어서(N8과 같은 이유) 누운 채 끈만 출렁인다.
+// 길은 틈 → 셔터 아래 끝 줄(y 244)을 넘어 가게 바닥으로 **정면(아래)으로** 온다. 쭉이가 `gap` 왼쪽(발 x 63)에서 오든
+// 오른쪽(발 x 137)에서 오든 몸과 안 겹치게 열쇠는 x 88~117 안에 둔다. 셔터 바깥 픽셀은 판 뒤로 잘린다(gapVisible).
+// 색은 N8 젖음과 같다(teal 몸 · tealD 주름 · tealM 반사).
+const BUNDLE_ROWS = [
+  '....AAL..LLLL.......',
+  '..ALLLLLLLLLMLLL....',
+  '.LLLLMLLLLLLLMLLLL..',
+  'LLLLLMLLLLLLLLMLLLLL',
+  'LLLLMLLLLLLLLLLMLLLL',
+  'LLLLMLLLLLLLLLLMLLLL',
+  'MLLLMLLLLLLLLLMLLLLM',
+  '.MMMMMMMMMMMMMMMMMM.',
+];
+export const GAP_BUNDLE = { w: BUNDLE_ROWS[0].length, h: BUNDLE_ROWS.length };
+/** 뭉치가 패를 먹는 폭: 뭉치 오른쪽 끝 = 열쇠 왼쪽 + 4(패 왼쪽 3칸이 수건 속, 외곽선 1칸 뒤로 패 반 + 끈이 보인다). */
+const BUNDLE_BITE = 4;
+/** 열쇠 그림(O1 KEY_TAG 30×8)에서 끈부터 오른쪽(고리·몸·이) 열 — 이만큼이 대롱 매달려 따로 출렁인다 */
+const KEY_DANGLE_COL = 10;
+
+/**
+ * N9 네 자리(열쇠 왼쪽 위, 화면 좌표). `bob` = 끈에 매달린 고리·몸이 패보다 오르내리는 px(위 −). `glint` = 다 끌려온 뒤 고리 반짝.
+ * 0 뭉침(틈 안, 덮은 자리에서 2px 끌려옴) → 1 셔터 아래 끝을 넘음(고리가 늦게 따라와 1px 위) → 2 가게 바닥(고리 1px 아래로 출렁) →
+ * 3 멈춤(출렁 0, 고리 위 작은 별 = 열쇠 약속, gap.glint와 같은 별).
+ */
+export const GAP_BUNDLE_POSE = [
+  { x: 89, y: 237, bob: 0 },
+  { x: 88, y: 242, bob: -1 },
+  { x: 88, y: 246, bob: 1 },
+  { x: 88, y: 247, bob: 0, glint: true },
+];
+
+/**
+ * N9를 그린다. 셔터 판 뒤(gapVisible 거짓) 픽셀은 외곽선까지 잘린다.
+ * @param {{ x: number, y: number, bob?: number, glint?: boolean }} pose 열쇠 왼쪽 위
+ */
+export function gapBundle(img, { x, y, bob = 0, glint = false }) {
+  const t = new Image(img.w, img.h);
+  // 열쇠: 패(끈 앞까지)는 뭉치와 같이, 끈부터 오른쪽은 bob만큼 늦게
+  const k = new Image(img.w, img.h);
+  keyTag(k, x, y);
+  for (let py = 0; py < k.h; py++) for (let px = 0; px < k.w; px++) {
+    const c = k.get(px, py);
+    if (c === EMPTY) continue;
+    t.set(px, px - x >= KEY_DANGLE_COL ? py + bob : py, c);
+  }
+  // 뭉치(외곽선 둘러 패 왼쪽을 덮는다)
+  const b = new Image(img.w, img.h);
+  const bx = x + BUNDLE_BITE - GAP_BUNDLE.w, by = y - 1;
+  BUNDLE_ROWS.forEach((row, j) => [...row].forEach((ch, i) => { if (ch !== '.') b.set(bx + i, by + j, WET[ch]); }));
+  t.blit(outlined(b), 0, 0);
+  if (glint) sparkStar(t, x + 20, y - 2 + bob, 'small');
+  for (let py = 0; py < img.h; py++) for (let px = 0; px < img.w; px++) {
+    const c = t.get(px, py);
     if (c !== EMPTY && gapVisible(px, py)) img.set(px, py, c);
   }
 }

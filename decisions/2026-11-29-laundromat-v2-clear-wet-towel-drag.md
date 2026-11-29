@@ -2,7 +2,7 @@
 schema: 1
 id: 4031f4f8-b951-4568-8fc0-b8f5183a04f8
 title: 빨래방 v2 클리어는 젖은 수건으로 틈 밖 열쇠를 덮어 끌어오고 ノビー `取ったで！\n店のカギや！` 한 줄 뒤 셔터 roll_up으로 끝낸다
-status: accepted
+status: superseded
 accepted_via: pr-merge
 decided_at: 2026-11-29
 owner: "@zaffrex"

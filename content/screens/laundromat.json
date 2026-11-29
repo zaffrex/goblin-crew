@@ -390,11 +390,12 @@
       "show": [
         { "anim": ["jjuk", "common.stretch"] },
         { "anim": ["gap", "towel_cover"] },
+        { "anim": ["jjuk", "pull_back"] },
         { "anim": ["gap", "towel_drag"] },
         { "say": ["jjuk", "laundromat.clear_key"] },
         { "anim": ["shutter", "roll_up"] }
       ],
-      "note": "⑧ 클리어(설계 7-1). 젖은 수건을 틈 밖으로 밀어 열쇠를 덮고(N8 젖은 색) 끌어온다(N9 패가 수건 끝에 대롱). 셔터 roll_up 재사용. 새 anim 2개는 시트 PR, 길이는 H6 8초 안(추측 5~6초)"
+      "note": "⑧ 클리어(설계 7-1). 젖은 수건을 장대로 틈 밖으로 밀어 열쇠를 덮고(stretch, N8 젖은 색) 당겨 온다(pull_back 0번 칸 신호로 N9 패가 수건 뭉치 끝에 대롱). pull_back 900ms가 대기열을 막아 대사는 끌어오기 뒤. 셔터 roll_up 재사용. 길이는 H6 8초 안"
     },
     {
       "id": "gap_dry",
