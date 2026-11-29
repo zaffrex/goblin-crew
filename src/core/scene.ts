@@ -213,6 +213,12 @@ export interface SceneState {
    */
   handsShown?: { hands?: string; seq: number };
   /**
+   * 든 물건을 대상에 쓰고도 손에 남는 행동(`item`, 물건 ≠ 대상, 손이 안 바뀜)의 이벤트 순번 범위와 그 대상의 물건 키.
+   * 그 범위 이벤트가 도는 동안 대상의 물건 anim이 재생·겹침·붙듦 중이면 손의 물건을 안 그린다(`carried`).
+   * 물건이 대상 그림 속으로 "나가 있는" 동안이다(빨래방 `gap.towel_slip`·`towel_cover`, #1086 수건 두 장).
+   */
+  lent?: { item: string; objects: readonly string[]; from: number; to: number };
+  /**
    * 내려놓은 물건의 놓인 자리(ADR-1031 4절, `Placements`): 물건 ID → 쭉이가 놓을 때 선 발 점. 상자·그림이 `variants`보다 먼저 그리로 간다.
    * `put`이 맞은 행동에서 적고, 연출이 다 끝난 뒤(`prunePlaced`) 다시 들었거나 `present`가 꺼진 물건을 지운다.
    * 바로 지우지 않는 건 다시 집으러 걸어가는 동안 물건이 원래 자리로 튀지 않게 하려는 것이다(손 그림은 `handsShown`을 따른다).
@@ -758,6 +764,48 @@ function deferHands(s: SceneState, before: string | undefined, events: readonly 
 }
 
 /**
+ * 든 물건을 대상에 쓰는 행동(`item`, 물건 ≠ 대상, 행동 앞 손 = 그 물건)이고, 뒤 손이 그 물건이거나 이 규칙이 그 물건을 `take`해 빈손이면
+ * 그 행동 이벤트 범위와 대상의 물건 키를 적는다. 대상 물건 anim 이벤트가 없으면(세탁기 `towel_in`·`coin_stick`) 안 적는다.
+ * 대상 그림이 그 물건을 그리는 동안(틈 밖으로 나간 수건) 손에서 빼려는 것이다. `take`로 손이 바뀌는 시점은 그대로 `deferHands`가 맡는다.
+ * 순번은 `deferShown`과 같은 셈이다(걷기는 이미 대기열에 있고, 이 행동 이벤트가 그 뒤에 붙는다).
+ */
+function lendHand(
+  data: SceneData,
+  s: SceneState,
+  before: string | undefined,
+  action: Action,
+  ruleId: string | undefined,
+  events: readonly PuzzleEvent[],
+): void {
+  delete s.lent;
+  if (action.verb !== 'item' || action.item === undefined || action.item === action.target) return;
+  if (before !== action.item || !data.art) return;
+  // 손에 남거나, 이 규칙이 그 물건을 `take`해서 빈손이 되는 경우(빨래방 클리어 `gap_drag`, #1091).
+  // 든 물건 `take`는 이벤트를 안 낸다(손 이벤트 없음, 결정 042fb914). 그래서 맞은 규칙의 `do.take`로 본다.
+  const rule = ruleId === undefined ? undefined : data.screen.rules.find((r) => r.id === ruleId);
+  const took = s.puzzle.hands === undefined && (rule?.do?.take?.includes(action.item) ?? false);
+  if (s.puzzle.hands !== action.item && !took) return;
+  const objects = new Set<string>();
+  for (const e of events) {
+    if (e.type !== 'anim' || e.target !== action.target) continue;
+    const o = animObject(data.art, e.target, e.name);
+    if (o) objects.add(o.key);
+  }
+  if (objects.size === 0) return;
+  const from = s.started + s.queue.length;
+  s.lent = { item: action.item, objects: [...objects], from, to: from + events.length - 1 };
+}
+
+/** 손의 `item`이 지금 대상 그림 속에 나가 있나(`SceneState.lent`). 그 행동 이벤트가 돌고, 대상 물건 anim이 재생·겹침·붙듦 중일 때. */
+function lentOut(s: SceneState, item: string): boolean {
+  const l = s.lent;
+  if (!l || l.item !== item) return false;
+  const live = [s.current, ...s.overlays].filter((p): p is Playing => p !== null && p.seq >= l.from && p.seq <= l.to);
+  if (live.length === 0) return false;
+  return live.some((p) => p.art !== undefined && l.objects.includes(p.art.object)) || l.objects.some((k) => s.heldArt[k] !== undefined);
+}
+
+/**
  * 이번 프레임 쭉이가 손에 들고 그리는 물건과 얹을 점(ADR-1031 5절, `spriteCarry`). null이면 손에 그리는 물건이 없다
  * (빈손, 또는 집기·내려놓기 연출의 `carry: null` 칸 = 물건이 제자리에 있음).
  * `at`이 null이면 들고는 있지만 얹을 점이 없다(시트 없음): 제자리에서는 빼고 손에도 안 그린다.
@@ -770,7 +818,8 @@ export function carried(data: SceneData, s: SceneState): { item: string; at: Poi
   const item = during ? (pend.hands ?? s.puzzle.hands) : pend ? pend.hands : s.puzzle.hands;
   if (item === undefined) return null;
   const meta = data.sprites?.[PICKER];
-  if (!meta) return { item, at: null };
+  // 대상 그림 속에 나가 있는 동안은 들고 있되 손에도 제자리에도 안 그린다(`lent`).
+  if (!meta || lentOut(s, item)) return { item, at: null };
   const w = s.walkers[PICKER];
   const c = spriteCarry(meta, charPose(data, s, PICKER), w.x, w.y + boardDrop(data, s, PICKER), charFacing(data, s, PICKER));
   if (c === 'rest') return null;
@@ -1123,6 +1172,7 @@ export function runAction(data: SceneData, s: SceneState, action: Action, to: Po
   }
   deferShown(data, s, before, events);
   deferHands(s, prev.hands, events);
+  lendHand(data, s, prev.hands, action, r.ruleId, events);
   if (to) s.floorTo[action.char] = standAside(data, s, action.char, clampToArea(floorTarget(data, to), walkAreaOf(data.screen)));
   // 장대 대상 점: `reachPoint`, 없으면 대상 상자 아래 끝 가운데(#284: 고리 뻗기 실패는 집게가 고리 "바로 아래"에서 멈춘다).
   const rp = data.screen.hotspots[action.target]?.reachPoint;
