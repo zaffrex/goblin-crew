@@ -26,6 +26,7 @@ import { LocalSaveStore, probeStorage } from './core/save/store';
 import type { SaveData } from './core/save/schema';
 import orderJson from '../content/screens/order.json';
 import { activeFx, activeMarkerVisible, boardDrop, carried, charPose, headAnchor, charWalking, createScene, currentBubble, drawOrder, speakerFaceBox, stepOffBubbleBox, gaugeDrop, introHoverScene, isBusy, isHanging, sceneArtView, shownFlags, sceneLayout, mouseHoverThroughSay, sceneTap, sceneTick, selectsDuringSay, takeHeldTap, takeWalkStart, tapContext, type SceneData, type SceneState } from './core/scene';
+import { spentTable } from './core/hintSpent';
 import { animFrameBox, carriedPlace, coveredIds, placedShifts, headKeepBoxes, headPlaces, litFrames, loopStarts, sceneDraws, type HeadPlaced, type LoopStarts, type SceneDraws, type SceneView } from './core/sceneArt';
 import { internalToScreen, screenToInternal, type Point, type Rect } from './core/viewport';
 import { isTapKey } from './core/keys';
@@ -166,6 +167,8 @@ function newScene(data: SceneData): SceneState {
 function enterScreen(id: string): Session {
   const art = loadSceneArt(id);
   const data = screenData(id, art);
+  // 힌트 ② "다 쓴 덫" 표(BFS, 305상태 화면에서 60ms)를 화면에 들어갈 때 만든다. 첫 힌트 때 끊기지 않게(PR #1107).
+  spentTable(data.screen, data.characters);
   return { data, art, covered: art ? coveredIds(art.meta) : new Set<string>(), scene: newScene(data), loopClock: {}, spriteTops: {} };
 }
 

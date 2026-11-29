@@ -7,6 +7,7 @@
 
 import { CHARACTERS, characterFaceBox, characterHitBox, characterDef, type CharacterId } from './characters';
 import { HIGH_TARGET_LINE, TICK_MS, WALK_SPEED, walkAreaOf } from './config';
+import { hintSpent } from './hintSpent';
 import { hitTest, type HitBox } from './hit';
 import { inHudZone } from './hud';
 import type { AlphaMask } from './alpha';
@@ -709,6 +710,9 @@ function hintEvent(data: SceneData, s: SceneState, source: StepSource, a: Action
   if (source !== 'hotspotFallback' || a.verb === 'look') return null;
   const ability = data.screen.hotspots[a.target]?.hintAbility ?? data.screen.spots[a.target]?.hintAbility;
   if (!ability || ability === characterDef(a.char).ability) return null;
+  // 힌트가 가리키는 행동이 "다 쓴 덫"(지금 벌점이고 닿는 어느 상태에서도 벌점 아닌 쪽으로 안 돌아옴)이면 띄우지도 세지도 않는다
+  // (#1093 1-1 다시 #18: 동전이 이미 나온 자판기에 「ズッシーの重さがいる」 → 쿵 = `vend_empty` −1). "아직 이른 덫"은 띄운다(PR #1107 Kai).
+  if (hintSpent(data.screen, s.puzzle, ability, a.target, data.characters)) return null;
   if (bump(s, `hint:${a.target}`) !== 2) return null;
   const text = data.characters?.hints?.[a.char]?.[ability];
   return text ? { type: 'say', speaker: a.char, text } : null;
