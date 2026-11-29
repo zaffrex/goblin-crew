@@ -709,9 +709,24 @@ function hintEvent(data: SceneData, s: SceneState, source: StepSource, a: Action
   if (source !== 'hotspotFallback' || a.verb === 'look') return null;
   const ability = data.screen.hotspots[a.target]?.hintAbility ?? data.screen.spots[a.target]?.hintAbility;
   if (!ability || ability === characterDef(a.char).ability) return null;
+  // 힌트가 가리키는 행동이 지금 상태에서 벌점(게이지만 깎고 플래그는 그대로)이면 띄우지도 세지도 않는다(#1093 1-1 다시 #18:
+  // 동전이 이미 나온 자판기에 「ズッシーの重さがいる」 → 쿵 = `vend_empty` −1). 상태가 바뀌면 그때 2번째에 뜬다.
+  if (hintIsPenalty(data.screen, s.puzzle, ability, a.target)) return null;
   if (bump(s, `hint:${a.target}`) !== 2) return null;
   const text = data.characters?.hints?.[a.char]?.[ability];
   return text ? { type: 'say', speaker: a.char, text } : null;
+}
+
+/** 그 능력의 캐릭터가 지금 상태에서 그 대상을 누르면 게이지만 깎이고(기절 포함) 퍼즐 플래그는 그대로인가. */
+export function hintIsPenalty(screen: ScreenData, state: PuzzleState, ability: Verb, target: string): boolean {
+  const who = CHARACTERS.find((c) => c.ability === ability);
+  if (!who) return false;
+  const r = step(screen, state, { char: who.id, verb: ability, target });
+  if (r.source === 'invalid') return false;
+  const lost = r.state.gauge < state.gauge || r.events.some((e) => e.type === 'faint');
+  if (!lost) return false;
+  const keys = new Set([...Object.keys(state.flags), ...Object.keys(r.state.flags)]);
+  return [...keys].every((k) => (state.flags[k] ?? false) === (r.state.flags[k] ?? false));
 }
 
 /**
