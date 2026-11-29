@@ -372,7 +372,12 @@ const OBJECTS = {
       { when: { flags: { 'magpie.gone': true } }, draw: (img) => ductTowel(img, { corner: 'loose' }), carry: towelCarry() },
     ],
   },
-  magpie: { draw: (img) => magpieDoze(img), loop: DOZE_LOOP },
+  // 날아간 뒤에도 핫스팟은 남는다(빈 둥지 H1, #1093 묶음 2). 그림은 까치만 빠지고 장식 nest가 남는다.
+  magpie: {
+    draw: (img) => magpieDoze(img),
+    loop: DOZE_LOOP,
+    states: [{ when: { flags: { 'magpie.gone': true } }, draw: null }],
+  },
   shutter: {
     draw: boxed(shutterLocked, SHUTTER_BOX),
     states: [{ when: { flags: { 'key.back': true } }, draw: boxed(shutterUp, SHUTTER_BOX) }],

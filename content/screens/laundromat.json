@@ -42,8 +42,10 @@
     },
     "magpie": {
       "box": [58, 22, 56, 52],
-      "present": { "flags": { "magpie.gone": false } },
-      "note": "① 들창 틀 전체. 창 너머 후드 위 둥지에서 수건 귀퉁이를 깔고 조는 까치. 날아가면 핫스팟이 없다(빈 둥지는 장식 nest, 볼일 없음은 의도, 설계 11절 2)"
+      "variants": [
+        { "when": { "flags": { "magpie.gone": true } }, "name": "nest" }
+      ],
+      "note": "① 들창 틀 전체. 창 너머 후드 위 둥지에서 수건 귀퉁이를 깔고 조는 까치. 날아간 뒤에도 핫스팟은 남고 이름이 빈 둥지(nest)가 된다(H1, #1093 묶음 2: 2-1 #7·2-2 #22가 까치 간 뒤 둥지를 눌렀는데 걷기만 했다). 그림은 시트 magpie 상태가 magpie.gone에서 까치만 뺀다. 까치가 간 뒤 반응은 nest_* 규칙(폴백 magpie.stomp는 까치 ruffle이라 까치 있을 때만 닿게 규칙이 먼저 받는다)"
     },
     "towel": {
       "box": [116, 40, 32, 36],
@@ -125,12 +127,62 @@
       "id": "magpie_reach",
       "target": "magpie",
       "verb": "stretch",
+      "when": { "flags": { "magpie.gone": false } },
       "show": [
         { "anim": ["jjuk", "common.reach_wobble"] },
         { "fx": ["stretch_text", "jjuk"] },
         { "say": ["jjuk", ["laundromat.reach", "laundromat.reach_again"]] }
       ],
       "note": "높은 창까지 못 닿아 부들부들. 두 번째 줄이 '까치가 수건을 깔고 잔다'를 혼잣말로 짚는다"
+    },
+    {
+      "id": "nest_reach",
+      "target": "magpie",
+      "verb": "stretch",
+      "when": { "flags": { "magpie.gone": true } },
+      "show": [
+        { "anim": ["jjuk", "common.reach_wobble"] },
+        { "fx": ["stretch_text", "jjuk"] },
+        { "say": ["jjuk", ["laundromat.nest_reach", "laundromat.nest_reach_again"]] }
+      ],
+      "note": "H1 빈 둥지(#1093 묶음 2). 높아서 못 닿고, 까치가 깔고 자던 게 수건이었다는 걸 혼잣말로(덕트 끝·호스로 읽힌 수건을 물건으로). 누가 × 무엇은 말하지 않는다(뻔함 가드 ✓, 설계 15-4)"
+    },
+    {
+      "id": "nest_stomp",
+      "target": "magpie",
+      "verb": "stomp",
+      "when": { "flags": { "magpie.gone": true, "towel.down": false } },
+      "show": [
+        { "anim": ["mukjik", "common.stomp"] },
+        { "fx": ["stomp_text", "mukjik"] },
+        { "fx": ["rattle", "towel"] },
+        { "say": ["mukjik", "laundromat.magpie_stomp"] }
+      ],
+      "note": "까치가 간 뒤 빈 둥지에 쿵. 까치 있을 때 폴백(C3 길 C)과 같은 출렁·같은 줄이고 까치 ruffle만 뺐다. 둥지를 밟았지 수건을 밟은 게 아니라서 안 떨어진다"
+    },
+    {
+      "id": "nest_stomp_empty",
+      "target": "magpie",
+      "verb": "stomp",
+      "when": { "flags": { "magpie.gone": true } },
+      "show": [
+        { "anim": ["mukjik", "common.stomp"] },
+        { "fx": ["stomp_text", "mukjik"] },
+        { "say": ["mukjik", "laundromat.nest_stomp"] }
+      ],
+      "note": "수건이 이미 떨어진 뒤 빈 둥지에 쿵. 걸친 게 없어 아무것도 안 흔들린다"
+    },
+    {
+      "id": "nest_squeak",
+      "target": "magpie",
+      "verb": "squeak",
+      "when": { "flags": { "magpie.gone": true } },
+      "show": [
+        { "anim": ["ppik", "common.squeeze_chicken"] },
+        { "fx": ["squeak_text", "ppik"] },
+        { "say": ["ppik", "laundromat.nest_squeak"] }
+      ],
+      "note": "빈 둥지에 プピッ. 깨울 상대가 없다"
     },
     {
       "id": "towel_held",
@@ -490,6 +542,66 @@
         { "say": ["ppik", "laundromat.shutter_squeak"] }
       ],
       "note": "그대로. 철판 메아리"
+    },
+    {
+      "id": "hands_full_towel",
+      "target": "towel",
+      "verb": "item",
+      "show": [
+        { "anim": ["jjuk", "common.reach_wobble"] },
+        { "say": ["jjuk", ["laundromat.hands_full", "laundromat.hands_full_again"]] }
+      ],
+      "note": "ⓕ(#1093 2-2·2-3 공통 벽): 동전을 장대 끝에 든 채 수건을 누름. 들고 있으면 장대를 못 쓴다는 이유를 말한다(공용 item_miss 대신). 무엇을 할지는 말하지 않는다. 폴백이 아니라 규칙이라 힌트 ② 셈(hint:towel)에 안 들어간다. towel_put(수건을 든 채)이 앞에서 먼저 맞는다"
+    },
+    {
+      "id": "hands_full_coin",
+      "target": "coin",
+      "verb": "item",
+      "show": [
+        { "anim": ["jjuk", "common.reach_wobble"] },
+        { "say": ["jjuk", ["laundromat.hands_full", "laundromat.hands_full_again"]] }
+      ],
+      "note": "ⓕ 수건을 든 채 동전을 누름(손 1칸). coin_put이 앞에서 먼저 맞는다"
+    },
+    {
+      "id": "hands_full_magpie",
+      "target": "magpie",
+      "verb": "item",
+      "show": [
+        { "anim": ["jjuk", "common.reach_wobble"] },
+        { "say": ["jjuk", ["laundromat.hands_full", "laundromat.hands_full_again"]] }
+      ],
+      "note": "ⓕ 물건을 든 채 까치·빈 둥지"
+    },
+    {
+      "id": "hands_full_gap",
+      "target": "gap",
+      "verb": "item",
+      "show": [
+        { "anim": ["jjuk", "common.reach_wobble"] },
+        { "say": ["jjuk", ["laundromat.hands_full", "laundromat.hands_full_again"]] }
+      ],
+      "note": "ⓕ 동전을 든 채 틈. 수건은 gap_drag·gap_dry가 앞에서 받는다"
+    },
+    {
+      "id": "hands_full_shutter",
+      "target": "shutter",
+      "verb": "item",
+      "show": [
+        { "anim": ["jjuk", "common.reach_wobble"] },
+        { "say": ["jjuk", ["laundromat.hands_full", "laundromat.hands_full_again"]] }
+      ],
+      "note": "ⓕ 물건을 든 채 셔터"
+    },
+    {
+      "id": "hands_full_soap_vending",
+      "target": "soap_vending",
+      "verb": "item",
+      "show": [
+        { "anim": ["jjuk", "common.reach_wobble"] },
+        { "say": ["jjuk", ["laundromat.hands_full", "laundromat.hands_full_again"]] }
+      ],
+      "note": "ⓕ 물건을 든 채 자판기"
     }
   ],
   "fallbacks": {
@@ -562,7 +674,11 @@
         { "fx": ["squeak_text", "ppik"] },
         { "fx": ["bee_text", "dryer_3"] },
         { "say": ["ppik", "laundromat.dryer_squeak"] }
-      ] }
+      ] },
+      "item": { "show": [
+        { "anim": ["jjuk", "common.reach_wobble"] },
+        { "say": ["jjuk", ["laundromat.hands_full", "laundromat.hands_full_again"]] }
+      ], "note": "ⓕ 물건을 든 채 건조기(2-3 #14·#40). 장난감(규칙 없음)으로 두려고 다른 대상과 달리 폴백이다. hintAbility가 없어 힌트 ② 셈도 없다" }
     },
     "soap_vending": {
       "stretch": { "show": [
