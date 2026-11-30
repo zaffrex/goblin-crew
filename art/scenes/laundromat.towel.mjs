@@ -80,17 +80,23 @@ export const DRUM_TOWEL_BOX = {
 // 가로 자리는 조작판 동전 투입구(dx 6 세로 홈) 바로 위라 "여기에 넣는 기계"로 이어 읽힌다.
 const SLOT_COIN_AT = { dx: 2, dy: -6 };
 const SLOT_COIN_ROWS = ['..WWWW...', '.cWWWWrd.', 'cWWWWWWrd', 'cWWWWWcrd', 'cWWWWccrd', 'crrrrrrrd'];
+// 튀어나온 원판(lift ≥ 1): 위 5줄은 멈춘 모습과 같고, 홈 속이던 아래를 지름 8 원으로 닫는다. 아래 테두리 lav, 오른쪽 두께 dusk 그대로.
+// 멈춘 모습 마지막 줄(`crrrrrrrd`)은 "홈에 걸린 테두리"라 여기서는 몸 줄로 바꾸고 테두리는 원 아래로 내린다.
+const SLOT_COIN_FULL = [...SLOT_COIN_ROWS.slice(0, 5), 'cWWWcccrd', '.crrrrrd.', '..rrrr...'];
 const SLOT_COIN_LEGEND = { c: C.lint, W: C.white, r: C.lav, d: C.dusk };
 const COIN_SLIT = { dx: 1, dy: 0, w: 11 };
 
-/** N5 세탁기 윗선 홈에 반쯤 낀 동전. (x, y) = 세탁기 몸 왼쪽 위. 동전은 몸 위로 6줄(외곽선 7줄) 나간다. `nudge`는 1px 떨림(0칸, 시트 anim이 쓴다)으로 가로만 민다. */
-export function slotCoin(img, x, y, { nudge = 0 } = {}) {
+/** N5 세탁기 윗선 홈에 반쯤 낀 동전. (x, y) = 세탁기 몸 왼쪽 위. 동전은 몸 위로 6줄(외곽선 7줄) 나간다. `nudge`는 1px 떨림(0칸, 시트 anim이 쓴다)으로 가로만 민다.
+ * `lift`(0~3)는 누르기 뒤 "다시 튀어나옴"(#1093 C7 ⓒ, 0칸)이다. 0이면 지금 멈춘 모습 그대로, 1 이상이면 홈 속에 있던 아래 2줄까지 그린
+ * 온 원판(`SLOT_COIN_FULL`)을 그만큼 올리고 홈 줄부터 아래는 자른다. 3이면 원판 8줄 + 외곽선이 홈 바로 위까지 다 나온다. 홈은 안 움직인다. */
+export function slotCoin(img, x, y, { nudge = 0, lift = 0 } = {}) {
   const t = new Image(img.w, img.h);
-  const cx = x + SLOT_COIN_AT.dx + nudge, cy = y + SLOT_COIN_AT.dy;
-  stamp(t, cx, cy, SLOT_COIN_ROWS, SLOT_COIN_LEGEND);
+  const rows = lift > 0 ? SLOT_COIN_FULL : SLOT_COIN_ROWS;
+  const cx = x + SLOT_COIN_AT.dx + nudge, cy = y + SLOT_COIN_AT.dy - lift;
+  stamp(t, cx, cy, rows, SLOT_COIN_LEGEND);
   const o = outlined(t);
-  // 외곽선 중 몸 아래 줄보다 아래(홈 속)는 지우고, 그 자리에 투입 홈을 긋는다(홈은 떨리지 않는다)
-  for (let px = cx - 1; px <= cx + SLOT_COIN_ROWS[0].length; px++) o.set(px, cy + SLOT_COIN_ROWS.length, EMPTY);
+  // 홈 줄부터 아래(홈 속)는 외곽선까지 지우고, 그 자리에 투입 홈을 긋는다(홈은 떨리지도 튀지도 않는다)
+  for (let py = y; py <= cy + rows.length; py++) for (let px = cx - 1; px <= cx + rows[0].length; px++) o.set(px, py, EMPTY);
   for (let i = 0; i < COIN_SLIT.w; i++) o.set(x + COIN_SLIT.dx + i, y + COIN_SLIT.dy, C.dusk);
   img.blit(o, 0, 0);
 }
