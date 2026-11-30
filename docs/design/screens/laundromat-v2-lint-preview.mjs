@@ -24,6 +24,7 @@ import { C, PALETTE, EMPTY, Image, indexedPng } from '../../../art/lib/pixel.mjs
 import { fill } from '../../../art/lib/texture.mjs';
 import { washer } from '../../../art/scenes/laundromat.washer.mjs';
 import { drumTowel, slotCoin, flyLint, flyLintRows, FLY_LINT_STEPS, SLOT_COIN_BOX, SLOT_LINT_BOX, SLOT_COIN_BODY_PX } from '../../../art/scenes/laundromat.towel.mjs';
+import { LINT_BLOW, LINT_BLOW_LIFT } from '../../../art/scenes/laundromat.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(HERE, '../../..');
@@ -113,13 +114,31 @@ FLY_LINT_STEPS.forEach((st, k) => {
   if (prev) check(st.dx < prev.dx && st.dy < prev.dy, `N13 자리 ${k}가 앞 자리보다 왼쪽 위`);
   prev = st;
 });
+// 시트 `washer.lint_blow`(16-13-4): 자리마다 가라앉는 동전(lift)과도 안 겹치고, 동전은 홈 줄 아래로 안 그린다. 마지막 칸은 동전·홈·보풀 0.
+const slitRow = W1.y;
+LINT_BLOW_LIFT.forEach((lift, k) => {
+  const sunk = withCoin({ lift });
+  const sunkPx = diffPixels(base, sunk);
+  const fly = new Image(bg.w, bg.h); fly.blit(sunk, 0, 0); flyLint(fly, W1.x, W1.y, k);
+  const flyPx = diffPixels(sunk, fly);
+  const sunkSet = new Set(sunkPx.map(([x, y]) => `${x},${y}`));
+  check(flyPx.every(([x, y]) => !sunkSet.has(`${x},${y}`)) && flyPx.length === diffPixels(coinOnly, flyFrames[k]).length,
+    `lint_blow 칸 ${k}: 동전 lift ${lift}과 N13 겹침 0`);
+  check(sunkPx.every(([, y]) => y <= slitRow), `lint_blow 칸 ${k}: 동전이 홈 줄 y ${slitRow} 아래로 안 나감`);
+});
+const sheetPanel = (fn) => { const s = new Image(bg.w, bg.h); s.blit(bg, 0, 0); fn(s); return s; };
+const blowFrames = LINT_BLOW.frames.map(sheetPanel);
+const last = blowFrames[blowFrames.length - 1];
+const lastTop = diffPixels(sheetPanel(() => {}), last).filter(([, y]) => y < slitRow - 1); // y 179 = 세탁기 외곽선 줄
+check(lastTop.length === 0, `lint_blow 마지막 칸: 세탁기 외곽선 위(동전·보풀) 픽셀 ${lastTop.length} = 0`);
+const blowMs = LINT_BLOW.ms.reduce((a, b) => a + b, 0);
+check(LINT_BLOW.hold === true && blowMs <= 500, `lint_blow ${LINT_BLOW.frames.length}칸 ${blowMs}ms ≤ 500, hold`);
 console.log(`새 칸: N5' 띠 ${lintPx.length}px(${flyLintRows(0).length}줄 손그림 N13 포함 2칸), N13 자리별 ${FLY_LINT_STEPS.map((_, k) => diffPixels(coinOnly, flyFrames[k]).length).join('·')}px`);
 
 // ── 출력
-const clean = new Image(bg.w, bg.h); clean.blit(base, 0, 0);
-for (let i = 0; i < 11; i++) clean.set(W1.x + 1 + i, W1.y, C.dusk); // 동전이 들어간 뒤 홈만(가라앉음은 시트 연결 때 코드)
+// 낀 모습(보풀 띠) → 시트 `washer.lint_blow` 5칸(N13 4자리 + 동전 가라앉음, 마지막 칸 = 붙드는 수건 든 통)
 const ZOOM = { x: 155, y: 156, w: 56, h: 30 };
-const panels = [stuck, ...flyFrames, clean].map((s) => crop(s, ZOOM.x, ZOOM.y, ZOOM.w, ZOOM.h));
+const panels = [stuck, ...blowFrames].map((s) => crop(s, ZOOM.x, ZOOM.y, ZOOM.w, ZOOM.h));
 const GAP = 2;
 const sheet = new Image(panels.length * (ZOOM.w + GAP) - GAP, ZOOM.h);
 fill(sheet, 0, 0, sheet.w, sheet.h, C.ink);

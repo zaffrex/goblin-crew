@@ -29,7 +29,7 @@ import { dryer, DRYER_DOOR_SWING, DRUM_STEP } from './laundromat.dryer.mjs';
 import { vending, soapBox, VEND_BUTTON_Y, VEND_BOX as SOAP_BOX, VEND_CHUTE, VEND_COIN_RETURN } from './laundromat.vending.mjs';
 import { keyTag, KEY_ON_STREET, nestEmpty, magpieSit, flySock, bottleCap, sparkStar, coin } from './laundromat.objects.mjs';
 import { ductTowel, magpieDoze } from './laundromat.duct-towel.mjs';
-import { drumTowel, slotCoin, spinTowel, floorTowel, poleTowel, flyTowel, soakedPile, SLOT_COIN_BOX, WASHER_OPEN_SPAN } from './laundromat.towel.mjs';
+import { drumTowel, slotCoin, flyLint, spinTowel, floorTowel, poleTowel, flyTowel, soakedPile, SLOT_COIN_BOX, SLOT_LINT_BOX, FLY_LINT_STEPS, WASHER_OPEN_SPAN } from './laundromat.towel.mjs';
 import { gapTowel, GAP_TOWEL_POSE, gapBundle, GAP_BUNDLE_POSE } from './laundromat.gap-towel.mjs';
 import { ANCHOR_ORIGIN } from '../scene-build.mjs';
 import { MAGPIE_FLY, MAGPIE_LEGEND, feather } from './magpie_nest.objects.mjs';
@@ -86,22 +86,50 @@ function drawBg(img) {
   outsideOf(img, vendStill, VEND_BOX);
 }
 
-/** 문 열린 빈 통(멈춘 모습). towel = N4 통 속 마른 수건, coin = N5 투입 홈에 반쯤 낀 동전(nudge = 1px 떨림, 0칸). */
-const washerOpen = ({ towel = false, coin: stuck = false, nudge = 0, lift = 0 } = {}) => (img) => {
+/** 문 열린 빈 통(멈춘 모습). towel = N4 통 속 마른 수건, coin = N5 투입 홈에 반쯤 낀 동전(nudge = 1px 떨림, 0칸).
+ *  lint = 동전과 같이 홈에 낀 N5' 보풀 띠(설계 16-13-7, `true` | `'pressed'`), fly = N13 날아가는 보풀 자리(0~3, 동전 낌과 따로). */
+const washerOpen = ({ towel = false, coin: stuck = false, nudge = 0, lift = 0, lint = false, fly = -1 } = {}) => (img) => {
   boxed((t) => { washerOpenRaw(t); if (towel) drumTowel(t, WX, WY); }, WASHER_OPEN_BOX)(img);
   // 동전은 세탁기 윗선 위로 솟아(상자 밖) 자기 외곽선을 가진다(laundromat.towel.mjs N5)
-  if (stuck) slotCoin(img, WX, WY, { nudge, lift });
+  if (stuck) slotCoin(img, WX, WY, { nudge, lift, lint });
+  // 날아가는 보풀은 동전보다 앞에 찍는다(겹치는 픽셀은 0이다, laundromat-v2-lint-preview.mjs)
+  if (fly >= 0) flyLint(img, WX, WY, fly);
 };
-// N5 대기 반복: 낀 동전이 1px 떨렸다 멈춘다(설계 9-2 N5 "1px 떨림 반복으로 눈을 끈다"). 첫 칸 = 멈춘 모습.
-const COIN_JITTER = { ms: [1400, 90, 90], frames: [washerOpen({ towel: true, coin: true }), washerOpen({ towel: true, coin: true, nudge: 1 }), washerOpen({ towel: true, coin: true })] };
+// 낀 동전 모습은 늘 보풀 띠와 같이 그린다(16-13: 동전이 보풀 위에 걸려 멈췄다). 보풀 없는 낀 동전 칸은 이제 시트에 없다.
+const stuckWith = (o = {}) => washerOpen({ towel: true, coin: true, lint: true, ...o });
+// N5 대기 반복: 낀 동전이 1px 떨렸다 멈춘다(설계 9-2 N5 "1px 떨림 반복으로 눈을 끈다"). 첫 칸 = 멈춘 모습. 보풀 띠는 홈에 붙어 안 떨린다.
+const COIN_JITTER = { ms: [1400, 90, 90], frames: [stuckWith(), stuckWith({ nudge: 1 }), stuckWith()] };
 // 말풍선이 단서로 피할 낀 동전 상자(형식 19절, #1093 C7). 세탁기 상자 38×64에 대한 비율로는 몇 %라 말풍선이 동전 위를 덮었다
-// (3-1 #17, PR #1142 Luna). 폭 +1 = 떨림 칸(nudge 1)까지 덮는다.
-const COIN_KEEP = [WX + SLOT_COIN_BOX.dx, WY + SLOT_COIN_BOX.dy, SLOT_COIN_BOX.w + 1, SLOT_COIN_BOX.h];
+// (3-1 #17, PR #1142 Luna). 폭 +1 = 떨림 칸(nudge 1)까지 덮는다. N5' 보풀 띠가 원인 그림이라 오른쪽으로 띠 끝까지 넓힌다
+// (설계 16-13-7, 12 → 23). 위·아래는 동전 상자 그대로다(띠는 동전 상자 높이 안).
+const COIN_KEEP_X = WX + SLOT_COIN_BOX.dx;
+const COIN_KEEP = [
+  COIN_KEEP_X,
+  WY + SLOT_COIN_BOX.dy,
+  Math.max(SLOT_COIN_BOX.dx + SLOT_COIN_BOX.w + 1, SLOT_LINT_BOX.dx + SLOT_LINT_BOX.w) - SLOT_COIN_BOX.dx,
+  SLOT_COIN_BOX.h,
+];
 
 // `washer.coin_pop`(#1093 C7 ⓒ, 0칸): ノビー가 낀 동전을 장대로 누른 뒤(`washer_poke_coin`) 동전이 홈에서 톡 튀어나왔다가 다시 낀다.
 //   3px(원판이 다 나옴) → 1px → 끝나면 멈춘 모습(`coin.stuck` 떨림 반복)으로. "밀어도 돌아온다"를 세탁기 1 위 그 자리에서 보인다.
 //   말풍선보다 먼저 돈다(show에서 say 앞). 홈 줄과 세탁기 몸은 안 움직인다.
-const COIN_POP = { ms: [140, 100], frames: [washerOpen({ towel: true, coin: true, lift: 3 }), washerOpen({ towel: true, coin: true, lift: 1 })] };
+//   보풀 띠는 첫 칸에서 털 줄이 눌렸다가(쿠션, 16-13-1) 둘째 칸에서 돌아온다. 0칸(같은 함수 인자).
+const COIN_POP = { ms: [140, 100], frames: [stuckWith({ lift: 3, lint: 'pressed' }), stuckWith({ lift: 1 })] };
+
+// `washer.lint_blow`(#1093 C7 B안 ⑥, 설계 16-13-4·16-13-7): プピ 바람에 보풀이 홈에서 날아가고(N13 4자리) 동전이 홈으로 가라앉는다.
+//   엔진이 바람 `wind` 첫 칸 + 100ms에 칸 신호로 띄운다(#1157 Theo). 바람과 겹쳐야 원인과 결과가 한 사건으로 보인다(#1156 Luna 조건).
+//   보풀 띠는 첫 칸부터 없다(날아가기 시작한 덩이가 그 띠다). 동전은 보풀이 동전 위를 넘는 셋째 칸부터 2px씩 가라앉는다(チャリン, 0칸).
+//   마지막 칸은 동전·홈이 사라진 수건 든 통이고 `hold`로 붙든다. 플래그(`coin.stuck`·`washer.towel`)는 닭 연출 끝에 이미 꺼져 있어서,
+//   안 붙들면 `fx rattle` 동안 통이 빈 통으로 보였다가 `washer.spin`에서 수건이 다시 생긴다.
+//   ms 75×4 + 100 = 400ms. 새 손그림은 N13 1칸(N5'는 멈춘 모습 칸)이다.
+// 화면 JSON PR 전까지는 ANIMS에 안 넣고 내보내기만 한다(아래 ANIMS 주석, 미리보기·검사가 칸을 읽는다).
+/** N13 자리마다 동전 `lift`(음수 = 가라앉음). 미리보기가 같은 값으로 겹침을 잰다. */
+export const LINT_BLOW_LIFT = [0, 0, -2, -4];
+export const LINT_BLOW = {
+  ms: [...FLY_LINT_STEPS.map(() => 75), 100],
+  frames: [...LINT_BLOW_LIFT.map((lift, fly) => washerOpen({ towel: true, coin: true, lift, fly })), washerOpen({ towel: true })],
+  hold: true,
+};
 
 // `washer.spin`(⑦ プピッ에 부르르 → 돈다): 문 닫힘 + 유리 너머 수건 N6 A·B를 번갈아, 몸을 1px 좌우로 흔든다(0칸, 9-2 N6).
 //   열림 → 닫힘은 두 그림으로 바로 넘긴다(9-2 N6). 끝나면 물건 그림이 빈 통(문 열림)으로 돌아가 "문이 벌컥" 열린 게 된다.
@@ -411,6 +439,9 @@ const ANIMS = {
   'towel.burst_out': TOWEL_BURST_OUT,
   'washer.spin': WASHER_SPIN,
   'washer.coin_pop': COIN_POP,
+  // ⑥ 보풀 날림은 화면 JSON이 `["washer", "lint_blow"]`를 부르는 PR(Kai, 16-13-11 3번)에서 이 줄을 켠다:
+  //   'washer.lint_blow': LINT_BLOW,
+  // 안 부르는 anim이 시트에 있으면 R1 장부 검사(tests/art/r1-cells.test.ts)가 "분류 안 된 칸"으로 막는다. 켜면 장부 반응 +5(62 → 67).
   'gap.glint': GLINT,
   'gap.nudge': NUDGE,
   'gap.towel_slip': TOWEL_SLIP,

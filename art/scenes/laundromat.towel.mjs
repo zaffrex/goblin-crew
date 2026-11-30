@@ -88,7 +88,9 @@ const COIN_SLIT = { dx: 1, dy: 0, w: 11 };
 
 /** N5 세탁기 윗선 홈에 반쯤 낀 동전. (x, y) = 세탁기 몸 왼쪽 위. 동전은 몸 위로 6줄(외곽선 7줄) 나간다. `nudge`는 1px 떨림(0칸, 시트 anim이 쓴다)으로 가로만 민다.
  * `lift`(0~3)는 누르기 뒤 "다시 튀어나옴"(#1093 C7 ⓒ, 0칸)이다. 0이면 지금 멈춘 모습 그대로, 1 이상이면 홈 속에 있던 아래 2줄까지 그린
- * 온 원판(`SLOT_COIN_FULL`)을 그만큼 올리고 홈 줄부터 아래는 자른다. 3이면 원판 8줄 + 외곽선이 홈 바로 위까지 다 나온다. 홈은 안 움직인다. */
+ * 온 원판(`SLOT_COIN_FULL`)을 그만큼 올리고 홈 줄부터 아래는 자른다. 3이면 원판 8줄 + 외곽선이 홈 바로 위까지 다 나온다. 홈은 안 움직인다.
+ * `lift`가 음수면 보풀이 날아간 뒤 동전이 홈으로 가라앉는 칸이다(#1093 C7 B안, 0칸). 멈춘 모습을 그만큼 내리고 홈 줄부터 아래는 같이 자른다.
+ * `lint`는 N5' 보풀 띠(`true`)거나, 장대로 누른 직후 털 줄이 눌린 모양(`'pressed'`, 몸 3줄만, 0칸)이다. */
 export function slotCoin(img, x, y, { nudge = 0, lift = 0, lint = false } = {}) {
   const t = new Image(img.w, img.h);
   const rows = lift > 0 ? SLOT_COIN_FULL : SLOT_COIN_ROWS;
@@ -99,11 +101,12 @@ export function slotCoin(img, x, y, { nudge = 0, lift = 0, lint = false } = {}) 
   for (let py = y; py <= cy + rows.length; py++) for (let px = cx - 1; px <= cx + rows[0].length; px++) o.set(px, py, EMPTY);
   for (let i = 0; i < COIN_SLIT.w; i++) o.set(x + COIN_SLIT.dx + i, y + COIN_SLIT.dy, C.dusk);
   // N5' 보풀 띠는 동전 앞에, 외곽선 없이 찍는다(떨림·튀어나옴과 상관없이 홈에 붙어 있다)
-  if (lint) stamp(o, x + SLOT_LINT_AT.dx, y + SLOT_LINT_AT.dy, SLOT_LINT_ROWS, LINT_LEGEND);
+  if (lint === 'pressed') stamp(o, x + SLOT_LINT_AT.dx, y + SLOT_LINT_AT.dy + 1, SLOT_LINT_ROWS.slice(1), LINT_LEGEND);
+  else if (lint) stamp(o, x + SLOT_LINT_AT.dx, y + SLOT_LINT_AT.dy, SLOT_LINT_ROWS, LINT_LEGEND);
   img.blit(o, 0, 0);
 }
 
-// ═════════════ N5' 홈에 낀 보풀 띠 · N13 날아가는 보풀 (#1093 C7 B안 1, 초안) ═════════════
+// ═════════════ N5' 홈에 낀 보풀 띠 · N13 날아가는 보풀 (#1093 C7 B안 1, 설계 16-13-7) ═════════════
 // 동전 밑에 낀 먼지·보풀이 동전을 붙잡고 있었다. プピ가 세탁기 오른쪽 옆에서 불면(바람 왼쪽) 보풀이 날아가고 동전이 홈에 들어간다.
 // 칸 수: 새 손그림 2칸(N5' 띠, N13 덩이). N13 벽 위 자리는 같은 칸을 줄이고 색만 바꾼다(코드). 바람은 공통 `wind` 재사용.
 // 시안 확인(#1093 Luna 메모 덧붙임 1~3): 동전 밑 좌우 대칭 띠 = UFO, 털 두 가닥 = 귀(작은 고양이), 동전 왼쪽 = 여백 1~2px라 못 둠,
@@ -130,7 +133,7 @@ const FLY_LINT_ROWS = [
   'rLLrLL',
   '.LrLL.',
 ];
-/** N13 자리(세탁기 몸 기준 왼쪽 위)와 크기·띠. 0 = plum 띠 위(손그림 그대로), 1~3 = 벽 cotton 위(줄임 + lav 몸). 칸마다 약 75ms(시트 연결 때). */
+/** N13 자리(세탁기 몸 기준 왼쪽 위)와 크기·띠. 0 = plum 띠 위(손그림 그대로), 1~3 = 벽 cotton 위(줄임 + lav 몸). 칸마다 75ms(시트 `washer.lint_blow`). */
 export const FLY_LINT_STEPS = [
   { dx: 13, dy: -4, w: 6, h: 4, band: 'plum' },
   { dx: 7, dy: -11, w: 5, h: 3, band: 'wall' },
