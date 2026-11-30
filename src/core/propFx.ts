@@ -48,7 +48,7 @@ export function parsePropFxMeta(raw: unknown): PropFxMeta {
   return m as PropFxMeta;
 }
 
-/** 모습 줄에 얹을 수 있는 효과인가(반복 + 물건 상자 자리). 빌드(`art/scene-build.mjs`)도 같은 규칙으로 막는다. */
+/** 모습 줄에 얹을 수 있는 효과인가(반복 + 물건 상자 자리). `tests/art/prop-fx.test.ts`가 배포 시트 전부를 같은 규칙으로 본다(빌드는 문자열인지만 본다). */
 export function isStillProp(a: PropFxAnim | undefined): a is PropFxAnim {
   return a !== undefined && a.loop && a.pin !== 'source';
 }

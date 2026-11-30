@@ -1,47 +1,18 @@
 import { describe, expect, it } from 'vitest';
-import raw from '../../public/ui/prop-fx.json';
 import sheetJson from '../../public/scenes/laundromat-objects.json';
-import { isStillProp, parsePropFxMeta, pinPoint, propPlace } from './propFx';
+import { pinPoint } from './propFx';
 import { carriedProp, parseSceneArt, sceneDraws, type SceneView } from './sceneArt';
 
 const clone = <T>(v: T): T => JSON.parse(JSON.stringify(v)) as T;
-const META = parsePropFxMeta(clone(raw));
 const box = { left: 156, top: 232, width: 32, height: 12 };
 
-describe('prop-fx 메타 (형식 기록 18절)', () => {
-  it('커밋된 시트를 읽고, 모습 줄에 얹을 수 있는 건 wet·warm·shine(바람은 연출 몫)', () => {
-    const still = Object.entries(META.anims).filter(([, a]) => isStillProp(a)).map(([n]) => n).sort();
-    expect(still).toEqual(['shine', 'warm', 'wet']);
-  });
-
-  it('모양이 틀리면 던진다', () => {
-    const bad = clone(raw) as { anims: { wet: { pin: string } } };
-    bad.anims.wet.pin = 'left';
-    expect(() => parsePropFxMeta(bad)).toThrow("anims['wet']");
-  });
-});
-
+// 커밋된 시트 `public/ui/prop-fx.json`을 읽는 검사(메타 해석, anchor 맞춤, 바람·없는 이름)는
+// tests/art/prop-fx.test.ts로 옮겼다. core 테스트는 `**/ui/**` import가 막힌다(ADR-0004, 결정 8501c1d2).
 describe('pin 자리', () => {
   it('bottom = 아래 가운데, top = 위 가운데, top-right = 오른쪽 위 꼭짓점', () => {
     expect(pinPoint('bottom', box)).toEqual({ x: 172, y: 244 });
     expect(pinPoint('top', box)).toEqual({ x: 172, y: 232 });
     expect(pinPoint('top-right', box)).toEqual({ x: 188, y: 232 });
-  });
-
-  it('젖음은 anchor를 더미 아래 가운데에 맞추고, 반복 시간표로 칸을 고른다', () => {
-    const [ax, ay] = META.anims.wet!.anchor;
-    const first = propPlace(META, 'wet', box, 0)!;
-    expect({ x: first.x, y: first.y }).toEqual({ x: 172 - ax, y: 244 - ay });
-    expect(first.src).toEqual(META.anims.wet!.frames[0]);
-    const ms0 = META.anims.wet!.ms[0]!;
-    expect(propPlace(META, 'wet', box, ms0)!.src).toEqual(META.anims.wet!.frames[1]);
-    const total = META.anims.wet!.ms.reduce((a, b) => a + b, 0);
-    expect(propPlace(META, 'wet', box, total)!.src).toEqual(META.anims.wet!.frames[0]);
-  });
-
-  it('바람(source)·없는 이름은 null', () => {
-    expect(propPlace(META, 'wind', box, 0)).toBeNull();
-    expect(propPlace(META, 'nope', box, 0)).toBeNull();
   });
 });
 
