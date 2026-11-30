@@ -89,7 +89,7 @@ const COIN_SLIT = { dx: 1, dy: 0, w: 11 };
 /** N5 세탁기 윗선 홈에 반쯤 낀 동전. (x, y) = 세탁기 몸 왼쪽 위. 동전은 몸 위로 6줄(외곽선 7줄) 나간다. `nudge`는 1px 떨림(0칸, 시트 anim이 쓴다)으로 가로만 민다.
  * `lift`(0~3)는 누르기 뒤 "다시 튀어나옴"(#1093 C7 ⓒ, 0칸)이다. 0이면 지금 멈춘 모습 그대로, 1 이상이면 홈 속에 있던 아래 2줄까지 그린
  * 온 원판(`SLOT_COIN_FULL`)을 그만큼 올리고 홈 줄부터 아래는 자른다. 3이면 원판 8줄 + 외곽선이 홈 바로 위까지 다 나온다. 홈은 안 움직인다. */
-export function slotCoin(img, x, y, { nudge = 0, lift = 0 } = {}) {
+export function slotCoin(img, x, y, { nudge = 0, lift = 0, lint = false } = {}) {
   const t = new Image(img.w, img.h);
   const rows = lift > 0 ? SLOT_COIN_FULL : SLOT_COIN_ROWS;
   const cx = x + SLOT_COIN_AT.dx + nudge, cy = y + SLOT_COIN_AT.dy - lift;
@@ -98,7 +98,62 @@ export function slotCoin(img, x, y, { nudge = 0, lift = 0 } = {}) {
   // 홈 줄부터 아래(홈 속)는 외곽선까지 지우고, 그 자리에 투입 홈을 긋는다(홈은 떨리지도 튀지도 않는다)
   for (let py = y; py <= cy + rows.length; py++) for (let px = cx - 1; px <= cx + rows[0].length; px++) o.set(px, py, EMPTY);
   for (let i = 0; i < COIN_SLIT.w; i++) o.set(x + COIN_SLIT.dx + i, y + COIN_SLIT.dy, C.dusk);
+  // N5' 보풀 띠는 동전 앞에, 외곽선 없이 찍는다(떨림·튀어나옴과 상관없이 홈에 붙어 있다)
+  if (lint) stamp(o, x + SLOT_LINT_AT.dx, y + SLOT_LINT_AT.dy, SLOT_LINT_ROWS, LINT_LEGEND);
   img.blit(o, 0, 0);
+}
+
+// ═════════════ N5' 홈에 낀 보풀 띠 · N13 날아가는 보풀 (#1093 C7 B안 1, 초안) ═════════════
+// 동전 밑에 낀 먼지·보풀이 동전을 붙잡고 있었다. プピ가 세탁기 오른쪽 옆에서 불면(바람 왼쪽) 보풀이 날아가고 동전이 홈에 들어간다.
+// 칸 수: 새 손그림 2칸(N5' 띠, N13 덩이). N13 벽 위 자리는 같은 칸을 줄이고 색만 바꾼다(코드). 바람은 공통 `wind` 재사용.
+// 시안 확인(#1093 Luna 메모 덧붙임 1~3): 동전 밑 좌우 대칭 띠 = UFO, 털 두 가닥 = 귀(작은 고양이), 동전 왼쪽 = 여백 1~2px라 못 둠,
+//   보라·분홍 = 사탕. 그래서 오른쪽으로만 납작하게, 회색(lint 몸 + lav 그늘)만, 위로 솟는 털은 붙지 않은 1px 낱개만.
+// 띠는 동전 오른쪽 아래 테두리를 덮어야 "끼었다"로 이어진다(동전 뒤에 두면 2px만 보여 안 읽힘). 홈 줄 아래로는 안 내려간다.
+const LINT_LEGEND = { L: C.lint, r: C.lav };
+const SLOT_LINT_AT = { dx: 7, dy: -4 };
+const SLOT_LINT_ROWS = [
+  '........L....L...',
+  '..LL.LLLLL.LL....',
+  '.LLLLLrLLLLLLLrL.',
+  '.rLLrLLrLLrLLLrLr',
+];
+/** N5' 보풀 띠가 그리는 상자(세탁기 몸 기준). 말풍선 `keep` 상자를 오른쪽으로 넓힐 때 쓴다(결정 2a6853af). */
+export const SLOT_LINT_BOX = { dx: SLOT_LINT_AT.dx, dy: SLOT_LINT_AT.dy, w: SLOT_LINT_ROWS[0].length, h: SLOT_LINT_ROWS.length };
+
+// N13 날아가는 보풀 덩이: 손그림은 plum 띠 위 첫 자리 6×4 한 칸. 솟은 털 없이 납작하게(귀가 생기면 "뭔가 도망갔다"로 읽힘).
+// 길은 동전을 위로 넘는 호 4자리(세탁기 몸 기준). 곧장 왼쪽으로 가면 동전에 겹쳐 회색으로 탁해지고(묶음 2 "회색 반구"),
+// 덜어 흩어지게 하면 벽 cotton의 lint 점 무늬에 묻혀 사라졌다. 그래서 벽 위 자리는 꽉 찬 덩이로 줄이고 색을 lav 몸으로 바꾼다
+// (벽 점이 lint라 lint 몸은 숨는다). 마지막 자리는 `washer` 상자 밖이다(anim은 히트 박스 겹침을 안 본다, scene-build.mjs).
+const FLY_LINT_ROWS = [
+  '.LLLL.',
+  'LLLLLr',
+  'rLLrLL',
+  '.LrLL.',
+];
+/** N13 자리(세탁기 몸 기준 왼쪽 위)와 크기·띠. 0 = plum 띠 위(손그림 그대로), 1~3 = 벽 cotton 위(줄임 + lav 몸). 칸마다 약 75ms(시트 연결 때). */
+export const FLY_LINT_STEPS = [
+  { dx: 13, dy: -4, w: 6, h: 4, band: 'plum' },
+  { dx: 7, dy: -11, w: 5, h: 3, band: 'wall' },
+  { dx: -4, dy: -15, w: 4, h: 2, band: 'wall' },
+  { dx: -14, dy: -17, w: 3, h: 2, band: 'wall' },
+];
+const FLY_LINT_WALL = { L: C.lav, r: C.dusk };
+// 벽 위 자리는 같은 덩이를 줄인 모양이다. 가장 가까운 칸 고르기로 자동으로 줄이면 4×2가 화살촉·새("ㅅ")로 읽혀서(로컬 6배 확인)
+// 둥근 덩이로 고정해 둔다. 색은 L → lav, r → dusk(벽 점 lint와 안 섞이게).
+const FLY_LINT_SMALL = [
+  null,
+  ['.LLL.', 'LLrLL', '.LLL.'],
+  ['.LL.', 'LLLr'],
+  ['LL.', 'LLL'],
+];
+/** 검사용: N13 자리마다 찍는 줄. */
+export const flyLintRows = (step) => {
+  return step === 0 ? FLY_LINT_ROWS : FLY_LINT_SMALL[step];
+};
+/** N13 날아가는 보풀. (x, y) = 세탁기 몸 왼쪽 위, step = 0~3. 외곽선 없이 찍는다(보풀은 동전·수건과 달리 집는 물건이 아니다). */
+export function flyLint(img, x, y, step) {
+  const st = FLY_LINT_STEPS[step];
+  stamp(img, x + st.dx, y + st.dy, flyLintRows(step), st.band === 'plum' ? LINT_LEGEND : FLY_LINT_WALL);
 }
 
 /** N5 동전 몸 픽셀 수(외곽선·홈 빼고). 검사용. */
