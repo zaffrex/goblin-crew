@@ -367,7 +367,7 @@ const OBJECTS = {
     draw: (img) => ductTowel(img, { corner: 'pinned' }),
     carry: towelCarry(),
     states: [
-      { when: { flags: { 'towel.wet': true } }, draw: pile(true), carry: towelCarry(true) },
+      { when: { flags: { 'towel.wet': true } }, draw: pile(true), carry: towelCarry(true), prop: 'wet' },
       { when: { flags: { 'towel.down': true } }, draw: pile(), carry: towelCarry() },
       { when: { flags: { 'magpie.gone': true } }, draw: (img) => ductTowel(img, { corner: 'loose' }), carry: towelCarry() },
     ],

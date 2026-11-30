@@ -37,6 +37,12 @@ export interface ScenePicture {
    * 칸 `at`은 안 쓴다(엔진이 `carry` 점에 아래 가운데를 맞춘다). 빌드가 ≤ 20×20을 본다(ADR-1031 5절).
    */
   carry?: number;
+  /**
+   * 이 모습에 얹을 성질 효과 이름(18절, 개정 15): `public/ui/prop-fx.json` `anims`의 키(`wet`·`warm`·`shine`).
+   * 엔진이 그 효과 칸 `anchor`를 그린 칸 상자의 `pin` 자리에 맞춰 얹는다. 들었을 때는 장대 끝 칸(`carry ?? frame`) 상자에 얹는다.
+   * 안 그리는 모습(`frame: null`)에는 없다. 퍼즐 판정은 안 읽는다.
+   */
+  prop?: string;
 }
 
 export interface ScenePictureObject {
@@ -165,6 +171,7 @@ export function parseSceneArt(raw: unknown): SceneArtMeta {
       if (p.loop !== undefined) fail(`${where}: 안 그리는 모습(frame null)에 loop`);
     } else frame(p.frame, where);
     if (p.carry !== undefined) frame(p.carry, `${where}.carry`);
+    if (p.prop !== undefined && (typeof p.prop !== 'string' || p.frame === null)) fail(`${where}.prop: 그리는 모습의 효과 이름(문자열)`);
     layer(p.layer, where);
     if (p.loop !== undefined) timed(p.loop, `${where}.loop`);
   };
@@ -333,6 +340,11 @@ export interface SceneDraws {
   heads: { frame: number; char: CharacterId }[];
   /** 물건 키 → 이번 프레임에 그 물건이 그리는 프레임(앞판 포함). 호버 외곽선(10-1절)이 쓴다. */
   byObject: Record<string, number[]>;
+  /**
+   * 성질 효과(18절, 개정 15): 멈춘 모습 줄에 `prop`이 있는 물건마다 얹을 효과. `frame`은 그 물건이 그린 칸(상자·옮김 기준),
+   * `ms`는 그 모습이 된 뒤 지난 시간이다. 같은 층 그림 다음에 그린다. anim 재생·붙든 중이거나 안 그리는 물건은 없다.
+   */
+  props: { key: string; frame: number; prop: string; layer: Layer; ms: number }[];
 }
 
 export interface SceneView {
@@ -406,7 +418,7 @@ export function loopStarts(meta: SceneArtMeta, view: SceneView, prev: LoopStarts
  * 기울기 칸(12절)이 있으면 멈춘 모습 대신 그 칸을 같은 층에 그린다. anim이 기울기보다 앞선다(U6 튕김).
  */
 export function sceneDraws(meta: SceneArtMeta, view: SceneView): SceneDraws {
-  const out: SceneDraws = { back: [], front: [], overlays: [], heads: [], byObject: {} };
+  const out: SceneDraws = { back: [], front: [], overlays: [], heads: [], byObject: {}, props: [] };
   for (const o of meta.objects) {
     const p = artNow(view, o.key);
     if (isFxObject(o)) {
@@ -439,8 +451,10 @@ export function sceneDraws(meta: SceneArtMeta, view: SceneView): SceneDraws {
         continue;
       }
       const tilted = o.tilt && view.tiltOf ? tiltFrame(o, view.tiltOf(o.key)) : null;
-      frame = tilted ?? (pic.loop ? timedFrame(pic.loop, view.clockMs - (view.loopStarts?.[o.key]?.atMs ?? 0), true) : pic.frame);
+      const sinceMs = view.clockMs - (view.loopStarts?.[o.key]?.atMs ?? 0);
+      frame = tilted ?? (pic.loop ? timedFrame(pic.loop, sinceMs, true) : pic.frame);
       out[pic.layer].push(frame);
+      if (pic.prop !== undefined) out.props.push({ key: o.key, frame, prop: pic.prop, layer: pic.layer, ms: sinceMs });
     }
     out.byObject[o.key] = [frame];
     if (o.overlay) {
@@ -522,6 +536,13 @@ export function carriedFrame(meta: SceneArtMeta, item: string, flagsOf: (objectK
   const o = objectOf(meta, item);
   const p = o ? pictureOf(o, flagsOf(o.key)) : null;
   return p ? (p.carry ?? p.frame ?? null) : null;
+}
+
+/** 든 물건 모습 줄의 성질 효과(18절, 개정 15). 장대 끝 칸(`carriedFrame`) 상자에 얹는다. 없으면 null. */
+export function carriedProp(meta: SceneArtMeta, item: string, flagsOf: (objectKey: string) => Flags): string | null {
+  const o = objectOf(meta, item);
+  const p = o ? pictureOf(o, flagsOf(o.key)) : null;
+  return p?.prop ?? null;
 }
 
 /**

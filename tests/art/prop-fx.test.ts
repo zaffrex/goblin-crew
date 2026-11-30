@@ -5,9 +5,10 @@
 //   (두 단 짝: 밝은 벽에서는 어두운 단, 바닥에서는 밝은 단이 읽힌다. 한 단만 남기면 어느 띠에서 반쯤 사라진다)
 
 import { describe, expect, it } from 'vitest';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { decodeIndexed } from './png';
+import { isStillProp, parsePropFxMeta, propPlace } from '../../src/core/propFx';
 
 const ROOT = join(import.meta.dirname, '..', '..');
 type Anim = { frames: [number, number, number, number][]; ms: number[]; loop: boolean; anchor: [number, number]; pin: string };
@@ -76,5 +77,55 @@ describe('prop-fx sheet', () => {
           expect(share, `${name} ${k} on ${band}`).toBeGreaterThanOrEqual(0.4);
         }
       });
+  });
+});
+
+// 형식 기록 18절(개정 15): 물건 시트 모습 줄의 `prop`은 이 시트의 반복 효과이고 물건 상자 자리(pin ≠ source)다.
+// 빌드(art/scene-build.mjs)는 이 시트를 같은 실행에서 만들어서 이름 확인을 여기서 한다.
+describe('물건 시트의 prop 이름', () => {
+  const scenes = readdirSync(join(ROOT, 'public', 'scenes')).filter((f) => f.endsWith('-objects.json'));
+  it.each(scenes)('%s', (file) => {
+    const m = JSON.parse(readFileSync(join(ROOT, 'public', 'scenes', file), 'utf8')) as { objects: { key: string; default?: { prop?: string }; states?: { prop?: string }[] }[] };
+    for (const o of m.objects)
+      for (const p of [o.default, ...(o.states ?? [])]) {
+        if (p?.prop === undefined) continue;
+        const a = meta.anims[p.prop];
+        expect(a, `${file} ${o.key} prop '${p.prop}'`).toBeDefined();
+        expect(a!.loop && a!.pin !== 'source', `${file} ${o.key} prop '${p.prop}'는 반복·물건 자리 효과만`).toBe(true);
+      }
+  });
+});
+
+// 시트 메타 해석·자리 검사(src/core/propFx.test.ts에서 옮김. core는 public/ui를 import하지 못한다, ADR-0004).
+describe('prop-fx 메타 해석 (형식 기록 18절)', () => {
+  const clone = <T>(v: T): T => JSON.parse(JSON.stringify(v)) as T;
+  const META = parsePropFxMeta(clone(meta));
+  const box = { left: 156, top: 232, width: 32, height: 12 };
+
+  it('커밋된 시트를 읽고, 모습 줄에 얹을 수 있는 건 wet·warm·shine(바람은 연출 몫)', () => {
+    const still = Object.entries(META.anims).filter(([, a]) => isStillProp(a)).map(([n]) => n).sort();
+    expect(still).toEqual(['shine', 'warm', 'wet']);
+  });
+
+  it('모양이 틀리면 던진다', () => {
+    const bad = clone(meta) as unknown as { anims: { wet: { pin: string } } };
+    bad.anims.wet.pin = 'left';
+    expect(() => parsePropFxMeta(bad)).toThrow("anims['wet']");
+  });
+
+  it('젖음은 anchor를 더미 아래 가운데에 맞추고, 반복 시간표로 칸을 고른다', () => {
+    const [ax, ay] = META.anims.wet!.anchor;
+    const first = propPlace(META, 'wet', box, 0)!;
+    expect({ x: first.x, y: first.y }).toEqual({ x: 172 - ax, y: 244 - ay });
+    expect(first.src).toEqual(META.anims.wet!.frames[0]);
+    const ms0 = META.anims.wet!.ms[0]!;
+    expect(propPlace(META, 'wet', box, ms0)!.src).toEqual(META.anims.wet!.frames[1]);
+    const total = META.anims.wet!.ms.reduce((a, b) => a + b, 0);
+    expect(propPlace(META, 'wet', box, total)!.src).toEqual(META.anims.wet!.frames[0]);
+  });
+
+  it('바람(source)·없는 이름은 null', () => {
+    expect(propPlace(META, 'wind', box, 0)).toBeNull();
+    expect(propPlace(META, 'nope', box, 0)).toBeNull();
   });
 });
