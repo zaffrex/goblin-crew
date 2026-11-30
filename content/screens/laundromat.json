@@ -73,11 +73,11 @@
       "box": [177, 180, 38, 56],
       "hintAbility": "squeak",
       "variants": [
-        { "when": { "flags": { "coin.stuck": true } }, "box": [177, 172, 38, 64], "name": "washer_full" },
+        { "when": { "flags": { "coin.stuck": true } }, "box": [177, 172, 38, 64], "name": "washer_coin" },
         { "when": { "flags": { "washer.towel": true } }, "name": "washer_full" },
         { "when": { "flags": { "washer.towel": false } }, "hint": false }
       ],
-      "note": "④⑤⑥⑦ 세탁기 줄 1번(문 열림). 수건이 든 동안 이름만 washer_full(빈 통이 아니라서, 설계 15-1 K15). 상자는 그대로. 다른 세 대는 배경이라 누를 수 없다. 낀 동전(coin.stuck)은 이 그림의 상태라 라벨도 이 핫스팟이다(#1074). 빈 통에서는 힌트 ②를 끈다(#1116): 그때 プピ는 washer_hum이라 「プピの担当」이 틀린 말이다. hintAbility는 퍼즐 대상 표시라 그대로 둔다"
+      "note": "④⑤⑥⑦ 세탁기 줄 1번(문 열림). 수건이 든 동안 이름만 washer_full(빈 통이 아니라서, 설계 15-1 K15). 상자는 그대로. 다른 세 대는 배경이라 누를 수 없다. 낀 동전(coin.stuck)은 이 그림의 상태라 라벨도 이 핫스팟이고, 그동안 이름은 washer_coin(왜 멈췄나만 말함, 할 일은 안 말함. 결정 2026-11-29 N5 ③, #1093 C7 ⓑ). 빈 통에서는 힌트 ②를 끈다(#1116): 그때 プピ는 washer_hum이라 「プピの担当」이 틀린 말이다. hintAbility는 퍼즐 대상 표시라 그대로 둔다"
     },
     "dryer_3": {
       "box": [344, 164, 48, 72],

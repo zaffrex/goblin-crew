@@ -2,7 +2,7 @@
 schema: 1
 id: 72bb7b22-1990-4407-ba2b-3bd07c7e1440
 title: 마지막 판 끝 카드는 결과 줄(<id>.clear_card) + ui.end로 띄우고, ui.end에서 「第1章」·「靴下の謎」를 뺀다
-status: accepted
+status: superseded
 accepted_via: pr-merge
 decided_at: 2026-11-26
 owner: "@zaffrex"
