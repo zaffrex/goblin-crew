@@ -430,13 +430,13 @@ describe('placeBubble slide above (#1145: 위 자리를 옆으로 밀어 작은 
   });
 
   it('does not slide a flipped (below) place', () => {
-    const high = { x: PHONE.left + 232, top: PHONE.top + 20, bottom: PHONE.top + 70, left: PHONE.left + 218, right: PHONE.left + 246 };
-    const clue = g(180, 80, 12, 8);
+    // 위가 넘쳐 발 아래로 뒤집힌 자리가 단서를 덮는다. 몸 끝(left/right)이 없어 옆 자리는 없고, 위로 끌어온 자리도
+    // 다른 단서를 통째로 덮어 더 싸지 않다. 그래서 아래 자리 그대로여야 한다. 아래 자리를 밀면(가로로 단서를 비우면) 여기서 깨진다.
+    const high = { x: PHONE.left + 232, top: PHONE.top + 20, bottom: PHONE.top + 70 };
     const old = placeBubble(high, size, PHONE, O, []);
     expect(old.below).toBe(true);
-    const p = placeBubble(high, size, PHONE, O, [], [clue]);
-    // 아래 자리에 남는다면 가로로 밀리지 않은 자리다(옆·후보 비교는 예전 그대로).
-    if (p.side === undefined && p.below) expect(p.left).toBe(old.left);
-    else expect(p.side).toBeDefined();
+    const under = g(180, 80, 12, 8);
+    expect(hit(boxOf(old, size), under)).toBe(true);
+    expect(placeBubble(high, size, PHONE, O, [], [under, g(220, 10, 12, 8)])).toEqual(old);
   });
 });
