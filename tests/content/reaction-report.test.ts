@@ -14,7 +14,7 @@ const base = (): ScreenData => load<ScreenData>(dir('../../content/screens/laund
 describe('reactionReport', () => {
   it('counts decoy actions taken at reached states', () => {
     const r = reactionReport(base(), characters);
-    expect(r.wrong.states).toBe(18);
+    expect(r.wrong.states).toBe(16); // C3 B(#1093 16절): 덕트 위 수건 + 까치 없음 상태가 사라짐
     expect(r.wrong.reactions).toBeGreaterThan(0);
   });
 

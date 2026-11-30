@@ -42,10 +42,12 @@ describe('laundromat 장난감 길이 (H5)', () => {
     expect(burst + sock, `burst ${burst}ms + sock_head ${sock}ms`).toBeLessThanOrEqual(H5_MAX_MS);
   });
 
-  // ③ 쿵 → 수건이 ズッシー 얼굴을 덮고 가만히 → 바닥 더미(v2 7절 3번, N11 #1095): 정답 길 웃긴 박자. 멈춤을 늘리면 여기서 H5를 넘는다.
-  it.skipIf(!has('towel.fall', 'towel.face', 'towel.slide'))(`수건 쿵: fall + face + slide ≤ ${H5_MAX_MS}ms`, () => {
-    const parts = ['towel.fall', 'towel.face', 'towel.slide'].map((n) => `${n} ${totalMs(n)}ms`).join(' + ');
-    const sum = totalMs('towel.fall') + totalMs('towel.face') + totalMs('towel.slide');
+  // ① 까치가 날아간 뒤 수건이 같이 떨어짐(설계 16-1 C3', 16-6). 옛 판 ③ 얼굴 덮기(N11 `towel.face`)·`towel.slide`는 #1136에서 시트에서 뺐다.
+  // 붙인 박자는 떨어짐 하나다(K6 출렁 0.5초는 빠짐). 얼굴·머리 덮기를 다시 붙이면 그 anim도 여기 더한다.
+  it.skipIf(!has('towel.fall'))(`① 수건 같이 떨어짐: fall(+ face·slide 있으면) ≤ ${H5_MAX_MS}ms`, () => {
+    const names = ['towel.fall', 'towel.face', 'towel.slide'].filter((n) => has(n));
+    const parts = names.map((n) => `${n} ${totalMs(n)}ms`).join(' + ');
+    const sum = names.reduce((a, n) => a + totalMs(n), 0);
     expect(sum, parts).toBeLessThanOrEqual(H5_MAX_MS);
   });
 
@@ -163,29 +165,32 @@ describe('laundromat 클리어: 장대 연출 뒤 수건은 틈 밖 한 장', ()
   });
 });
 
-// ① 까치 깨우기 뒤 수건 귀퉁이(N1)는 까치가 창 밖으로 나간 **뒤에** 풀린다(#1112 Luna 리뷰 발견, C3 길 D).
-// 수건 자기 anim(`towel.loosen`)이 없으면 보이는 플래그가 첫 anim(プピ 쥐기) 끝에 바뀌어, 털 곤두섬 동안 귀퉁이가 먼저 풀렸다(출렁보다 0.73초 앞).
+// ① 까치 깨우기 뒤 수건은 까치가 창 밖으로 나간 **뒤에** 떨어진다(#1112 Luna 리뷰 발견, 설계 16-1 C3').
+// 수건 자기 anim(`towel.fall`)이 날아감 뒤에 있어야 수건 그림의 `towel.down`이 그때 바뀐다. 없으면 보이는 플래그가 첫 anim(プピ 쥐기) 끝에 바뀌어,
+// 털 곤두섬 동안 바닥 더미가 먼저 나타난다.
 // 규칙 두 개(`magpie_wake`·`towel_wake`) 다 본다. 대상이 수건이어도 같은 줄이다.
-describe('laundromat ① 까치가 떠난 뒤에 수건 귀퉁이가 풀린다', () => {
+describe('laundromat ① 까치가 떠난 뒤에 수건이 같이 떨어진다', () => {
   for (const target of ['magpie', 'towel'] as const) {
-    it.skipIf(!has('towel.loosen'))(`ppik squeak ${target}: ruffle·fly_out 동안 귀퉁이는 눌린 채, loosen 시작에 풀림`, () => {
+    it.skipIf(!has('towel.fall'))(`ppik squeak ${target}: ruffle·fly_out 동안 수건은 덕트 위, fall 시작에 떨어짐`, () => {
       const s = createScene(sceneData);
       while (isBusy(s)) sceneTick(sceneData, s);
       const plan = planAction(sceneData.screen, sceneLayout(sceneData, s), { char: 'ppik', verb: 'squeak', target }, 'mouse', {});
       expect(plan.warnings).toEqual([]);
       for (const t of plan.taps) sceneTap(sceneData, s, t.at, 0, false);
       const seen: string[] = [];
-      let loosenedAt: string | null = null;
+      let droppedAt: string | null = null;
       for (let i = 0; i < 20_000 && isBusy(s); i++) {
         sceneTick(sceneData, s);
         const ev = s.current?.ev;
         const name = ev && ev.type === 'anim' ? `${ev.target}.${ev.name}` : null;
         if (name && seen.at(-1) !== name) seen.push(name);
-        if (loosenedAt === null && shownFlags(s, 'towel')['magpie.gone'] === true) loosenedAt = name ?? ev?.type ?? 'idle';
+        if (droppedAt === null && shownFlags(s, 'towel')['towel.down'] === true) droppedAt = name ?? ev?.type ?? 'idle';
       }
       expect(s.puzzle.flags['magpie.gone']).toBe(true);
-      expect(seen).toEqual(expect.arrayContaining(['magpie.ruffle', 'magpie.fly_out', 'towel.loosen']));
-      expect(loosenedAt, `연출 순서 ${seen.join(' → ')}`).toBe('towel.loosen');
+      expect(s.puzzle.flags['towel.down']).toBe(true);
+      expect(seen).toEqual(expect.arrayContaining(['magpie.ruffle', 'magpie.fly_out', 'towel.fall']));
+      expect(seen.indexOf('towel.fall'), `연출 순서 ${seen.join(' → ')}`).toBeGreaterThan(seen.indexOf('magpie.fly_out'));
+      expect(droppedAt, `연출 순서 ${seen.join(' → ')}`).toBe('towel.fall');
     });
   }
 });

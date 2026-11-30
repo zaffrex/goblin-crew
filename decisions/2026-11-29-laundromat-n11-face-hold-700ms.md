@@ -2,7 +2,7 @@
 schema: 1
 id: 8125ed4a-8ec3-435a-975d-605db4fb477b
 title: 빨래방 N11 얼굴 덮은 수건의 '덮은 채 멈춤'은 700ms로 하고, 수건 쿵 연출 합(fall+face+slide)은 H5 1.5초 안을 vitest로 막는다
-status: accepted
+status: superseded
 accepted_via: pr-merge
 decided_at: 2026-11-29
 owner: "@zaffrex"

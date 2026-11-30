@@ -68,7 +68,9 @@ const LEDGER: Record<string, { cells: number; base: number }> = {
   // #1067 N9: 반응 +4 = gap.towel_drag 4(뭉치 20×8 손그림 1칸 + O1 열쇠를 자리·출렁·반짝만 바꿔 네 자리). 쭉이 `pull_back`은 stretch 칸 재사용이라 0.
   // #1067 N11: 반응 +5 = towel.face 3(얼굴 덮은 수건 손그림 1칸을 내려앉기·멈춤·흘러내림 세 자리, 머리 위 anchor) + towel.slide 3(N7 뒤집음 자리)
   //   − towel.fall 1(떨어짐 끝 두 칸 "가슴 앞·바닥 더미"를 빼고 머리 위에서 멈춤). 이 PR 손그림은 N11 1칸이다.
-  laundromat: { cells: 64, base: 23 },
+  // #1136 C3 다시 짜기(설계 16-6): 반응 −4 = towel.face 3·towel.slide 3·옛 towel.fall 3을 빼고 ① towel.fall 5(N7 뒤집음 덕트 → 바닥 더미 자리).
+  //   기본 그대로 23 = 덕트 위 늘어짐(N1 loose, 까치 간 뒤 덕트 위 수건 상태가 없음) −1 + 흠뻑 더미(N12 웅덩이 + N3 젖음, burst_out 끝 칸과 같음) +1. 손그림 0칸.
+  laundromat: { cells: 60, base: 23 },
 };
 
 /** 캐릭터 시트에서 반응 비용이 아닌 anim(가만히·걷기·올라서기·들기·공용). */

@@ -9,7 +9,7 @@ import type { FrameCase } from './types.ts';
 
 const WAKE: Action = { char: 'ppik', verb: 'squeak', target: 'magpie' };
 const COIN: Action = { char: 'mukjik', verb: 'stomp', target: 'soap_vending' };
-const DROP: Action = { char: 'mukjik', verb: 'stomp', target: 'towel' };
+const STOMP_TOWEL: Action = { char: 'mukjik', verb: 'stomp', target: 'towel' };
 const PICK_TOWEL: Action = { char: 'jjuk', verb: 'stretch', target: 'towel' };
 const LOAD: Action = { char: 'jjuk', verb: 'item', target: 'washer', item: 'towel' };
 const PICK_COIN: Action = { char: 'jjuk', verb: 'stretch', target: 'coin' };
@@ -17,10 +17,11 @@ const STICK: Action = { char: 'jjuk', verb: 'item', target: 'washer', item: 'coi
 const GO: Action = { char: 'ppik', verb: 'squeak', target: 'washer' };
 const DRAG: Action = { char: 'jjuk', verb: 'item', target: 'gap', item: 'towel' };
 
-/** 설계 4절 `solution` 순서. 단계별 앞 상태(`pre`)를 여기서 자른다. */
-const UP_TO_TOWEL_HELD = [WAKE, DROP, PICK_TOWEL];
-const UP_TO_STUCK = [WAKE, COIN, DROP, PICK_TOWEL, LOAD, PICK_COIN, STICK];
-const UP_TO_WET = [...UP_TO_STUCK, GO];
+/** 설계 16-2절 `solution` 순서(C3 B: 수건은 까치와 같이 떨어지고 ⑧ 쿵은 짜기). 단계별 앞 상태(`pre`)를 여기서 자른다. */
+const UP_TO_TOWEL_HELD = [WAKE, PICK_TOWEL];
+const UP_TO_STUCK = [WAKE, COIN, PICK_TOWEL, LOAD, PICK_COIN, STICK];
+const UP_TO_SOAKED = [...UP_TO_STUCK, GO];
+const UP_TO_WET = [...UP_TO_SOAKED, STOMP_TOWEL];
 
 const CASES: FrameCase[] = [
   // 진입·대기
@@ -44,8 +45,8 @@ const CASES: FrameCase[] = [
     says: 'laundromat.shutter_stomp_again',
     why: 'T2 두 번째. 목표를 다시 말하는가',
   },
-  { id: 'try-t3-reach-towel', action: PICK_TOWEL, says: 'laundromat.towel_reach', why: 'T3: 장대가 천장 덕트 위 수건까지 못 닿아 부들부들. "누가 떨어뜨려야"가 읽히는가' },
-  { id: 'try-t4-towel-held', action: DROP, says: 'laundromat.towel_held', why: 'T4: 까치가 앉은 채 쿵 → 수건이 출렁하는데 까치가 꽉 붙듦(-1). "까치를 먼저 비켜야"가 읽히는가' },
+  { id: 'try-t3-reach-towel', action: PICK_TOWEL, says: 'laundromat.towel_reach', why: 'T3: 장대가 천장 덕트 위 수건까지 못 닿아 부들부들. "높다"까지만 읽히는가(16-7)' },
+  { id: 'try-t4-towel-held', action: STOMP_TOWEL, says: 'laundromat.towel_held', why: 'T4: 까치가 앉은 채 쿵 → 수건이 출렁하는데 까치가 꽉 붙듦(-1). "까치를 먼저 비켜야"가 읽히는가' },
   { id: 'try-t5-dry-towel', pre: UP_TO_TOWEL_HELD, action: DRAG, says: 'laundromat.gap_towel_slip', why: 'T5 핵심 빗나감: 마른 수건이 열쇠 위를 팔랑 지나쳐 빈 수건만 돌아옴(N8 마른 색). "가볍다"가 읽히는가' },
   {
     id: 'try-t5-dry-towel-again',
@@ -58,14 +59,13 @@ const CASES: FrameCase[] = [
   { id: 'try-t7-washer-stomp', pre: UP_TO_STUCK, action: { char: 'mukjik', verb: 'stomp', target: 'washer' }, says: 'laundromat.washer_thud', why: 'T7: 낀 동전이 1px 떨렸다 멈춤, 발 저림(-1). "바깥 쿵으로는 모자라다"가 읽히는가' },
 
   // 7절 정답 길 박자
-  { id: 'aha-1-wake', action: WAKE, says: 'laundromat.magpie_startle', why: '클릭 1: 조는 까치가 プピッ에 공중으로 튀었다가 날아감, 수건 귀퉁이가 툭 풀려 늘어짐' },
+  { id: 'aha-1-wake', action: WAKE, says: 'laundromat.magpie_startle', why: '클릭 1: 조는 까치가 プピッ에 공중으로 튀었다가 날아감, 깔고 있던 수건이 같이 떨어져 바닥 더미로(16-1 C3\'). 덕트 위에 수건이 안 남는가' },
   { id: 'aha-1-wake-towel', action: { char: 'ppik', verb: 'squeak', target: 'towel' }, says: 'laundromat.magpie_startle', why: '클릭 1 다른 길(towel_wake): 까치 옆 수건에 プピッ = 같은 결과' },
   { id: 'aha-2-coin', action: COIN, says: 'laundromat.soap_stomp', why: '클릭 2: spill_coin + 동전이 바닥에(재사용). 동전 그림(5×3)이 1배에서 보이는가' },
-  { id: 'aha-3-drop', pre: [WAKE], action: DROP, says: 'laundromat.towel_drop', why: '클릭 3: 수건이 팔랑 떨어져(N7 마른 색 뒤집음) ズッシー 얼굴을 덮었다가(N11 anchor) 바닥 더미로(N3)' },
-  { id: 'aha-3-drop-from-coin', pre: [WAKE, COIN], action: DROP, says: 'laundromat.towel_drop', why: '클릭 3 정답 길 순서: 자판기에서 와서 왼쪽을 본 ズッシー. 얼굴 덮은 수건(N11)이 뒤집혀도 얼굴에 맞고, 미끄러져 오른쪽 더미로 가는 게 튀지 않는가' },
-  { id: 'aha-4-load', pre: UP_TO_TOWEL_HELD, action: LOAD, says: 'laundromat.washer_load', why: '클릭 5: 든 수건을 문 열린 통에(N4). 손의 수건이 통으로 옮겨 가는가(두 장 안 됨)' },
-  { id: 'aha-7-stick', pre: UP_TO_STUCK.slice(0, -1), action: STICK, says: 'laundromat.washer_coin_stick', why: '클릭 7: 동전이 반쯤 들어가다 카칫 멈춤(N5 떨림 loop)' },
-  { id: 'aha-8-go', pre: UP_TO_STUCK, action: GO, says: 'laundromat.washer_rattle_go', every: 150, why: '클릭 8: 부르르 → チャリン → 문 닫힘·유리 너머 수건 회전(N6) → 문 벌컥, 젖은 수건 철퍽(N7 젖은 색). 바닥 수건이 회전보다 먼저 나타나지 않는가(#1084)' },
+  { id: 'aha-4-load', pre: UP_TO_TOWEL_HELD, action: LOAD, says: 'laundromat.washer_load', why: '클릭 4: 든 수건을 문 열린 통에(N4). 손의 수건이 통으로 옮겨 가는가(두 장 안 됨)' },
+  { id: 'aha-6-stick', pre: UP_TO_STUCK.slice(0, -1), action: STICK, says: 'laundromat.washer_coin_stick', why: '클릭 6: 동전이 반쯤 들어가다 카칫 멈춤(N5 떨림 loop)' },
+  { id: 'aha-7-go', pre: UP_TO_STUCK, action: GO, says: 'laundromat.washer_rattle_go', every: 150, why: '클릭 7: 부르르 → チャリン → 문 닫힘·유리 너머 수건 회전(N6) → 탈수 전에 문 벌컥, 흠뻑 수건 철퍽(N7 젖은 색) + 웅덩이(N12). 바닥 수건이 회전보다 먼저 나타나지 않는가(#1084)' },
+  { id: 'aha-8-wring', pre: UP_TO_SOAKED, action: STOMP_TOWEL, says: 'laundromat.towel_wring', why: '클릭 8(16-8): ズッシー가 흠뻑 수건을 밟자 물이 バシャッ, 웅덩이가 꺼지고 이름이 ぬれたタオル로. 짜기로 읽히는가' },
   {
     id: 'aha-10-clear',
     pre: [...UP_TO_WET, PICK_TOWEL],
@@ -83,10 +83,19 @@ const CASES: FrameCase[] = [
   // 곁가지·폴백
   { id: 'toy-reach', action: { char: 'jjuk', verb: 'stretch', target: 'magpie' }, says: 'laundromat.reach', why: 'ノビー × 까치: 높은 창까지 못 닿음' },
   { id: 'toy-reach-again', pre: [{ char: 'jjuk', verb: 'stretch', target: 'magpie' }], action: { char: 'jjuk', verb: 'stretch', target: 'magpie' }, says: 'laundromat.reach_again', why: '두 번째 「タオルの上で寝てるやん」. 수건 깔고 자는 게 그림과 같이 읽히는가' },
-  { id: 'toy-towel-squeak-high', pre: [WAKE], action: { char: 'ppik', verb: 'squeak', target: 'towel' }, says: 'laundromat.towel_squeak_high', why: '까치가 간 뒤 덕트 위 수건에 プピッ: 소리가 안 닿음' },
-  { id: 'toy-towel-stomp-floor', pre: [WAKE, DROP], action: DROP, says: 'laundromat.towel_stomp', why: '바닥 수건 다시 쿵' },
-  { id: 'toy-towel-puff', pre: [WAKE, DROP], action: { char: 'ppik', verb: 'squeak', target: 'towel' }, says: 'laundromat.towel_puff', why: '마른 수건이 プピッ에 들썩: 가볍다(T5 앞 단서)' },
-  { id: 'toy-towel-stomp-wet', pre: UP_TO_WET, action: DROP, says: 'laundromat.towel_stomp_wet', why: '젖은 수건 쿵(`towel_stomp_wet`, #1112): 튀지 않고 1px만 떤다. 마른 수건 쿵(hop)과 대비로 "무겁다"가 읽히는가' },
+  { id: 'toy-towel-stomp-floor', pre: [WAKE], action: STOMP_TOWEL, says: 'laundromat.towel_stomp', why: '바닥 마른 수건 쿵: 툭 튐, 「乾いてると軽いな」' },
+  { id: 'toy-towel-puff', pre: [WAKE], action: { char: 'ppik', verb: 'squeak', target: 'towel' }, says: 'laundromat.towel_puff', why: '마른 수건이 プピッ에 들썩: 가볍다(T5 앞 단서)' },
+  { id: 'toy-towel-stomp-wet', pre: UP_TO_WET, action: STOMP_TOWEL, says: 'laundromat.towel_stomp_wet', why: '짠 수건을 또 쿵(16-4-1): 더 안 나오고 1px만 떤다. 물 튐이 없는가(막다른 상태 막기 확인)' },
+  { id: 'try-soaked-pick', pre: UP_TO_SOAKED, action: PICK_TOWEL, says: 'laundromat.towel_heavy', why: 'C8\' A: 흠뻑 수건을 집으려다 못 듦. 집는 시늉 + 수건 1px 떨기. "무겁다"까지만 읽히는가' },
+  {
+    id: 'try-soaked-pick-again',
+    pre: [...UP_TO_SOAKED, PICK_TOWEL],
+    action: PICK_TOWEL,
+    says: 'laundromat.towel_heavy_again',
+    why: 'C8\' A 두 번째 「水、吸いすぎやで」. 웅덩이와 같이 "물을 빼야"로 읽히는가',
+  },
+  { id: 'try-soaked-washer', pre: UP_TO_SOAKED, action: { char: 'jjuk', verb: 'stretch', target: 'washer' }, says: 'laundromat.washer_after_soak', why: 'C8\' C: 흠뻑 수건이 나온 뒤 빈 통을 찌름. 빈 통 폴백(何か入れなあかんな)이 안 나오는가' },
+  { id: 'toy-towel-puff-soaked', pre: UP_TO_SOAKED, action: { char: 'ppik', verb: 'squeak', target: 'towel' }, says: 'laundromat.towel_puff_wet', why: 'C8\' D: 흠뻑 수건도 꿈쩍 안 함' },
   { id: 'toy-towel-puff-wet', pre: UP_TO_WET, action: { char: 'ppik', verb: 'squeak', target: 'towel' }, says: 'laundromat.towel_puff_wet', why: '젖은 수건은 꿈쩍 안 함: 무겁다' },
   { id: 'toy-towel-in-wet', pre: [...UP_TO_WET, PICK_TOWEL], action: LOAD, says: 'laundromat.washer_wet_again', why: '젖은 수건을 또 빨려 함' },
   { id: 'toy-washer-hum', action: GO, says: 'laundromat.washer_hum', why: '빈 통이 울림(sound.rattle 처음 보여 주기)' },
@@ -97,9 +106,9 @@ const CASES: FrameCase[] = [
   { id: 'toy-coin-stomp', pre: [COIN], action: { char: 'mukjik', verb: 'stomp', target: 'coin' }, says: 'laundromat.coin_stomp', why: '폴백: 동전 쿵, 톡 튐' },
   { id: 'toy-coin-squeak', pre: [COIN], action: { char: 'ppik', verb: 'squeak', target: 'coin' }, says: 'laundromat.coin_squeak', why: '폴백: 동전에 プピッ' },
   { id: 'toy-item-miss', pre: [COIN, PICK_COIN], action: { char: 'jjuk', verb: 'item', target: 'shutter', item: 'coin' }, says: 'laundromat.hands_full', why: 'ⓕ 든 물건을 엉뚱한 데 씀 → 부들부들 + 「サオがふさがってる」(공용 item_miss 대신, #1093 2-3). 동전이 손에 그대로인가' },
-  { id: 'toy-hands-full-towel', pre: [WAKE, COIN, PICK_COIN], action: { char: 'jjuk', verb: 'item', target: 'towel', item: 'coin' }, says: 'laundromat.hands_full', why: 'ⓕ 2-2·2-3 공통 벽: 동전을 든 채 덕트 위 수건. 장대를 못 쓰는 이유가 보이는가' },
+  { id: 'toy-hands-full-towel', pre: [WAKE, COIN, PICK_COIN], action: { char: 'jjuk', verb: 'item', target: 'towel', item: 'coin' }, says: 'laundromat.hands_full', why: 'ⓕ 2-2·2-3 공통 벽: 동전을 든 채 바닥 수건. 장대를 못 쓰는 이유가 보이는가' },
   { id: 'toy-nest-reach', pre: [WAKE], action: { char: 'jjuk', verb: 'stretch', target: 'magpie' }, says: 'laundromat.nest_reach', why: 'H1 빈 둥지: 까치가 간 뒤 ノビー × 둥지. 까치 그림이 다시 안 나오고 빈 둥지만 남는가' },
-  { id: 'toy-nest-stomp', pre: [WAKE], action: { char: 'mukjik', verb: 'stomp', target: 'magpie' }, says: 'laundromat.magpie_stomp', why: 'H1 빈 둥지 쿵: 수건만 출렁, 까치 ruffle 없음' },
+  { id: 'toy-nest-stomp', pre: [WAKE], action: { char: 'mukjik', verb: 'stomp', target: 'magpie' }, says: 'laundromat.nest_stomp', why: 'H1 빈 둥지 쿵: 수건이 이미 같이 떨어져 아무것도 안 흔들림' },
   { id: 'toy-gap-stomp', action: { char: 'mukjik', verb: 'stomp', target: 'gap' }, says: 'laundromat.gap_stomp', why: '폴백: 틈 앞 쿵 → 셔터 덜컹 + 열쇠 톡' },
   { id: 'toy-gap-squeak', action: { char: 'ppik', verb: 'squeak', target: 'gap' }, says: 'laundromat.gap_squeak', why: '폴백: 틈 밖 메아리만' },
   { id: 'toy-shutter-hook', action: { char: 'jjuk', verb: 'stretch', target: 'shutter' }, says: 'laundromat.shutter_hook', why: 'ノビー × 셔터' },

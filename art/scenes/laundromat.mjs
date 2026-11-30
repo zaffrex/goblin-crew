@@ -3,7 +3,8 @@
 //
 // v2 물건 시트(#1031 화면 JSON PR #1086, 칸은 #1067): 젖은 수건 사슬.
 //   `magpie` 조는 까치(N2) + 대기 z 떠오름 → プピッ에 부르르·날아감(창 안 날기 재사용).
-//   `towel` 덕트 위 수건(N1 귀퉁이 눌림/풀림) → 바닥 더미(N3 마름/젖음), 든 칸 N10(마름/젖음). `towel.fall`(N7 뒤집음) → `towel.face`(N11 머리 위) → `towel.slide`(N7 뒤집음), `towel.burst_out`(N7 젖음).
+//   `towel` 덕트 위 수건(N1 귀퉁이 눌림) → 바닥 더미(N3 마름/젖음, 흠뻑 = N12 웅덩이 + N3 젖음), 든 칸 N10(마름/젖음).
+//   `towel.fall`(① 까치와 같이 떨어짐, N7 뒤집음 덕트 → 바닥 더미), `towel.burst_out`(N7 젖음 → 흠뻑 더미).
 //   `washer` 1번 세탁기: 빈 통(문 열림) / 수건 든 통(N4) / 동전 낌(N5, 1px 떨림 반복). `washer.spin`(N6 두 칸 + 1px 부르르).
 //   `coin` 바닥 동전(자판기 `spill_coin` 끝 자리, 이 anim이 동전 물건을 그린다).
 //   `gap` 길바닥 열쇠 + `gap.towel_slip`(N8 들뜸) / `gap.towel_cover`(N8 젖음, 들뜸 0).
@@ -28,7 +29,7 @@ import { dryer, DRYER_DOOR_SWING, DRUM_STEP } from './laundromat.dryer.mjs';
 import { vending, soapBox, VEND_BUTTON_Y, VEND_BOX as SOAP_BOX, VEND_CHUTE, VEND_COIN_RETURN } from './laundromat.vending.mjs';
 import { keyTag, KEY_ON_STREET, nestEmpty, magpieSit, flySock, bottleCap, sparkStar, coin } from './laundromat.objects.mjs';
 import { ductTowel, magpieDoze } from './laundromat.duct-towel.mjs';
-import { drumTowel, slotCoin, spinTowel, floorTowel, poleTowel, flyTowel, faceTowel, WASHER_OPEN_SPAN } from './laundromat.towel.mjs';
+import { drumTowel, slotCoin, spinTowel, floorTowel, poleTowel, flyTowel, soakedPile, WASHER_OPEN_SPAN } from './laundromat.towel.mjs';
 import { gapTowel, GAP_TOWEL_POSE, gapBundle, GAP_BUNDLE_POSE } from './laundromat.gap-towel.mjs';
 import { ANCHOR_ORIGIN } from '../scene-build.mjs';
 import { MAGPIE_FLY, MAGPIE_LEGEND, feather } from './magpie_nest.objects.mjs';
@@ -104,41 +105,36 @@ const WASHER_SPIN = {
 };
 
 // ═════════════ 수건 (`towel`) ═════════════
-// 멈춘 모습: 덕트 위(N1). 까치가 있으면 귀퉁이가 둥지로 끌려가 있고, 날아간 뒤에는 처진다. 떨어진 뒤는 바닥 더미(N3), 젖으면 같은 칸 색만.
+// 멈춘 모습: 덕트 위(N1, 귀퉁이가 둥지로 끌려감). 까치가 날아가면 같이 떨어져 바닥 더미(N3)다. 젖으면 같은 칸 색만,
+//   흠뻑(`towel.soaked`, 세탁 직후)이면 그 밑에 N12 웅덩이. 흠뻑·젖음 둘 다 `towel.down`이 참이라 줄 순서가 흠뻑 → 젖음 → 마름이어야 한다.
 // 든 칸(형식 17절): 그림 있는 줄 전부 N10. 덕트 위 줄은 못 집지만 17절 규칙대로 둔다.
 const towelCarry = (wet = false) => (img) => poleTowel(img, 1, 1, { wet });
 const pile = (wet = false) => (img) => floorTowel(img, PILE_AT.x, PILE_AT.y, { wet });
 const fly = (x, y, o) => (img) => flyTowel(img, x, y, o);
-// ③ `towel.fall` → `towel.face` → `towel.slide`(설계 7절 3번 웃음): 풀린 수건이 덕트에서 뒤집힌 N7(마름, 오른쪽 아래로)로 떨어져(결정 87e298d6)
-//   ズッシー 얼굴을 덮고(N11, 머리 위 anchor) 한 박자 멈췄다가 앞으로 미끄러져 바닥 더미가 된다.
-//   그리는 순서가 towel < shutter라(까치 밑에 깔려야 해서) 뒤 층이면 셔터 통·처마 뒤로 숨는다. 떨어짐·미끄러짐은 사람 앞(front)이다.
-//   ズッシー는 수건 상자 가운데(x 132)에 선다(높은 대상, approachPoint). 정답 길에서는 자판기(오른쪽)에서 와서 왼쪽을 보고, 처음부터 쿵하면 오른쪽을 본다.
-//   그래서 얼굴 덮기만 머리 기준(anchor, 발 y가 244~252로 달라도 얼굴에 맞음)이고, 떨어짐·미끄러짐은 화면 좌표다(형식 16절: 한 anim에 못 섞음).
+/** 흠뻑 더미(N12 웅덩이 + N3 젖음, 결정 3a41f633). 짜면(`towel_wring`) 상태가 바뀌는 순간 웅덩이가 같이 꺼진다(따로 anim 없음) */
+const soaked = (img) => soakedPile(img, PILE_AT.x, PILE_AT.y);
+// ① `towel.fall`(설계 16-1 C3'): プピッ에 까치가 날아가면 깔고 있던 수건이 같이 떨어진다. `magpie.fly_out`(hold) 뒤에 돈다.
+//   덕트 위(N1 자리 119,47) → 셔터 오른쪽 바닥 더미(N3 156,232). 진행 방향이 오른쪽 아래라 N7을 뒤집어 쓴다(결정 87e298d6).
+//   처음 칸은 덕트 위에서 막 미끄러진 자리(가장 느림), 가운데는 떨어지며 빨라지고, 마지막 칸은 바닥 바로 위에서 펴진다. 그다음 멈춘 모습이 더미다.
+//   사람 앞(front)이다: 셔터 통·덕트·밑에 선 동료 앞을 지나간다.
+//   옛 판(③ ズッシー 쿵)의 얼굴 덮기(N11 `towel.face`)·미끄러짐(`towel.slide`)은 지웠다(16-6). プピ 머리로 옮기려 했지만
+//   プピッ은 제자리에서 울려서(걸어가지 않음) プピ가 어디 서 있든 같은 화면 좌표 길로는 머리에 못 닿는다. 덕트 위 늘어짐(N1 `towel.loosen`)도
+//   까치가 간 뒤 덕트 위 수건 상태가 없어져 지웠다.
 const TOWEL_FALL = {
   layer: 'front',
-  ms: [90, 90, 90],
-  frames: [fly(118, 70, { flip: true }), fly(124, 108, { flip: true }), fly(130, 146, { flip: true })],
+  ms: [80, 60, 60, 60, 90],
+  frames: [
+    fly(118, 54, { flip: true }),
+    fly(125, 88, { flip: true }),
+    fly(134, 132, { flip: true }),
+    fly(144, 180, { flip: true }),
+    fly(151, 214, { flip: true }),
+  ],
 };
-// N11: 머리 6px 위에서 내려앉음(60ms) → 덮은 채 멈춤(700ms, ズッシー는 가만히 서 있다 = 웃음 자리) → 2px 흘러내림(120ms).
-//   멈춤은 처음 520ms였는데 Mia 전에 700ms로 늘렸다(#1095 PM 리뷰): 정답 길 웃긴 박자 자리라 "가만히"가 한 박자로 읽혀야 한다. 수건 합 1.43초(H5 1.5초 안, 검사 laundromat-timing).
-//   덮은 동안 눈 줄·입이 안 보이고 턱 수염만 보인다. 대사(`…踏んだら、\n顔にタオル。`)는 미끄러진 뒤에 뜬다.
-const onFace = (dy) => (img) => faceTowel(img, ANCHOR_ORIGIN[0], ANCHOR_ORIGIN[1], { dy });
-const TOWEL_FACE = { ms: [60, 700, 120], frames: [onFace(-6), onFace(0), onFace(2)] };
-// 미끄러짐: 얼굴 높이(발 244 기준 가슴 앞)에서 뒤집힌 N7로 오른쪽 아래 바닥 더미(N3) 자리까지 세 칸. 칸 사이 가운데 이동 21px 안.
-//   정답 길(자판기에서 옴)은 왼쪽을 본 판이라 가슴 앞을 지나 발뒤꿈치 뒤 더미로 간다. 실제 빌드 프레임에서 순간이동으로 안 보였다(#1095 PM 리뷰 뒤 확인).
-const TOWEL_SLIDE = {
-  layer: 'front',
-  ms: [90, 90, 100],
-  frames: [fly(122, 202, { flip: true }), fly(137, 216, { flip: true }), fly(146, 222, { flip: true })],
-};
-// ① `towel.loosen`: 까치가 창 밖으로 빠져나간 **뒤에** 귀퉁이가 풀린다(N1 늘어짐 칸 그대로, 0칸).
-//   이 anim이 없으면 수건 그림이 magpie.gone을 첫 anim(プピ 쥐기) 끝에 따라가서, 까치가 아직 털을 곤두세우는 동안
-//   귀퉁이가 먼저 풀렸다(출렁보다 0.73초 앞, #1112 리뷰). 수건 자기 anim이 생기면 보이는 플래그가 이 anim 시작에 바뀐다(4-2절).
-//   150ms 멈춤 = "풀렸다" 한 박자 → 바로 뒤 `rattle` 출렁. 칸 수가 아니라 시점만 고친다.
-const TOWEL_LOOSEN = { ms: [150], frames: [(img) => ductTowel(img, { corner: 'loose' })] };
 // ⑧ `towel.burst_out`: 문이 열린 통에서 젖은 수건이 N7(젖음, 안 뒤집음)로 왼쪽 아래로 튀어나와 바닥에 철퍽.
 //   `washer.spin` 뒤에 둬서 바닥 수건이 회전보다 먼저 나타나지 않는다(#1084 검사, 4-2 (a)).
-const TOWEL_BURST_OUT = { ms: [90, 110, 160], frames: [fly(168, 190, { wet: true }), fly(156, 208, { wet: true }), pile(true)] };
+//   나오는 건 흠뻑 수건이라(`towel.soaked`, 설계 16-1) 마지막 칸이 N12 웅덩이 + N3 젖음(`soaked`)이다. 멈춘 모습과 같은 그림이라 이어서 튀지 않는다.
+const TOWEL_BURST_OUT = { ms: [90, 110, 160], frames: [fly(168, 190, { wet: true }), fly(156, 208, { wet: true }), soaked] };
 
 // ═════════════ 틈 속 열쇠 (`gap`) ═════════════
 /** 그림을 셔터 찌그러진 틈(판 아래 끝 244 − gapLift 위로는 판) 안만 남긴다. 판 앞에 열쇠가 그려지지 않게(PR #929 Theo 리뷰). */
@@ -367,9 +363,10 @@ const OBJECTS = {
     draw: (img) => ductTowel(img, { corner: 'pinned' }),
     carry: towelCarry(),
     states: [
+      // 흠뻑은 못 집지만(`towel_heavy`) 그림 있는 줄이라 든 칸을 둔다(형식 17절)
+      { when: { flags: { 'towel.soaked': true } }, draw: soaked, carry: towelCarry(true), prop: 'wet' },
       { when: { flags: { 'towel.wet': true } }, draw: pile(true), carry: towelCarry(true), prop: 'wet' },
       { when: { flags: { 'towel.down': true } }, draw: pile(), carry: towelCarry() },
-      { when: { flags: { 'magpie.gone': true } }, draw: (img) => ductTowel(img, { corner: 'loose' }), carry: towelCarry() },
     ],
   },
   // 날아간 뒤에도 핫스팟은 남는다(빈 둥지 H1, #1093 묶음 2). 그림은 까치만 빠지고 장식 nest가 남는다.
@@ -402,10 +399,7 @@ const OBJECTS = {
 const ANIMS = {
   'magpie.ruffle': RUFFLE,
   'magpie.fly_out': FLY_OUT,
-  'towel.loosen': TOWEL_LOOSEN,
   'towel.fall': TOWEL_FALL,
-  'towel.face': { anchor: { char: 'mukjik', point: 'head' }, ...TOWEL_FACE },
-  'towel.slide': TOWEL_SLIDE,
   'towel.burst_out': TOWEL_BURST_OUT,
   'washer.spin': WASHER_SPIN,
   'gap.glint': GLINT,

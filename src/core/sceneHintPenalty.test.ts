@@ -72,7 +72,7 @@ describe('hintIsPenalty / hintSpent', () => {
 
   // PR #1107 Kai 리뷰 표: 닿는 상태 전부(BFS, `clickActions`) 중 다 쓴 상태 수. 화면이 바뀌면 숫자가 바뀌는 게 맞다. 다시 보고 고친다.
   it.each([
-    ['soap_vending/stomp', 65, laundromat],
+    ['soap_vending/stomp', 60, laundromat], // C3 B(#1093 16절)로 닿는 상태 90 → 80
     ['seesaw_left/stomp', 25, magpie],
     ['seesaw_right/stomp', 15, magpie],
     ['nest/stretch', 0, magpie],

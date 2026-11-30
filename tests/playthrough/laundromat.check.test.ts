@@ -19,9 +19,10 @@ describe('laundromat BFS check', () => {
     expect(r.explore.deadEnds).toEqual([]);
   });
   it('matches the expected size and shortest path', () => {
-    // v2 5절: 18 puzzle states (flags × hands, Theo model in #1061) × gauge 5..1 = 90. One free spot, no hold.
-    // Shortest = the 10-click solution (4-1절 C6 8~12); no damage needed, so the safe path is also 10.
-    expect(r.explore.stateCount).toBe(90);
+    // v2 16절 C3 B (#1093): 16 puzzle states (flags × hands; the towel falls with the magpie, so the
+    // "magpie gone, towel still on the duct" states are gone and the soaked state is new) × gauge 5..1 = 80. One free spot, no hold.
+    // Shortest = the 10-click solution (16-3 C6 8~12); no damage needed, so the safe path is also 10.
+    expect(r.explore.stateCount).toBe(80);
     expect(r.explore.shortestLength).toBe(10);
     expect(r.explore.safeShortestLength).toBe(10);
   });
