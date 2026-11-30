@@ -29,7 +29,7 @@ import { dryer, DRYER_DOOR_SWING, DRUM_STEP } from './laundromat.dryer.mjs';
 import { vending, soapBox, VEND_BUTTON_Y, VEND_BOX as SOAP_BOX, VEND_CHUTE, VEND_COIN_RETURN } from './laundromat.vending.mjs';
 import { keyTag, KEY_ON_STREET, nestEmpty, magpieSit, flySock, bottleCap, sparkStar, coin } from './laundromat.objects.mjs';
 import { ductTowel, magpieDoze } from './laundromat.duct-towel.mjs';
-import { drumTowel, slotCoin, spinTowel, floorTowel, poleTowel, flyTowel, soakedPile, WASHER_OPEN_SPAN } from './laundromat.towel.mjs';
+import { drumTowel, slotCoin, spinTowel, floorTowel, poleTowel, flyTowel, soakedPile, SLOT_COIN_BOX, WASHER_OPEN_SPAN } from './laundromat.towel.mjs';
 import { gapTowel, GAP_TOWEL_POSE, gapBundle, GAP_BUNDLE_POSE } from './laundromat.gap-towel.mjs';
 import { ANCHOR_ORIGIN } from '../scene-build.mjs';
 import { MAGPIE_FLY, MAGPIE_LEGEND, feather } from './magpie_nest.objects.mjs';
@@ -94,6 +94,9 @@ const washerOpen = ({ towel = false, coin: stuck = false, nudge = 0 } = {}) => (
 };
 // N5 대기 반복: 낀 동전이 1px 떨렸다 멈춘다(설계 9-2 N5 "1px 떨림 반복으로 눈을 끈다"). 첫 칸 = 멈춘 모습.
 const COIN_JITTER = { ms: [1400, 90, 90], frames: [washerOpen({ towel: true, coin: true }), washerOpen({ towel: true, coin: true, nudge: 1 }), washerOpen({ towel: true, coin: true })] };
+// 말풍선이 단서로 피할 낀 동전 상자(형식 19절, #1093 C7). 세탁기 상자 38×64에 대한 비율로는 몇 %라 말풍선이 동전 위를 덮었다
+// (3-1 #17, PR #1142 Luna). 폭 +1 = 떨림 칸(nudge 1)까지 덮는다.
+const COIN_KEEP = [WX + SLOT_COIN_BOX.dx, WY + SLOT_COIN_BOX.dy, SLOT_COIN_BOX.w + 1, SLOT_COIN_BOX.h];
 
 // `washer.spin`(⑦ プピッ에 부르르 → 돈다): 문 닫힘 + 유리 너머 수건 N6 A·B를 번갈아, 몸을 1px 좌우로 흔든다(0칸, 9-2 N6).
 //   열림 → 닫힘은 두 그림으로 바로 넘긴다(9-2 N6). 끝나면 물건 그림이 빈 통(문 열림)으로 돌아가 "문이 벌컥" 열린 게 된다.
@@ -384,7 +387,7 @@ const OBJECTS = {
     draw: washerOpen(),
     states: [
       // coin.stuck은 washer.towel이 켜져 있을 때만 켜진다(coin_stick 조건). 앞 줄이 이긴다.
-      { when: { flags: { 'coin.stuck': true } }, draw: COIN_JITTER.frames[0], loop: COIN_JITTER },
+      { when: { flags: { 'coin.stuck': true } }, draw: COIN_JITTER.frames[0], loop: COIN_JITTER, keep: [COIN_KEEP] },
       { when: { flags: { 'washer.towel': true } }, draw: washerOpen({ towel: true }) },
     ],
   },

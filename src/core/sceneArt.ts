@@ -43,6 +43,12 @@ export interface ScenePicture {
    * 안 그리는 모습(`frame: null`)에는 없다. 퍼즐 판정은 안 읽는다.
    */
   prop?: string;
+  /**
+   * 말풍선이 단서로 피할 그림 속 작은 상자들(19절, 개정 16, #1093 C7): 화면 좌표 [x, y, w, h]. 이 모습을 그리는 동안
+   * 핫스팟 상자와 별도로 `bubbleKeepBoxes`에 단서 무게로 들어간다. 큰 핫스팟 속 작은 단서(낀 동전)는 핫스팟 비율로는
+   * 몇 %라 `COST_EPS` 안에 묻힌다. 빌드가 그 줄 칸 상자 안인지 본다. 안 그리는 모습에는 없다.
+   */
+  keep?: [number, number, number, number][];
 }
 
 export interface ScenePictureObject {
@@ -172,6 +178,11 @@ export function parseSceneArt(raw: unknown): SceneArtMeta {
     } else frame(p.frame, where);
     if (p.carry !== undefined) frame(p.carry, `${where}.carry`);
     if (p.prop !== undefined && (typeof p.prop !== 'string' || p.frame === null)) fail(`${where}.prop: 그리는 모습의 효과 이름(문자열)`);
+    if (p.keep !== undefined) {
+      const ok = Array.isArray(p.keep) && p.keep.length > 0 && p.frame !== null
+        && p.keep.every((b) => Array.isArray(b) && b.length === 4 && b.every(isInt) && b[2]! > 0 && b[3]! > 0);
+      if (!ok) fail(`${where}.keep: 그리는 모습의 [x, y, w, h] 정수 상자 목록`);
+    }
     layer(p.layer, where);
     if (p.loop !== undefined) timed(p.loop, `${where}.loop`);
   };
@@ -345,6 +356,11 @@ export interface SceneDraws {
    * `ms`는 그 모습이 된 뒤 지난 시간이다. 같은 층 그림 다음에 그린다. anim 재생·붙든 중이거나 안 그리는 물건은 없다.
    */
   props: { key: string; frame: number; prop: string; layer: Layer; ms: number }[];
+  /**
+   * 말풍선 keep 상자(19절, 개정 16): 멈춘 모습 줄에 `keep`이 있는 물건마다. `frame`은 그 물건이 그린 칸(옮김 기준)이다.
+   * `props`와 같은 조건(anim·붙듦·안 그림·`absent`이면 없음)이다.
+   */
+  keeps?: { key: string; ids: readonly string[]; frame: number; boxes: readonly [number, number, number, number][] }[];
 }
 
 export interface SceneView {
@@ -418,7 +434,7 @@ export function loopStarts(meta: SceneArtMeta, view: SceneView, prev: LoopStarts
  * 기울기 칸(12절)이 있으면 멈춘 모습 대신 그 칸을 같은 층에 그린다. anim이 기울기보다 앞선다(U6 튕김).
  */
 export function sceneDraws(meta: SceneArtMeta, view: SceneView): SceneDraws {
-  const out: SceneDraws = { back: [], front: [], overlays: [], heads: [], byObject: {}, props: [] };
+  const out: SceneDraws = { back: [], front: [], overlays: [], heads: [], byObject: {}, props: [], keeps: [] };
   for (const o of meta.objects) {
     const p = artNow(view, o.key);
     if (isFxObject(o)) {
@@ -455,6 +471,7 @@ export function sceneDraws(meta: SceneArtMeta, view: SceneView): SceneDraws {
       frame = tilted ?? (pic.loop ? timedFrame(pic.loop, sinceMs, true) : pic.frame);
       out[pic.layer].push(frame);
       if (pic.prop !== undefined) out.props.push({ key: o.key, frame, prop: pic.prop, layer: pic.layer, ms: sinceMs });
+      if (pic.keep !== undefined) out.keeps!.push({ key: o.key, ids: o.ids, frame, boxes: pic.keep });
     }
     out.byObject[o.key] = [frame];
     if (o.overlay) {
@@ -596,6 +613,17 @@ export function headPlaces(
  */
 export function headKeepBoxes(placed: readonly HeadPlaced[], speaker: string): HitBox[] {
   return placed.filter((p) => p.char !== speaker).map((p) => ({ left: p.at.x, top: p.at.y, width: p.at.w, height: p.at.h }));
+}
+
+/**
+ * 그림 속 단서 상자(19절, 개정 16, #1093 C7). 말풍선 keep 상자에 단서 무게(`toy` 아님)로 더한다. 화자가 맡은 물건의 상자는 뺀다
+ * (핫스팟 keep 상자와 같은 규칙). `nudgeOf`는 그 칸의 옮김(`nod`·내려놓은 물건)이다. 그림과 같이 옮긴다.
+ */
+export function pictureKeepBoxes(keeps: SceneDraws['keeps'], speaker: string, nudgeOf: (frame: number) => { dx: number; dy: number } | undefined = () => undefined): HitBox[] {
+  return (keeps ?? []).filter((k) => !k.ids.includes(speaker)).flatMap((k) => {
+    const n = nudgeOf(k.frame);
+    return k.boxes.map(([x, y, w, h]) => ({ left: x + (n?.dx ?? 0), top: y + (n?.dy ?? 0), width: w, height: h }));
+  });
 }
 
 /**

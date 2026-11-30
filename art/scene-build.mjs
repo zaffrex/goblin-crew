@@ -18,10 +18,10 @@ export const CARRY_MAX = 20;
 const SHEET_MAX_W = 512; // 시트 한 줄 폭. 넘으면 다음 줄(선반 쌓기)
 
 const LAYERS = ['back', 'front'];
-const OBJECT_KEYS = ['ids', 'draw', 'carry', 'prop', 'loop', 'layer', 'states', 'overlay', 'tilt', 'noFloor'];
+const OBJECT_KEYS = ['ids', 'draw', 'carry', 'prop', 'keep', 'loop', 'layer', 'states', 'overlay', 'tilt', 'noFloor'];
 const TILT_KEYS = ['rest', 'weight', 'pivot', 'run', 'draw'];
 const NO_FLOOR_KEYS = ['box', 'y'];
-const STATE_KEYS = ['when', 'draw', 'carry', 'prop', 'loop', 'layer'];
+const STATE_KEYS = ['when', 'draw', 'carry', 'prop', 'keep', 'loop', 'layer'];
 const OVERLAY_KEYS = ['sortY', 'draw'];
 const ANIM_KEYS = ['ms', 'frames', 'layer', 'tilt', 'variants', 'hold', 'object', 'anchor'];
 const VARIANT_KEYS = ['when', 'ms', 'frames', 'layer', 'tilt'];
@@ -287,6 +287,23 @@ export function buildScene(SCENE, screen, { bgMaxBytes = BG_MAX_BYTES } = {}) {
       line.prop = v;
     };
     propOf(o.prop, `${w}.prop`, def);
+    // 19절(개정 16): 말풍선이 단서로 피할 그림 속 작은 상자. 화면 좌표, 그 줄 멈춘 모습 칸 상자 안이어야 한다(그림과 같이 움직이게).
+    const keepOf = (v, kw, line) => {
+      if (v === undefined) return;
+      if (line.frame === null) return void problems.push(`${kw}: 안 그리는 모습(draw null)에는 keep을 둘 수 없다(19절)`);
+      if (!Array.isArray(v) || v.length === 0) return void problems.push(`${kw}: keep은 [x, y, w, h] 상자 목록이다(19절)`);
+      const p = pics[line.frame];
+      for (const [i, b] of v.entries()) {
+        if (!Array.isArray(b) || b.length !== 4 || !b.every(Number.isInteger) || b[2] <= 0 || b[3] <= 0) {
+          problems.push(`${kw}[${i}]: [x, y, w, h] 정수, 폭·높이 > 0`);
+          continue;
+        }
+        if (p && (b[0] < p.at[0] || b[1] < p.at[1] || b[0] + b[2] > p.at[0] + p.img.w || b[1] + b[3] > p.at[1] + p.img.h))
+          problems.push(`${kw}[${i}]: [${b}]이 그 줄 칸 상자 [${p.at},${p.img.w},${p.img.h}] 밖으로 나간다(19절)`);
+      }
+      line.keep = v.map((b) => [...b]);
+    };
+    keepOf(o.keep, `${w}.keep`, def);
 
     const states = [];
     for (const [i, s] of (o.states ?? []).entries()) {
@@ -306,12 +323,14 @@ export function buildScene(SCENE, screen, { bgMaxBytes = BG_MAX_BYTES } = {}) {
         const hidden = { when: { flags }, frame: null, layer: layerOf(s.layer, sw) };
         carryOf(s.carry, `${sw}.carry`, hidden);
         propOf(s.prop, `${sw}.prop`, hidden);
+        keepOf(s.keep, `${sw}.keep`, hidden);
         states.push(hidden);
         continue;
       }
       const st = { when: { flags }, frame: picture(s.draw, `${sw}.draw`, boxes), layer: layerOf(s.layer, sw) };
       carryOf(s.carry, `${sw}.carry`, st);
       propOf(s.prop, `${sw}.prop`, st);
+      keepOf(s.keep, `${sw}.keep`, st);
       const lp = loopOf(s.loop, `${sw}.loop`, boxes);
       if (lp) st.loop = lp;
       loopStartsAtRest(lp, st.frame, `${sw}.loop`);
