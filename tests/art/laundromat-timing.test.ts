@@ -194,3 +194,22 @@ describe('laundromat ① 까치가 떠난 뒤에 수건이 같이 떨어진다',
     });
   }
 });
+
+describe('laundromat C7 ⓒ 낀 동전 누르기: 동전이 말풍선보다 먼저 튀어나온다 (#1093)', () => {
+  const screen = JSON.parse(readFileSync(join(ROOT, 'content', 'screens', 'laundromat.json'), 'utf8')) as ScreenData;
+  const rule = screen.rules.find((r) => r.id === 'washer_poke_coin');
+
+  it('washer.coin_pop이 시트에 있고 2칸·300ms 안이다', () => {
+    expect(has('washer.coin_pop')).toBe(true);
+    expect(msOf('washer.coin_pop')).toHaveLength(2);
+    expect(totalMs('washer.coin_pop')).toBeLessThanOrEqual(300);
+  });
+
+  it('washer_poke_coin show에서 coin_pop이 say 앞이다(말풍선이 낀 동전 위쪽을 덮기 전에 보인다)', () => {
+    const show = (rule?.show ?? []) as Array<Record<string, unknown>>;
+    const pop = show.findIndex((s) => JSON.stringify(s.anim) === JSON.stringify(['washer', 'coin_pop']));
+    const say = show.findIndex((s) => 'say' in s);
+    expect(pop, 'coin_pop 줄이 없음').toBeGreaterThanOrEqual(0);
+    expect(pop).toBeLessThan(say);
+  });
+});

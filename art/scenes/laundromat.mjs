@@ -87,16 +87,21 @@ function drawBg(img) {
 }
 
 /** 문 열린 빈 통(멈춘 모습). towel = N4 통 속 마른 수건, coin = N5 투입 홈에 반쯤 낀 동전(nudge = 1px 떨림, 0칸). */
-const washerOpen = ({ towel = false, coin: stuck = false, nudge = 0 } = {}) => (img) => {
+const washerOpen = ({ towel = false, coin: stuck = false, nudge = 0, lift = 0 } = {}) => (img) => {
   boxed((t) => { washerOpenRaw(t); if (towel) drumTowel(t, WX, WY); }, WASHER_OPEN_BOX)(img);
   // 동전은 세탁기 윗선 위로 솟아(상자 밖) 자기 외곽선을 가진다(laundromat.towel.mjs N5)
-  if (stuck) slotCoin(img, WX, WY, { nudge });
+  if (stuck) slotCoin(img, WX, WY, { nudge, lift });
 };
 // N5 대기 반복: 낀 동전이 1px 떨렸다 멈춘다(설계 9-2 N5 "1px 떨림 반복으로 눈을 끈다"). 첫 칸 = 멈춘 모습.
 const COIN_JITTER = { ms: [1400, 90, 90], frames: [washerOpen({ towel: true, coin: true }), washerOpen({ towel: true, coin: true, nudge: 1 }), washerOpen({ towel: true, coin: true })] };
 // 말풍선이 단서로 피할 낀 동전 상자(형식 19절, #1093 C7). 세탁기 상자 38×64에 대한 비율로는 몇 %라 말풍선이 동전 위를 덮었다
 // (3-1 #17, PR #1142 Luna). 폭 +1 = 떨림 칸(nudge 1)까지 덮는다.
 const COIN_KEEP = [WX + SLOT_COIN_BOX.dx, WY + SLOT_COIN_BOX.dy, SLOT_COIN_BOX.w + 1, SLOT_COIN_BOX.h];
+
+// `washer.coin_pop`(#1093 C7 ⓒ, 0칸): ノビー가 낀 동전을 장대로 누른 뒤(`washer_poke_coin`) 동전이 홈에서 톡 튀어나왔다가 다시 낀다.
+//   3px(원판이 다 나옴) → 1px → 끝나면 멈춘 모습(`coin.stuck` 떨림 반복)으로. "밀어도 돌아온다"를 세탁기 1 위 그 자리에서 보인다.
+//   말풍선보다 먼저 돈다(show에서 say 앞). 홈 줄과 세탁기 몸은 안 움직인다.
+const COIN_POP = { ms: [140, 100], frames: [washerOpen({ towel: true, coin: true, lift: 3 }), washerOpen({ towel: true, coin: true, lift: 1 })] };
 
 // `washer.spin`(⑦ プピッ에 부르르 → 돈다): 문 닫힘 + 유리 너머 수건 N6 A·B를 번갈아, 몸을 1px 좌우로 흔든다(0칸, 9-2 N6).
 //   열림 → 닫힘은 두 그림으로 바로 넘긴다(9-2 N6). 끝나면 물건 그림이 빈 통(문 열림)으로 돌아가 "문이 벌컥" 열린 게 된다.
@@ -405,6 +410,7 @@ const ANIMS = {
   'towel.fall': TOWEL_FALL,
   'towel.burst_out': TOWEL_BURST_OUT,
   'washer.spin': WASHER_SPIN,
+  'washer.coin_pop': COIN_POP,
   'gap.glint': GLINT,
   'gap.nudge': NUDGE,
   'gap.towel_slip': TOWEL_SLIP,
