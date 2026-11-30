@@ -73,6 +73,7 @@
       "box": [177, 180, 38, 56],
       "hintAbility": "squeak",
       "variants": [
+        { "when": { "flags": { "coin.stuck": true } }, "box": [177, 172, 38, 64], "name": "washer_full" },
         { "when": { "flags": { "washer.towel": true } }, "name": "washer_full" },
         { "when": { "flags": { "washer.towel": false } }, "hint": false }
       ],
