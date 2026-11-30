@@ -18,10 +18,10 @@ export const CARRY_MAX = 20;
 const SHEET_MAX_W = 512; // 시트 한 줄 폭. 넘으면 다음 줄(선반 쌓기)
 
 const LAYERS = ['back', 'front'];
-const OBJECT_KEYS = ['ids', 'draw', 'carry', 'loop', 'layer', 'states', 'overlay', 'tilt', 'noFloor'];
+const OBJECT_KEYS = ['ids', 'draw', 'carry', 'prop', 'loop', 'layer', 'states', 'overlay', 'tilt', 'noFloor'];
 const TILT_KEYS = ['rest', 'weight', 'pivot', 'run', 'draw'];
 const NO_FLOOR_KEYS = ['box', 'y'];
-const STATE_KEYS = ['when', 'draw', 'carry', 'loop', 'layer'];
+const STATE_KEYS = ['when', 'draw', 'carry', 'prop', 'loop', 'layer'];
 const OVERLAY_KEYS = ['sortY', 'draw'];
 const ANIM_KEYS = ['ms', 'frames', 'layer', 'tilt', 'variants', 'hold', 'object', 'anchor'];
 const VARIANT_KEYS = ['when', 'ms', 'frames', 'layer', 'tilt'];
@@ -279,6 +279,14 @@ export function buildScene(SCENE, screen, { bgMaxBytes = BG_MAX_BYTES } = {}) {
       line.carry = carryPicture(c, cw);
     };
     carryOf(o.carry, `${w}.carry`, def);
+    // 18절(개정 15): 성질 효과 이름. 효과 표(public/ui/prop-fx.json)에 있는지는 tests/art/prop-fx.test.ts가 본다(시트를 같은 빌드가 만든다).
+    const propOf = (v, pw, line) => {
+      if (v === undefined) return;
+      if (typeof v !== 'string' || v === '') return void problems.push(`${pw}: prop은 효과 이름(문자열)이다(18절)`);
+      if (line.frame === null) return void problems.push(`${pw}: 안 그리는 모습(draw null)에는 prop을 둘 수 없다(18절)`);
+      line.prop = v;
+    };
+    propOf(o.prop, `${w}.prop`, def);
 
     const states = [];
     for (const [i, s] of (o.states ?? []).entries()) {
@@ -297,11 +305,13 @@ export function buildScene(SCENE, screen, { bgMaxBytes = BG_MAX_BYTES } = {}) {
         if (o.overlay !== undefined || o.tilt !== undefined) problems.push(`${sw}: 앞판(overlay)·기울기(tilt)가 있는 물건은 draw null(안 그림)을 둘 수 없다(개정 9)`);
         const hidden = { when: { flags }, frame: null, layer: layerOf(s.layer, sw) };
         carryOf(s.carry, `${sw}.carry`, hidden);
+        propOf(s.prop, `${sw}.prop`, hidden);
         states.push(hidden);
         continue;
       }
       const st = { when: { flags }, frame: picture(s.draw, `${sw}.draw`, boxes), layer: layerOf(s.layer, sw) };
       carryOf(s.carry, `${sw}.carry`, st);
+      propOf(s.prop, `${sw}.prop`, st);
       const lp = loopOf(s.loop, `${sw}.loop`, boxes);
       if (lp) st.loop = lp;
       loopStartsAtRest(lp, st.frame, `${sw}.loop`);

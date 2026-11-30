@@ -5,7 +5,7 @@
 //   (두 단 짝: 밝은 벽에서는 어두운 단, 바닥에서는 밝은 단이 읽힌다. 한 단만 남기면 어느 띠에서 반쯤 사라진다)
 
 import { describe, expect, it } from 'vitest';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { decodeIndexed } from './png';
 
@@ -76,5 +76,21 @@ describe('prop-fx sheet', () => {
           expect(share, `${name} ${k} on ${band}`).toBeGreaterThanOrEqual(0.4);
         }
       });
+  });
+});
+
+// 형식 기록 18절(개정 15): 물건 시트 모습 줄의 `prop`은 이 시트의 반복 효과이고 물건 상자 자리(pin ≠ source)다.
+// 빌드(art/scene-build.mjs)는 이 시트를 같은 실행에서 만들어서 이름 확인을 여기서 한다.
+describe('물건 시트의 prop 이름', () => {
+  const scenes = readdirSync(join(ROOT, 'public', 'scenes')).filter((f) => f.endsWith('-objects.json'));
+  it.each(scenes)('%s', (file) => {
+    const m = JSON.parse(readFileSync(join(ROOT, 'public', 'scenes', file), 'utf8')) as { objects: { key: string; default?: { prop?: string }; states?: { prop?: string }[] }[] };
+    for (const o of m.objects)
+      for (const p of [o.default, ...(o.states ?? [])]) {
+        if (p?.prop === undefined) continue;
+        const a = meta.anims[p.prop];
+        expect(a, `${file} ${o.key} prop '${p.prop}'`).toBeDefined();
+        expect(a!.loop && a!.pin !== 'source', `${file} ${o.key} prop '${p.prop}'는 반복·물건 자리 효과만`).toBe(true);
+      }
   });
 });

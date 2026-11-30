@@ -28,7 +28,7 @@ import type { SaveData } from './core/save/schema';
 import orderJson from '../content/screens/order.json';
 import { activeFx, activeMarkerVisible, boardDrop, carried, charPose, headAnchor, charWalking, createScene, currentBubble, drawOrder, speakerFaceBox, stepOffBubbleBox, gaugeDrop, introHoverScene, isBusy, isHanging, sceneArtView, shownFlags, sceneLayout, mouseHoverThroughSay, sceneTap, sceneTick, selectsDuringSay, takeHeldTap, takeWalkStart, tapContext, type SceneData, type SceneState } from './core/scene';
 import { spentTable } from './core/hintSpent';
-import { animFrameBox, carriedFrame, carriedPlace, coveredIds, placedShifts, headKeepBoxes, headPlaces, litFrames, loopStarts, sceneDraws, type HeadPlaced, type LoopStarts, type SceneDraws, type SceneView } from './core/sceneArt';
+import { animFrameBox, carriedFrame, carriedPlace, carriedProp, coveredIds, placedShifts, headKeepBoxes, headPlaces, litFrames, loopStarts, sceneDraws, type HeadPlaced, type LoopStarts, type SceneDraws, type SceneView } from './core/sceneArt';
 import { internalToScreen, screenToInternal, type Point, type Rect } from './core/viewport';
 import { isTapKey } from './core/keys';
 import { createRestartButton, loadingDone, RESTART_BOX, restartArmed, restartPress } from './core/restart';
@@ -41,6 +41,7 @@ import { drawActiveMarker, drawCharacter, drawOutline, drawRoom, drawSpark, draw
 import { drawHeadFrame, drawParticles, drawSceneBg, drawSceneFrame, drawSceneFrameScaled, drawSceneFx, loadSceneArt, sceneArtMeta, type SceneArt } from './engine/sceneArt';
 import { drawHead, drawSprite, spriteAlpha, spriteMetas, spriteState, type SpriteTop } from './engine/sprites';
 import { drawFxText, fxTextState, fxTextWidth } from './engine/fxText';
+import { drawPropFx } from './engine/propFx';
 import { hudIconState, paintHudIcon } from './engine/hudIcons';
 import { fadeOutCanvas, runTitle } from './engine/title';
 import { runMap } from './engine/map';
@@ -870,6 +871,16 @@ function render(): void {
     if (typeof f === 'number') drawSceneFrame(ctx, art!, f, lit.has(f), nudged.get(f));
     else if (bgDrawn) drawSceneFx(ctx, f);
   }
+  // 성질 효과(형식 기록 18절, 개정 15): 같은 층 그림을 다 그린 뒤 그 칸 상자(옮김 반영)에 얹는다.
+  const drawProps = (layer: 'back' | 'front'): void => {
+    for (const p of draws?.props ?? []) {
+      if (p.layer !== layer) continue;
+      const fr = art!.meta.frames[p.frame];
+      const n = nudged.get(p.frame);
+      if (fr) drawPropFx(ctx, p.prop, { left: fr.at[0] + (n?.dx ?? 0), top: fr.at[1] + (n?.dy ?? 0), width: fr.src[2], height: fr.src[3] }, p.ms);
+    }
+  };
+  drawProps('back');
 
   const me = scene.walkers[scene.ui.active];
   if (me.target && !isBusy(scene)) drawTarget(ctx, me.target, scene.tick);
@@ -910,9 +921,16 @@ function render(): void {
     } else {
       spriteTops[id] = top;
     }
-    if (handAt && id === PICKER) drawHeadFrame(ctx, art!, handAt.frame, { x: handAt.x, y: handAt.y, flip: false });
+    if (handAt && id === PICKER) {
+      drawHeadFrame(ctx, art!, handAt.frame, { x: handAt.x, y: handAt.y, flip: false });
+      // 든 물건의 성질 효과(18절): 장대 끝 칸 상자에 얹는다. 시계는 화면 시계(든 동안 모습 바뀜은 드물다).
+      const prop = carriedProp(art!.meta, hand!.item, (k) => shownFlags(scene, k));
+      const hf = art!.meta.frames[handAt.frame];
+      if (prop && hf) drawPropFx(ctx, prop, { left: handAt.x, top: handAt.y, width: hf.src[2], height: hf.src[3] }, artView?.clockMs ?? 0);
+    }
   }
   for (const f of draws?.front ?? []) drawSceneFrame(ctx, art!, f, lit.has(f), nudged.get(f));
+  drawProps('front');
   // 머리 위 칸(형식 기록 16절, #901): 그 캐릭터 얼굴 상자 위 가운데 기준, 왼쪽을 보면 뒤집는다. 사람·front 위.
   // 같은 자리를 말풍선 keep 상자로도 쓴다(#947).
   const heads = draws ? headPlaces(art!.meta, draws.heads, (id) => headAnchor(data, scene, id)) : [];

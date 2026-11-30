@@ -317,6 +317,25 @@ describe('scene build (format v1)', () => {
     });
   });
 
+  describe('성질 효과 `prop`(18절, 개정 15)', () => {
+    it('정상: 메타 default·state 줄에 이름 그대로 붙는다', () => {
+      const s = goodScene();
+      s.objects!.nest!.prop = 'shine';
+      s.objects!.nest!.states![0]!.prop = 'wet';
+      const r = buildScene(s, screen);
+      expect(r.problems).toEqual([]);
+      const nest = r.meta!.objects.find((o) => o.key === 'nest')!;
+      expect(nest.default.prop).toBe('shine');
+      expect(nest.states![0]!.prop).toBe('wet');
+    });
+    it('안 그리는 줄(draw: null)이나 문자열이 아니면 잡는다', () => {
+      expect(problemsOf((s) => { s.objects!.nest!.states![0]!.draw = null; s.objects!.nest!.states![0]!.prop = 'wet'; })).toEqual([
+        expect.stringContaining('objects.nest.states[0].prop: 안 그리는 모습'),
+      ]);
+      expect(problemsOf((s) => (s.objects!.nest!.prop = 3 as unknown as string))).toEqual([expect.stringContaining('objects.nest.prop: prop은 효과 이름')]);
+    });
+  });
+
   describe('장식 물건 `ids: []`와 anim 원본 `object`(15절, 개정 11, #901)', () => {
     /** 까치 대상 anim이 핫스팟 없는 둥지 장식을 바꿔 그린다(laundromat `magpie.key_in`과 같은 모양). */
     const withDecor = (s: SceneSrc) => {
