@@ -42,10 +42,12 @@ describe('laundromat 장난감 길이 (H5)', () => {
     expect(burst + sock, `burst ${burst}ms + sock_head ${sock}ms`).toBeLessThanOrEqual(H5_MAX_MS);
   });
 
-  // ③ 쿵 → 수건이 ズッシー 얼굴을 덮고 가만히 → 바닥 더미(v2 7절 3번, N11 #1095): 정답 길 웃긴 박자. 멈춤을 늘리면 여기서 H5를 넘는다.
-  it.skipIf(!has('towel.fall', 'towel.face', 'towel.slide'))(`수건 쿵: fall + face + slide ≤ ${H5_MAX_MS}ms`, () => {
-    const parts = ['towel.fall', 'towel.face', 'towel.slide'].map((n) => `${n} ${totalMs(n)}ms`).join(' + ');
-    const sum = totalMs('towel.fall') + totalMs('towel.face') + totalMs('towel.slide');
+  // ① 까치가 날아간 뒤 수건이 같이 떨어짐(설계 16-1 C3', 16-6). 옛 판 ③ 얼굴 덮기(N11 `towel.face`)·`towel.slide`는 #1136에서 시트에서 뺐다.
+  // 붙인 박자는 떨어짐 하나다(K6 출렁 0.5초는 빠짐). 얼굴·머리 덮기를 다시 붙이면 그 anim도 여기 더한다.
+  it.skipIf(!has('towel.fall'))(`① 수건 같이 떨어짐: fall(+ face·slide 있으면) ≤ ${H5_MAX_MS}ms`, () => {
+    const names = ['towel.fall', 'towel.face', 'towel.slide'].filter((n) => has(n));
+    const parts = names.map((n) => `${n} ${totalMs(n)}ms`).join(' + ');
+    const sum = names.reduce((a, n) => a + totalMs(n), 0);
     expect(sum, parts).toBeLessThanOrEqual(H5_MAX_MS);
   });
 

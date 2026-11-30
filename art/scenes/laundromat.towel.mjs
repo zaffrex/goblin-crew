@@ -1,6 +1,7 @@
 // 빨래방 v2 (`docs/design/screens/laundromat-v2.md` 9-2절, #1031) 수건 사슬 물건 칸.
 // 이번 조각: N4 세탁기 1번 열린 통 속 마른 수건, N5 세탁기 윗선 투입 홈에 반쯤 낀 동전, N3 바닥 수건 더미, N10 장대 끝 접힌 수건,
-// N6 문 닫힌 세탁기 유리 너머 도는 수건 2칸, N7 펼쳐져 나는 수건, N11 묵직이 얼굴 덮은 수건(머리 위 anchor).
+// N6 문 닫힌 세탁기 유리 너머 도는 수건 2칸, N7 펼쳐져 나는 수건, N12 흠뻑 수건 밑 물웅덩이.
+// N11(묵직이 얼굴 덮은 수건)은 C3 다시 짜기(설계 16-6)로 정답 길에서 빠져 지웠다(git 기록에 남음, #1093).
 // 물건 시트(`laundromat.mjs`)가 `washer`·`towel`·`coin` 물건과 anim에 붙여 쓴다(화면 JSON v2 #1086 뒤).
 //
 // 세탁기 몸(`laundromat.washer.mjs`)은 배경이라 ink를 안 쓰지만, 수건·동전은 쭉이가 집는 물건이라 ink 외곽선을 두른다(ADR-0007 결정 3-1).
@@ -205,7 +206,7 @@ export function soakPuddle(img, x, y) {
 
 /**
  * 흠뻑 수건 멈춘 모습 = N12 웅덩이 + N3 젖음. (x, y) = N3 더미 그림 상자 왼쪽 위(`floorTowel`과 같은 자리).
- * 물건 시트 `towel`의 `towel.soaked` 줄과 `towel.burst_out` 마지막 칸이 쓴다(화면 JSON PR에서 붙임).
+ * 물건 시트 `towel`의 `towel.soaked` 줄과 `towel.burst_out` 마지막 칸이 쓴다(#1136).
  */
 export function soakedPile(img, x, y) {
   soakPuddle(img, x + PUDDLE_AT.dx, y + PUDDLE_AT.dy);
@@ -325,9 +326,8 @@ export const SPIN_TOWEL = { grid: SPIN_GRID, frames: SPIN_FRAMES };
 
 // ═════════════ N7 펼쳐져 나는 수건 (1칸) ═════════════
 // 한 칸을 두 자리에서 쓴다(색·자리·뒤집기는 코드, 새 칸 0):
-//   ③ 쿵으로 덕트에서 떨어질 때(마름): 덕트 위(116,40) → 바닥 더미(156,232)로 오른쪽 아래로 내려간다. 진행 방향이 오른쪽이라 `flip`으로 뒤집어 쓴다.
-//   ⑧ 문이 벌컥 열린 뒤 튀어나올 때(젖음): 1번 세탁기 문(왼쪽 경첩, x 169까지 열림)에서 왼쪽 아래 바닥 띠(156~188)로 철퍽. 원래 방향 그대로.
-//   7절 3번 웃음(N11 얼굴 덮은 수건)에서 미끄러져 내리는 것도 이 칸을 옮긴다(9-2절).
+//   ① 까치와 같이 덕트에서 떨어질 때(마름, 설계 16-1): 덕트 위(116,40) → 바닥 더미(156,232)로 오른쪽 아래로 내려간다. 진행 방향이 오른쪽이라 `flip`으로 뒤집어 쓴다.
+//   ⑦ 문이 벌컥 열린 뒤 튀어나올 때(젖음): 1번 세탁기 문(왼쪽 경첩, x 169까지 열림)에서 왼쪽 아래 바닥 띠(156~188)로 철퍽. 원래 방향 그대로.
 // 펼친 수건을 비스듬히(왼쪽이 처지고 오른쪽이 들림) 본 모습이다. 1배에서 "수건"으로 읽히게 하는 것 둘:
 //   ① 양 끝 세로 단 띠(M·L·M)와 끝 술(한 줄 걸러 비움). N1 덕트 위 수건·N3 바닥 더미와 같은 말이라 "아까 그 수건"으로 이어 읽는다.
 //   ② 긴 쪽이 짧은 쪽의 2배 안쪽(채움 29×19, 외곽선 포함 31×21). 첫 시안(30×9 띠)은 술 달린 **목도리**로 읽혔고, 끝이 둘 다 들린 초승달은 날개(박쥐·콧수염)로 읽혔다.
@@ -372,55 +372,3 @@ export function flyTowel(img, x, y, { wet = false, flip = false } = {}) {
 
 /** 검사용: N7 채움 줄(외곽선 빼고). */
 export const FLY_TOWEL_ROWS_RAW = FLY_TOWEL_ROWS;
-
-// N11 묵직이(ズッシー) 얼굴을 덮은 수건(설계 7절 3번 웃음, 9-2 N11). 머리 위 anim(`anchor`, 그림 형식 16절)으로 그린다.
-// 서 있기 칸(48×64, 오른쪽을 봄) 좌표로 그렸다: 칸 (4, 4)가 이 그림 채움의 왼쪽 위. 얼굴 상자 [12, 2, 24, 24]의 위 가운데 = 칸 (24, 2).
-// 모양: 머리띠 윗줄(칸 y 6)보다 2px 위에 얹혀 머리 모양대로 납작하게 눌리고, 뒤(왼쪽)는 머리끈 꽁지만큼 혹이 진다.
-//   두 끝이 앞(얼굴 쪽)·뒤로 늘어진다. 앞 자락은 눈 줄(+14)·코·입(+21)을 다 덮고 칸 y 28까지, 뒤 자락은 y 26까지 내려온다.
-//   두 자락 사이(칸 x 13~22, y 22~)는 비워서 턱 수염이 보인다("천 밑에 얼굴이 있다").
-//   시안 둘을 버렸다: 둘레를 고르게 둥글린 반구는 *헬멧*, 아랫단을 곧게 자른 반구는 *버섯·해파리*로 읽혔다. 늘어진 두 끝이 "천"을 말한다.
-//   골(M)은 정수리에서 두 끝으로 퍼지고, 끝마다 단 띠(M·L·M)와 술(한 칸 걸러)을 N1·N3·N7과 같은 모양으로 둔다. 반사(A)는 왼쪽 위 테두리.
-// 색은 늘 마른 색이다(③ 쿵에 떨어지는 수건은 아직 안 젖었다).
-const FACE_TOWEL_ROWS = [
-  '...........AAALLLLLLLLL............',
-  '.........AALLLLLLLLLLLLLL..........',
-  '........ALLLLLMLLLLMLLLLLL.........',
-  '.......ALLLLLMLLLLLMLLLLLLLL.......',
-  '......ALLLLLLMLLLLLMLLLMLLLLL......',
-  '....AALLLLLLMLLLLLLMLLLLMLLLL......',
-  '..AALLLLLLLLMLLLLLLLMLLLMLLLLL.....',
-  '.ALLLLLLLLLMLLLLLLLLMLLLLMLLLL.....',
-  'ALLLLLLLLLLMLLLLLLLLMLLLLMLLLLL....',
-  'LLLLLLLLLLMLLLLLLLLLMLLLLLMLLLL....',
-  'LLLLLLLLLLMLLLLLLLLLMLLLLLMLLLLL...',
-  '.LLLLLLLLMLLLLLLLLLLMLLLLLLMLLLL...',
-  '..LLLLLLLMLLLLLLLLLLLMLLLLLMLLLLL..',
-  '..LLLLLLLMLLLLLLLLLLLMLLLLLMLLLLLL.',
-  '..LLLLLLMLLLLLLLLLLLLMLLLLLLMLLLLLL',
-  '..LLLLLLMLLLLLLLLLLLLMLLLLLLMLLLLLL',
-  '..LLLLLMLLLLLLLLLLLLLLMLLLLLMLLLLL.',
-  '..LLLLLMLLLLLLLLLLLLLLMLLLLLLMLLL..',
-  '..LLLLLLL..........LLLLLLLLLLMLLL..',
-  '..MMMMMM...........LLLLLLLLLLLLLLL.',
-  '..LLLLL................LLLLLLLLLLL.',
-  '..MMMMM.................MMMMMMMMMM.',
-  '..L.L.L..................LLLLLLLLL.',
-  '..........................MMMMMMM..',
-  '..........................L.L.L.L..',
-];
-/** N11 그림 채움 왼쪽 위의 서 있기 칸 좌표, 얼굴 상자 위 가운데의 칸 좌표. 검사·미리보기가 같은 숫자를 쓴다. */
-export const FACE_TOWEL_AT = { x: 4, y: 4 };
-export const FACE_TOP_CENTER = { x: 24, y: 2 };
-
-/**
- * N11 얼굴 덮은 수건. (ox, oy) = 얼굴 상자 위 가운데(머리 위 anim이면 `ANCHOR_ORIGIN`), dx·dy = 그 자리에서 옮김(내려앉기·미끄러짐).
- * 오른쪽을 본 모습으로 그린다. 왼쪽을 보면 엔진이 얼굴 상자 가운데 세로줄로 뒤집는다(형식 16절).
- */
-export function faceTowel(img, ox, oy, { dx = 0, dy = 0 } = {}) {
-  const t = new Image(img.w, img.h);
-  stamp(t, ox - FACE_TOP_CENTER.x + FACE_TOWEL_AT.x + dx, oy - FACE_TOP_CENTER.y + FACE_TOWEL_AT.y + dy, FACE_TOWEL_ROWS, DRY);
-  img.blit(outlined(t), 0, 0);
-}
-
-/** 검사용: N11 채움 줄(외곽선 빼고). */
-export const FACE_TOWEL_ROWS_RAW = FACE_TOWEL_ROWS;

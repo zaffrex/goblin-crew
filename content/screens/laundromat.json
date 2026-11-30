@@ -102,10 +102,9 @@
         { "anim": ["magpie", "ruffle"] },
         { "anim": ["magpie", "fly_out"] },
         { "anim": ["towel", "fall"] },
-        { "anim": ["towel", "slide"] },
         { "say": ["ppik", "laundromat.magpie_startle"] }
       ],
-      "note": "① sound.startle + C3'(설계 16-1). 털 곤두섬 → 날아감(fly_out 메타 hold) → 깔고 있던 수건이 같이 떨어져(fall) 바닥 더미로(slide). 수건 anim이 날아감 뒤라 수건 그림의 towel.down이 까치가 떠난 뒤에 바뀐다. プピ 머리 덮기(N11 옮겨 쓰기)·떨어짐 두 갈래(プピ x 86)는 Luna 시트 PR이 anim 이름을 정해 이 줄을 바꾼다(16-6). 그 전에는 지금 fall·slide(ズッシー 자리 기준 길)로 지나간다"
+      "note": "① sound.startle + C3'(설계 16-1). 털 곤두섬 → 날아감(fly_out 메타 hold) → 깔고 있던 수건이 같이 떨어져(fall) 덕트에서 바닥 더미로. 수건 anim이 날아감 뒤라 수건 그림의 towel.down이 까치가 떠난 뒤에 바뀐다. プピ 머리 덮기는 뺐다: プピッ은 제자리에서 울려서 プピ가 어디 서 있든 같은 길로 머리에 못 닿는다(16-6 '뺄 수 있음', Luna #1136)"
     },
     {
       "id": "towel_wake",
@@ -120,7 +119,6 @@
         { "anim": ["magpie", "ruffle"] },
         { "anim": ["magpie", "fly_out"] },
         { "anim": ["towel", "fall"] },
-        { "anim": ["towel", "slide"] },
         { "say": ["ppik", "laundromat.magpie_startle"] }
       ],
       "note": "① 같은 고리를 수건 쪽에서. 까치 바로 옆 수건에 プピッ을 울려도 까치가 깨는 게 sound.startle과 맞는다(설계 이후 추가, 작가 L0). 수건도 같이 떨어진다(16-1)"
