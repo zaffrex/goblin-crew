@@ -28,7 +28,7 @@ import type { SaveData } from './core/save/schema';
 import orderJson from '../content/screens/order.json';
 import { activeFx, activeMarkerVisible, boardDrop, carried, charPose, headAnchor, charWalking, createScene, currentBubble, drawOrder, speakerFaceBox, stepOffBubbleBox, gaugeDrop, introHoverScene, isBusy, isHanging, sceneArtView, shownFlags, sceneLayout, mouseHoverThroughSay, sceneTap, sceneTick, selectsDuringSay, takeHeldTap, takeWalkStart, tapContext, type SceneData, type SceneState } from './core/scene';
 import { spentTable } from './core/hintSpent';
-import { animFrameBox, carriedFrame, carriedPlace, carriedProp, coveredIds, placedShifts, headKeepBoxes, headPlaces, litFrames, loopStarts, sceneDraws, type HeadPlaced, type LoopStarts, type SceneDraws, type SceneView } from './core/sceneArt';
+import { animFrameBox, carriedFrame, carriedPlace, carriedProp, coveredIds, placedShifts, headKeepBoxes, headPlaces, litFrames, loopStarts, pictureKeepBoxes, sceneDraws, type HeadPlaced, type LoopStarts, type SceneDraws, type SceneView } from './core/sceneArt';
 import { internalToScreen, screenToInternal, type Point, type Rect } from './core/viewport';
 import { isTapKey } from './core/keys';
 import { createRestartButton, loadingDone, RESTART_BOX, restartArmed, restartPress } from './core/restart';
@@ -235,9 +235,13 @@ function loadStates(art: SceneArt | null): Loaded[] {
 const PLAYTEST = new URLSearchParams(location.search).get('playtest') === '1';
 /** 그림이 다 읽힌 뒤에도 임시 그림으로 그린 것(#142, 판정 2 시작 조건). `?playtest=1`일 때만 모은다. */
 const fallbacks = new Set<string>();
+/** 지난 렌더의 그림 속 단서 상자(`?playtest=1` 훅 `__gcPictureKeeps`). 물건 키·맡은 대상 ID·상자. */
+let pictureKeepsShown: { key: string; ids: readonly string[]; box: HitBox }[] = [];
 if (PLAYTEST) {
-  const w = window as unknown as { __gcLayout: () => unknown; __gcFallbacks: () => string[]; __gcFlow: () => unknown };
+  const w = window as unknown as { __gcLayout: () => unknown; __gcFallbacks: () => string[]; __gcFlow: () => unknown; __gcPictureKeeps: () => unknown };
   w.__gcLayout = () => sceneLayout(session.data, session.scene);
+  // 그림 속 단서 상자(형식 19절, #1093 C7): 지난 렌더의 말풍선 keep 상자(내부 좌표, 옮김 반영). cover.ts가 `<물건>:keep`으로 잰다.
+  w.__gcPictureKeeps = () => pictureKeepsShown;
   w.__gcFallbacks = () => [...fallbacks].sort();
   // 여러 화면 연결(11-6절): 재생 도구가 지금 화면·순서 위치·흐름 단계를 읽는다. `order`가 null이면 연결을 안 타는 판이다.
   w.__gcFlow = () => ({ order: ORDER, index: orderIndex, screen: session.data.screen.id, phase: flow.phase, replay: replaying, card: startCard.open ? cardKind : null });
@@ -659,13 +663,15 @@ function speakerBox(target: string, layout: ReturnType<typeof sceneLayout>, fram
  * 위·아래 자리가 여기에 걸리면 `placeBubble`이 화자 옆으로 옮긴다. 서는 자리(`spots`)는 사람이 가리는 곳이라 넣지 않는다.
  * `hintAbility`가 없는 핫스팟은 장난감(#598 Luna)이라 `toy`로 표시한다. 다 막혔을 때 가장 나중에 지킨다.
  */
-function bubbleKeepBoxes(speaker: string, layout: ReturnType<typeof sceneLayout>, heads: readonly HeadPlaced[] = []): KeepBox[] {
+function bubbleKeepBoxes(speaker: string, layout: ReturnType<typeof sceneLayout>, heads: readonly HeadPlaced[] = [], pictureKeeps: readonly HitBox[] = []): KeepBox[] {
   const hotspots = session.data.screen.hotspots;
   return [
     ...Object.entries(layout.hotspots).filter(([id]) => id !== speaker)
       .map(([id, box]) => (hotspots[id]?.hintAbility ? box : { ...box, toy: true })),
     // 다른 사람 머리 위 칸(형식 16절, #947). 머리 위 물건은 핫스팟이 아니라 위 목록에 없다.
     ...headKeepBoxes(heads, speaker),
+    // 그림 속 작은 단서(형식 19절, #1093 C7 낀 동전). 핫스팟 상자 비율로는 몇 %라 따로 센다.
+    ...pictureKeeps,
   ];
 }
 
@@ -934,6 +940,7 @@ function render(): void {
   // 머리 위 칸(형식 기록 16절, #901): 그 캐릭터 얼굴 상자 위 가운데 기준, 왼쪽을 보면 뒤집는다. 사람·front 위.
   // 같은 자리를 말풍선 keep 상자로도 쓴다(#947).
   const heads = draws ? headPlaces(art!.meta, draws.heads, (id) => headAnchor(data, scene, id)) : [];
+  if (PLAYTEST) pictureKeepsShown = (draws?.keeps ?? []).flatMap((k) => pictureKeepBoxes([k], '', (f) => nudged.get(f)).map((box) => ({ key: k.key, ids: k.ids, box })));
   for (const h of heads) drawHeadFrame(ctx, art!, h.frame, h.at);
   const fxArt: NonNullable<FrameArt['fx']>[number][] = [];
   for (const f of fxNow) {
@@ -1067,7 +1074,7 @@ function render(): void {
     const at = stepBox ? { ...layout, chars: { ...layout.chars, [b.speaker]: stepBox } } : layout;
     // 화자 얼굴(#967·#970)은 말풍선이 가장 나중에 덮는다. 물건 화자는 얼굴이 없다.
     const face = !frameBox && b.speaker in layout.chars ? speakerFaceBox(data, scene, b.speaker as CharacterId) : null;
-    placeBubbleDom(sayText(TEXT, b.text, b.speaker), speakerBox(b.speaker, at, frameBox), bubbleKeepBoxes(b.speaker, layout, heads), bubbleBodyBoxes(b.speaker, layout), face);
+    placeBubbleDom(sayText(TEXT, b.text, b.speaker), speakerBox(b.speaker, at, frameBox), bubbleKeepBoxes(b.speaker, layout, heads, pictureKeepBoxes(draws?.keeps, b.speaker, (f) => nudged.get(f))), bubbleBodyBoxes(b.speaker, layout), face);
   }
 }
 

@@ -45,6 +45,9 @@ const screen = JSON.parse(readFileSync(`content/screens/${SCREEN_ID}.json`, 'utf
 const TOYS = new Set([...Object.entries(screen.hotspots).filter(([, h]) => !h.hintAbility).map(([id]) => id), 'gauge']);
 
 const layoutOf = (page: Page) => page.evaluate<Layout>('window.__gcLayout()');
+/** 그림 속 단서 상자(형식 19절, #1093 C7). 핫스팟 상자 비율로는 몇 %인 작은 단서(낀 동전)를 따로 잰다. 훅이 없는 옛 빌드는 빈 목록. */
+const pictureKeepsOf = (page: Page) =>
+  page.evaluate<{ key: string; ids: string[]; box: Rect }[]>('typeof window.__gcPictureKeeps === "function" ? window.__gcPictureKeeps() : []');
 const canvasRect = (page: Page) =>
   page.evaluate<Rect>(`(() => { const b = document.querySelector('#game').getBoundingClientRect(); return { left: b.left, top: b.top, width: b.width, height: b.height }; })()`);
 const bubbleState = (page: Page) =>
@@ -82,6 +85,13 @@ function covered(b: Rect, k: Rect): number {
   const w = Math.min(b.left + b.width, k.left + k.width) - Math.max(b.left, k.left);
   const h = Math.min(b.top + b.height, k.top + k.height) - Math.max(b.top, k.top);
   return w <= 0 || h <= 0 ? 0 : (w * h) / (k.width * k.height);
+}
+
+/** 물건마다 `<물건>:keep` 한 줄. 같은 물건 상자가 여럿이면 가장 많이 덮인 것. */
+function keepRatios(keeps: readonly { key: string; box: Rect }[], ratio: (box: Rect) => number): Array<[string, number]> {
+  const out = new Map<string, number>();
+  for (const k of keeps) out.set(`${k.key}:keep`, Math.max(out.get(`${k.key}:keep`) ?? 0, ratio(k.box)));
+  return [...out];
 }
 
 interface Result {
@@ -134,7 +144,7 @@ async function runCase(browser: Browser, c: FrameCase, vp: Viewport, outDir: str
     let idleAt: number | null = null;
     let first = true;
     while (Date.now() - t0 < 20_000) {
-      const [layout, rect, b] = [await layoutOf(page), await canvasRect(page), await bubbleState(page)];
+      const [layout, rect, b, keeps] = [await layoutOf(page), await canvasRect(page), await bubbleState(page), await pictureKeepsOf(page)];
       if (!layout.busy && idleAt === null && Date.now() - t0 > 200) idleAt = Date.now();
       if (idleAt !== null && !b && Date.now() - idleAt > 500) break;
       if (b) {
@@ -148,6 +158,8 @@ async function runCase(browser: Browser, c: FrameCase, vp: Viewport, outDir: str
         const targets: Array<[string, number]> = [
           ...Object.entries(layout.hotspots).filter(([id]) => id !== b.speaker).map(([id, box]): [string, number] => [id, covered(b.rect, toPage(box))]),
           ['gauge', gauge],
+          // 단서 무게라 TOYS에 없다 → 덮으면 ❌. 같은 물건 상자가 여럿이면 가장 많이 덮인 것.
+          ...keepRatios(keeps.filter((k) => !k.ids.includes(b.speaker)), (box) => covered(b.rect, toPage(box))),
         ];
         for (const [id, ratio] of targets) {
           const prev = r.worst[id]?.ratio ?? 0;
@@ -171,7 +183,7 @@ async function main(): Promise<number> {
   const outDir = args.out || join('playtest-out', 'cover', SCREEN_ID);
   mkdirSync(outDir, { recursive: true });
   const browser = await Browser.launch({ noSandbox: args['no-sandbox'] });
-  const L = [`# 말풍선 가림 \`${SCREEN_ID}\` (${new Date().toISOString()})`, '', `- URL: ${args.url}`, '- 핫스팟별 최대 가림 비율(히트 박스 기준, 화자 제외). 단서 물건 > 0 → ❌, 장난감·`gauge`(게이지 칸·이름표) > 0 → ⚠️', '', `| 사례 | ${VIEWPORTS.map((v) => v.name).join(' | ')} |`, `|---|${VIEWPORTS.map(() => '---').join('|')}|`];
+  const L = [`# 말풍선 가림 \`${SCREEN_ID}\` (${new Date().toISOString()})`, '', `- URL: ${args.url}`, '- 핫스팟별 최대 가림 비율(히트 박스 기준, 화자 제외). `<물건>:keep`은 그림 속 단서 상자(형식 19절). 단서 물건 > 0 → ❌, 장난감·`gauge`(게이지 칸·이름표) > 0 → ⚠️', '', `| 사례 | ${VIEWPORTS.map((v) => v.name).join(' | ')} |`, `|---|${VIEWPORTS.map(() => '---').join('|')}|`];
   let failed = false;
   let cjk: boolean | null = null;
   try {

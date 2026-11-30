@@ -9,7 +9,7 @@ export interface Img {
 }
 type Draw = (img: Img) => void;
 interface Loop { ms: number | number[]; frames: Draw[] }
-interface Picture { draw: Draw; carry?: Draw; prop?: string; loop?: Loop; layer?: 'back' | 'front' }
+interface Picture { draw: Draw; carry?: Draw; prop?: string; keep?: [number, number, number, number][]; loop?: Loop; layer?: 'back' | 'front' }
 export interface SceneSrc {
   id: string;
   draft?: boolean;
@@ -32,7 +32,7 @@ export interface SceneSrc {
   anims?: Record<string, { ms: number | number[]; frames: Draw[]; layer?: 'back' | 'front'; tilt?: number[]; hold?: boolean; object?: string; anchor?: { char: string; point: string }; variants?: ({ when: { flags: Record<string, boolean> }; ms: number | number[]; frames: Draw[]; layer?: 'back' | 'front'; tilt?: number[] } & Record<string, unknown>)[] } & Record<string, unknown>>;
 }
 export interface Frame { src: [number, number, number, number]; at: [number, number] }
-interface PicMeta { frame: number | null; carry?: number; prop?: string; layer: 'back' | 'front'; loop?: { frames: number[]; ms: number[] }; mode?: string }
+interface PicMeta { frame: number | null; carry?: number; prop?: string; keep?: [number, number, number, number][]; layer: 'back' | 'front'; loop?: { frames: number[]; ms: number[] }; mode?: string }
 export interface SceneMeta {
   image: string;
   screen: string;
