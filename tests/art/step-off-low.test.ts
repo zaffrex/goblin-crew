@@ -93,4 +93,12 @@ describe('낮은 대상 뒤 비켜 서기 (#1093 ⓔ)', () => {
     const box = { left: b[0], top: b[1], width: b[2], height: b[3] };
     for (const c of ['mukjik', 'ppik'] as const) expect(eatenPx(nest, s, box, c), c).toBe(0);
   });
+  it('빨래방 ズッシー × 까치(높은 대상): 설 곳 x 86이 틈(물건 사슬 대상, hintAbility 없음)을 덮어서 비킨다', () => {
+    const s = ready(laundromat);
+    const gap = hotspotBox(laundromat.screen, s.puzzle, 'gap')!;
+    expect(laundromat.screen.hotspots.gap!.hintAbility).toBeUndefined();
+    act(laundromat, s, { char: 'mukjik', verb: 'stomp', target: 'magpie' });
+    expect(s.walkers.mukjik.x).not.toBe(86);
+    for (const c of ['jjuk', 'ppik'] as const) expect(eatenPx(laundromat, s, gap, c), c).toBe(0);
+  });
 });
