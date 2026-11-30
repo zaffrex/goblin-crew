@@ -26,7 +26,7 @@ import { CONTENT_VERSION, saveOnCard, startFromSave } from './core/progress';
 import { LocalSaveStore, probeStorage } from './core/save/store';
 import type { SaveData } from './core/save/schema';
 import orderJson from '../content/screens/order.json';
-import { activeFx, activeMarkerVisible, boardDrop, carried, charPose, headAnchor, charWalking, createScene, currentBubble, drawOrder, speakerFaceBox, stepOffBubbleBox, gaugeDrop, introHoverScene, isBusy, isHanging, sceneArtView, shownFlags, sceneLayout, mouseHoverThroughSay, sceneTap, sceneTick, selectsDuringSay, takeHeldTap, takeWalkStart, tapContext, type SceneData, type SceneState } from './core/scene';
+import { activeFx, activeMarkerVisible, boardDrop, carried, charPose, headAnchor, charWalking, createScene, currentBubble, dismissFaintCut, drawOrder, speakerFaceBox, stepOffBubbleBox, gaugeDrop, introHoverScene, isBusy, isHanging, sceneArtView, shownFlags, sceneLayout, mouseHoverThroughSay, sceneTap, sceneTick, selectsDuringSay, takeHeldTap, takeWalkStart, tapContext, type SceneData, type SceneState } from './core/scene';
 import { spentTable } from './core/hintSpent';
 import { animFrameBox, carriedFrame, carriedPlace, carriedProp, coveredIds, placedShifts, headKeepBoxes, headPlaces, litFrames, loopStarts, pictureKeepBoxes, sceneDraws, type HeadPlaced, type LoopStarts, type SceneDraws, type SceneView } from './core/sceneArt';
 import { internalToScreen, screenToInternal, type Point, type Rect } from './core/viewport';
@@ -462,6 +462,12 @@ function worldTap(p: Point, slop: number): void {
   }
 }
 onPointerTap(canvas, display.rect, display.internal, worldTap);
+// 게이지 0 컷 상자 안 탭은 컷만 내리고 버린다(#1022 Luna ②, 설계 5절 예외 여섯). `#faint`가 포인터를 받아서 캔버스로 안 간다(`#card`와 같은 방식).
+// busy(앞 1.0초) 중이면 아무것도 안 한다. 컷이 늘어난 만큼(최대 3.8초) 상자 아래 안 보이는 물건에 행동이 나가지 않게.
+faintCut.addEventListener('pointerdown', (e) => {
+  if (!loaded || rotating() || startCard.open || flow.phase !== 'play' || !e.isPrimary || e.button !== 0) return;
+  dismissFaintCut(session.scene);
+});
 /**
  * 처음부터 버튼(#387): 두 번 눌러야 한다(3초 안, `core/restart.ts`). 새로고침 없이 장면만 새 판으로 바꾼다.
  * 시작 카드는 다시 띄우지 않고, 처음 한 번 안내(firstNotes)도 이미 본 건 다시 안 띄운다(같은 사람이 다시 하는 것).

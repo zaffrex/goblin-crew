@@ -12,7 +12,7 @@ import { selectLabelText } from './firstNotes';
 import { seenSayKey } from './sayText';
 import { parseSpriteMeta, spriteBox, spriteFrame } from './sprite';
 import type { CharactersData, ScreenData } from './puzzle/types';
-import { activeFx, activeMarkerVisible, sayChars, sayDuration, approachPoint, bodies, charFacing, charPose, createScene, currentBubble, currentCut, drawOrder, gaugeBeforeSay, gaugeDrop, isBusy, runAction, sceneLayout, sceneTap, sceneTick, selectsDuringSay, tapContext, RELEASE_SPREAD, TIMING, type SceneData, type SceneState } from './scene';
+import { activeFx, activeMarkerVisible, sayChars, sayDuration, approachPoint, bodies, charFacing, charPose, createScene, currentBubble, currentCut, dismissFaintCut, drawOrder, faintCutTicks, gaugeBeforeSay, gaugeDrop, isBusy, runAction, sceneLayout, sceneTap, sceneTick, selectsDuringSay, tapContext, RELEASE_SPREAD, TIMING, type SceneData, type SceneState } from './scene';
 import type { Point } from './viewport';
 
 const data: SceneData = { screen: screenJson as unknown as ScreenData, characters: charactersJson as CharactersData };
@@ -469,7 +469,7 @@ describe('게이지 0 (#129, ADR-0065 5절 6, ADR-0018 G2)', () => {
     expect(sceneLayout(data, s).gauge).toBe(5);
   });
 
-  it('컷 글은 faint 시작에 뜨고, busy가 끝난 뒤 0.5초 더 남다가 사라진다', () => {
+  it('컷 글은 faint 시작에 뜨고, busy가 끝난 뒤에도 말풍선 공식 시간(최소 1.5초)까지 남다가 사라진다', () => {
     const s = faintNow();
     while (s.current?.ev.type !== 'faint') sceneTick(data, s);
     const from = s.tick;
@@ -477,19 +477,63 @@ describe('게이지 0 (#129, ADR-0065 5절 6, ADR-0018 G2)', () => {
     idle(s);
     expect(sceneLayout(data, s).cut).toBe('ui.faint');
     while (currentCut(s) !== null) sceneTick(data, s);
-    expect(s.tick - from).toBe(TIMING.faintCut);
+    expect(s.tick - from).toBe(faintCutTicks(data));
+    expect(faintCutTicks(data)).toBeGreaterThanOrEqual(TIMING.faintCut);
     expect(TIMING.faintCut).toBeGreaterThan(TIMING.faint);
   });
 
-  it('컷이 남은 동안 입력을 받고, 새 행동을 시작하면 컷을 내린다', () => {
+  const ja = jaJson as Record<string, string>;
+  it('컷 시간은 화면 글로 잰 말풍선 공식이다: 지금 글 21자 = 228틱(3.8초), 짧은 글은 최소 90틱 (#1022)', () => {
+    expect(sayChars(ja['ui.faint']!)).toBe(21);
+    expect(faintCutTicks({ texts: ja })).toBe(TIMING.sayBase + TIMING.sayPerChar * 21);
+    expect(faintCutTicks({ texts: ja })).toBe(228);
+    expect(faintCutTicks({ texts: { 'ui.faint': 'ピ…' } })).toBe(TIMING.faintCut);
+    // 실제 판에서도 같은 길이(게이지 0 → 컷 228틱).
+    const withText: SceneData = { ...data, texts: ja };
+    const s = faintNow();
+    while (s.current?.ev.type !== 'faint') sceneTick(withText, s);
+    const from = s.tick;
+    while (currentCut(s) !== null) sceneTick(withText, s);
+    expect(s.tick - from).toBe(228);
+  });
+
+  it('컷이 남은 동안 입력을 받고, 새 행동이나 얼굴 고르기(전환)를 하면 컷을 내린다 (#1022 Luna ①)', () => {
     const s = faintNow();
     idle(s);
     expect(currentCut(s)).toBe('ui.faint');
-    sceneTap(data, s, center(CHAR_SLOTS.ppik), 0, false); // 캐릭터 전환은 컷을 그대로 둔다
-    expect(currentCut(s)).toBe('ui.faint');
-    const r = sceneTap(data, s, SEESAW_LEFT, 0, false);
-    expect(r.kind).toBe('intent');
+    const sw = sceneTap(data, s, center(CHAR_SLOTS.ppik), 0, false);
+    expect(sw).toMatchObject({ kind: 'intent', intent: { kind: 'switch', char: 'ppik' } });
     expect(currentCut(s)).toBeNull();
+
+    const s2 = faintNow();
+    idle(s2);
+    const r = sceneTap(data, s2, SEESAW_LEFT, 0, false);
+    expect(r.kind).toBe('intent');
+    expect(currentCut(s2)).toBeNull();
+  });
+
+  it('busy(앞 1.0초) 중에는 얼굴 고르기도 컷을 안 내린다: 펀치라인 1.0초는 남는다', () => {
+    const s = faintNow();
+    while (s.current?.ev.type !== 'faint') sceneTick(data, s);
+    expect(isBusy(s)).toBe(true);
+    sceneTap(data, s, center(CHAR_SLOTS.ppik), 0, false); // 예외 셋: HUD 전환은 busy 중에도 되지만 컷은 그대로
+    expect(currentCut(s)).toBe('ui.faint');
+  });
+
+  it('컷 상자 탭(dismissFaintCut)은 busy 뒤면 컷만 내리고, 캐릭터·선택·퍼즐은 그대로다 (#1022 Luna ②)', () => {
+    const s = faintNow();
+    while (s.current?.ev.type !== 'faint') sceneTick(data, s);
+    expect(dismissFaintCut(s)).toBe(false); // busy 중: 아무것도 안 함
+    expect(currentCut(s)).toBe('ui.faint');
+    idle(s);
+    const before = JSON.stringify({ puzzle: s.puzzle, ui: s.ui, walkers: s.walkers });
+    expect(dismissFaintCut(s)).toBe(true);
+    expect(currentCut(s)).toBeNull();
+    expect(JSON.stringify({ puzzle: s.puzzle, ui: s.ui, walkers: s.walkers })).toBe(before);
+    expect(isBusy(s)).toBe(false);
+    sceneTick(data, s);
+    expect(Object.values(s.walkers).every((w) => !w.target)).toBe(true);
+    expect(dismissFaintCut(s)).toBe(false); // 컷이 없으면 거짓
   });
 });
 

@@ -165,6 +165,30 @@ async function send(page: Page, v: Viewport, at: { x: number; y: number }): Prom
   else await page.click(p);
 }
 
+/**
+ * 게이지 0 컷 상자 가운데 탭(#1022 Luna ②): busy가 끝난 뒤 컷이 아직 떠 있어야 하고, 상자 탭은 컷만 내리고 게임으로 안 새야 한다.
+ * 컷이 남는 시간은 말풍선 공식(21자 3.8초)이라 `waitIdle` 뒤에도 약 2.8초 남는다. 문제 목록을 돌려준다.
+ */
+async function faintBoxTap(page: Page, v: Viewport, shot: () => Promise<void>): Promise<string[]> {
+  const at = await page.evaluate<{ x: number; y: number } | null>(
+    `(() => { const f = document.querySelector('#faint'); if (!f || f.hidden) return null; const r = f.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; })()`,
+  );
+  if (at === null) return ['게이지 0 컷이 busy가 끝나자 이미 사라짐 (#1022 컷 시간)'];
+  await shot();
+  const before = await layoutOf(page);
+  if (v.input === 'touch') await page.tap(at);
+  else await page.click(at);
+  await sleep(150);
+  const after = await layoutOf(page);
+  const hidden = await page.evaluate<boolean>(`document.querySelector('#faint').hidden`);
+  const problems: string[] = [];
+  if (!hidden) problems.push('컷 상자 탭이 게이지 0 컷을 안 내림 (#1022)');
+  if (after.busy || after.selected !== before.selected || after.active !== before.active || JSON.stringify(after.chars) !== JSON.stringify(before.chars)) {
+    problems.push(`컷 상자 탭이 게임으로 샘(선택 ${before.selected}→${after.selected}, busy ${after.busy}) (#1022)`);
+  }
+  return problems;
+}
+
 async function runScenarios(browser: Browser, v: Viewport, outDir: string, errors: ConsoleError[], art: ArtSeen): Promise<StepResult[]> {
   const results: StepResult[] = [];
   for (const sc of scenarios(screen)) {
@@ -214,6 +238,7 @@ async function runScenarios(browser: Browser, v: Viewport, outDir: string, error
             const off = await page.evaluate<number | null>('window.__ptFaintOff ?? null');
             if (off === null) r.problems.push('게이지 0 컷 `#faint` 자리를 못 잼');
             else if (off > 1.5) r.problems.push(`게이지 0 컷이 게임 화면 가운데에서 ${off.toFixed(1)}px 벗어남 (#683)`);
+            r.problems.push(...(await faintBoxTap(page, v, () => shot('-cut'))));
           }
           await shot('');
         } catch (e) {
