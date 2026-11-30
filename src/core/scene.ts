@@ -31,7 +31,10 @@ export const TIMING = {
   place: 12,
   release: 18,
   faint: 60,
-  /** 게이지 0 컷 글(`ui.faint`)이 떠 있는 시간. `faint`(busy)보다 길고, 남는 동안은 입력을 막지 않는다(#129 Luna 제안 2). */
+  /**
+   * 게이지 0 컷 글(`ui.faint`)이 떠 있는 최소 시간. `faint`(busy)보다 길고, 남는 동안은 입력을 막지 않는다(#129 Luna 제안 2).
+   * 실제 시간은 `faintCutTicks`: 이 값과 말풍선 공식(글자 수) 중 큰 쪽(#1022). 21자 `ニワトリ主任まで、ピ…`면 228틱(3.8초).
+   */
   faintCut: 90,
   /** 클리어 컷 글(L32, 화면 `clearLine`)이 떠 있는 시간. 끝나면 클리어 카드. `magpie_nest.md` 8절 "3초 안쪽"에서 카드 몫을 뺀 값. */
   clearCut: 120,
@@ -1394,6 +1397,24 @@ export function sayDuration(data: Pick<SceneData, 'texts'>, speaker: string, id:
   return Math.min(TIMING.sayMax, TIMING.sayBase + TIMING.sayPerChar * sayChars(shown));
 }
 
+/**
+ * 게이지 0 컷(`ui.faint`)이 떠 있는 틱 수(#1022). 말풍선과 같은 셈(`sayDuration`)이라 글을 바꿔도 시간을 다시 정하지 않는다.
+ * 최소 `TIMING.faintCut`(1.5초). busy(`TIMING.faint`) 뒤 남는 동안은 첫 걷기·행동·전환이나 컷 상자 탭(`dismissFaintCut`)이 내린다.
+ */
+export function faintCutTicks(data: Pick<SceneData, 'texts'>): number {
+  return Math.max(TIMING.faintCut, sayDuration(data, '', 'ui.faint'));
+}
+
+/**
+ * 컷 상자 안 탭(#1022 Luna ②): busy가 끝난 뒤면 게이지 0 컷만 내리고 참. 그 탭은 버린다(아래 물건으로 안 감, 시작 카드와 같은 규칙).
+ * busy(앞 1.0초) 중이거나 컷이 없으면 아무것도 안 하고 거짓. 그때 탭도 버린다(busy 중 월드 탭과 같다).
+ */
+export function dismissFaintCut(s: SceneState): boolean {
+  if (isBusy(s) || s.tick >= s.faintCutUntil) return false;
+  s.faintCutUntil = 0;
+  return true;
+}
+
 /** 이벤트 하나를 시작한다. `seq`는 시작 순번. 보이는 플래그(4-2절 (a))도 여기서 바꾼다. */
 function start(data: SceneData, s: SceneState, ev: PlayEvent): Playing {
   const seq = s.started++;
@@ -1451,7 +1472,7 @@ function begin(data: SceneData, s: SceneState, ev: PlayEvent, seq: number): Play
         setRiding(data, s, c.id, ev.to[c.id]);
         s.landed[c.id] = seq;
       }
-      s.faintCutUntil = s.tick + TIMING.faintCut;
+      s.faintCutUntil = s.tick + faintCutTicks(data);
       return { ev, t: 0, duration: TIMING.faint, seq };
     case 'gauge':
       s.shownGauge = ev.value;
@@ -2171,8 +2192,8 @@ export function sceneTap(data: SceneData, s: SceneState, p: Point, slop: number,
   const r = tap(tapContext(data, s), s.ui, p, slop, touch);
   s.ui = r.ui;
   const intent = r.intent;
-  // 컷이 남은 동안(faint 뒤 0.5초) 새 행동을 시작하면 컷을 바로 내린다. 말풍선과 겹치지 않게.
-  if (intent.kind === 'walk' || intent.kind === 'act') s.faintCutUntil = 0;
+  // 컷이 남은 동안(busy 뒤) 걷기·행동·전환을 하면 컷을 바로 내린다. 말풍선과 겹치지 않게, 다음 수를 고르는 사람에게 물건을 가리지 않게(#1022 Luna ①).
+  if (intent.kind === 'walk' || intent.kind === 'act' || intent.kind === 'switch') s.faintCutUntil = 0;
   if (intent.kind === 'walk') {
     const w = s.walkers[s.ui.active];
     // 동료 몸과 겹치면 비켜 선 점(#825). 같은 탭은 같은 점이 되니 아래 다시 누르기 비교도 비켜 선 점끼리 한다.
