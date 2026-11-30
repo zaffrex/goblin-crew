@@ -84,10 +84,10 @@ describe('frames.ts 사례 (#466 2부)', () => {
     }
   });
 
-  it('laundromat v2: 1절 첫 시도 T1~T7과 7절 박자(1·2·3·5·7·8·10)·내려놓기가 다 있다', () => {
+  it('laundromat v2: 1절 첫 시도 T1~T7과 16-8절 박자(1·2·4·6·7·8·10)·흠뻑 수건 첫 시도·내려놓기가 다 있다', () => {
     const ids = CASES_BY_SCREEN.laundromat!.map((c) => c.id);
     const tries = ['try-t1', 'try-t2', 'try-t3', 'try-t4', 'try-t5', 'try-t6', 'try-t7'];
-    for (const p of ['enter', 'idle', ...tries, 'aha-1-', 'aha-2-', 'aha-3-', 'aha-4-', 'aha-7-', 'aha-8-', 'aha-10-clear', 'put-towel', 'put-coin']) {
+    for (const p of ['enter', 'idle', ...tries, 'aha-1-', 'aha-2-', 'aha-4-', 'aha-6-', 'aha-7-', 'aha-8-', 'aha-10-clear', 'try-soaked-pick', 'try-soaked-washer', 'put-towel', 'put-coin']) {
       expect(ids.some((id) => id.startsWith(p)), p).toBe(true);
     }
   });

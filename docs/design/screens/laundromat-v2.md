@@ -442,12 +442,12 @@ PM 분류([#1093 묶음 1 판정](https://github.com/zaffrex/goblin-crew/issues/
 | **`washer_after_soak`** | jjuk(빈손) × `washer` | `towel.soaked` | 없음 | 0 | `common.stretch` + 대사 | **새**. 빈 통 폴백 K10 `何か入れなあかんな`가 이때는 틀린 말(수건을 다시 넣으라는 뜻)이라 막는다 |
 
 - `towel` `variants` **세 줄, 이 순서**: ① `{ when: { towel.soaked: true }, name: towel_soaked }` ② `{ when: { towel.wet: true }, name: towel_wet }` ③ `{ when: { towel.down: true } }`. 상자는 셋 다 바닥 156~188. 흠뻑·젖음 둘 다 `towel.down`이 참이라 ③이 앞이면 #1081 `variantErrors`가 잡는다.
-- **`coin` `present`에 `towel.soaked: false`를 더한다.** 지금 `present`(`coin.down` 참, `coin.stuck` 거짓, `towel.wet` 거짓)는 `washer_go`가 `coin.stuck`을 끈 뒤 동전이 되살아나지 않게 `towel.wet`을 본다. B에서 `washer_go`는 `towel.soaked`를 켜니 그대로 두면 세탁 직후 자판기 옆에 동전이 다시 생긴다(Theo 확인 부탁).
+- **`coin` `present`에 `towel.soaked: false`를 더한다.** 지금 `present`(`coin.down` 참, `coin.stuck` 거짓, `towel.wet` 거짓)는 `washer_go`가 `coin.stuck`을 끈 뒤 동전이 되살아나지 않게 `towel.wet`을 본다. B에서 `washer_go`는 `towel.soaked`를 켜니 그대로 두면 세탁 직후 자판기 옆에 동전이 다시 생긴다(Theo #1132 리뷰 확인: 빼면 되살아남. 화면 JSON PR에 반영).
 - `towel.hintAbility: stomp`: B에서는 `towel`에 폴백이 나는 상태가 없다(덕트 위는 `towel_reach`·`towel_held`·`towel_wake`, 바닥은 전부 규칙). 힌트 ②(`char.ppik.hint_stomp`)는 안 뜬다. 핫스팟 표시용으로는 그대로 둔다(결정 7ceb1b95). 짜기 고리의 힌트 ②가 필요하면 묶음 3 뒤에 본다.
 - `hands_full_towel`(ⓕ): 그대로. 흠뻑일 때 동전을 든 채 눌러도 "장대 끝이 찼다"가 먼저다.
 
 #### 16-4-1. Luna 우려: `weight.wring` 막다른 상태 → 표 줄을 "밟아서는 마르지 않는다"로 고친다
-- 공통 표 `weight.wring` 줄은 지금 `ぬれた` → (낱말 없음)이었다. 그대로 쓰면 8번 뒤 짠 수건을 또 밟을 때 마른 수건이 되고, 동전은 이미 세탁기에 썼으니 다시 적실 길이 없다 = **막다른 상태**.
+- 공통 표 `weight.wring` 줄은 지금 `ぬれた` → (낱말 없음)이었다. 그대로 쓰면 8번 뒤 짠 수건을 또 밟을 때 마른 수건이 되고, 그러면 `coin` `present`(`towel.wet` 거짓)가 다시 참이 되어 **이미 쓴 동전이 자판기 옆에 되살아난다**(막다른 상태가 아니라 물건이 거꾸로 돌아오는 문제, Theo #1132 리뷰가 고친 근거). 동전을 따로 막으면 그때는 다시 적실 길이 없어 막다른 상태가 된다. 어느 쪽이든 표 줄 뜻을 고쳐야 한다.
 - **고침(이 PR, [공통 표](../ability-property-table.md) 2절)**: `weight.wring`은 **한 단만** 짠다: `びしょぬれ` → `ぬれた`. `ぬれた` 천을 또 밟으면 **더 안 나온다**(물 튐 없음, 공용 흔들기 + 대사, 상태 그대로). 밟아서 마른 천은 없다.
 - 이유: 화면을 위한 예외가 아니라 그쪽이 생활 상식이다. 젖은 수건을 밟으면 물은 빠지지만 마르지는 않는다. 마르게 하는 건 열·바람이다. 그래서 "줄 하나 = 한 문장"(표 1절 4번)이 더 정확해진다. 이 줄은 아직 어느 화면에도 안 나왔으니 뜻을 바꿔도 다른 화면을 고칠 일이 없다(표 1절 8번: 새 줄 낱말 고치기 = 문서 PR, 리뷰 Luna).
 - Luna가 낸 두 안 중 "두 번째 쿵은 더 안 나옴"(표 C8 줄)을 고르고, 그걸 이 화면 예외가 아니라 표 줄 자체의 뜻으로 올렸다. "한 단 덜 젖음"만 적으면 `ぬれた` → 마름이 남아 같은 막다른 상태가 생긴다.
