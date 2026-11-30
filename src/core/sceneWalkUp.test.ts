@@ -1,0 +1,122 @@
+// 핫스팟 변형 `walkUp`(#1158, `laundromat-v2.md` 16-13-5): 원거리 동사가 그 상태에서만 대상 앞까지 걸어간다.
+// 빨래방 ⑥(プピ × 낀 동전 세탁기)은 세탁기 오른쪽 옆(발 x 236)까지 걸어가 불고, T8(빈 통 × プピッ)은 그대로 제자리에서 돌아서기만 한다.
+// 화면 JSON에 `walkUp`이 붙기 전(Kai 화면 JSON PR)이라 여기서는 화면을 복사해 그 줄만 더한다.
+import { describe, expect, it } from 'vitest';
+import charactersJson from '../../content/characters.json';
+import laundromatJson from '../../content/screens/laundromat.json';
+import { explore } from './puzzle/bfs';
+import { screenHost } from './puzzle/check';
+import { initialState, step } from './puzzle/step';
+import type { Action, CharactersData, HotspotVariant, ScreenData } from './puzzle/types';
+import { approachPoint, bodies, createScene, isBusy, runAction, sceneTick, takeWalkStart, type SceneData, type SceneState } from './scene';
+
+const base = laundromatJson as unknown as ScreenData;
+
+/** `washer`의 `coin.stuck` 변형 한 줄에만 `walkUp`을 더한 빨래방(16-13-5 "자리"). */
+function withWalkUp(walkUp: HotspotVariant['walkUp']): ScreenData {
+  const screen = JSON.parse(JSON.stringify(base)) as ScreenData;
+  const v = screen.hotspots.washer!.variants!.find((x) => x.when.flags['coin.stuck'] === true)!;
+  v.walkUp = walkUp;
+  return screen;
+}
+
+const characters = charactersJson as CharactersData;
+const data: SceneData = { screen: withWalkUp(['squeak']), characters };
+const plain: SceneData = { screen: base, characters };
+const SOLUTION: readonly Action[] = base.solution!;
+const SIX = SOLUTION.findIndex((a) => a.char === 'ppik' && a.verb === 'squeak' && a.target === 'washer');
+
+function settle(d: SceneData, s: SceneState): void {
+  for (let i = 0; i < 20000 && (isBusy(s) || Object.values(s.walkers).some((w) => w.target)); i++) sceneTick(d, s);
+  expect(isBusy(s)).toBe(false);
+}
+
+function ready(d: SceneData): SceneState {
+  const s = createScene(d);
+  settle(d, s);
+  takeWalkStart(s);
+  return s;
+}
+
+function play(d: SceneData, s: SceneState, actions: readonly Action[]): void {
+  for (const a of actions) {
+    runAction(d, s, a, null);
+    settle(d, s);
+  }
+}
+
+describe('walkUp (#1158, 빨래방 ⑥)', () => {
+  it('정답 길에 ⑥이 있다(이 검사가 지키는 행동)', () => {
+    expect(SIX).toBeGreaterThan(0);
+  });
+
+  it('⑥: プピ가 세탁기 오른쪽 옆 발 x 236까지 걸어가 세탁기를 본다', () => {
+    const s = ready(data);
+    play(data, s, SOLUTION.slice(0, SIX));
+    expect(s.puzzle.flags['coin.stuck']).toBe(true);
+    const from = s.walkers.ppik.x;
+    expect(from).toBeGreaterThan(236);
+    runAction(data, s, SOLUTION[SIX]!, null);
+    expect(s.floorTo.ppik?.x).toBe(236);
+    settle(data, s);
+    expect(s.walkers.ppik.x).toBe(236);
+    expect(s.walkers.ppik.facing).toBe(-1);
+    expect(s.puzzle.flags['coin.stuck']).toBe(false);
+  });
+
+  it('⑥ 순간 부리와 낀 동전 사이에 아무도 안 선다(PM 조건 ①, 동료는 makeRoom으로 비킴)', () => {
+    const s = ready(data);
+    play(data, s, SOLUTION.slice(0, SIX));
+    runAction(data, s, SOLUTION[SIX]!, null);
+    // プピ가 설 곳에 닿고 동료 비켜 서기도 끝날 때까지 돌린다(행동 연출은 그 뒤).
+    for (let i = 0; i < 2000 && (s.walkers.ppik.x !== 236 || Object.values(s.walkers).some((w) => w.target)); i++) sceneTick(data, s);
+    expect(s.walkers.ppik.x).toBe(236);
+    expect(s.puzzle.flags['coin.stuck']).toBe(false);
+    const b = bodies(data, s);
+    const washerRight = 177 + 38;
+    for (const c of ['jjuk', 'mukjik'] as const) {
+      const body = b[c];
+      // 세탁기 오른쪽 끝 ~ プピ 몸 왼쪽 끝 사이 띠에 동료 몸이 없다.
+      expect(body.left + body.width <= washerRight || body.left >= b.ppik.left, `${c} ${JSON.stringify(body)} / ppik ${JSON.stringify(b.ppik)}`).toBe(true);
+    }
+  });
+
+  it('walkUp 없는 화면(지금 main JSON)은 ⑥도 제자리에서 돌아서기만 한다', () => {
+    const s = ready(plain);
+    play(plain, s, SOLUTION.slice(0, SIX));
+    const from = s.walkers.ppik.x;
+    runAction(plain, s, SOLUTION[SIX]!, null);
+    expect(s.walkers.ppik.target).toBeNull();
+    settle(plain, s);
+    expect(s.walkers.ppik.x).toBe(from);
+  });
+
+  it('T8(빈 통 × プピッ, coin.stuck 아님)은 x 320 제자리', () => {
+    const s = ready(data);
+    expect(s.puzzle.flags['coin.stuck']).toBe(false);
+    const ap = approachPoint(data, s.puzzle, { char: 'ppik', verb: 'squeak', target: 'washer' }, { x: 320, y: 244 });
+    expect(ap).toEqual({ x: 320, y: 244, face: -1 });
+  });
+
+  it('목록 밖 원거리 동사(look)는 coin.stuck에서도 걷지 않는다', () => {
+    const s = ready(data);
+    play(data, s, SOLUTION.slice(0, SIX));
+    const ap = approachPoint(data, s.puzzle, { char: 'ppik', verb: 'look', target: 'washer' }, { x: 320, y: 244 });
+    expect(ap).toEqual({ x: 320, y: 244, face: -1 });
+    const sq = approachPoint(data, s.puzzle, { char: 'ppik', verb: 'squeak', target: 'washer' }, { x: 320, y: 244 });
+    expect(sq?.x).toBe(236);
+  });
+
+  it('step·BFS는 walkUp을 안 읽는다: 정답 리플레이 상태와 BFS 상태 수가 같다', () => {
+    let a = initialState(data.screen);
+    let b = initialState(base);
+    for (const act of SOLUTION) {
+      a = step(data.screen, a, act, characters).state;
+      b = step(base, b, act, characters).state;
+    }
+    expect(a).toEqual(b);
+    const ea = explore(screenHost(data.screen, characters));
+    const eb = explore(screenHost(base, characters));
+    expect([ea.stateCount, ea.foldedCount, ea.shortestLength]).toEqual([eb.stateCount, eb.foldedCount, eb.shortestLength]);
+  });
+});

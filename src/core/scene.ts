@@ -11,13 +11,13 @@ import { hintSpent } from './hintSpent';
 import { hitTest, type HitBox } from './hit';
 import { inHudZone } from './hud';
 import type { AlphaMask } from './alpha';
-import { hotspotBox, hotspotHintOff, hudTargets, placedBox, tap, type DrawnBody, type Intent, type Placements, type TapContext, type UiState } from './interact';
+import { hotspotBox, hotspotHintOff, hotspotWalksUp, hudTargets, placedBox, tap, type DrawnBody, type Intent, type Placements, type TapContext, type UiState } from './interact';
 import { animObject, animOf, animTicks, coverFrames, frameOpaqueAt, restingBox, tiltDrop, timedIndex, type SceneAnim, type SceneArtMeta, type SceneObject, type SceneView } from './sceneArt';
 import { FX_TICKS, fxTicks } from './fx';
 import { sayText, seenSayKey } from './sayText';
 import { cueMs, spriteBox, spriteCarry, spriteFacing, spriteFrame, spriteHit, spriteOpaqueAt, type Pose, type SpriteAnim, type SpriteMeta } from './sprite';
 import { approachFor, initialState, step } from './puzzle/step';
-import { GAUGE_MAX, PICKER, hotspotPresent, type Action, type CharactersData, type PuzzleEvent, type PuzzleState, type ScreenData, type StepSource, type Verb } from './puzzle/types';
+import { GAUGE_MAX, PICKER, TURN_VERBS, hotspotPresent, type Action, type CharactersData, type PuzzleEvent, type PuzzleState, type ScreenData, type StepSource, type Verb } from './puzzle/types';
 import type { Point } from './viewport';
 import { clampToArea, createWalker, stepWalker, walkTo, type Facing, type Walker } from './walk';
 
@@ -842,8 +842,6 @@ export function carried(data: SceneData, s: SceneState): { item: string; at: Poi
 
 /** 설계 5-1절: 바닥에서 대상 앞까지 걸어가는 동사. `move`는 `step`이 `walk`를 내서 뺀다. */
 const APPROACH_VERBS: ReadonlySet<Verb> = new Set<Verb>(['stretch', 'stomp', 'hand', 'item']);
-/** 원거리 동사(5-1절): 걷지 않고 대상 쪽으로 돌아서기만 한다(#219 Theo 코멘트). */
-const TURN_VERBS: ReadonlySet<Verb> = new Set<Verb>(['squeak', 'look']);
 /** 이만큼 가까우면 이미 설 곳이다(걷지 않음). 대상 가운데가 이만큼 가까우면 방향을 정하지 않는다(5-1절 ±2px). */
 const APPROACH_SLOP = 2;
 /** 바닥 대상 옆에 설 때 몸 상자와 대상 상자 사이 가로 틈(5-1절). */
@@ -893,7 +891,8 @@ function targetBox(screen: ScreenData, puzzle: PuzzleState, id: string, placed?:
  * 설계 5-1절 "대상 앞까지 걷기"의 설 곳(발밑 x)과 도착 뒤 볼 방향. `puzzle`은 행동 **전** 상태다.
  * `move`이거나 상자 없는 대상(캐릭터)이면 null. 바닥이 아니어도 판 끝(`board` 자리)에서 걷지 않는 행동이면 돌아서기만 준다(#419).
  * 그 밖의 자리(`hold` 고리 등)는 null.
- * 원거리 동사(`squeak`·`look`)와 대상 `approach`가 `stay`인 동사는 걷지 않는다(x = 지금 x) — 대상 쪽으로 돌아서기만 한다.
+ * 원거리 동사(`TURN_VERBS`: `squeak`·`look`)와 대상 `approach`가 `stay`인 동사는 걷지 않는다(x = 지금 x) — 대상 쪽으로 돌아서기만 한다.
+ * 예외: 대상의 첫 일치 변형 `walkUp`에 있는 원거리 동사는 `stretch`·`hand`처럼 걸어간다(#1158, 빨래방 `washer` 낀 동전 × `squeak`).
  * `face`가 null이면 대상 가운데가 설 곳과 ±2px 안이라 방향을 바꾸지 않는다.
  * - `stretch`: 높은 대상이면 `reachPoint` x, 없으면 상자 가운데 x. 바닥 대상이면 아래 줄과 같다(땅의 까치에 겹쳐 서지 않게, PR #221 Luna).
  * - `stomp`·`hand`·`item`: 높은 대상(상자 아래쪽이 `HIGH_TARGET_LINE` 위)은 상자 가운데 x, 바닥 대상은 가까운 쪽 가장자리 옆
@@ -909,8 +908,8 @@ export function approachPoint(
   from: Point,
   placed?: Placements,
 ): { x: number; y: number; face: Facing | null } | null {
-  const walks = APPROACH_VERBS.has(action.verb);
-  if (!walks && !TURN_VERBS.has(action.verb)) return null;
+  const walks = APPROACH_VERBS.has(action.verb) || hotspotWalksUp(data.screen, puzzle, action.target, action.verb);
+  if (!walks && !TURN_VERBS.includes(action.verb)) return null;
   const at = puzzle.at[action.char] ?? '';
   const stays = !walks || approachFor(data.screen, puzzle, action.char, action.target, action.verb) === 'stay';
   // 판 끝(`board` 자리)에서 걷지 않는 행동은 그 자리에서 돌아서기만 한다(#419, 1-5-2절 "판 위에서 `squeak`·`look`").
