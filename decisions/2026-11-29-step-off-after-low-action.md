@@ -2,7 +2,7 @@
 schema: 1
 id: cafff8b5-39b6-4500-a6eb-dd2068bff753
 title: "행동 뒤 비켜 서기를 낮은 대상에도 건다: 이웃 낮은 핫스팟을 덮으면 가장 가까운 x(96px 안)로, 대사가 없으면 대기열이 빌 때"
-status: accepted
+status: superseded
 accepted_via: pr-merge
 decided_at: 2026-11-29
 owner: "@zaffrex"

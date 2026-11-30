@@ -943,8 +943,10 @@ export const STEP_OFF_LOW_MAX = 96;
  * 행동 뒤 비켜 설 점(#862, #1093 ⓔ, `ui-interaction.md` 5-1-1절). 바닥에서 대상으로 걸어가 행동했고 행동 뒤에도 바닥에 있는데,
  * 설 곳(`ap`)의 서 있기 몸 상자가 덮으면 안 되는 대상(행동 뒤 상자)과 겹치면, 그 대상들·동료 몸과 안 겹치는 가장 가까운 x를 준다.
  * 온 쪽(`fromX`)을 먼저 보고 없으면 반대쪽. y는 그대로. 아니면 null.
- * - 높은 대상(상자 아래쪽이 `HIGH_TARGET_LINE` 위): 낮은 **퍼즐** 대상(`hintAbility` 있는 핫스팟·자리)만 본다. `hintAbility` 없는
- *   핫스팟(장난감·배경 물건, #598)은 덮어도 된다: 분수 테두리처럼 높은 대상 바로 아래에 늘 있는 것이라서다.
+ * - 높은 대상(상자 아래쪽이 `HIGH_TARGET_LINE` 위): 낮은 **퍼즐** 대상(`hintAbility` 있는 핫스팟·자리 + 물건 사슬 대상 `chainTargets`)만 본다.
+ *   그 밖의 핫스팟(장난감·배경 물건, #598)은 덮어도 된다: 분수 테두리처럼 높은 대상 바로 아래에 늘 있는 것이라서다.
+ *   화면 3: ズッシー × 까치(들창) 설 곳 x 86이 틈(`gap`, 든 물건 대상이라 `hintAbility` 없음) 상자 약 50%를 덮어, 무작위 1500상태에서
+ *   쭉이로 틈을 누를 때 전환이 섞이는 상태의 가장 큰 원인이었다(#1093 묶음 3 앞 재기).
  *   화면 2: 오리 → 재킷 `high` 뒤 ノビー(x 224)가 땅 비둘기 상자 가운데를 덮어 ズッシー 탭이 전환으로 먹혔다(#601 모바일 1회 #27).
  * - 낮은 대상: 이번 대상을 뺀 **모든** 낮은 핫스팟과 낮은 퍼즐 자리를 본다. 설 곳은 대상 옆이라 이웃을 덮는 건 우연이고, 장난감도 누르는 대상이다.
  *   화면 3: 쭉이 × 동전(왼쪽에서 옴) 설 곳 x 369가 건조기 상자 35%를 덮어 ズッシー × 건조기 탭이 ノビー 전환으로 먹혔다(Mia 2-3 #39-41).
@@ -1008,25 +1010,44 @@ function stepOffPoint(
   return null;
 }
 
-/** 낮은 대상 뒤 비켜 서기(#1093 ⓔ)가 피하는 상자: 낮은 퍼즐 대상 + `hintAbility` 없는 낮은 핫스팟(장난감·든 물건 대상). `skip`은 뺀다. */
+/** 낮은 대상 뒤 비켜 서기(#1093 ⓔ)가 피하는 상자: 낮은 퍼즐 대상 + 그 밖의 낮은 핫스팟(장난감·배경 물건). `skip`은 뺀다. */
 function lowTargets(data: SceneData, puzzle: PuzzleState, placed: Placements, skip: string): HitBox[] {
   const low = lowPuzzleTargets(data, puzzle, placed, skip);
+  const chain = chainTargets(data.screen);
   for (const [id, def] of Object.entries(data.screen.hotspots)) {
-    if (id === skip || def.hintAbility !== undefined) continue;
+    if (id === skip || def.hintAbility !== undefined || chain.has(id)) continue;
     const b = targetBox(data.screen, puzzle, id, placed);
     if (b && b.top + b.height > HIGH_TARGET_LINE) low.push(b);
   }
   return low;
 }
 
-/** 낮은 퍼즐 대상(`hintAbility` 있는 핫스팟·자리 중 아래쪽이 `HIGH_TARGET_LINE` 아래인 것)의 지금 상자. `skip`은 뺀다. */
+/**
+ * 물건 사슬 대상(ADR-1031): 고리 태그(`chain`)가 붙었거나 집기(`do.pick`) 규칙의 대상 ID. 화면 객체별 캐시.
+ * 든 물건을 쓰는 대상(빨래방 `gap`)·집는 물건(`coin`)은 정답이 능력이 아니라서 `hintAbility`가 없지만 퍼즐 대상이다.
+ */
+const chainTargetCache = new WeakMap<ScreenData, ReadonlySet<string>>();
+function chainTargets(screen: ScreenData): ReadonlySet<string> {
+  let ids = chainTargetCache.get(screen);
+  if (!ids) {
+    ids = new Set(screen.rules.filter((r) => r.chain !== undefined || r.do?.pick === true).map((r) => r.target));
+    chainTargetCache.set(screen, ids);
+  }
+  return ids;
+}
+
+/**
+ * 낮은 퍼즐 대상(`hintAbility` 있는 핫스팟·자리, 또는 물건 사슬 대상(`chainTargets`) 중 아래쪽이 `HIGH_TARGET_LINE` 아래인 것)의 지금 상자.
+ * `skip`은 뺀다. 장난감·배경 물건(분수 테두리 등)은 둘 다 아니라서 안 든다.
+ */
 function lowPuzzleTargets(data: SceneData, puzzle: PuzzleState, placed: Placements, skip?: string): HitBox[] {
   const low: HitBox[] = [];
   const ids = [...Object.keys(data.screen.hotspots), ...Object.keys(data.screen.spots)];
+  const chain = chainTargets(data.screen);
   for (const id of ids) {
     if (id === skip) continue;
     const def = data.screen.hotspots[id] ?? data.screen.spots[id];
-    if (def?.hintAbility === undefined) continue;
+    if (def?.hintAbility === undefined && !chain.has(id)) continue;
     const b = targetBox(data.screen, puzzle, id, placed);
     if (b && b.top + b.height > HIGH_TARGET_LINE) low.push(b);
   }
