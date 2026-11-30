@@ -2,7 +2,7 @@
 schema: 1
 id: ace0c07b-3ee4-4433-8d07-b02279e37fa9
 title: 빨래방 C7 낀 동전의 "왜"는 ⑤ 줄·상태 라벨 `詰まった洗濯機`·⑥ 결과 줄 `震えた`로 잇고, 마지막 판 결과 줄은 `すき間からカギが戻った！`로 바꾼다
-status: accepted
+status: superseded
 accepted_via: pr-merge
 decided_at: 2026-11-30
 owner: "@zaffrex"
