@@ -69,13 +69,17 @@ export const DRUM_TOWEL_BOX = {
 // (2) 뒤를 기계 줄 뒤 아래 벽 띠 plum(Y54, 명도 띠 결정)으로 바꿔 은색 몸이 어두운 배경 위에 서게 하고, (3) 몸을 13px에서 47px로 키웠다.
 // ink 외곽선은 plum 위에서 거의 안 보여서 아치로 읽히지 않는다. 몸이 먼저 보인다.
 // (3)에서 지름 8 원의 위 6줄 + 오른쪽 두께 1줄(9×6)로 키웠다. 위 4·5줄 반달은 공처럼 음영이 져서 "종·돌·버튼"으로 읽혔다.
-// 그래서 공 음영 대신 동전 문법을 쓴다: lav 테두리 한 바퀴 + lint 면 + 왼쪽 위에서 내려오는 white 사선 반사(납작한 금속) + 오른쪽 dusk 두께(원판 옆면).
+// 그래서 공 음영 대신 동전 문법을 쓴다: 면 + 테두리 + 오른쪽 dusk 두께(원판 옆면).
 // 바닥 동전(`COIN` 5×3)보다 크게 그렸다. 낀 동전은 읽는 것이 목적이라 크기 맞춤보다 먼저다.
-// 색: 면 lint(Y178), 반사 white(Y249), 테두리 lav(Y131), 두께 dusk(Y87). 금색은 열쇠 전용이라 은색(100円玉)을 지킨다.
+// 칠은 바닥 동전 문법을 그대로 따른다(#1093 묶음 2-1 C7 ⓐ): 위·가운데 white, 왼쪽 끝 lint, 오른쪽·아래 lav.
+// 처음엔 lav 테두리 한 바퀴 + lint 면 + white 사선 반사(몸 47px 중 white 3)였는데, Mia가 바닥 동전은 "작은 흰 동전",
+// 낀 동전은 "작은 회색 반구"라고 불러 같은 동전으로 안 이어졌다. 바닥 동전은 몸 11px 중 white 6(55%), 다시 칠한 낀 동전은 47px 중 23(49%)이다.
+// 오른쪽 아래로 lint 사선 그늘 6px을 남겨 흰 단추가 아니라 납작한 금속으로 읽히게 했다. 모양·자리·두께는 그대로다(새 칸 0).
+// 색: 면 white(Y249), 왼쪽 끝·그늘 lint(Y178), 오른쪽·아래 테두리 lav(Y131), 두께 dusk(Y87). 금색은 열쇠 전용이라 은색(100円玉)을 지킨다.
 // 투입 홈은 윗선 위 dusk 9px 한 줄이다. 배경 세탁기에는 없고 동전과 같이만 그린다(`coin.stuck`이 꺼지면 홈도 같이 사라진다. 1px 줄이라 눈에 안 띈다).
 // 가로 자리는 조작판 동전 투입구(dx 6 세로 홈) 바로 위라 "여기에 넣는 기계"로 이어 읽힌다.
 const SLOT_COIN_AT = { dx: 2, dy: -6 };
-const SLOT_COIN_ROWS = ['..rrrr...', '.rcWccrd.', 'rcWccccrd', 'rWcccccrd', 'rccccccrd', 'rcccccrrd'];
+const SLOT_COIN_ROWS = ['..WWWW...', '.cWWWWrd.', 'cWWWWWWrd', 'cWWWWWcrd', 'cWWWWccrd', 'crrrrrrrd'];
 const SLOT_COIN_LEGEND = { c: C.lint, W: C.white, r: C.lav, d: C.dusk };
 const COIN_SLIT = { dx: 1, dy: 0, w: 11 };
 
