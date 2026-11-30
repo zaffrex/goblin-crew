@@ -2,7 +2,7 @@
 schema: 1
 id: 3ddae7d2-c9f0-4560-9b41-bc7c12852ce7
 title: 빨래방 v2 C3은 빼고, 수건은 까치와 같이 떨어지며 ズッシー 쿵은 흠뻑 젖은 수건을 한 단 짜는 데(weight.wring) 쓴다
-status: accepted
+status: superseded
 accepted_via: pr-merge
 decided_at: 2026-11-29
 owner: "@zaffrex"
