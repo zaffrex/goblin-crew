@@ -2,7 +2,7 @@
 schema: 1
 id: 428e9b60-3982-45f9-8815-e8f8971b9f20
 title: 빨래방 v3 R6은 칸 신호 대신 같은 대상 magpie anim 셋(ギャッ hold → 열쇠 떨어짐 → 100엔 문 까치)을 이어 붙여 열쇠를 떨어뜨린다
-status: accepted
+status: superseded
 accepted_via: pr-merge
 decided_at: 2026-12-01
 owner: "@zaffrex"

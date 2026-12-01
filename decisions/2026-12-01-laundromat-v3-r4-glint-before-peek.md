@@ -2,7 +2,7 @@
 schema: 1
 id: 86b14ba0-a112-41fb-be10-d40598b83be0
 title: 빨래방 v3 벽에 기댄 열쇠의 반짝임은 착지 정지 별이 아니라 까치 peek 바로 앞 hanger_used.glint 한 줄로 한다
-status: accepted
+status: superseded
 accepted_via: pr-merge
 decided_at: 2026-12-01
 owner: "@zaffrex"
