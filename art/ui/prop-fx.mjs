@@ -94,12 +94,50 @@ function wind(k) {
   return img;
 }
 
-/** 이름 → 칸 그리기·재생·기준. 새 칸 합 8(ADR-1031 5절 6 + 바람 2, #1052 리뷰). */
+/**
+ * 비스듬한 바람 줄 하나: (x0,y0) → (x1,y1) 브레젠험 선. 한 점마다 white + 오른쪽 1px lint(가로 `gustLine`의 위 white·아래 lint와 같은 두 단).
+ * 끝 1px은 white만 남겨 가늘게 빠진다.
+ */
+function gustSlant(img, x0, y0, x1, y1) {
+  const dx = Math.abs(x1 - x0), dy = -Math.abs(y1 - y0);
+  const sx = x0 < x1 ? 1 : -1, sy = y0 < y1 ? 1 : -1;
+  let err = dx + dy, x = x0, y = y0;
+  for (;;) {
+    const end = x === x1 && y === y1;
+    img.set(x, y, C.white);
+    if (!end) img.set(x + 1, y, C.lint);
+    if (end) break;
+    const e2 = 2 * err;
+    if (e2 >= dy) { err += dy; x += sx; }
+    if (e2 <= dx) { err += dx; y += sy; }
+  }
+}
+
+/**
+ * 위로 부는 바람(`sound.puff`, #1093 ⑥ `washer_go`): 가로 `wind`는 끝이 부리 높이에서 멈춰 문 안 수건을 가리킨다.
+ * ⑥ 투입 홈 보풀은 부리에서 옆 약 30px·위 약 38px이라, 이 칸은 기울기 약 4:3으로 위로 분다. 가운데 줄 끝이 보풀 바로 앞(약 6px)에서 멈춘다.
+ * 0 훅(부리 앞 짧은 두 줄) → 1 퍼짐(긴 줄 3). 30×40, 기준 = 왼쪽 아래(부리), 오른쪽 위로 분다(왼쪽이면 뒤집기, `wind`와 같다).
+ */
+function windUp(k) {
+  const img = new Image(30, 40);
+  if (k === 0) {
+    gustSlant(img, 1, 34, 5, 29);
+    gustSlant(img, 3, 38, 8, 32);
+  } else {
+    gustSlant(img, 1, 36, 24, 5); // 가운데: 보풀 쪽
+    gustSlant(img, 0, 30, 11, 15); // 위 짧은 줄
+    gustSlant(img, 6, 38, 15, 26); // 아래 줄(⑥에서 통 테두리 앞에서 멈춤)
+  }
+  return img;
+}
+
+/** 이름 → 칸 그리기·재생·기준. 새 칸 합 10(ADR-1031 5절 6 + 바람 2, #1052 리뷰 + 위로 부는 바람 2, #1093 ⑥). */
 export const PROP_FX = [
   { name: 'wet', draw: wet, ms: [600, 300], loop: true, anchor: [10, 4], pin: 'bottom', property: '젖음 ぬれた' },
   { name: 'warm', draw: warm, ms: [360, 360], loop: true, anchor: [8, 14], pin: 'top', property: '따뜻함 あったかい' },
   { name: 'shine', draw: shine, ms: [900, 220], loop: true, anchor: [4, 4], pin: 'top-right', property: '반짝 ピカピカ' },
   { name: 'wind', draw: wind, ms: [100, 260], loop: false, anchor: [0, 6], pin: 'source', property: 'sound.puff 바람' },
+  { name: 'wind_up', draw: windUp, ms: [100, 260], loop: false, anchor: [0, 36], pin: 'source', property: 'sound.puff 바람(위로, 빨래방 ⑥ 투입 홈)' },
 ];
 
 const ALLOWED = new Set([C.white, C.lint, C.tealL, C.tealM, C.pink, C.pinkL, C.yelD, C.yel]);

@@ -374,7 +374,7 @@
       "show": [
         { "anim": ["ppik", "common.squeeze_chicken"] },
         { "fx": ["squeak_text", "ppik"] },
-        { "fx": ["wind", "ppik"] },
+        { "fx": ["wind_up", "ppik"] },
         { "anim": ["washer", "lint_blow"] },
         { "fx": ["rattle", "washer"] },
         { "anim": ["washer", "spin"] },
