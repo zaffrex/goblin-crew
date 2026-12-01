@@ -2,7 +2,7 @@
 schema: 1
 id: 3fbf14e8-a163-49bf-a26a-dede8557b82f
 title: 빨래방 v3 R6 바꿔치기는 새 칸 없이 R1 ギャッ 부리 벌림 칸을 바구니 자리에 옮겨 찍어 15칸 상한에 맞춘다
-status: accepted
+status: superseded
 accepted_via: pr-merge
 decided_at: 2026-12-01
 owner: "@zaffrex"
