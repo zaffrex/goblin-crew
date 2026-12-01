@@ -8,7 +8,7 @@ import { decodeIndexed } from '../../tests/art/png';
 import { initialState, step } from '../../src/core/puzzle/step';
 import { hotspotPresent, type Action, type Box, type CharactersData, type PuzzleEvent, type PuzzleState, type ScreenData } from '../../src/core/puzzle/types';
 import { SCREEN_H, SCREEN_W } from '../../src/core/puzzle/validate';
-import { isFxObject, parseSceneArt, pictureOf, sceneDraws, type SceneArtMeta } from '../../src/core/sceneArt';
+import { isFxObject, objectOf, parseSceneArt, pictureOf, sceneDraws, type SceneArtMeta } from '../../src/core/sceneArt';
 
 type Flags = Readonly<Record<string, boolean>>;
 export interface Rgba {
@@ -48,13 +48,23 @@ export interface StepPx {
   fx: string[];
   /** 쭉이 손 앞 → 뒤(바뀔 때만). */
   hands?: [string | null, string | null];
+  /**
+   * 멈춘 모습 줄 `prop`(성질 효과, 형식 18절)이 바뀐 물건 `<키> <앞>→<뒤>`(없으면 `—`). 효과는 픽셀로 안 세서
+   * 그림이 같아도 젖음·김·반짝이 붙거나 빠진 고리는 여기서만 보인다(#1187 Luna 제안 1).
+   */
+  props: string[];
+  /**
+   * 누른 대상 물건의 행동 전 멈춘 그림만 합성한 덩어리(C류: 원인이 처음부터 있어 바뀐 픽셀이 0인 고리, #1187 Luna 제안 2).
+   * 대상 물건이 시트에 없거나 안 그리면 null. 효과 자리·앞판(`overlay`)은 빼고 그 물건이 그린 칸만 센다.
+   */
+  targetArt: { box: Box; px: number; parts: Part[] } | null;
 }
 
 /**
  * 퍼즐 플래그대로 멈춘 물건 그림을 화면 크기 버퍼에 합성한다. back → overlays(sortY) → front, 효과 자리는 뺀다.
  * 쭉이 손에 든 물건은 엔진처럼 제자리에서 뺀다(`scene.ts` `artAbsent`). 장대 끝 그림은 캐릭터 쪽이라 안 그린다.
  */
-export function restingPicture(meta: SceneArtMeta, sheet: Rgba, screen: ScreenData, flags: Flags, hands?: string): Uint8ClampedArray {
+export function restingPicture(meta: SceneArtMeta, sheet: Rgba, screen: ScreenData, flags: Flags, hands?: string, only?: string): Uint8ClampedArray {
   const draws = sceneDraws(meta, {
     flagsOf: () => flags,
     playing: null,
@@ -66,11 +76,15 @@ export function restingPicture(meta: SceneArtMeta, sheet: Rgba, screen: ScreenDa
     },
   });
   const out = new Uint8ClampedArray(SCREEN_W * SCREEN_H * 4);
-  const frames = [
-    ...draws.back.filter((d): d is number => typeof d === 'number'),
-    ...[...draws.overlays].sort((a, b) => a.sortY - b.sortY).map((o) => o.frame),
-    ...draws.front,
-  ];
+  // `only`: 그 물건 키가 그린 칸만(앞판 빼고). 대상 그림 두께 칸용.
+  const frames =
+    only !== undefined
+      ? (draws.byObject[only] ?? []).filter((f) => f !== meta.objects.find((o) => o.key === only)?.overlay?.frame)
+      : [
+          ...draws.back.filter((d): d is number => typeof d === 'number'),
+          ...[...draws.overlays].sort((a, b) => a.sortY - b.sortY).map((o) => o.frame),
+          ...draws.front,
+        ];
   for (const i of frames) {
     const f = meta.frames[i];
     if (!f) continue;
@@ -192,6 +206,26 @@ export function targetBox(screen: ScreenData, flags: Flags, id: string): Box | n
   return screen.spots[id]?.box ?? null;
 }
 
+const EMPTY = new Uint8ClampedArray(SCREEN_W * SCREEN_H * 4);
+
+/** 대상 ID를 맡은 그림 물건의 지금 멈춘 그림 덩어리. 그 물건이 없거나 안 그리면 null. */
+export function targetArt(meta: SceneArtMeta, sheet: Rgba, screen: ScreenData, flags: Flags, target: string, hands?: string): StepPx['targetArt'] {
+  const o = objectOf(meta, target);
+  if (!o) return null;
+  const d = diffPictures(EMPTY, restingPicture(meta, sheet, screen, flags, hands, o.key));
+  return d.box ? { box: d.box, px: d.added, parts: d.parts } : null;
+}
+
+/** 멈춘 모습 줄 `prop`이 바뀐 그림 물건 `<키> <앞>→<뒤>`. */
+export function propChanges(meta: SceneArtMeta, before: Flags, after: Flags): string[] {
+  return meta.objects.flatMap((o) => {
+    if (isFxObject(o)) return [];
+    const a = pictureOf(o, before).prop ?? null;
+    const b = pictureOf(o, after).prop ?? null;
+    return a === b ? [] : [`${o.key} ${a ?? '—'}→${b ?? '—'}`];
+  });
+}
+
 /** 정답 길 행동마다 그림 변화를 잰다. `invalid`가 나오면 던진다(정답 길이 깨진 화면). */
 export function whyPx(screen: ScreenData, meta: SceneArtMeta, sheet: Rgba, characters?: CharactersData): StepPx[] {
   let s: PuzzleState = initialState(screen);
@@ -217,6 +251,8 @@ export function whyPx(screen: ScreenData, meta: SceneArtMeta, sheet: Rgba, chara
         return a === b ? [] : [`${o.key} ${a}→${b}`];
       }),
       anims: r.events.filter((e): e is Extract<PuzzleEvent, { type: 'anim' }> => e.type === 'anim').map((e) => `${e.target}.${e.name}`),
+      props: propChanges(meta, s.flags, r.state.flags),
+      targetArt: targetArt(meta, sheet, screen, s.flags, action.target, s.hands),
     };
     if ((s.hands ?? null) !== (r.state.hands ?? null)) row.hands = [s.hands ?? null, r.state.hands ?? null];
     s = r.state;
