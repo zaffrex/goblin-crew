@@ -1,12 +1,12 @@
 # 현재 상태 (PM Noah가 관리)
 
-마지막 갱신: 2026-12-01 08:5x KST
+마지막 갱신: 2026-12-01 10:2x KST
 
 이 문서는 **지금 상태 요약**이다. 150줄·16KB를 넘으면 테스트(`tests/status-size.test.ts`)가 막는다. 점검 기록은 여기 쌓지 않고, 마일스톤이 끝나거나 상한에 가까워지면 [status-log/](status-log/)로 옮긴다. 이슈·PR 상태의 진실은 GitHub다. 진행은 시각 마감이 아니라 **조건**으로 한다(운영 매뉴얼 "진행은 조건으로").
 
 ## 한눈에
 - **M1**: 11/22 통과, 닫음([#257](https://github.com/zaffrex/goblin-crew/issues/257)). 후속 #736 닫힘. 진마씨 우려 "웃긴 순간 별로 없었다" → M2 플래닝 안건 1 → **ADR-0761 머지**(#784 #787, 정답 길 웃긴 박자, 클리어 연출 8초 안·`park_fountain` 12초 예외).
-- **진마씨 3화면 답(11/28)**: "퍼즐 요소가 전혀 없다" → **#1031** 물건 사슬([회의록](../meetings/2026-11-28-item-chain-design.md), ADR-1031 #1037) → 빨래방 v2(#1061 설계, #1086 JSON) → Mia 묶음 1·2 어려움 → 진마씨 C(C3 다시, [기록](../decisions/2026-11-30-laundromat-v2-c3-redesign-ceo-c.md)) → **묶음 3 = 적당**(v2 첫 적당) → C7 p1 → **재확인 1 = 어려움**(⑥ "왜 プピ" 4번째 모름) → **진마씨 B(12/1 08:2x, C7 한 고리만 다시, [기록](../decisions/2026-12-01-laundromat-v2-c7-redesign-ceo-b.md))** → Kai 설계 #1156 머지(보풀+바람) → 엔진 #1157 바람 ∥ #1158 `walkUp`(코어, 2명) ∥ Luna #1154 → 화면 JSON → Mia, 요청 12/2~3 무렵(추측). 경과: [status-log](status-log/2026-11-28_laundromat-v2.md).
+- **진마씨 3화면 답(11/28)**: "퍼즐 요소가 전혀 없다" → **#1031** 물건 사슬([회의록](../meetings/2026-11-28-item-chain-design.md), ADR-1031 #1037) → 빨래방 v2(#1061 설계, #1086 JSON) → Mia 묶음 1·2 어려움 → 진마씨 C(C3 다시, [기록](../decisions/2026-11-30-laundromat-v2-c3-redesign-ceo-c.md)) → **묶음 3 = 적당**(v2 첫 적당) → C7 p1 → **재확인 1 = 어려움**(⑥ "왜 プピ" 4번째 모름) → **진마씨 B(12/1 08:2x, C7 한 고리만 다시, [기록](../decisions/2026-12-01-laundromat-v2-c7-redesign-ceo-b.md))** → Kai 설계 #1156 → 그림 #1154 · `walkUp` 코어 #1160 · 화면 JSON #1161 머지(12/1 오전) → **남은 건 Theo #1157 바람** → Mia 재확인 2(같은 빌드 2회, [판정 미리 박음](https://github.com/zaffrex/goblin-crew/issues/1093#issuecomment-7297266070)) → 요청 12/2~3 무렵(추측). 경과: [status-log](status-log/2026-11-28_laundromat-v2.md).
 - **M2** ([milestone/3](https://github.com/zaffrex/goblin-crew/milestone/3), 회의록 [m2-planning](../meetings/2026-11-22-m2-planning.md)): 기본 링크가 **늘 최신 main**이고([기록](../decisions/2026-11-22-default-link-always-latest.md)) 쿼리 없이 화면 1 → 2 → 3(회색 `laundromat`)으로 이어진다(#789, 배포 `7298410`). 임시 순서는 #764 그림 뒤 회의록 순서로 되돌림([기록](../decisions/2026-11-22-default-link-interim-order.md), Luna 한 줄 PR).
 - **화면 2 `park_fountain`**: 진마씨 11/24 **뻔함, 웃긴 곳 0** → 멈춤. 진마씨 A "스테이지 3은 획기적 아이디어로"([기록](../decisions/2026-11-24-stage2-stop-stage3-breakthrough.md)) → **B「거꾸로 도는 건조기」**([기록](../decisions/2026-11-24-stage3-candidate-b.md)) → 설계 #900. 경과: [status-log](status-log/2026-11-21_park_fountain.md), 기준 [기록](../decisions/2026-11-22-puzzle-unexpected-but-obvious.md). Mia는 이슈 **본문만** 본다 → 회차 지시는 본문 "이번 회차" 절에만.
 - **Kai** 정기 실행(#965, KST 3·9·15·21시). #802 후속 (a)~(d) #966·#981 머지(11/26). 노비 공중 버그 #938 고침(11/25). 경과·닫힌 줄: [status-log](status-log/2026-11-24_laundromat.md).
@@ -39,7 +39,7 @@
 | **#1031 퍼즐 몸통 = 물건 사슬 (p0)** | Kai (그림 Luna, 엔진 Theo, 코어 Ben) | ADR·엔진 4/4·설계 #1061·v2 JSON #1086·그림 #1067 다 머지. 완료 조건 4개 중 남은 것: Mia "적당" 묶음 + 진마씨 재플레이 | #1093 줄을 따라감. 경과: [status-log](status-log/2026-11-28_laundromat-v2.md) |
 | #802 퍼즐 다시 보기(새 기준) | Kai (그림 비용 Luna, 엔진 Theo) | 표 #843·대사 #851 #870, `laundromat` 설계 #900, 후속 (a)~(d) #966 #981 머지(11/26), 화자 대사 #1007 머지 | 진마씨 3화면 답 → 웃김/짜증 자리 반영. `park_fountain`은 스테이지 3이 통한 뒤 |
 | #792 메인화면 + 깬 판 맵 | Luna 설계 → Theo (세이브 읽기 Ben), 글 Kai | 설계·타이틀·맵·찍는 도구 머지, 완료 조건 6개 중 4개 ✅([표](https://github.com/zaffrex/goblin-crew/issues/792#issuecomment-7140581667)). 11/27 3화면 요청 → 11/28 답(판정 B, 글대로 #1031) | 남은 일·휴대폰 줄은 그대로. 메인·맵 한 줄은 퍼즐 판 바뀐 뒤 재플레이 때 |
-| #935 → **#1093** 빨래방 Mia | PM → Mia | 묶음 1·2 어려움 → C3 B안 #1136 → 묶음 3 적당 → C7 p1 #1137~#1144 → 재확인 1 어려움(55클릭, 클릭 정의 본문에). 대사 #1147 머지. `role:qa` 뗌 | **진마씨 B**([기록](../decisions/2026-12-01-laundromat-v2-c7-redesign-ceo-b.md)) → Kai 설계 #1156 ✅ 머지 → Theo #1157 바람 ∥ #1158 `walkUp` 코어 ∥ Luna #1154 → 화면 JSON → Mia 재확인. 같은 자리 또 모름이면 C 추천 |
+| #935 → **#1093** 빨래방 Mia | PM → Mia | 묶음 1·2 어려움 → C3 B안 #1136 → 묶음 3 적당 → C7 p1 #1137~#1144 → 재확인 1 어려움(55클릭, 클릭 정의 본문에). 대사 #1147 머지. `role:qa` 뗌 | **진마씨 B**([기록](../decisions/2026-12-01-laundromat-v2-c7-redesign-ceo-b.md)) → #1156 #1154 #1160 #1161 머지 → Theo #1157 바람 + Luna 프레임 ✅ → PM claim `재확인 2-1`·`2-2`([준비](https://github.com/zaffrex/goblin-crew/issues/1093#issuecomment-7297266070)). ⑥ 또 모름이면 C 추천 |
 | #67 반응 수 검사 (코어 PR) | Ben | 리포트 #822 머지, ADR-0761 5절과 다른 점 기록 #830 | 최단 길 비교 경고는 다음 화면 JSON PR 때(p2) |
 | #468·#380·#71 화면 2 설계 꼬리 | Kai (Luna에게서 넘겨받음) | 블라인드 조건 채움, 남은 그림 0 | 진마씨 스테이지 2 플레이 뒤 닫을지 본다 |
 | #11 Slack 리스너 운영 | Sam | 오래된 스레드 답글 읽기, 리스너 교대(#758 닫힘). 6시간 역할 감시 #982(PM ✅, 교대 직후 슬롯 놓침 우려 1개) | 15 KST 슬롯: puzzle tick 06:20Z 깨어남 확인(PM). Sam 로그 확인 → 점검 마감 보고 후 닫기. #536 `qa` 토큰은 QA 시범 판정 때까지 보류(PM) |
