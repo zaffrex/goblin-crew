@@ -28,6 +28,13 @@ type Listener = (params: Json, sessionId?: string) => void;
 
 const NO_PORT = 'Chrome이 디버깅 포트를 열지 않았어요 (샌드박스 문제면 --no-sandbox)';
 
+/**
+ * CDP 요청 하나가 답을 기다리는 상한. 렌더러가 멈추면 Chrome이 답을 안 보내서, 상한이 없으면 도구 전체가 그 자리에서 멈췄다
+ * (#1093 PM `cover.ts` 빨래방 전체 `try-t6`에서 20분). 넘으면 그 요청만 실패시켜 사례 하나가 ❗로 남고 다음 사례로 간다.
+ * 가장 느린 정상 요청(새 탭 `Page.navigate`·스크린샷)도 몇 초라 60초면 넉넉하다.
+ */
+export const SEND_TIMEOUT_MS = 60_000;
+
 export class Browser {
   private nextId = 1;
   private readonly pending = new Map<number, { resolve: (v: Json) => void; reject: (e: Error) => void }>();
@@ -37,6 +44,8 @@ export class Browser {
   private readonly proc: ChildProcess;
   private readonly profileDir: string;
   private closed = false;
+  /** 요청 하나의 답 상한(ms). 테스트만 줄인다. */
+  sendTimeoutMs = SEND_TIMEOUT_MS;
 
   // 매개변수 프로퍼티는 쓰지 않는다: Node의 타입 제거 실행(--experimental-strip-types)이 지원하지 않는다.
   private constructor(ws: WebSocket, proc: ChildProcess, profileDir: string) {
@@ -121,7 +130,21 @@ export class Browser {
     const id = this.nextId++;
     if (this.closed) return Promise.reject(new Error('CDP 연결이 이미 닫혔어요'));
     return new Promise((resolve, reject) => {
-      this.pending.set(id, { resolve, reject });
+      const timer = setTimeout(() => {
+        this.pending.delete(id);
+        reject(new Error(`CDP ${method}: ${this.sendTimeoutMs}ms 안에 답이 없어요 (렌더러 멈춤?)`));
+      }, this.sendTimeoutMs);
+      timer.unref();
+      this.pending.set(id, {
+        resolve: (v) => {
+          clearTimeout(timer);
+          resolve(v);
+        },
+        reject: (e) => {
+          clearTimeout(timer);
+          reject(e);
+        },
+      });
       this.ws.send(JSON.stringify({ id, method, params, ...(sessionId ? { sessionId } : {}) }));
     });
   }
