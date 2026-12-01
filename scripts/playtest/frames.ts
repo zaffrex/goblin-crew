@@ -180,6 +180,8 @@ async function runCase(browser: Browser, c: FrameCase, outDir: string): Promise<
     r.gauge = (await layoutOf(page)).gauge;
   } catch (e) {
     r.error = (e as Error).message;
+  } finally {
+    await page.close();
   }
   return r;
 }
@@ -201,10 +203,14 @@ figure{margin:0}img{display:block;image-rendering:pixelated}figcaption{padding:1
   const htmlFile = join(outDir, `${r.id}.html`);
   writeFileSync(htmlFile, html);
   const page = await browser.newPage();
-  await page.setViewport({ width: cols * (w + 4) + 4, height: rows * (h + 22) + 4, dpr: 1, mobile: false });
-  await page.goto(pathToFileURL(resolve(htmlFile)).href);
   const png = `${r.id}.png`;
-  await page.screenshot(join(outDir, png));
+  try {
+    await page.setViewport({ width: cols * (w + 4) + 4, height: rows * (h + 22) + 4, dpr: 1, mobile: false });
+    await page.goto(pathToFileURL(resolve(htmlFile)).href);
+    await page.screenshot(join(outDir, png));
+  } finally {
+    await page.close();
+  }
   return png;
 }
 
