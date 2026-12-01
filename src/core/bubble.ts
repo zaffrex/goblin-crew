@@ -176,7 +176,9 @@ function cheaper(a: readonly number[], b: readonly number[]): boolean {
  * 화자 머리 위 가운데에 놓고, 좌우는 게임 화면 안으로 민다.
  * 피할 상자(`avoid`, 목표 줄·HUD 이름표)와 `avoidGap`보다 가까우면 오른쪽으로 밀고, 못 밀면 발 아래로 뒤집는다(#351).
  * 위가 넘쳐도 발 아래로 뒤집고, 아래도 넘치면(화면보다 키 큰 화자는 없지만) 화면 안으로 끌어온다.
- * 그렇게 놓은 자리가 가리면 안 되는 물건(`keep`, 화면의 다른 핫스팟)과 겹치면 화자 오른쪽 → 왼쪽 옆에 둔다(#356).
+ * 그렇게 놓은 위 자리가 단서를 덮으면 먼저 같은 높이에서 좌우로 밀어 본다(#1145, `slideAbove`). 화자 얼굴을 덮는 자리도
+ * 시도는 하지만, 꼬리가 화자를 가리켜야 해서 가로로는 얼굴을 못 비운다(늘 null → 옆으로 간다).
+ * 그래도 가리면 안 되는 물건(`keep`, 화면의 다른 핫스팟)과 겹치면 화자 오른쪽 → 왼쪽 옆에 둔다(#356).
  * 옆 자리는 물건에 더해 다른 사람 몸(`bodies`)과도 겹치면 안 된다. 바닥에서는 옆에 동료가 서 있어서, 물건 대신 동료 얼굴을
  * 가리게 된다.
  * 옆에도 빈자리가 없고 처음 자리가 단서 물건(`toy`가 아닌 것)을 덮으면(#598) 처음 자리·오른쪽 옆·왼쪽 옆·위아래 뒤집은
@@ -190,12 +192,18 @@ export function placeBubble(anchor: BubbleAnchor, size: Size, bounds: Rect, opts
   const box = { left: base.left, top: base.top, width: size.width, height: size.height };
   const coversFace = anchor.face !== undefined && overlaps(box, anchor.face);
   if (!coversFace && !keep.some((k) => overlaps(box, k))) return base;
+  // 단서를 덮으면 위 자리를 그 높이 그대로 옆으로 밀어 본다(#1145). 얼굴만 덮는 자리는 꼬리 제약(`tailInset`) 때문에 못 비워서 실제로는 옆으로 간다. 장난감만 덮으면 안 민다(아래 #598 그대로). 옆 자리는 화자 몸에 붙어서 바로 옆 동료 얼굴을 덮기 쉽다
+  // (빨래방 ⑤ 낀 동전: 옆으로 가면 プピ 머리). 위 자리는 몇 px만 밀어도 작은 단서를 비울 때가 많다.
+  const coversClue = keep.some((k) => !k.toy && overlaps(box, k));
+  const slid = base.below || !(coversFace || coversClue) ? null : slideAbove(base, anchor, size, bounds, opts, avoid, keep, bodies);
+  // 처음 자리보다 확실히 덜 덮을 때만(`COST_EPS`) 민다. 큰 핫스팟 끝을 몇 % 스치는 자리는 예전처럼 가운데 그대로다.
+  if (slid && cheaper(coverCost(slid, size, keep, bodies, anchor.face), coverCost(base, size, keep, bodies, anchor.face))) return slid;
   const blockers = [...keep, ...bodies];
   const side = sideBubble('right', anchor, size, bounds, opts, avoid, blockers) ?? sideBubble('left', anchor, size, bounds, opts, avoid, blockers);
   if (side) return side;
   // 장난감만 덮으면 예전처럼 처음 자리(#598). 장난감은 반응이 대사보다 먼저 끝나고, 화면 1 배포 판(진마씨 재플레이)의
   // 바닥 장면 자리를 바꾸지 않는다.
-  if (!coversFace && !keep.some((k) => !k.toy && overlaps(box, k))) return base;
+  if (!coversFace && !coversClue) return base;
 
   const candidates = [
     sideBubble('right', anchor, size, bounds, opts, avoid, []),
@@ -213,6 +221,37 @@ export function placeBubble(anchor: BubbleAnchor, size: Size, bounds: Rect, opts
     }
   }
   return best;
+}
+
+/**
+ * 위 자리를 같은 높이에서 좌우로 밀어 단서·화자 얼굴·동료 몸을 비운다(#1145). 오른쪽·왼쪽 중 덜 미는 쪽(같으면 오른쪽).
+ * 장난감(`toy`)은 처음 자리처럼 덮어도 된다. 피할 상자(`avoid`)와는 `avoidGap`을 지킨다. 화면 밖으로 나가거나 꼬리가
+ * `tailInset` 안에서 화자를 못 가리키면 그쪽은 포기한다. 둘 다 못 비우면 null(→ 옆 자리 → 후보 비교, 예전 그대로).
+ */
+function slideAbove(base: BubblePlacement, anchor: BubbleAnchor, size: Size, bounds: Rect, opts: BubbleOptions, avoid: readonly Rect[], keep: readonly KeepBox[], bodies: readonly Rect[]): BubblePlacement | null {
+  const gap = opts.avoidGap ?? 0;
+  const blockers: Rect[] = [...keep.filter((k) => !k.toy), ...bodies, ...(anchor.face ? [anchor.face] : [])];
+  const minLeft = Math.max(bounds.left + opts.margin, anchor.x - size.width + opts.tailInset);
+  const maxLeft = Math.min(bounds.left + bounds.width - opts.margin - size.width, anchor.x - opts.tailInset);
+  const slide = (dir: 1 | -1): number | null => {
+    let left = base.left;
+    for (let i = 0; i <= blockers.length + avoid.length; i++) {
+      const box = { left, top: base.top, width: size.width, height: size.height };
+      const a = avoid.find((r) => tooClose(box, r, gap));
+      const hit = a ?? blockers.find((r) => overlaps(box, r));
+      if (!hit) return left;
+      const pad = a ? gap : 0;
+      // 정수 CSS px로 민다(pushRight와 같은 까닭).
+      left = dir === 1 ? Math.ceil(hit.left + hit.width + pad) : Math.floor(hit.left - pad - size.width);
+      if (left < minLeft || left > maxLeft) return null;
+    }
+    return null;
+  };
+  const right = slide(1);
+  const left = slide(-1);
+  const pick = right === null ? left : left === null ? right : Math.abs(left - base.left) < Math.abs(right - base.left) ? left : right;
+  if (pick === null) return null;
+  return { left: pick, top: base.top, below: false, tailX: anchor.x - pick };
 }
 
 /**
