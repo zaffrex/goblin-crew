@@ -5,7 +5,7 @@
 //
 // 사례 목록은 화면별 파일 `cases/<화면 ID>.ts`에 있다(#466 2부). `--screen`으로 고르고 `?screen=<id>`로 연다.
 //
-// 사용: node --import ./scripts/playtest/register.mjs scripts/playtest/frames.ts [--screen magpie_nest] [--url <URL>] [--out <폴더>] [--every 120] [--tail 1500] [--mobile] [--no-sandbox] [--only <사례 ID 일부>]
+// 사용: node --import ./scripts/playtest/register.mjs scripts/playtest/frames.ts [--screen magpie_nest] [--url <URL>] [--out <폴더>] [--every 120] [--tail 1500] [--view D1|D4|M3|M1 | --mobile] [--no-sandbox] [--only <사례 ID 일부>]
 // 결과: <out>/<사례>/f00.png…, <out>/<사례>.png(모음), <out>/report.md(사례별 말풍선 글·게이지·프레임 수).
 // <out> 기본값은 `playtest-out/frames/<화면 ID>`.
 
@@ -19,6 +19,7 @@ import { CASES_BY_SCREEN, type FrameCase } from './cases/index.ts';
 import { Browser, sleep, type Page } from './cdp.ts';
 import { internalToPage, type Rect } from './coords.ts';
 import { planAction, type Input, type Layout } from './plan.ts';
+import { pickView } from './views.ts';
 
 const { values: args } = parseArgs({
   options: {
@@ -28,6 +29,8 @@ const { values: args } = parseArgs({
     screen: { type: 'string', default: 'magpie_nest' },
     every: { type: 'string', default: '120' },
     tail: { type: 'string', default: '1500' },
+    /** 체크리스트 1절 크기 이름 하나(`views.ts`). 기본 D1, `--mobile`만 주면 M3. 둘을 같이 주면 에러. */
+    view: { type: 'string' },
     mobile: { type: 'boolean', default: false },
     'no-sandbox': { type: 'boolean', default: false },
     /** 사례 ID에 이 글자가 든 것만 찍는다(예: `--only move`). */
@@ -68,9 +71,8 @@ const PROBE = `(() => {
   hook('#faint');
 })();`;
 
-const VIEWPORT = args.mobile
-  ? { name: 'mobile', width: 844, height: 390, dpr: 3, input: 'touch' as Input }
-  : { name: 'desktop', width: 1280, height: 720, dpr: 1, input: 'mouse' as Input };
+const PICKED = pickView(args.view, args.mobile!);
+const VIEWPORT = { ...PICKED, input: (PICKED.mobile ? 'touch' : 'mouse') as Input };
 
 const layoutOf = (page: Page) => page.evaluate<Layout>('window.__gcLayout()');
 const canvasRect = (page: Page) =>
