@@ -55,7 +55,9 @@ export interface StepPx {
   props: string[];
   /**
    * 누른 대상 물건의 행동 전 멈춘 그림만 합성한 덩어리(C류: 원인이 처음부터 있어 바뀐 픽셀이 0인 고리, #1187 Luna 제안 2).
-   * 대상 물건이 시트에 없거나 안 그리면 null. 효과 자리·앞판(`overlay`)은 빼고 그 물건이 그린 칸만 센다.
+   * 대상 물건이 시트에 없거나 안 그리면 null. 효과 자리는 빼고, 앞판(`overlay`)은 그 물건으로 보이니 넣는다.
+   * 대상 물건이 그린 칸만 잰다. 원인이 이웃 물건 그림에 있으면(빨래방 10 틈 = `shutter` 판 아래 끝)
+   * 이 칸은 원인이 아니라 그 물건(열쇠 패 29×8) 크기다. 그런 고리는 그림 줄 손 측정으로 본다(#1193 Luna).
    */
   targetArt: { box: Box; px: number; parts: Part[] } | null;
 }
@@ -76,10 +78,10 @@ export function restingPicture(meta: SceneArtMeta, sheet: Rgba, screen: ScreenDa
     },
   });
   const out = new Uint8ClampedArray(SCREEN_W * SCREEN_H * 4);
-  // `only`: 그 물건 키가 그린 칸만(앞판 빼고). 대상 그림 두께 칸용.
+  // `only`: 그 물건 키가 그린 칸만(앞판 포함). 대상 그림 두께 칸용.
   const frames =
     only !== undefined
-      ? (draws.byObject[only] ?? []).filter((f) => f !== meta.objects.find((o) => o.key === only)?.overlay?.frame)
+      ? (draws.byObject[only] ?? [])
       : [
           ...draws.back.filter((d): d is number => typeof d === 'number'),
           ...[...draws.overlays].sort((a, b) => a.sortY - b.sortY).map((o) => o.frame),
