@@ -175,6 +175,8 @@ async function runCase(browser: Browser, c: FrameCase, vp: Viewport, outDir: str
     }
   } catch (e) {
     r.error = (e as Error).message;
+  } finally {
+    await page.close();
   }
   return r;
 }
