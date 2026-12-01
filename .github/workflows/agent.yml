@@ -157,7 +157,7 @@ jobs:
       - name: Upload QA screenshots
         id: qa_shots
         if: always() && inputs.role == 'qa'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: qa-shots
           path: qa-work/*.png
