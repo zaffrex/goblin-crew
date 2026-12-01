@@ -117,13 +117,15 @@ interface CaseResult {
   id: string;
   why: string;
   frames: { file: string; ms: number; busy: boolean }[];
+  /** 마지막 탭 **직전** 한 장(`before.png`). 행동이 없는 사례(진입·대기)는 null. */
+  before: string | null;
   said: string[];
   gauge: number | null;
   error: string | null;
 }
 
 async function runCase(browser: Browser, c: FrameCase, outDir: string): Promise<CaseResult> {
-  const r: CaseResult = { id: c.id, why: c.why, frames: [], said: [], gauge: null, error: null };
+  const r: CaseResult = { id: c.id, why: c.why, frames: [], before: null, said: [], gauge: null, error: null };
   const dir = join(outDir, c.id);
   mkdirSync(dir, { recursive: true });
   const page = await browser.newPage();
@@ -169,6 +171,11 @@ async function runCase(browser: Browser, c: FrameCase, outDir: string): Promise<
         await sleep(80);
         await waitBusy(page, false);
       }
+      // "왜" 관문(#1181, #1186 ○ 조건): 원인이 행동 **전** 그림에 있나를 볼 칸. `f00`은 마지막 탭 뒤라
+      // (`pointerdown`에서 바로 처리) 행동 전 칸이 아니다. 걷기 같은 queue 밖 움직임도 멈춘 뒤 찍는다.
+      await waitStill(page);
+      await page.screenshot(join(dir, 'before.png'));
+      r.before = 'before.png';
       from = await page.evaluate<number>('window.__ptSaid.length');
       await send(plan.taps[plan.taps.length - 1]!.at);
     }
@@ -203,12 +210,12 @@ async function runCase(browser: Browser, c: FrameCase, outDir: string): Promise<
 async function contactSheet(browser: Browser, r: CaseResult, outDir: string): Promise<string | null> {
   if (r.frames.length === 0) return null;
   const cols = 6;
+  const cell = (src: string, caption: string) => `<figure><img src="${r.id}/${src}" width="${w}" height="${h}"><figcaption>${caption}</figcaption></figure>`;
   const w = Math.round(VIEWPORT.width / 4);
   const h = Math.round(VIEWPORT.height / 4);
-  const rows = Math.ceil(r.frames.length / cols);
-  const cells = r.frames
-    .map((f) => `<figure><img src="${r.id}/${f.file}" width="${w}" height="${h}"><figcaption>${f.ms}ms${f.busy ? '' : ' · idle'}</figcaption></figure>`)
-    .join('');
+  const rows = Math.ceil((r.frames.length + (r.before ? 1 : 0)) / cols);
+  const cells =
+    (r.before ? cell(r.before, 'before (pre-tap)') : '') + r.frames.map((f) => cell(f.file, `${f.ms}ms${f.busy ? '' : ' · idle'}`)).join('');
   const html = `<!doctype html><meta charset="utf-8"><style>
 body{margin:0;background:#222;color:#eee;font:12px monospace;display:grid;grid-template-columns:repeat(${cols},${w}px);gap:4px;padding:4px}
 figure{margin:0}img{display:block;image-rendering:pixelated}figcaption{padding:1px 2px}
@@ -231,7 +238,7 @@ async function main(): Promise<number> {
   const outDir = args.out || join('playtest-out', 'frames', args['no-bubble'] ? `${SCREEN_ID}-nobubble` : SCREEN_ID);
   mkdirSync(outDir, { recursive: true });
   const browser = await Browser.launch({ noSandbox: args['no-sandbox'] });
-  const L = [`# 특기 연출 프레임 \`${SCREEN_ID}\` (${new Date().toISOString()})`, '', `- URL: ${args.url} \`?screen=${SCREEN_ID}\` (${VIEWPORT.name} ${VIEWPORT.width}×${VIEWPORT.height})`, `- 마지막 탭(행동이 없는 사례는 시작 카드 닫기)부터 ${EVERY}ms마다(사례별 간격이 있으면 그 값), 연출이 끝난 뒤 ${TAIL}ms까지`, '- 판정은 사람이 모음 그림을 보고 한다: **말풍선을 안 읽어도 특기를 썼다는 게 보이는가**', ...(args['no-bubble'] ? ['- **말풍선 끔**(`--no-bubble`): 모음 PNG에는 말풍선이 없다. 아래 "말풍선" 칸은 모음을 보고 납득 한 줄을 적은 **뒤에** 읽는다(#1181)'] : []), '- 단서 대조(#468)의 판정자는 이 표의 "보는 것" 칸을 읽기 전에 모음 PNG만 보고 한 줄을 적는다', '', '| 사례 | 보는 것 | 프레임 | 말풍선 | 게이지 | 모음 |', '|---|---|---|---|---|---|'];
+  const L = [`# 특기 연출 프레임 \`${SCREEN_ID}\` (${new Date().toISOString()})`, '', `- URL: ${args.url} \`?screen=${SCREEN_ID}\` (${VIEWPORT.name} ${VIEWPORT.width}×${VIEWPORT.height})`, `- 마지막 탭(행동이 없는 사례는 시작 카드 닫기)부터 ${EVERY}ms마다(사례별 간격이 있으면 그 값), 연출이 끝난 뒤 ${TAIL}ms까지`, '- 행동이 있는 사례는 마지막 탭 **직전** 한 장(`before.png`)을 모음 맨 앞 칸에 둔다(#1181 "왜" 관문: 원인이 행동 전 그림에 있나)', '- 판정은 사람이 모음 그림을 보고 한다: **말풍선을 안 읽어도 특기를 썼다는 게 보이는가**', ...(args['no-bubble'] ? ['- **말풍선 끔**(`--no-bubble`): 모음 PNG에는 말풍선이 없다. 아래 "말풍선" 칸은 모음을 보고 납득 한 줄을 적은 **뒤에** 읽는다(#1181)'] : []), '- 단서 대조(#468)의 판정자는 이 표의 "보는 것" 칸을 읽기 전에 모음 PNG만 보고 한 줄을 적는다', '', '| 사례 | 보는 것 | 프레임 | 말풍선 | 게이지 | 모음 |', '|---|---|---|---|---|---|'];
   let failed = false;
   try {
     for (const c of CASES.filter((x) => x.id.includes(args.only))) {
@@ -239,7 +246,7 @@ async function main(): Promise<number> {
       const sheet = await contactSheet(browser, r, outDir);
       const said = r.said.map((t) => t.replace(/\n/g, ' / ')).join(' ⏵ ') || '-';
       if (r.error) failed = true;
-      L.push(`| ${r.id} | ${r.why} | ${r.frames.length} | ${said} | ${r.gauge ?? '-'} | ${sheet ?? '-'}${r.error ? ` ❌ ${r.error}` : ''} |`);
+      L.push(`| ${r.id} | ${r.why} | ${r.frames.length}${r.before ? ' + before' : ''} | ${said} | ${r.gauge ?? '-'} | ${sheet ?? '-'}${r.error ? ` ❌ ${r.error}` : ''} |`);
     }
   } finally {
     await browser.close();
