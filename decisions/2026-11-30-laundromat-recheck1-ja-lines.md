@@ -2,7 +2,7 @@
 schema: 1
 id: 191be682-eb9d-47af-b3fd-870f8630fcfa
 title: 빨래방 C7 "왜" 줄은 그대로 잇되 ⑤ 줄은 `あっ！100円が\n途中で詰まってもうた`로, 짜기·틈 찌르기 줄은 주어를 넣어 고친다 (재확인 1 대사 감수)
-status: accepted
+status: superseded
 accepted_via: pr-merge
 decided_at: 2026-11-30
 owner: "@zaffrex"
