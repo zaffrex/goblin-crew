@@ -19,3 +19,15 @@ export const CHECKLIST_VIEWS: Record<ViewName, ChecklistView> = {
   // CSS 배율 1.11: 1.2배 미만 압축 모양(압축 카드·HUD 이름표 압축)이 실제로 나오는 화면(#714).
   M1: { name: 'M1', width: 640, height: 300, dpr: 2, mobile: true },
 };
+
+/**
+ * 한 크기만 찍는 도구(`frames.ts`)의 크기 고르기. `--view`는 표 이름 하나(대소문자 무시), 없으면
+ * `--mobile`이 M3(예전 844×390 @3과 같음), 둘 다 없으면 D1. 둘을 같이 주면 `--mobile`이 말없이 무시되므로 막는다.
+ */
+export function pickView(view: string | undefined, mobile: boolean): ChecklistView {
+  if (view !== undefined && mobile) throw new Error('--view와 --mobile은 같이 못 써요. 탭은 M3·M1이 알아서 해요');
+  const name = (view ?? (mobile ? 'M3' : 'D1')).trim().toUpperCase();
+  const v = CHECKLIST_VIEWS[name as ViewName];
+  if (!v) throw new Error(`--view ${view}: ${Object.keys(CHECKLIST_VIEWS).join('·')} 중 하나`);
+  return v;
+}
