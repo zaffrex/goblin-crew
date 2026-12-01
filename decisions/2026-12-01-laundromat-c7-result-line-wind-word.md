@@ -2,7 +2,7 @@
 schema: 1
 id: 8e307752-6263-4246-bed1-a6d01b81e8af
 title: 빨래방 ⑥ 결과 줄 H는 `ひゃっ、風でホコリが！\n…100円、入りました！`로 바람 낱말을 넣고, 나머지 C7 설계는 결정 348c1393 그대로 둔다
-status: accepted
+status: superseded
 accepted_via: pr-merge
 decided_at: 2026-12-01
 owner: "@zaffrex"
