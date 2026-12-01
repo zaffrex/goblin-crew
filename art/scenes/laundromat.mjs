@@ -122,7 +122,7 @@ const COIN_POP = { ms: [140, 100], frames: [stuckWith({ lift: 3, lint: 'pressed'
 //   마지막 칸은 동전·홈이 사라진 수건 든 통이고 `hold`로 붙든다. 플래그(`coin.stuck`·`washer.towel`)는 닭 연출 끝에 이미 꺼져 있어서,
 //   안 붙들면 `fx rattle` 동안 통이 빈 통으로 보였다가 `washer.spin`에서 수건이 다시 생긴다.
 //   ms 75×4 + 100 = 400ms. 새 손그림은 N13 1칸(N5'는 멈춘 모습 칸)이다.
-// 화면 JSON PR 전까지는 ANIMS에 안 넣고 내보내기만 한다(아래 ANIMS 주석, 미리보기·검사가 칸을 읽는다).
+// 화면 JSON PR #1161부터 ANIMS에 들어가 ⑥에서 돈다. 미리보기·검사는 내보낸 `LINT_BLOW`를 그대로 읽는다.
 /** N13 자리마다 동전 `lift`(음수 = 가라앉음). 미리보기가 같은 값으로 겹침을 잰다. */
 export const LINT_BLOW_LIFT = [0, 0, -2, -4];
 export const LINT_BLOW = {
@@ -439,7 +439,7 @@ const ANIMS = {
   'towel.burst_out': TOWEL_BURST_OUT,
   'washer.spin': WASHER_SPIN,
   'washer.coin_pop': COIN_POP,
-  // ⑥ 보풀 날림(설계 16-13-4, `washer_go`가 부름). R1 장부 반응 +5(62 → 67).
+  // ⑥ 보풀 날림(설계 16-13-4, `washer_go`가 부름). R1 장부 반응 +4(62 → 66). 마지막 칸(빈 통 + 수건)은 기본 칸이라 안 센다(#1161).
   'washer.lint_blow': LINT_BLOW,
   'gap.glint': GLINT,
   'gap.nudge': NUDGE,
