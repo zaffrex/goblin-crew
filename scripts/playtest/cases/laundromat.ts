@@ -64,7 +64,7 @@ const CASES: FrameCase[] = [
   { id: 'aha-2-coin', action: COIN, says: 'laundromat.soap_stomp', why: '클릭 2: spill_coin + 동전이 바닥에(재사용). 동전 그림(5×3)이 1배에서 보이는가' },
   { id: 'aha-4-load', pre: UP_TO_TOWEL_HELD, action: LOAD, says: 'laundromat.washer_load', why: '클릭 4: 든 수건을 문 열린 통에(N4). 손의 수건이 통으로 옮겨 가는가(두 장 안 됨)' },
   { id: 'aha-6-stick', pre: UP_TO_STUCK.slice(0, -1), action: STICK, says: 'laundromat.washer_coin_stick', why: '클릭 6: 동전이 반쯤 들어가다 카칫 멈춤(N5 떨림 loop)' },
-  { id: 'aha-7-go', pre: UP_TO_STUCK, action: GO, says: 'laundromat.washer_rattle_go', every: 150, why: '클릭 7: 부르르 → チャリン → 문 닫힘·유리 너머 수건 회전(N6) → 탈수 전에 문 벌컥, 흠뻑 수건 철퍽(N7 젖은 색) + 웅덩이(N12). 바닥 수건이 회전보다 먼저 나타나지 않는가(#1084)' },
+  { id: 'aha-7-go', pre: UP_TO_STUCK, action: GO, says: 'laundromat.washer_puff_go', every: 150, why: '클릭 7(16-13): プピ가 세탁기 오른쪽 옆까지 걸어감(walkUp) → 보풀이 홈에서 날아가고 동전이 가라앉음(lint_blow) → 짧은 부르르 → 문 닫힘·유리 너머 수건 회전(N6) → 탈수 전에 문 벌컥, 흠뻑 수건 철퍽(N7 젖은 색) + 웅덩이(N12). 바닥 수건이 회전보다 먼저 나타나지 않는가(#1084)' },
   { id: 'aha-8-wring', pre: UP_TO_SOAKED, action: STOMP_TOWEL, says: 'laundromat.towel_wring', why: '클릭 8(16-8): ズッシー가 흠뻑 수건을 밟자 물이 バシャッ, 웅덩이가 꺼지고 이름이 ぬれたタオル로. 짜기로 읽히는가' },
   {
     id: 'aha-10-clear',
@@ -98,7 +98,7 @@ const CASES: FrameCase[] = [
   { id: 'toy-towel-puff-soaked', pre: UP_TO_SOAKED, action: { char: 'ppik', verb: 'squeak', target: 'towel' }, says: 'laundromat.towel_puff_wet', why: 'C8\' D: 흠뻑 수건도 꿈쩍 안 함' },
   { id: 'toy-towel-puff-wet', pre: UP_TO_WET, action: { char: 'ppik', verb: 'squeak', target: 'towel' }, says: 'laundromat.towel_puff_wet', why: '젖은 수건은 꿈쩍 안 함: 무겁다' },
   { id: 'toy-towel-in-wet', pre: [...UP_TO_WET, PICK_TOWEL], action: LOAD, says: 'laundromat.washer_wet_again', why: '젖은 수건을 또 빨려 함' },
-  { id: 'toy-washer-hum', action: GO, says: 'laundromat.washer_hum', why: '빈 통이 울림(sound.rattle 처음 보여 주기)' },
+  { id: 'toy-washer-puff-empty', action: GO, says: 'laundromat.washer_puff_empty', why: 'T8 빈 통(16-13-4): 원거리 그대로, 통은 안 떨고 「風が出ただけです」' },
   { id: 'toy-washer-poke-full', pre: [...UP_TO_TOWEL_HELD, LOAD], action: { char: 'jjuk', verb: 'stretch', target: 'washer' }, says: 'laundromat.washer_poke_full', why: '수건 든 통을 빈손으로 찌름(`washer_poke_full`, #1112 C6 길 B): 「お金入れな回らへん」. 빈 통 줄이 안 나오는가' },
   { id: 'toy-washer-poke-coin', pre: UP_TO_STUCK, action: { char: 'jjuk', verb: 'stretch', target: 'washer' }, says: 'laundromat.washer_poke_coin', why: '낀 동전을 장대로 누름 → 다시 튀어나옴' },
   { id: 'toy-washer-stretch', action: { char: 'jjuk', verb: 'stretch', target: 'washer' }, says: 'laundromat.washer_stretch', why: '폴백: 빈손으로 통을 찌름' },

@@ -1,6 +1,6 @@
 // 핫스팟 변형 `walkUp`(#1158, `laundromat-v2.md` 16-13-5): 원거리 동사가 그 상태에서만 대상 앞까지 걸어간다.
 // 빨래방 ⑥(プピ × 낀 동전 세탁기)은 세탁기 오른쪽 옆(발 x 236)까지 걸어가 불고, T8(빈 통 × プピッ)은 그대로 제자리에서 돌아서기만 한다.
-// 화면 JSON에 `walkUp`이 붙기 전(Kai 화면 JSON PR)이라 여기서는 화면을 복사해 그 줄만 더한다.
+// 화면 JSON은 #1093 C7 화면 JSON PR부터 `walkUp: ["squeak"]`을 가진다. 여기서는 화면을 복사해 그 줄을 덮어써서(있음/없음) 필드 동작만 본다.
 import { describe, expect, it } from 'vitest';
 import charactersJson from '../../content/characters.json';
 import laundromatJson from '../../content/screens/laundromat.json';
@@ -12,17 +12,18 @@ import { approachPoint, bodies, createScene, isBusy, runAction, sceneTick, takeW
 
 const base = laundromatJson as unknown as ScreenData;
 
-/** `washer`의 `coin.stuck` 변형 한 줄에만 `walkUp`을 더한 빨래방(16-13-5 "자리"). */
+/** `washer`의 `coin.stuck` 변형 한 줄의 `walkUp`을 주어진 값으로 바꾼(없으면 뺀) 빨래방(16-13-5 "자리"). */
 function withWalkUp(walkUp: HotspotVariant['walkUp']): ScreenData {
   const screen = JSON.parse(JSON.stringify(base)) as ScreenData;
   const v = screen.hotspots.washer!.variants!.find((x) => x.when.flags['coin.stuck'] === true)!;
-  v.walkUp = walkUp;
+  if (walkUp) v.walkUp = walkUp;
+  else delete v.walkUp;
   return screen;
 }
 
 const characters = charactersJson as CharactersData;
 const data: SceneData = { screen: withWalkUp(['squeak']), characters };
-const plain: SceneData = { screen: base, characters };
+const plain: SceneData = { screen: withWalkUp(undefined), characters };
 const SOLUTION: readonly Action[] = base.solution!;
 const SIX = SOLUTION.findIndex((a) => a.char === 'ppik' && a.verb === 'squeak' && a.target === 'washer');
 
@@ -81,7 +82,7 @@ describe('walkUp (#1158, 빨래방 ⑥)', () => {
     }
   });
 
-  it('walkUp 없는 화면(지금 main JSON)은 ⑥도 제자리에서 돌아서기만 한다', () => {
+  it('walkUp 줄을 뺀 화면은 ⑥도 제자리에서 돌아서기만 한다', () => {
     const s = ready(plain);
     play(plain, s, SOLUTION.slice(0, SIX));
     const from = s.walkers.ppik.x;

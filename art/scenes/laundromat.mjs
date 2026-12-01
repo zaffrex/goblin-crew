@@ -439,9 +439,8 @@ const ANIMS = {
   'towel.burst_out': TOWEL_BURST_OUT,
   'washer.spin': WASHER_SPIN,
   'washer.coin_pop': COIN_POP,
-  // ⑥ 보풀 날림은 화면 JSON이 `["washer", "lint_blow"]`를 부르는 PR(Kai, 16-13-11 3번)에서 이 줄을 켠다:
-  //   'washer.lint_blow': LINT_BLOW,
-  // 안 부르는 anim이 시트에 있으면 R1 장부 검사(tests/art/r1-cells.test.ts)가 "분류 안 된 칸"으로 막는다. 켜면 장부 반응 +5(62 → 67).
+  // ⑥ 보풀 날림(설계 16-13-4, `washer_go`가 부름). R1 장부 반응 +5(62 → 67).
+  'washer.lint_blow': LINT_BLOW,
   'gap.glint': GLINT,
   'gap.nudge': NUDGE,
   'gap.towel_slip': TOWEL_SLIP,
