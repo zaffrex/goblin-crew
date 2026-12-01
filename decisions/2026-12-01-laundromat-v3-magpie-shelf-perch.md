@@ -2,7 +2,7 @@
 schema: 1
 id: 6a82525c-ed20-4d35-9988-5066c211fe0e
 title: 빨래방 v3의 깬 까치는 R1 직후 세탁기 위 선반으로 내려앉고, R6(100엔 바꿔치기)은 선반에서 한다
-status: accepted
+status: superseded
 accepted_via: pr-merge
 decided_at: 2026-12-01
 owner: "@zaffrex"
