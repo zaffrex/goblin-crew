@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { existsSync } from 'node:fs';
-import { boxGap, diffPictures, loadWhyPx } from './whyPx';
+import { boxGap, diffPictures, loadWhyPx, propChanges } from './whyPx';
+import type { SceneArtMeta } from '../../src/core/sceneArt';
 import { screenIds } from './load';
 import { SCREEN_H, SCREEN_W } from '../../src/core/puzzle/validate';
 
@@ -48,12 +49,41 @@ describe('why-px (#1181)', () => {
     expect(boxGap([0, 0, 10, 10], [13, 14, 5, 5])).toBe(5);
   });
 
+  it('propChanges: 멈춘 모습 줄 prop이 바뀐 그림 물건만, 효과 자리는 뺀다', () => {
+    const meta = {
+      image: 'x.png',
+      screen: 'x',
+      bg: null,
+      frames: [],
+      anims: {},
+      objects: [
+        { key: 'towel', ids: ['towel'], default: { frame: 0, layer: 'back' }, states: [{ when: { flags: { soaked: true } }, frame: 1, layer: 'back', prop: 'wet' }] },
+        { key: 'cup', ids: ['cup'], default: { frame: 2, layer: 'back', prop: 'warm' } },
+        { key: 'water', ids: [], effect: 'jet', area: [0, 0, 1, 1], colors: [0, 0, 0, 0], default: { mode: 'off' }, states: [{ when: { flags: { soaked: true } }, mode: 'on' }] },
+      ],
+    } as unknown as SceneArtMeta;
+    expect(propChanges(meta, {}, { soaked: true })).toEqual(['towel —→wet']);
+    expect(propChanges(meta, { soaked: true }, {})).toEqual(['towel wet→—']);
+    expect(propChanges(meta, {}, {})).toEqual([]);
+  });
+
   const withSheet = screenIds().filter((id) => existsSync(`public/scenes/${id}-objects.json`));
   it.each(withSheet)('%s: 정답 길 전부 잰다, 집기(손 빈손 → 물건)는 제자리 그림이 사라진다', (id) => {
     const rows = loadWhyPx(id)!;
     expect(rows.length).toBeGreaterThan(0);
     for (const r of rows.filter((x) => x.hands && x.hands[0] === null)) {
       expect(r.gone, `${id} #${r.n} ${r.action.target}`).toBeGreaterThan(0);
+    }
+  });
+
+  it.each(withSheet)('%s: 대상 그림은 대상 물건 칸 안에서만 잡히고, 덩어리 px 합 = 전체 px', (id) => {
+    const rows = loadWhyPx(id)!;
+    expect(rows.some((r) => r.targetArt !== null)).toBe(true);
+    for (const r of rows) {
+      if (!r.targetArt) continue;
+      const [x, y, w, h] = r.targetArt.box;
+      expect(x >= 0 && y >= 0 && x + w <= SCREEN_W && y + h <= SCREEN_H, `${id} #${r.n}`).toBe(true);
+      expect(r.targetArt.parts.reduce((a, p) => a + p.px, 0), `${id} #${r.n}`).toBe(r.targetArt.px);
     }
   });
 });
