@@ -139,6 +139,15 @@ export function hotspotHintOff(screen: Pick<ScreenData, 'hotspots'>, puzzle: Puz
   return v?.hint === false;
 }
 
+/**
+ * 지금 상태에서 이 원거리 동사가 대상 앞까지 걸어가나(#1158). 상자·이름과 같은 첫 일치 `variants`의 `walkUp`에 그 동사가 있다.
+ * 핫스팟이 아니면 false. 퍼즐 판정(`step`·BFS)은 안 읽는다.
+ */
+export function hotspotWalksUp(screen: Pick<ScreenData, 'hotspots'>, puzzle: PuzzleState, id: string, verb: Verb): boolean {
+  const v = screen.hotspots[id]?.variants?.find((variant) => flagsMatch(puzzle, variant.when.flags));
+  return v?.walkUp?.includes(verb) === true;
+}
+
 /** 상자를 크기 그대로, 아래 가운데가 `at`에 오게 옮긴다. 가로는 `at.x − 폭/2` 반올림(`carriedPlace`와 같은 셈). */
 export function placedBox(box: HitBox, at: Point): HitBox {
   return { left: Math.round(at.x - box.width / 2), top: at.y - box.height, width: box.width, height: box.height };

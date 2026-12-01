@@ -8,6 +8,11 @@ export type { CharacterId };
 export type Verb = 'move' | 'look' | 'hand' | 'stretch' | 'stomp' | 'squeak' | 'item';
 export type AbilityVerb = 'stretch' | 'stomp' | 'squeak';
 export const VERBS: readonly Verb[] = ['move', 'look', 'hand', 'stretch', 'stomp', 'squeak', 'item'];
+/**
+ * 원거리 동사(`ui-interaction.md` 5-1절, #219): 대상 앞까지 걷지 않고 대상 쪽으로 돌아서기만 한다.
+ * 핫스팟 변형 `walkUp`이 상태별로 이 중 일부를 걷게 한다(#1158). 엔진(`approachPoint`)과 검사(`validate`)가 같은 목록을 읽는다.
+ */
+export const TURN_VERBS: readonly Verb[] = ['squeak', 'look'];
 
 /** 내부 좌표 사각형 [x, y, w, h]. */
 export type Box = [number, number, number, number];
@@ -106,6 +111,13 @@ export interface HotspotVariant {
    * (말풍선 가림, 비켜 서기, `cover.ts`) 상태마다 빼면 그쪽까지 바뀐다. 퍼즐 판정은 안 읽는다. `box`와 같은 첫 일치 변형에서 읽는다.
    */
   hint?: false;
+  /**
+   * 이 상태에서 대상 앞까지 걸어갈 원거리 동사(#1158, `laundromat-v2.md` 16-13-5). 목록의 동사는 `stretch`·`hand`처럼
+   * 대상 옆 자리로 걸어가서 행동한다. 목록 밖 원거리 동사는 그대로 돌아서기만 한다(빨래방 `washer` 낀 동전: `["squeak"]`, `look`은 안 걸음).
+   * `TURN_VERBS` 안의 동사만, `hintAbility` 있는 핫스팟만, 빈 배열·같은 동사 두 번은 검사 오류. 퍼즐 판정(`step`·BFS)과 세이브는
+   * 안 읽는다(UI 연출만). `box`와 같은 첫 일치 변형에서 읽는다.
+   */
+  walkUp?: Verb[];
 }
 
 export interface HotspotDef {

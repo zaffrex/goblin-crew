@@ -251,6 +251,21 @@ describe('validateScreen', () => {
     expect(toy.errors).toEqual([expect.objectContaining({ code: 'schema', path: 'hotspots.basket.variants[0].hint' })]);
   });
 
+  it('variant walkUp lists ranged verbs once, on a hotspot with hintAbility (#1158)', () => {
+    const at = (p: string) => [expect.objectContaining({ code: 'schema', path: `hotspots.magpie.variants[0].walkUp${p}` })];
+    expect(mutate((s) => (s.hotspots.magpie.variants[0].walkUp = ['squeak'])).errors).toEqual([]);
+    expect(mutate((s) => (s.hotspots.magpie.variants[0].walkUp = ['squeak', 'look'])).errors).toEqual([]);
+    expect(mutate((s) => (s.hotspots.magpie.variants[0].walkUp = [])).errors).toEqual(at(''));
+    expect(mutate((s) => (s.hotspots.magpie.variants[0].walkUp = 'squeak')).errors).toEqual(at(''));
+    // 원래 걷는 동사·모르는 동사는 오류.
+    expect(mutate((s) => (s.hotspots.magpie.variants[0].walkUp = ['stomp'])).errors).toEqual(at('[0]'));
+    expect(mutate((s) => (s.hotspots.magpie.variants[0].walkUp = ['look', 'fly'])).errors).toEqual(at('[1]'));
+    expect(mutate((s) => (s.hotspots.magpie.variants[0].walkUp = ['squeak', 'squeak'])).errors).toEqual(at('[1]'));
+    // 장난감(hintAbility 없음)에는 못 둔다.
+    const toy = mutate((s) => (s.hotspots.basket.variants = [{ when: s.hotspots.magpie.variants[0].when, walkUp: ['squeak'] }]));
+    expect(toy.errors).toEqual([expect.objectContaining({ code: 'schema', path: 'hotspots.basket.variants[0].walkUp' })]);
+  });
+
   it('checks box size, screen bounds, and warns on HUD overlap', () => {
     expect(codes(mutate((s) => (s.hotspots.basket.box = [144, 212, 20, 24])))).toEqual(['box-small']);
     expect(codes(mutate((s) => (s.hotspots.basket.box = [470, 212, 24, 24])))).toEqual(['box-offscreen']);
