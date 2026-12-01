@@ -28,6 +28,13 @@ type Listener = (params: Json, sessionId?: string) => void;
 
 const NO_PORT = 'Chrome이 디버깅 포트를 열지 않았어요 (샌드박스 문제면 --no-sandbox)';
 
+/**
+ * CDP 요청 하나가 답을 기다리는 상한. 렌더러가 멈추면 Chrome이 답을 안 보내서, 상한이 없으면 도구 전체가 그 자리에서 멈췄다
+ * (#1093 PM `cover.ts` 빨래방 전체 `try-t6`에서 20분). 넘으면 그 요청만 실패시켜 사례 하나가 ❗로 남고 다음 사례로 간다.
+ * 가장 느린 정상 요청(새 탭 `Page.navigate`·스크린샷)도 몇 초라 60초면 넉넉하다.
+ */
+export const SEND_TIMEOUT_MS = 60_000;
+
 export class Browser {
   private nextId = 1;
   private readonly pending = new Map<number, { resolve: (v: Json) => void; reject: (e: Error) => void }>();
@@ -37,6 +44,8 @@ export class Browser {
   private readonly proc: ChildProcess;
   private readonly profileDir: string;
   private closed = false;
+  /** 요청 하나의 답 상한(ms). 테스트만 줄인다. */
+  sendTimeoutMs = SEND_TIMEOUT_MS;
 
   // 매개변수 프로퍼티는 쓰지 않는다: Node의 타입 제거 실행(--experimental-strip-types)이 지원하지 않는다.
   private constructor(ws: WebSocket, proc: ChildProcess, profileDir: string) {
@@ -121,13 +130,29 @@ export class Browser {
     const id = this.nextId++;
     if (this.closed) return Promise.reject(new Error('CDP 연결이 이미 닫혔어요'));
     return new Promise((resolve, reject) => {
-      this.pending.set(id, { resolve, reject });
+      const timer = setTimeout(() => {
+        this.pending.delete(id);
+        reject(new Error(`CDP ${method}: ${this.sendTimeoutMs}ms 안에 답이 없어요 (렌더러 멈춤?)`));
+      }, this.sendTimeoutMs);
+      timer.unref();
+      this.pending.set(id, {
+        resolve: (v) => {
+          clearTimeout(timer);
+          resolve(v);
+        },
+        reject: (e) => {
+          clearTimeout(timer);
+          reject(e);
+        },
+      });
       this.ws.send(JSON.stringify({ id, method, params, ...(sessionId ? { sessionId } : {}) }));
     });
   }
 
-  on(method: string, fn: Listener): void {
+  /** 이벤트 듣기. 돌려준 함수를 부르면 그만 듣는다(`Page.close`가 쓴다). */
+  on(method: string, fn: Listener): () => void {
     this.listeners.set(method, [...(this.listeners.get(method) ?? []), fn]);
+    return () => this.listeners.set(method, (this.listeners.get(method) ?? []).filter((f) => f !== fn));
   }
 
   /** 새 브라우저 컨텍스트(쿠키·캐시·localStorage 분리)에 탭 하나. 뷰포트마다 따로 쓴다. */
@@ -135,7 +160,7 @@ export class Browser {
     const { browserContextId } = (await this.send('Target.createBrowserContext')) as { browserContextId: string };
     const { targetId } = (await this.send('Target.createTarget', { url: 'about:blank', browserContextId })) as { targetId: string };
     const { sessionId } = (await this.send('Target.attachToTarget', { targetId, flatten: true })) as { sessionId: string };
-    const page = new Page(this, sessionId);
+    const page = new Page(this, sessionId, { targetId, browserContextId });
     await page.init();
     return page;
   }
@@ -195,27 +220,35 @@ export class Page {
 
   private readonly browser: Browser;
   private readonly sessionId: string;
+  private readonly target: { targetId: string; browserContextId: string };
+  private readonly unsubscribe: (() => void)[] = [];
 
-  constructor(browser: Browser, sessionId: string) {
+  constructor(browser: Browser, sessionId: string, target: { targetId: string; browserContextId: string }) {
     this.browser = browser;
     this.sessionId = sessionId;
-    browser.on('Runtime.consoleAPICalled', (p, sid) => {
+    this.target = target;
+    this.listen(browser);
+  }
+
+  private listen(browser: Browser): void {
+    const on = (method: string, fn: Listener) => this.unsubscribe.push(browser.on(method, fn));
+    on('Runtime.consoleAPICalled', (p, sid) => {
       if (sid !== this.sessionId || p.type !== 'error') return;
       const args = (p.args as { value?: unknown; description?: string }[]) ?? [];
       this.errors.push({ source: 'console', text: args.map((a) => a.description ?? String(a.value)).join(' ') });
     });
-    browser.on('Runtime.exceptionThrown', (p, sid) => {
+    on('Runtime.exceptionThrown', (p, sid) => {
       if (sid !== this.sessionId) return;
       const d = p.exceptionDetails as { text?: string; exception?: { description?: string } };
       this.errors.push({ source: 'exception', text: d.exception?.description ?? d.text ?? 'exception' });
     });
     // 네트워크 실패(404 등)는 콘솔 API가 아니라 Log 도메인으로 온다.
-    browser.on('Log.entryAdded', (p, sid) => {
+    on('Log.entryAdded', (p, sid) => {
       if (sid !== this.sessionId) return;
       const e = p.entry as { level: string; text: string; url?: string };
       if (e.level === 'error') this.errors.push({ source: 'log', text: `${e.text}${e.url ? ` (${e.url})` : ''}` });
     });
-    browser.on('Page.loadEventFired', (_p, sid) => {
+    on('Page.loadEventFired', (_p, sid) => {
       if (sid !== this.sessionId) return;
       const waiters = this.loadWaiters;
       this.loadWaiters = [];
@@ -291,6 +324,20 @@ export class Page {
   async screenshot(file: string): Promise<void> {
     const { data } = (await this.send('Page.captureScreenshot', { format: 'png' })) as { data: string };
     writeFileSync(file, Buffer.from(data, 'base64'));
+  }
+
+  /**
+   * 탭과 그 브라우저 컨텍스트를 닫는다. 사례마다 새 탭을 여는 도구(`cover.ts`·`frames.ts`)가 안 닫으면 탭마다 게임 루프가
+   * 계속 돌아 뒤 사례일수록 느려진다(빨래방 52사례×4크기 = 탭 208개). 이미 닫혔거나 브라우저가 죽었어도 던지지 않는다.
+   */
+  async close(): Promise<void> {
+    for (const off of this.unsubscribe.splice(0)) off();
+    try {
+      await Promise.race([this.browser.send('Target.closeTarget', { targetId: this.target.targetId }), sleep(2000)]);
+      await Promise.race([this.browser.send('Target.disposeBrowserContext', { browserContextId: this.target.browserContextId }), sleep(2000)]);
+    } catch {
+      // 이미 닫힘
+    }
   }
 }
 

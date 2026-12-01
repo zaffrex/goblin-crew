@@ -363,3 +363,80 @@ describe('placeBubble speaker face (#967·#970: 화자 얼굴 > 단서 > 동료 
     expect(placeBubble(ppik, size, area, O, [ceiling])).toEqual(placeBubble(withoutFace(ppik), size, area, O, [ceiling]));
   });
 });
+
+describe('placeBubble slide above (#1145: 위 자리를 옆으로 밀어 작은 단서 비우기)', () => {
+  // 667×375 @2(CSS 1.0배). 빨래방 ⑤ 모양: ノビー(x 232) 위 말풍선이 낀 동전(keep 178–190)을 덮고,
+  // 오른쪽 옆으로 가면 プピ(몸 x 305–335) 머리를 덮는다.
+  const O: BubbleOptions = { margin: 4, gap: 9, tailInset: 14, avoidGap: 4 };
+  const g = (left: number, top: number, width: number, height: number) => ({ left: PHONE.left + left, top: PHONE.top + top, width, height });
+  const boxOf = (p: { left: number; top: number }, s: { width: number; height: number }) => ({ left: p.left, top: p.top, width: s.width, height: s.height });
+  const hit = (a: { left: number; top: number; width: number; height: number }, b: typeof a) =>
+    a.left < b.left + b.width && b.left < a.left + a.width && a.top < b.top + b.height && b.top < a.top + a.height;
+  const nobi = { x: PHONE.left + 232, top: PHONE.top + 200, bottom: PHONE.top + 252, left: PHONE.left + 218, right: PHONE.left + 246 };
+  const COIN = g(178, 173, 12, 8);
+  const PUPI = g(305, 196, 30, 56);
+  const size = { width: 106, height: 34 };
+
+  it('slides the above place right off the stuck coin instead of going beside onto Pupi', () => {
+    const old = placeBubble(nobi, size, PHONE, O, [], []);
+    expect(hit(boxOf(old, size), COIN)).toBe(true);
+    const p = placeBubble(nobi, size, PHONE, O, [], [COIN], [PUPI]);
+    expect(p.side).toBeUndefined();
+    expect(p.below).toBe(false);
+    expect(p.top).toBe(old.top);
+    expect(p.left).toBe(Math.ceil(COIN.left + COIN.width)); // 정수 CSS px로 올린다
+    expect(p.left + p.tailX).toBe(nobi.x);
+    expect(hit(boxOf(p, size), COIN)).toBe(false);
+    expect(hit(boxOf(p, size), PUPI)).toBe(false);
+  });
+
+  it('does not slide when the first place only clips a big hotspot by less than COST_EPS', () => {
+    // 세탁기처럼 큰 핫스팟 위 끝을 몇 %만 스치면 예전처럼 가운데 그대로다(pictureKeep.test.ts 9% 사례와 같은 규칙).
+    const washer = g(177, 188, 38, 64);
+    const noEdges = { x: nobi.x, top: nobi.top, bottom: nobi.bottom };
+    expect(placeBubble(noEdges, size, PHONE, O, [], [washer])).toEqual(placeBubble(noEdges, size, PHONE, O, []));
+    // 같은 자리에서 작은 동전을 덮으면 민다.
+    expect(placeBubble(noEdges, size, PHONE, O, [], [washer, COIN]).left).not.toBe(placeBubble(noEdges, size, PHONE, O, []).left);
+  });
+
+  it('slides to the nearer side (left when the clue sits on the right end)', () => {
+    const clue = g(270, 173, 12, 8);
+    const p = placeBubble(nobi, size, PHONE, O, [], [clue]);
+    expect(p.side).toBeUndefined();
+    expect(p.left).toBe(Math.floor(clue.left - size.width));
+    expect(hit(boxOf(p, size), clue)).toBe(false);
+  });
+
+  it('may cover a toy while sliding, like the first place does', () => {
+    const toy = { ...g(200, 150, 140, 10), toy: true };
+    const p = placeBubble(nobi, size, PHONE, O, [], [COIN, toy], [PUPI]);
+    expect(p.side).toBeUndefined();
+    expect(hit(boxOf(p, size), COIN)).toBe(false);
+  });
+
+  it('does not slide onto a teammate body or an avoid box, and falls back as before', () => {
+    // 동전 오른쪽에 동료(키 큰 ズッシー 머리), 왼쪽은 피할 상자: 밀 곳이 없으면 예전 순서(옆 → 후보 비교)다.
+    const mate = g(186, 150, 120, 10);
+    const avoid = [g(60, 150, 120, 10)];
+    expect(placeBubble(nobi, size, PHONE, O, avoid, [COIN], [mate])).toEqual(placeBubble(nobi, size, PHONE, O, avoid, [COIN, mate], [mate]));
+    expect(placeBubble(nobi, size, PHONE, O, avoid, [COIN], [mate]).side).toBeDefined();
+  });
+
+  it('gives up when the tail could no longer point at the speaker', () => {
+    // 말풍선 폭 전체를 덮는 단서는 꼬리를 tailInset 안에 두고는 못 비운다.
+    const long = g(150, 173, 170, 8);
+    const p = placeBubble(nobi, size, PHONE, O, [], [long]);
+    expect(p.side).toBeDefined();
+  });
+
+  it('does not slide a flipped (below) place', () => {
+    // 위가 넘쳐 발 아래로 뒤집힌 자리가 단서를 덮는다. 몸 끝(left/right)이 없어 옆 자리는 없고, 위로 끌어온 자리도
+    // 다른 단서를 통째로 덮어 더 싸지 않다. 그래서 아래 자리 그대로여야 한다. 아래 자리를 밀면(가로로 단서를 비우면) 여기서 깨진다.
+    const high = { x: PHONE.left + 232, top: PHONE.top + 20, bottom: PHONE.top + 70 };
+    const old = placeBubble(high, size, PHONE, O, []);
+    expect(old.below).toBe(true);
+    const under = g(180, 80, 12, 8);
+    expect(hit(boxOf(old, size), under)).toBe(true);
+    expect(placeBubble(high, size, PHONE, O, [], [under, g(220, 10, 12, 8)])).toEqual(old);
+  });
+});

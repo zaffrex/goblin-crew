@@ -5,9 +5,9 @@
 //
 // 사례 목록은 화면별 파일 `cases/<화면 ID>.ts`에 있다(#466 2부). `--screen`으로 고르고 `?screen=<id>`로 연다.
 //
-// 사용: node --import ./scripts/playtest/register.mjs scripts/playtest/frames.ts [--screen magpie_nest] [--url <URL>] [--out <폴더>] [--every 120] [--tail 1500] [--mobile] [--no-sandbox] [--only <사례 ID 일부>]
+// 사용: node --import ./scripts/playtest/register.mjs scripts/playtest/frames.ts [--screen magpie_nest] [--url <URL>] [--out <폴더>] [--every 120] [--tail 1500] [--view D1|D4|M3|M1 | --mobile] [--no-sandbox] [--only <사례 ID 일부>] [--no-bubble]
 // 결과: <out>/<사례>/f00.png…, <out>/<사례>.png(모음), <out>/report.md(사례별 말풍선 글·게이지·프레임 수).
-// <out> 기본값은 `playtest-out/frames/<화면 ID>`.
+// <out> 기본값은 `playtest-out/frames/<화면 ID>`(`--no-bubble`이면 `<화면 ID>-nobubble`).
 
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
@@ -19,6 +19,7 @@ import { CASES_BY_SCREEN, type FrameCase } from './cases/index.ts';
 import { Browser, sleep, type Page } from './cdp.ts';
 import { internalToPage, type Rect } from './coords.ts';
 import { planAction, type Input, type Layout } from './plan.ts';
+import { pickView } from './views.ts';
 
 const { values: args } = parseArgs({
   options: {
@@ -28,10 +29,18 @@ const { values: args } = parseArgs({
     screen: { type: 'string', default: 'magpie_nest' },
     every: { type: 'string', default: '120' },
     tail: { type: 'string', default: '1500' },
+    /** 체크리스트 1절 크기 이름 하나(`views.ts`). 기본 D1, `--mobile`만 주면 M3. 둘을 같이 주면 에러. */
+    view: { type: 'string' },
     mobile: { type: 'boolean', default: false },
     'no-sandbox': { type: 'boolean', default: false },
     /** 사례 ID에 이 글자가 든 것만 찍는다(예: `--only move`). */
     only: { type: 'string', default: '' },
+    /**
+     * 말풍선(`#bubble`, 꼬리 포함)을 안 보이게 하고 찍는다(#1181 "왜" 관문). 그림만으로 원인 → 결과가 읽히는지 볼 때 쓴다.
+     * 글은 그대로 기록돼서 report.md "말풍선" 칸에 남는다. 판정자는 모음 PNG를 먼저 보고 report.md는 나중에 연다.
+     * 이름 라벨(`#label`)·게이지 컷(`#faint`)은 그대로 둔다(라벨은 우리 판의 "보이는 것" 길 중 하나라서).
+     */
+    'no-bubble': { type: 'boolean', default: false },
   },
 });
 
@@ -68,9 +77,11 @@ const PROBE = `(() => {
   hook('#faint');
 })();`;
 
-const VIEWPORT = args.mobile
-  ? { name: 'mobile', width: 844, height: 390, dpr: 3, input: 'touch' as Input }
-  : { name: 'desktop', width: 1280, height: 720, dpr: 1, input: 'mouse' as Input };
+/** `--no-bubble`: 페이지를 연 직후 붙이는 CSS. `visibility`라 `hidden` 속성·글은 안 건드리고 PROBE 기록은 그대로다. */
+const HIDE_BUBBLE = `(() => { const s = document.createElement('style'); s.textContent = '#bubble { visibility: hidden !important; }'; document.head.appendChild(s); })()`;
+
+const PICKED = pickView(args.view, args.mobile!);
+const VIEWPORT = { ...PICKED, input: (PICKED.mobile ? 'touch' : 'mouse') as Input };
 
 const layoutOf = (page: Page) => page.evaluate<Layout>('window.__gcLayout()');
 const canvasRect = (page: Page) =>
@@ -106,13 +117,15 @@ interface CaseResult {
   id: string;
   why: string;
   frames: { file: string; ms: number; busy: boolean }[];
+  /** 마지막 탭 **직전** 한 장(`before.png`). 행동이 없는 사례(진입·대기)는 null. */
+  before: string | null;
   said: string[];
   gauge: number | null;
   error: string | null;
 }
 
 async function runCase(browser: Browser, c: FrameCase, outDir: string): Promise<CaseResult> {
-  const r: CaseResult = { id: c.id, why: c.why, frames: [], said: [], gauge: null, error: null };
+  const r: CaseResult = { id: c.id, why: c.why, frames: [], before: null, said: [], gauge: null, error: null };
   const dir = join(outDir, c.id);
   mkdirSync(dir, { recursive: true });
   const page = await browser.newPage();
@@ -127,6 +140,8 @@ async function runCase(browser: Browser, c: FrameCase, outDir: string): Promise<
       if (i > 100) throw new Error('5초 안에 window.__gcLayout 훅이 생기지 않음');
       await sleep(50);
     }
+    // 시작 카드를 닫기 전이라 첫 프레임 전에 붙는다.
+    if (args['no-bubble']) await page.evaluate(HIDE_BUBBLE);
     const send = async (at: { x: number; y: number }) => {
       const p = internalToPage(at, await canvasRect(page));
       if (VIEWPORT.input === 'touch') await page.tap(p);
@@ -156,6 +171,11 @@ async function runCase(browser: Browser, c: FrameCase, outDir: string): Promise<
         await sleep(80);
         await waitBusy(page, false);
       }
+      // "왜" 관문(#1181, #1186 ○ 조건): 원인이 행동 **전** 그림에 있나를 볼 칸. `f00`은 마지막 탭 뒤라
+      // (`pointerdown`에서 바로 처리) 행동 전 칸이 아니다. 걷기 같은 queue 밖 움직임도 멈춘 뒤 찍는다.
+      await waitStill(page);
+      await page.screenshot(join(dir, 'before.png'));
+      r.before = 'before.png';
       from = await page.evaluate<number>('window.__ptSaid.length');
       await send(plan.taps[plan.taps.length - 1]!.at);
     }
@@ -180,6 +200,8 @@ async function runCase(browser: Browser, c: FrameCase, outDir: string): Promise<
     r.gauge = (await layoutOf(page)).gauge;
   } catch (e) {
     r.error = (e as Error).message;
+  } finally {
+    await page.close();
   }
   return r;
 }
@@ -188,12 +210,12 @@ async function runCase(browser: Browser, c: FrameCase, outDir: string): Promise<
 async function contactSheet(browser: Browser, r: CaseResult, outDir: string): Promise<string | null> {
   if (r.frames.length === 0) return null;
   const cols = 6;
+  const cell = (src: string, caption: string) => `<figure><img src="${r.id}/${src}" width="${w}" height="${h}"><figcaption>${caption}</figcaption></figure>`;
   const w = Math.round(VIEWPORT.width / 4);
   const h = Math.round(VIEWPORT.height / 4);
-  const rows = Math.ceil(r.frames.length / cols);
-  const cells = r.frames
-    .map((f) => `<figure><img src="${r.id}/${f.file}" width="${w}" height="${h}"><figcaption>${f.ms}ms${f.busy ? '' : ' · idle'}</figcaption></figure>`)
-    .join('');
+  const rows = Math.ceil((r.frames.length + (r.before ? 1 : 0)) / cols);
+  const cells =
+    (r.before ? cell(r.before, 'before (pre-tap)') : '') + r.frames.map((f) => cell(f.file, `${f.ms}ms${f.busy ? '' : ' · idle'}`)).join('');
   const html = `<!doctype html><meta charset="utf-8"><style>
 body{margin:0;background:#222;color:#eee;font:12px monospace;display:grid;grid-template-columns:repeat(${cols},${w}px);gap:4px;padding:4px}
 figure{margin:0}img{display:block;image-rendering:pixelated}figcaption{padding:1px 2px}
@@ -201,18 +223,22 @@ figure{margin:0}img{display:block;image-rendering:pixelated}figcaption{padding:1
   const htmlFile = join(outDir, `${r.id}.html`);
   writeFileSync(htmlFile, html);
   const page = await browser.newPage();
-  await page.setViewport({ width: cols * (w + 4) + 4, height: rows * (h + 22) + 4, dpr: 1, mobile: false });
-  await page.goto(pathToFileURL(resolve(htmlFile)).href);
   const png = `${r.id}.png`;
-  await page.screenshot(join(outDir, png));
+  try {
+    await page.setViewport({ width: cols * (w + 4) + 4, height: rows * (h + 22) + 4, dpr: 1, mobile: false });
+    await page.goto(pathToFileURL(resolve(htmlFile)).href);
+    await page.screenshot(join(outDir, png));
+  } finally {
+    await page.close();
+  }
   return png;
 }
 
 async function main(): Promise<number> {
-  const outDir = args.out || join('playtest-out', 'frames', SCREEN_ID);
+  const outDir = args.out || join('playtest-out', 'frames', args['no-bubble'] ? `${SCREEN_ID}-nobubble` : SCREEN_ID);
   mkdirSync(outDir, { recursive: true });
   const browser = await Browser.launch({ noSandbox: args['no-sandbox'] });
-  const L = [`# 특기 연출 프레임 \`${SCREEN_ID}\` (${new Date().toISOString()})`, '', `- URL: ${args.url} \`?screen=${SCREEN_ID}\` (${VIEWPORT.name} ${VIEWPORT.width}×${VIEWPORT.height})`, `- 마지막 탭(행동이 없는 사례는 시작 카드 닫기)부터 ${EVERY}ms마다(사례별 간격이 있으면 그 값), 연출이 끝난 뒤 ${TAIL}ms까지`, '- 판정은 사람이 모음 그림을 보고 한다: **말풍선을 안 읽어도 특기를 썼다는 게 보이는가**', '- 단서 대조(#468)의 판정자는 이 표의 "보는 것" 칸을 읽기 전에 모음 PNG만 보고 한 줄을 적는다', '', '| 사례 | 보는 것 | 프레임 | 말풍선 | 게이지 | 모음 |', '|---|---|---|---|---|---|'];
+  const L = [`# 특기 연출 프레임 \`${SCREEN_ID}\` (${new Date().toISOString()})`, '', `- URL: ${args.url} \`?screen=${SCREEN_ID}\` (${VIEWPORT.name} ${VIEWPORT.width}×${VIEWPORT.height})`, `- 마지막 탭(행동이 없는 사례는 시작 카드 닫기)부터 ${EVERY}ms마다(사례별 간격이 있으면 그 값), 연출이 끝난 뒤 ${TAIL}ms까지`, '- 행동이 있는 사례는 마지막 탭 **직전** 한 장(`before.png`)을 모음 맨 앞 칸에 둔다(#1181 "왜" 관문: 원인이 행동 전 그림에 있나)', '- 판정은 사람이 모음 그림을 보고 한다: **말풍선을 안 읽어도 특기를 썼다는 게 보이는가**', ...(args['no-bubble'] ? ['- **말풍선 끔**(`--no-bubble`): 모음 PNG에는 말풍선이 없다. 아래 "말풍선" 칸은 모음을 보고 납득 한 줄을 적은 **뒤에** 읽는다(#1181)'] : []), '- 단서 대조(#468)의 판정자는 이 표의 "보는 것" 칸을 읽기 전에 모음 PNG만 보고 한 줄을 적는다', '', '| 사례 | 보는 것 | 프레임 | 말풍선 | 게이지 | 모음 |', '|---|---|---|---|---|---|'];
   let failed = false;
   try {
     for (const c of CASES.filter((x) => x.id.includes(args.only))) {
@@ -220,7 +246,7 @@ async function main(): Promise<number> {
       const sheet = await contactSheet(browser, r, outDir);
       const said = r.said.map((t) => t.replace(/\n/g, ' / ')).join(' ⏵ ') || '-';
       if (r.error) failed = true;
-      L.push(`| ${r.id} | ${r.why} | ${r.frames.length} | ${said} | ${r.gauge ?? '-'} | ${sheet ?? '-'}${r.error ? ` ❌ ${r.error}` : ''} |`);
+      L.push(`| ${r.id} | ${r.why} | ${r.frames.length}${r.before ? ' + before' : ''} | ${said} | ${r.gauge ?? '-'} | ${sheet ?? '-'}${r.error ? ` ❌ ${r.error}` : ''} |`);
     }
   } finally {
     await browser.close();

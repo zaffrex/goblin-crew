@@ -114,9 +114,35 @@ function gustSlant(img, x0, y0, x1, y1) {
 }
 
 /**
+ * 굵은 비스듬한 줄(이끄는 줄): 한 점마다 white 2px 심 + 양옆 lint 1px(lint · white · white · lint).
+ * 밝은 바탕(빨래방 세탁기 윗판 cotton)에서는 white가 묻혀도 양옆 lint 두 줄이 남아 줄 모양이 끊기지 않는다.
+ * 심이 2px라 white가 절반이어서 woodL 띠(lint와 차 29)에서도 명도 차 검사를 지킨다. 끝 1점은 lint만(가늘게 빠짐).
+ */
+function gustSlantBold(img, x0, y0, x1, y1) {
+  const dx = Math.abs(x1 - x0), dy = -Math.abs(y1 - y0);
+  const sx = x0 < x1 ? 1 : -1, sy = y0 < y1 ? 1 : -1;
+  let err = dx + dy, x = x0, y = y0;
+  for (;;) {
+    if (x === x1 && y === y1) {
+      img.set(x, y, C.lint);
+      img.set(x + 1, y, C.lint);
+      break;
+    }
+    img.set(x - 1, y, C.lint);
+    img.set(x, y, C.white);
+    img.set(x + 1, y, C.white);
+    img.set(x + 2, y, C.lint);
+    const e2 = 2 * err;
+    if (e2 >= dy) { err += dy; x += sx; }
+    if (e2 <= dx) { err += dx; y += sy; }
+  }
+}
+
+/**
  * 위로 부는 바람(`sound.puff`, #1093 ⑥ `washer_go`): 가로 `wind`는 끝이 부리 높이에서 멈춰 문 안 수건을 가리킨다.
  * ⑥ 투입 홈 보풀은 부리에서 옆 약 30px·위 약 38px이라, 이 칸은 기울기 약 4:3으로 위로 분다. 가운데 줄 끝이 보풀 바로 앞(약 6px)에서 멈춘다.
  * 0 훅(부리 앞 짧은 두 줄) → 1 퍼짐(긴 줄 3). 30×40, 기준 = 왼쪽 아래(부리), 오른쪽 위로 분다(왼쪽이면 뒤집기, `wind`와 같다).
+ * 칸 1 가운데 줄만 굵다(`gustSlantBold`): 재확인 2에서 바람 언급이 2회 연속 0이었고, 끝이 cotton 윗판 위라 white가 묻혔다(#1093).
  */
 function windUp(k) {
   const img = new Image(30, 40);
@@ -124,7 +150,7 @@ function windUp(k) {
     gustSlant(img, 1, 34, 5, 29);
     gustSlant(img, 3, 38, 8, 32);
   } else {
-    gustSlant(img, 1, 36, 24, 5); // 가운데: 보풀 쪽
+    gustSlantBold(img, 1, 36, 24, 5); // 가운데: 보풀 쪽, 이끄는 줄
     gustSlant(img, 0, 30, 11, 15); // 위 짧은 줄
     gustSlant(img, 6, 38, 15, 26); // 아래 줄(⑥에서 통 테두리 앞에서 멈춤)
   }

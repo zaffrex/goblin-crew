@@ -11,11 +11,12 @@ import { join } from 'node:path';
 import { TICK_MS } from '../../src/core/config';
 import { CHARACTERS } from '../../src/core/characters';
 import type { Action, CharactersData, ScreenData } from '../../src/core/puzzle/types';
-import { carried, createScene, isBusy, sceneLayout, sceneTap, sceneTick, shownFlags, type SceneData, type SceneState } from '../../src/core/scene';
+import { activeFx, boardDrop, carried, charPose, createScene, isBusy, sceneLayout, sceneTap, sceneTick, shownFlags, type SceneData, type SceneState } from '../../src/core/scene';
 import { hotspotPresent } from '../../src/core/puzzle/types';
 import { parseSceneArt } from '../../src/core/sceneArt';
-import { parseSpriteMeta } from '../../src/core/sprite';
-import { parsePropFxMeta } from '../../src/core/propFx';
+import { parseSpriteMeta, spriteBeak, spriteFacing } from '../../src/core/sprite';
+import { parsePropFxMeta, sourcePlace } from '../../src/core/propFx';
+import { decodeIndexed } from './png';
 import { CASES_BY_SCREEN } from '../../scripts/playtest/cases/index';
 import { planAction, type Input } from '../../scripts/playtest/plan';
 
@@ -296,5 +297,65 @@ describe('laundromat C7 ⑥ 바람: 꽉 쥔 칸에 プピッ+바람, 바람 퍼�
     expect(windLast).toBeLessThan(squeeze + 60);
     // 바람 다음 줄 신호는 물건 줄만 당긴다: 부르르(`rattle washer`, fx)는 lint_blow 뒤 같은 줄 차례라 닭 연출이 끝난 뒤다.
     expect(first['fx:rattle']).toBeGreaterThanOrEqual(squeeze + 60);
+  });
+});
+
+// ⑥ 바람 끝 ↔ 낀 동전 keep 상자(#1172 Theo 리뷰 우려). 바람 가운데 줄은 보풀을 "가리켜야" 하지만, 낀 동전·보풀 띠
+// (그림 keep 상자, 결정 2a6853af)를 덮으면 원인이 바람 그림에 묻힌다. #1172 배포본에서 줄 끝(y 183)은 상자 아래끝(y 180) 밑 세로 2px다.
+// 가로 범위는 상자 안이라 "바로 밑에서 위를 가리킴"이다. 멀어지면(빈 줄 > 5px) 보풀을 안 가리키는 그림이 된다.
+// 그림(`wind_up` 칸 모양·anchor), プピ 부리 점(`beak`), 걸어가는 자리(`walkUp` 설 곳)가 바뀌면 이 거리가 같이 움직여서 한 곳에서 막는다.
+// 부는 점은 엔진 `main.ts` `beakAt`과 같은 식이다(바람이 시작된 틱의 칸 부리 점, 판 위면 발 내림).
+describe('laundromat C7 ⑥ 바람 끝: 낀 동전 keep 상자를 안 덮고 가까이서 멈춘다 (#1172)', () => {
+  const fxMeta = sceneData.propFx!;
+  const fxPng = decodeIndexed(readFileSync(join(ROOT, 'public', 'ui', 'prop-fx.png')));
+  const stuck = sheet.objects.find((o) => o.key === 'washer')!.states!.find((p) => p.when?.flags?.['coin.stuck'] === true);
+  const keep = (stuck && 'keep' in stuck ? stuck.keep : undefined)?.[0];
+  if (!keep) throw new Error('washer 낀 동전 모습 줄에 keep 상자 없음');
+
+  /** 화면에 칠해지는 바람 픽셀(알파 > 0). 뒤집힌 칸은 엔진 `drawSourceFx`처럼 좌우를 뒤집는다. */
+  function windPixels(p: { src: readonly number[]; x: number; y: number; flip: boolean }): [number, number][] {
+    const [sx, sy, w, h] = p.src as [number, number, number, number];
+    const out: [number, number][] = [];
+    for (let y = 0; y < h; y++)
+      for (let x = 0; x < w; x++)
+        if (fxPng.rgba[((sy + y) * fxPng.width + sx + x) * 4 + 3]! > 0) out.push([p.x + (p.flip ? w - 1 - x : x), p.y + y]);
+    return out;
+  }
+
+  it('바람이 도는 매 틱: keep 상자 안 픽셀 0, 칸 1 줄 끝과 상자 사이 빈 줄 1~5px(#1172 배포본 세로 2px)', () => {
+    const s = createScene(sceneData);
+    while (isBusy(s)) sceneTick(sceneData, s);
+    const c = CASES_BY_SCREEN.laundromat!.find((x) => x.id === 'aha-7-go')!;
+    for (const a of c.pre ?? []) tapAndWait(s, a, 'mouse');
+    const plan = planAction(sceneData.screen, sceneLayout(sceneData, s), c.action!, 'mouse', {});
+    for (const t of plan.taps) sceneTap(sceneData, s, t.at, 0, false);
+    const [kx, ky, kw, kh] = keep;
+    const inKeep = ([x, y]: [number, number]) => x >= kx && x < kx + kw && y >= ky && y < ky + kh;
+    let drawn = 0;
+    let frame1Gap: number | null = null;
+    for (let i = 0; i < 20_000 && isBusy(s); i++) {
+      sceneTick(sceneData, s);
+      const f = activeFx(s).find((x) => x.effect === 'wind_up');
+      if (!f) continue;
+      const pose = charPose(sceneData, s, 'ppik');
+      const then = pose.event ? { ...pose, event: { ...pose.event, ms: Math.round(pose.event.ms - f.t * TICK_MS) } } : pose;
+      const w = s.walkers.ppik;
+      const at = spriteBeak(sprites.ppik!, then, w.x, w.y + boardDrop(sceneData, s, 'ppik'), spriteFacing(sprites.ppik!, then, w.facing));
+      expect(at, `${f.t}틱: 부리 점 없음(바람이 안 그려짐)`).not.toBeNull();
+      const p = sourcePlace(fxMeta, 'wind_up', at!, f.t * TICK_MS);
+      if (!p) continue;
+      drawn++;
+      const px = windPixels(p);
+      expect(px.filter(inKeep), `${f.t}틱 바람 픽셀이 keep [${keep}] 안`).toEqual([]);
+      // 칸 1(퍼짐): 바람 픽셀과 상자 사이 빈 픽셀 줄 수(가로·세로 중 큰 쪽, 맞닿으면 0). 위로 부는 줄 끝은 상자 바로 아래에 온다.
+      if (p.src === fxMeta.anims.wind_up!.frames[1]) {
+        const gap = Math.min(...px.map(([x, y]) => Math.max(kx - x, x - (kx + kw - 1), ky - y, y - (ky + kh - 1)) - 1));
+        frame1Gap = frame1Gap === null ? gap : Math.min(frame1Gap, gap);
+      }
+    }
+    expect(drawn, '바람 칸이 한 번도 안 그려짐').toBeGreaterThan(0);
+    expect(frame1Gap, '칸 1이 안 그려짐').not.toBeNull();
+    expect(frame1Gap!).toBeGreaterThanOrEqual(1);
+    expect(frame1Gap!, '칸 1 줄 끝이 보풀에서 멀어짐(보풀을 안 가리킴)').toBeLessThanOrEqual(5);
   });
 });
