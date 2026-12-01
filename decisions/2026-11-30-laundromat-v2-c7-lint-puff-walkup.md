@@ -2,7 +2,7 @@
 schema: 1
 id: 348c1393-bad0-4bd1-9913-3dc28a3e291e
 title: 빨래방 v2 C7은 낀 동전의 이유를 보풀로 바꾸고, プピ가 세탁기 옆까지 걸어가 바람(sound.puff)으로 보풀을 날려 동전을 넣는다
-status: accepted
+status: superseded
 accepted_via: pr-merge
 decided_at: 2026-11-30
 owner: "@zaffrex"
