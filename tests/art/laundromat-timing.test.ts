@@ -15,6 +15,7 @@ import { carried, createScene, isBusy, sceneLayout, sceneTap, sceneTick, shownFl
 import { hotspotPresent } from '../../src/core/puzzle/types';
 import { parseSceneArt } from '../../src/core/sceneArt';
 import { parseSpriteMeta } from '../../src/core/sprite';
+import { parsePropFxMeta } from '../../src/core/propFx';
 import { CASES_BY_SCREEN } from '../../scripts/playtest/cases/index';
 import { planAction, type Input } from '../../scripts/playtest/plan';
 
@@ -91,6 +92,8 @@ const sceneData: SceneData = {
   art: sheet,
   sprites,
   texts,
+  // 바람(`wind`, #1157) 길이·칸 1 신호. 엔진 `screenData`와 같은 재료.
+  propFx: parsePropFxMeta(JSON.parse(readFileSync(join(ROOT, 'public', 'ui', 'prop-fx.json'), 'utf8'))),
 };
 
 /** 행동 하나를 실제 탭으로 누르고, 마지막 탭부터 연출이 끝날 때까지 틱 수. */
@@ -249,8 +252,9 @@ describe('laundromat C7 ⑥ 보풀 날림: 걸어가서 불고, 날림 직전까
     let startX: number | null = null;
     for (let i = 0; i < 20_000 && isBusy(s); i++) {
       sceneTick(sceneData, s);
-      const ev = s.current?.ev;
-      if (ev && ev.type === 'anim' && ev.target === 'washer' && ev.name === 'lint_blow') {
+      // 바람 칸 1 신호로 겹쳐 뜨므로(#1157) 대기열 차례(`current`)와 겹친 것(`overlays`)을 다 본다.
+      const blowing = [s.current, ...s.overlays].some((p) => p?.ev.type === 'anim' && p.ev.target === 'washer' && p.ev.name === 'lint_blow');
+      if (blowing) {
         startX = s.walkers.ppik.x;
         break;
       }
@@ -258,5 +262,39 @@ describe('laundromat C7 ⑥ 보풀 날림: 걸어가서 불고, 날림 직전까
     }
     expect(startX, 'lint_blow가 재생되지 않음').not.toBeNull();
     expect(Math.abs(startX! - 236), `プピ 발 x ${startX}`).toBeLessThanOrEqual(4);
+  });
+});
+
+// #1157 바람 걸음: `プピッ`과 바람은 꽉 쥔 칸(squeeze 칸 1, 200ms) 신호에 같이 뜨고, 보풀 날림(`lint_blow`)은
+// 바람 칸 1(퍼짐, +100ms)이 뜨는 틱에 겹쳐 시작한다(Luna 그림 조건 #1156). 바람·날림은 닭 연출 1000ms 안에 끝나 ⑥ 길이에 더하지 않는다.
+describe('laundromat C7 ⑥ 바람: 꽉 쥔 칸에 プピッ+바람, 바람 퍼짐 틱에 보풀 날림 (#1157)', () => {
+  it('시작 틱: squeak_text = wind = 쥐기 + 12, lint_blow = wind + 6, 바람 22틱, 다 닭 연출(60틱) 안', () => {
+    const s = createScene(sceneData);
+    while (isBusy(s)) sceneTick(sceneData, s);
+    const c = CASES_BY_SCREEN.laundromat!.find((x) => x.id === 'aha-7-go')!;
+    for (const a of c.pre ?? []) tapAndWait(s, a, 'mouse');
+    const plan = planAction(sceneData.screen, sceneLayout(sceneData, s), c.action!, 'mouse', {});
+    for (const t of plan.taps) sceneTap(sceneData, s, t.at, 0, false);
+    const first: Record<string, number> = {};
+    let windLast = -1;
+    for (let i = 0; i < 20_000 && isBusy(s); i++) {
+      sceneTick(sceneData, s);
+      for (const p of [s.current, ...s.overlays]) {
+        if (!p) continue;
+        const ev = p.ev;
+        const key = ev.type === 'anim' ? `${ev.target}.${ev.name}` : ev.type === 'fx' ? `fx:${ev.effect}` : null;
+        if (key && p.t === 0 && first[key] === undefined) first[key] = s.tick;
+        if (key === 'fx:wind') windLast = s.tick;
+      }
+    }
+    const squeeze = first['ppik.common.squeeze_chicken']!;
+    expect(squeeze, '쥐기가 재생되지 않음').toBeDefined();
+    expect(first['fx:squeak_text']).toBe(squeeze + 12);
+    expect(first['fx:wind']).toBe(squeeze + 12);
+    expect(first['washer.lint_blow']).toBe(first['fx:wind']! + 6);
+    expect(windLast - first['fx:wind']! + 1).toBe(22);
+    expect(windLast).toBeLessThan(squeeze + 60);
+    // 바람 다음 줄 신호는 물건 줄만 당긴다: 부르르(`rattle washer`, fx)는 lint_blow 뒤 같은 줄 차례라 닭 연출이 끝난 뒤다.
+    expect(first['fx:rattle']).toBeGreaterThanOrEqual(squeeze + 60);
   });
 });

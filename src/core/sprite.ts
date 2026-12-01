@@ -39,6 +39,11 @@ export type SpriteAnim = ({ frames: number[]; ms: number[] } | { frames: number[
    * 집기·내려놓기 연출(#1053)은 `null` 칸을 둘 수 있다: 그 칸 동안 물건은 쭉이 손이 아니라 놓인 자리에 그린다. 적어도 한 칸은 점이다.
    */
   carry?: ([x: number, y: number] | null)[];
+  /**
+   * 부리 점(#1157, 바람 `wind`의 `pin: source`). 프레임마다 [x, y](오른쪽을 본 시트 기준, 뒤집기는 `carry`와 같은 규칙).
+   * x는 부리 외곽선 바로 오른쪽 픽셀 경계, y는 부리 가운데 행. 엔진은 바람 칸 `anchor`를 이 점에 맞춘다. `art/build.mjs`가 잉크를 검사한다.
+   */
+  beak?: [x: number, y: number][];
   /** 프레임마다 집게 칸 번호(시트 최상위 `claw` 줄). tip이 null인 칸은 null. */
   claw?: (number | null)[];
   /**
@@ -138,6 +143,7 @@ export function parseSpriteMeta(raw: unknown): SpriteMeta {
     facing?: unknown;
     tip?: unknown;
     carry?: unknown;
+    beak?: unknown;
     claw?: unknown;
     joint?: unknown;
     hit?: unknown;
@@ -183,6 +189,11 @@ export function parseSpriteMeta(raw: unknown): SpriteMeta {
       if (!Array.isArray(a.carry) || a.carry.length !== a.frames!.length || !a.carry.every(ok) || !a.carry.some((c) => c !== null)) {
         fail(full ? `${name}.carry는 프레임마다 칸 안의 [x, y]` : `${name}.carry는 프레임마다 칸 안의 [x, y] 또는 null(점이 한 칸 이상)`);
       }
+    }
+    if ('beak' in a) {
+      const [cw, ch] = m.cell as [number, number];
+      const inCell = (c: unknown): boolean => intTuple(c, 2) && (c as number[])[0]! >= 0 && (c as number[])[0]! <= cw && (c as number[])[1]! >= 0 && (c as number[])[1]! < ch;
+      if (!Array.isArray(a.beak) || a.beak.length !== a.frames!.length || !a.beak.every(inCell)) fail(`${name}.beak는 프레임마다 칸 안의 [x, y]`);
     }
     if ('joint' in a) {
       if (!('tip' in a)) fail(`${name}.joint는 tip 있는 자세에만`);
@@ -444,6 +455,19 @@ export function spriteCarry(meta: SpriteMeta, pose: Pose, x: number, y: number, 
   const box = spriteBox(meta, x, y, facing);
   const [cx, cy] = point;
   return { x: facing === 1 ? box.left + cx : box.left + (meta.cell[0] - cx), y: box.top + cy };
+}
+
+/**
+ * 부리 점의 화면 좌표(#1157, 바람 `wind` `pin: source`). 지금 자세에 `beak`가 없으면(연출이 끝났거나 다른 자세) null → 바람을 안 그린다.
+ * x는 픽셀 경계(연속 좌표)다. 왼쪽을 보면 칸 안 x → `cell[0] − x`(`spriteCarry`와 같은 규칙). `facing`은 그 점에서 부는 쪽이다.
+ */
+export function spriteBeak(meta: SpriteMeta, pose: Pose, x: number, y: number, facing: Facing): { x: number; y: number; facing: Facing } | null {
+  const p = posePlace(meta, pose);
+  const point = p?.anim.beak?.[p.i];
+  if (!point) return null;
+  const box = spriteBox(meta, x, y, facing);
+  const [cx, cy] = point;
+  return { x: facing === 1 ? box.left + cx : box.left + (meta.cell[0] - cx), y: box.top + cy, facing };
 }
 
 /**

@@ -271,6 +271,7 @@
       "show": [
         { "anim": ["ppik", "common.squeeze_chicken"] },
         { "fx": ["squeak_text", "ppik"] },
+        { "fx": ["wind", "ppik"] },
         { "fx": ["hop", "towel"] },
         { "say": ["ppik", "laundromat.towel_puff"] }
       ],
@@ -284,6 +285,7 @@
       "show": [
         { "anim": ["ppik", "common.squeeze_chicken"] },
         { "fx": ["squeak_text", "ppik"] },
+        { "fx": ["wind", "ppik"] },
         { "fx": ["rattle", "towel"] },
         { "say": ["ppik", "laundromat.towel_puff_wet"] }
       ],
@@ -297,6 +299,7 @@
       "show": [
         { "anim": ["ppik", "common.squeeze_chicken"] },
         { "fx": ["squeak_text", "ppik"] },
+        { "fx": ["wind", "ppik"] },
         { "fx": ["rattle", "towel"] },
         { "say": ["ppik", "laundromat.towel_puff_wet"] }
       ],
@@ -371,6 +374,7 @@
       "show": [
         { "anim": ["ppik", "common.squeeze_chicken"] },
         { "fx": ["squeak_text", "ppik"] },
+        { "fx": ["wind", "ppik"] },
         { "anim": ["washer", "lint_blow"] },
         { "fx": ["rattle", "washer"] },
         { "anim": ["washer", "spin"] },
@@ -386,6 +390,7 @@
       "show": [
         { "anim": ["ppik", "common.squeeze_chicken"] },
         { "fx": ["squeak_text", "ppik"] },
+        { "fx": ["wind", "ppik"] },
         { "say": ["ppik", "laundromat.washer_puff_empty"] }
       ],
       "note": "T8(설계 16-13-4). 낀 동전이 없을 때 プピ × 세탁기. 원거리 그대로라 고무 닭 바람이 통까지 안 닿고, 통은 안 떤다(떨림은 버린 이유 sound.rattle을 가리키는 틀린 단서). 안 봐도 풀림"

@@ -14,6 +14,7 @@ import type { AlphaMask } from './alpha';
 import { hotspotBox, hotspotHintOff, hotspotWalksUp, hudTargets, placedBox, tap, type DrawnBody, type Intent, type Placements, type TapContext, type UiState } from './interact';
 import { animObject, animOf, animTicks, coverFrames, frameOpaqueAt, restingBox, tiltDrop, timedIndex, type SceneAnim, type SceneArtMeta, type SceneObject, type SceneView } from './sceneArt';
 import { FX_TICKS, fxTicks } from './fx';
+import { sourceCueMs, sourceFx, sourceTotalMs, type PropFxMeta } from './propFx';
 import { sayText, seenSayKey } from './sayText';
 import { cueMs, spriteBox, spriteCarry, spriteFacing, spriteFrame, spriteHit, spriteOpaqueAt, type Pose, type SpriteAnim, type SpriteMeta } from './sprite';
 import { approachFor, initialState, step } from './puzzle/step';
@@ -338,6 +339,11 @@ export interface SceneData {
    * 없으면 바닥에 선 동료는 얼굴 상자로만 전환된다(11/19 규칙, 노드 테스트 기본값).
    */
   alpha?: SceneAlpha;
+  /**
+   * 성질 효과 시트 메타(`public/ui/prop-fx.json`, #1157). 있으면 `pin: source` 효과(바람 `wind`)가 시트 길이만큼 돌고,
+   * 앞 줄과 같은 칸 신호에 같이 뜨며, 칸 1(퍼짐)에 다음 물건 줄을 겹쳐 시작한다. 없으면 보통 fx(30틱)다.
+   */
+  propFx?: PropFxMeta;
 }
 
 /** 시트 알파 조회. 이미지가 늦게 오니 값이 아니라 함수로 넘긴다(엔진 `spriteAlpha`, `SceneArt.alpha`). */
@@ -1528,8 +1534,12 @@ function begin(data: SceneData, s: SceneState, ev: PlayEvent, seq: number): Play
       if (cues.length > 0) p.cues = cues;
       return p;
     }
-    case 'fx':
-      return { ev, t: 0, duration: fxTicks(ev.effect), seq };
+    case 'fx': {
+      // 바람(`pin: source`, #1157): 시트 길이만큼 돌고, 칸 1(퍼짐)이 시작될 때 다음 물건 줄을 겹쳐 띄운다(`fireCue`).
+      const src = sourceFx(data.propFx, ev.effect);
+      if (!src) return { ev, t: 0, duration: fxTicks(ev.effect), seq };
+      return { ev, t: 0, duration: Math.max(1, ceilTicks(sourceTotalMs(src))), seq, cues: [ceilTicks(sourceCueMs(src))] };
+    }
     case 'item':
       return { ev, t: 0, duration: TIMING.item, seq };
   }
@@ -1889,13 +1899,28 @@ export function charPose(data: SceneData, s: SceneState, id: CharacterId): Pose 
  * 맨 앞이 **물건 anim**이면 그 anim을 겹쳐 시작한다(#507: 장대가 자명종에 닿는 칸에 용수철이 튄다. 원인과 결과가 같은 프레임).
  * 그 밖(말풍선, 캐릭터 연출 등)이면 아무것도 띄우지 않는다. 순번(`seq`)은 대기열 순서 그대로다.
  */
-function fireCue(data: SceneData, s: SceneState, p: Playing): void {
+function fireCue(data: SceneData, s: SceneState, p: Playing, out: Playing[] = s.overlays): void {
   while (p.cues && p.cues.length > 0 && p.t >= p.cues[0]!) {
     p.cues.shift();
     const next = s.queue[0];
-    if (next?.type === 'fx' || (next?.type === 'anim' && !isCharacter(next.target))) s.overlays.push(start(data, s, s.queue.shift()!));
+    if (!cueTakes(p, next)) continue;
+    out.push(start(data, s, s.queue.shift()!));
+    // 바람(#1157): 신호로 뜬 fx 바로 뒤가 `pin: source` 효과면 같은 신호에 같이 띄운다(`プピッ`과 바람이 꽉 쥔 칸에 함께).
+    const after = s.queue[0];
+    if (next!.type === 'fx' && after?.type === 'fx' && sourceFx(data.propFx, after.effect)) out.push(start(data, s, s.queue.shift()!));
   }
   if (p.cues?.length === 0) delete p.cues;
+}
+
+/**
+ * 신호가 대기열 맨 앞을 띄울 수 있나. 캐릭터 연출의 신호는 fx 하나 또는 물건 anim(#199·#507).
+ * 바람(`pin: source` fx)의 칸 1 신호는 **물건** 쪽 줄만: 물건 anim 또는 물건 대상 fx(⑥ `lint_blow`, `hop towel`, #1157).
+ * 캐릭터 연출·캐릭터 대상 fx·말풍선은 지금처럼 차례를 기다린다.
+ */
+function cueTakes(p: Playing, next: PlayEvent | undefined): boolean {
+  if (!next) return false;
+  if (p.ev.type === 'fx') return (next.type === 'anim' || next.type === 'fx') && !isCharacter(next.target);
+  return next.type === 'fx' || (next.type === 'anim' && !isCharacter(next.target));
 }
 
 /**
@@ -1908,6 +1933,8 @@ function tickOverlays(data: SceneData, s: SceneState): void {
   const chained: Playing[] = [];
   s.overlays = s.overlays.filter((o) => {
     o.t += 1;
+    // 겹쳐 뜬 바람의 칸 1 신호(#1157). 새로 띄운 것은 이 틱 끝에 `overlays`에 붙는다.
+    fireCue(data, s, o, chained);
     if (!finished(s, o)) return true;
     holdLast(s, o);
     commitShown(s, o.seq, 'end');
