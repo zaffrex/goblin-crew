@@ -377,8 +377,13 @@ export function drawFrame(p) {
   // 납작(common.flatten): 안경(10~15행)과 입(17~20행)은 누르지 않고 그대로 옮긴다
   if (p.flat) squash(K, { ...p.flat, keep: [[hy0 + 10, hy0 + 15], [hy0 + 17, hy0 + 20]] });
   K.outline();
+  // 부리 점(#1157, 바람 `wind`의 `pin: source`): 부리 가운데 행에서 부리 외곽선 바로 오른쪽 픽셀 경계.
+  // 열든 닫든 같은 셈이다(머리 가운데에서 오른쪽으로 첫 빈 칸). 효과(소리선)를 찍기 전에 잰다.
+  const [bkx, bky] = P(hx, hy);
+  let beakX = bkx + 2;
+  while (beakX < CELL[0] && K.get(beakX, bky) !== -1) beakX++;
   if (p.fx) p.fx(K, { beak: P(hx, hy), head: [hx0, hy0] }); // 소리선·놀람선: 외곽선 없이(ADR-0007 결정 3-1)
-  return { K, feet, hand: p.hand, facing: p.facing };
+  return { K, feet, hand: p.hand, facing: p.facing, beak: [beakX, bky] };
 }
 
 // ══════════ 화면 1 자세 (#142, 설계 docs/design/screens/magpie_nest.md) ══════════
@@ -774,7 +779,8 @@ export const SHEET = {
     { name: 'idle', frames: 2, ms: [700, 450] },
     { name: 'walk', frames: 6, by: 'distance' },
     // cue 1: "삑!" 글자(show의 fx)가 꽉! 칸에 뜬다. 없으면 흐익 칸까지 끝난 뒤에 떠서 개그 순서가 뒤집힌다(#199).
-    { name: 'common.squeeze_chicken', frames: 3, ms: [200, 350, 450], cue: 1 },
+    // beak(#1157): 칸마다 부리 점을 메타에 적는다. 바람(`wind`)이 이 점에서 나간다.
+    { name: 'common.squeeze_chicken', frames: 3, ms: [200, 350, 450], cue: 1, beak: true },
     { name: 'hold', frames: 2, ms: [300, 450] },
     { name: 'launch_to_hook', frames: 4, ms: [150, 100, 100, 150] },
     { name: 'common.flatten', frames: 4, ms: [100, 600, 150, 450] },

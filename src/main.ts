@@ -8,7 +8,8 @@ import texts from '../content/text/ja.json';
 import { sayText } from './core/sayText';
 import { bubbleBounds, bubbleFontPx, bubbleMaxWidth, bubbleTailInset, placeBubble, type BubbleAnchor, type BubbleOptions, type KeepBox } from './core/bubble';
 import { CHARACTERS, type CharacterId } from './core/characters';
-import { INTERNAL_HEIGHT, INTERNAL_WIDTH, walkAreaOf } from './core/config';
+import { spriteBeak, spriteFacing } from './core/sprite';
+import { INTERNAL_HEIGHT, INTERNAL_WIDTH, TICK_MS, walkAreaOf } from './core/config';
 import { frameFallbacks, type FrameArt, type Loaded } from './core/fallbacks';
 import { actorEdgeAt, besideFeetAt, dustPush, FX_COLORS, FX_STYLE, fxTextSpot, SHAKE_FX, shakeOffset } from './core/fx';
 import { drawnByShape, frameNudges, fxNudges, particleFx, shapeParticles, type Nudge } from './core/fxShape';
@@ -41,7 +42,7 @@ import { drawActiveMarker, drawCharacter, drawOutline, drawRoom, drawSpark, draw
 import { drawHeadFrame, drawParticles, drawSceneBg, drawSceneFrame, drawSceneFrameScaled, drawSceneFx, loadSceneArt, sceneArtMeta, type SceneArt } from './engine/sceneArt';
 import { drawHead, drawSprite, spriteAlpha, spriteMetas, spriteState, type SpriteTop } from './engine/sprites';
 import { drawFxText, fxTextState, fxTextWidth } from './engine/fxText';
-import { drawPropFx } from './engine/propFx';
+import { drawPropFx, drawSourceFx, isSourceFx, propFxMeta } from './engine/propFx';
 import { hudIconState, paintHudIcon } from './engine/hudIcons';
 import { fadeOutCanvas, runTitle } from './engine/title';
 import { runMap } from './engine/map';
@@ -189,6 +190,7 @@ function screenData(id: string, art: SceneArt | null): SceneData {
     characters: charactersJson as CharactersData,
     art: sceneArtMeta(id) ?? undefined,
     sprites: spriteMetas(),
+    propFx: propFxMeta(),
     // 클리어 컷 글(L32, 설계 8절). 화면 문법에 필드가 없어 `<화면 ID>.clear` 텍스트가 있으면 쓴다.
     clearLine: `${id}.clear` in TEXT ? `${id}.clear` : undefined,
     texts: TEXT,
@@ -634,6 +636,23 @@ function fxTextSpotAt(f: { effect: string; target: string; by?: CharacterId }, l
   return box && actor ? actorEdgeAt(box, actor.x, fxTextWidth(f.effect)) : null;
 }
 
+/**
+ * 바람(`pin: source`, #1157)의 부는 점: 캐릭터 `target`의 부리 점(시트 `beak`)과 부는 방향. 바람이 시작된 틱(`t`틱 전)의 칸으로 잰다.
+ * 판 위면 그림처럼 발을 내린다. 캐릭터가 아니거나 그 칸에 부리 점이 없으면 null(안 그림).
+ */
+function beakAt(target: string, t: number): { x: number; y: number; facing: 1 | -1 } | null {
+  const { data, scene } = session;
+  if (!CHARACTERS.some((c) => c.id === target)) return null;
+  const id = target as CharacterId;
+  const meta = data.sprites?.[id];
+  if (!meta) return null;
+  const drop = boardDrop(data, scene, id);
+  const w = scene.walkers[id];
+  const pose = charPose(data, scene, id);
+  const then = pose.event ? { ...pose, event: { ...pose.event, ms: Math.round(pose.event.ms - t * TICK_MS) } } : pose;
+  return spriteBeak(meta, then, w.x, w.y + drop, spriteFacing(meta, then, w.facing));
+}
+
 /** 대상 상자 아래 끝 가운데(내부 좌표). 물결(`ripple`)처럼 물에 닿은 자리에 띄우는 fx 기준점. */
 function footOf(target: string, layout: ReturnType<typeof sceneLayout>): Point | null {
   const box: HitBox | undefined = layout.chars[target as CharacterId] ?? layout.hotspots[target] ?? layout.spots[target];
@@ -950,6 +969,13 @@ function render(): void {
   for (const h of heads) drawHeadFrame(ctx, art!, h.frame, h.at);
   const fxArt: NonNullable<FrameArt['fx']>[number][] = [];
   for (const f of fxNow) {
+    // 바람(`pin: source`, #1157): 대상 캐릭터의 부리 점에서, 바람이 시작된 틱의 칸 기준으로 그린다(칸이 바뀌어도 안 튄다).
+    // 부리 점이 없으면(시트 없음, 다른 자세) 안 그린다. 임시 별도 안 그린다.
+    if (isSourceFx(f.effect)) {
+      const at = beakAt(f.target, f.t);
+      if (at) drawSourceFx(ctx, f.effect, at, f.t * TICK_MS);
+      continue;
+    }
     // 물 입자 fx(`splash`·`ripple`, #485)는 물 4색 입자로. 옮기는 fx(`nod`)는 위에서 그림을 옮겼다. 둘 다 임시 별을 안 그린다.
     // 글자 곁 입자(`poof_text` 흙먼지, #526)는 입자를 먼저 그리고 글자를 그 위에 그린다.
     const shape = particleFx(f.effect);

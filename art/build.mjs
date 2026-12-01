@@ -147,6 +147,20 @@ function buildSheet(def) {
       });
       anims[a.name].carry = carries;
     }
+    // 부리 점(#1157, 바람 `wind` `pin: source`): 자세 정의에 `beak: true`가 있으면 칸마다 [x, y]를 적는다(오른쪽을 본 시트 기준).
+    // x는 픽셀 경계(부리 외곽선 바로 오른쪽), y는 부리 가운데 행. 엔진은 바람 칸 `anchor`를 이 점에 맞춘다(왼쪽이면 `cell[0] − x`로 뒤집기).
+    // 그 행에서 점 바로 왼쪽은 부리 외곽선(잉크)이고 점 칸은 비어 있어야 한다(소리선은 그 뒤에 찍혀서 빈 칸으로 잰다).
+    if (a.beak) {
+      const beaks = idx.map((i) => frames[i].beak ?? null);
+      idx.forEach((i, j) => {
+        const b = beaks[j];
+        if (!b) fail(`${def.name} ${a.name}${j}: beak: true 자세는 칸마다 부리 점이 있어야 한다`);
+        const [x, y] = b;
+        if (!Number.isInteger(x) || !Number.isInteger(y) || x < 1 || x >= cw || y < 0 || y >= ch) fail(`${def.name} ${a.name}${j}: beak ${JSON.stringify(b)}가 칸 밖이다`);
+        if (frames[i].K.get(x - 1, y) !== C.ink) fail(`${def.name} ${a.name}${j}: beak ${JSON.stringify(b)} 왼쪽이 부리 외곽선이 아니다`);
+      });
+      anims[a.name].beak = beaks;
+    }
     // 칸 위로 나가는 장대(reach_hang_up 등): 프레임별 출구 점과 집게 칸(#187 Theo 초안, 시트 파이프라인 기록 5-1절).
     // 엔진은 tip에서 대상 점까지 장대를 잇고 끝에 claw 칸을 그린다. tip 없는 칸은 tip·claw·joint가 null이다(#284: reach_wobble
     // 3번 칸처럼 장대가 넘어와 칸 안에 들어온 칸). 대신 첫 칸에는 tip이 있어야 한다(엔진이 연출 시작부터 늘리기 시작한다).

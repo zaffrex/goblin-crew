@@ -88,3 +88,55 @@ export function propPlace(
   const p = pinPoint(a.pin as Exclude<PropPin, 'source'>, box);
   return { src, x: p.x - a.anchor[0], y: p.y - a.anchor[1] };
 }
+
+/**
+ * 부는 쪽에서 나가는 한 번짜리 효과(`pin: source`, 지금은 바람 `wind`, #1157)인가. 모습 줄에는 못 붙이고 show의 `fx` 줄로만 뜬다.
+ * 시트에 없거나 반복 효과면 null.
+ */
+export function sourceFx(meta: PropFxMeta | undefined, name: string): PropFxAnim | null {
+  const a = meta?.anims[name];
+  return a !== undefined && a.pin === 'source' && !a.loop ? a : null;
+}
+
+/**
+ * 바람 다음 줄이 겹쳐 시작하는 칸(#1157, Luna 그림 조건 #1156): 칸 1 = 퍼짐. 원인(바람이 퍼짐)과 결과(보풀 날림)가 같은 틱이다.
+ * 칸이 하나뿐인 효과면 0번 칸(효과 시작)이다.
+ */
+export const SOURCE_CUE_FRAME = 1;
+
+/** 그 칸이 시작되는 시각(ms, 효과 시작 기준). */
+export function sourceCueMs(a: PropFxAnim): number {
+  const k = Math.min(SOURCE_CUE_FRAME, a.frames.length - 1);
+  return a.ms.slice(0, k).reduce((x, y) => x + y, 0);
+}
+
+/** 효과 전체 길이(ms). */
+export function sourceTotalMs(a: PropFxAnim): number {
+  return a.ms.reduce((x, y) => x + y, 0);
+}
+
+/**
+ * 부는 쪽 점 `at`(부리 점, 픽셀 경계)에 효과 칸을 놓는 자리. 시트 칸은 오른쪽으로 부는 그림이고, 왼쪽이면 `anchor` x로 뒤집는다
+ * (그림 결정 682a4a40): 뒤집은 칸에서 anchor는 칸 왼쪽에서 `w − anchor x`에 온다. `ms`는 효과 시작 뒤 지난 시간이고, 다 지났으면 null.
+ */
+export function sourcePlace(
+  meta: PropFxMeta,
+  name: string,
+  at: { x: number; y: number; facing: 1 | -1 },
+  ms: number,
+): { src: Rect; x: number; y: number; flip: boolean } | null {
+  const a = sourceFx(meta, name);
+  if (!a || ms < 0) return null;
+  let rest = ms;
+  let i = 0;
+  for (; i < a.frames.length; i++) {
+    rest -= a.ms[i]!;
+    if (rest < 0) break;
+  }
+  if (i >= a.frames.length) return null;
+  const src = a.frames[i]!;
+  const w = src[2];
+  const flip = at.facing === -1;
+  const ax = flip ? w - a.anchor[0] : a.anchor[0];
+  return { src, x: Math.round(at.x - ax), y: Math.round(at.y - a.anchor[1]), flip };
+}
