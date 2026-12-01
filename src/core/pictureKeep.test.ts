@@ -4,17 +4,18 @@ import { placeBubble } from './bubble';
 import { parseSceneArt, pictureKeepBoxes, sceneDraws, type SceneView } from './sceneArt';
 
 // 그림 속 단서 상자(형식 기록 19절, 개정 16, #1093 C7 PR #1142 Luna).
+// 폭 23 = 동전 상자 + 떨림 1px에 N5' 보풀 띠 끝까지 오른쪽으로 넓힘(설계 16-13-7, #1154).
 const clone = <T>(v: T): T => JSON.parse(JSON.stringify(v)) as T;
-const COIN = { left: 178, top: 173, width: 12, height: 8 };
+const COIN = { left: 178, top: 173, width: 23, height: 8 };
 
 describe('빨래방 낀 동전 keep 상자 (sceneDraws.keeps, pictureKeepBoxes)', () => {
   const art = parseSceneArt(clone(sheetJson));
   const base = (flags: Record<string, boolean>): SceneView => ({ flagsOf: () => flags, playing: null, clockMs: 1000 });
   const stuck = { 'magpie.gone': true, 'towel.down': true, 'washer.towel': true, 'coin.stuck': true };
 
-  it('낀 동안 세탁기가 동전 상자를 내고, 떨림 칸(nudge 1)까지 덮는다', () => {
+  it('낀 동안 세탁기가 동전 + 보풀 띠 상자를 내고, 떨림 칸(nudge 1)까지 덮는다', () => {
     const d = sceneDraws(art, base(stuck));
-    expect(d.keeps).toEqual([{ key: 'washer', ids: ['washer'], frame: d.byObject.washer![0]!, boxes: [[178, 173, 12, 8]] }]);
+    expect(d.keeps).toEqual([{ key: 'washer', ids: ['washer'], frame: d.byObject.washer![0]!, boxes: [[178, 173, 23, 8]] }]);
     expect(pictureKeepBoxes(d.keeps, 'jjuk')).toEqual([COIN]);
   });
 
