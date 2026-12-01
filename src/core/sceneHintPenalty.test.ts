@@ -54,7 +54,7 @@ describe('hintIsPenalty / hintSpent', () => {
     expect(hintSpent(laundromat, after, 'stomp', 'soap_vending', characters)).toBe(true);
   });
 
-  it('게이지를 안 깎는 헛행동(washer_hum)은 벌점이 아니다: 세탁기 squeak 힌트는 그대로 뜬다', () => {
+  it('게이지를 안 깎는 헛행동(washer_puff_empty)은 벌점이 아니다: 세탁기 squeak 힌트는 그대로 뜬다', () => {
     expect(hintIsPenalty(laundromat, initialState(laundromat), 'squeak', 'washer')).toBe(false);
   });
 
@@ -120,7 +120,7 @@ describe('아직 이른 덫의 시작 힌트는 그대로 (PR #1107 Kai 리뷰 �
   });
 });
 
-// #1116 Kai: 빈 통에서 쭉이가 세탁기를 두 번 찌르면 「これはプピの担当ちゃう？」가 떴는데, 그때 プピ × 세탁기는 `washer_hum`(헛행동)이다.
+// #1116 Kai: 빈 통에서 쭉이가 세탁기를 두 번 찌르면 「これはプピの担当ちゃう？」가 떴는데, 그때 プピ × 세탁기는 `washer_puff_empty`(헛행동)이다.
 // 세탁기 힌트 ② 폴백은 빈 통에서만 난다(수건이 들면 쭉이 찌르기가 `washer_poke_full`·`washer_poke_coin` 규칙). 그래서 빈 통만 끈다.
 describe('힌트 ② 상태별 끄기 variants[].hint: false (#1116, laundromat washer)', () => {
   const POKE_WASHER: Action = { char: 'jjuk', verb: 'stretch', target: 'washer' };

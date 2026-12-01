@@ -71,7 +71,7 @@ const LEDGER: Record<string, { cells: number; base: number }> = {
   // #1136 C3 다시 짜기(설계 16-6): 반응 −4 = towel.face 3·towel.slide 3·옛 towel.fall 3을 빼고 ① towel.fall 5(N7 뒤집음 덕트 → 바닥 더미 자리).
   //   기본 그대로 23 = 덕트 위 늘어짐(N1 loose, 까치 간 뒤 덕트 위 수건 상태가 없음) −1 + 흠뻑 더미(N12 웅덩이 + N3 젖음, burst_out 끝 칸과 같음) +1. 손그림 0칸.
   // #1093 C7 ⓒ: 반응 +2 = washer.coin_pop 2(N5 낀 동전을 3px·1px 올린 자리. 홈 속 아래 2줄로 원판을 닫은 것만 다르고 손그림 0칸).
-  laundromat: { cells: 62, base: 23 },
+  laundromat: { cells: 66, base: 23 },
 };
 
 /** 캐릭터 시트에서 반응 비용이 아닌 anim(가만히·걷기·올라서기·들기·공용). */

@@ -213,3 +213,50 @@ describe('laundromat C7 ⓒ 낀 동전 누르기: 동전이 말풍선보다 먼�
     expect(pop).toBeLessThan(say);
   });
 });
+
+// C7 다시 짜기 ⑥(#1093, 설계 16-13-4·16-13-5): 낀 동전 상태에서 プピ × 세탁기는 오른쪽 옆까지 걸어가(`walkUp`) 꽉 쥐고,
+// 보풀이 홈에서 날아가며 동전이 가라앉는다(`washer.lint_blow`). "왜 들어갔나"의 원인(보풀 띠)이 날림 직전까지 화면에 있어야 한다.
+// 탭 → 걷기 → 쥐기 동안 세탁기 그림이 이미 낀 동전 아닌 모습으로 바뀌면 원인과 결과가 시간에서 떨어진다(Luna #1154 조건).
+describe('laundromat C7 ⑥ 보풀 날림: 걸어가서 불고, 날림 직전까지 낀 동전·보풀이 보인다 (#1093)', () => {
+  const screen = JSON.parse(readFileSync(join(ROOT, 'content', 'screens', 'laundromat.json'), 'utf8')) as ScreenData;
+  const rule = screen.rules.find((r) => r.id === 'washer_go');
+
+  it('washer.lint_blow가 시트에 있고 500ms 안·hold다', () => {
+    expect(has('washer.lint_blow')).toBe(true);
+    expect(totalMs('washer.lint_blow')).toBeLessThanOrEqual(500);
+    expect(sheet.anims['washer.lint_blow']!.hold).toBe(true);
+  });
+
+  it('washer_go show: 쥐기 뒤, 부르르·회전·대사 앞에 lint_blow', () => {
+    const show = (rule?.show ?? []).map((s) => JSON.stringify(s));
+    const at = (line: object): number => show.indexOf(JSON.stringify(line));
+    const blow = at({ anim: ['washer', 'lint_blow'] });
+    expect(blow, 'lint_blow 줄이 없음').toBeGreaterThanOrEqual(0);
+    expect(blow).toBeGreaterThan(at({ fx: ['squeak_text', 'ppik'] }));
+    expect(blow).toBeLessThan(at({ fx: ['rattle', 'washer'] }));
+    expect(blow).toBeLessThan(at({ anim: ['washer', 'spin'] }));
+    expect(blow).toBeLessThan(show.findIndex((s) => s.startsWith('{"say"')));
+  });
+
+  it('⑥ 탭 → lint_blow 시작: プピ가 세탁기 옆(발 x 236 근처)에 서 있고, 그때까지 세탁기는 낀 동전 모습', () => {
+    const s = createScene(sceneData);
+    while (isBusy(s)) sceneTick(sceneData, s);
+    const c = CASES_BY_SCREEN.laundromat!.find((x) => x.id === 'aha-7-go')!;
+    for (const a of c.pre ?? []) tapAndWait(s, a, 'mouse');
+    expect(s.puzzle.flags['coin.stuck']).toBe(true);
+    const plan = planAction(sceneData.screen, sceneLayout(sceneData, s), c.action!, 'mouse', {});
+    for (const t of plan.taps) sceneTap(sceneData, s, t.at, 0, false);
+    let startX: number | null = null;
+    for (let i = 0; i < 20_000 && isBusy(s); i++) {
+      sceneTick(sceneData, s);
+      const ev = s.current?.ev;
+      if (ev && ev.type === 'anim' && ev.target === 'washer' && ev.name === 'lint_blow') {
+        startX = s.walkers.ppik.x;
+        break;
+      }
+      expect(shownFlags(s, 'washer')['coin.stuck'], `날림 전 ${i}틱: 세탁기가 낀 동전 모습이 아님`).toBe(true);
+    }
+    expect(startX, 'lint_blow가 재생되지 않음').not.toBeNull();
+    expect(Math.abs(startX! - 236), `プピ 발 x ${startX}`).toBeLessThanOrEqual(4);
+  });
+});
