@@ -2,7 +2,7 @@
 schema: 1
 id: 56f61512-15fd-4744-a477-4c925b8e6f4a
 title: 빨래방 ⑥ washer_go 바람은 위로 부는 새 효과 wind_up(2칸)으로 그리고, 나머지 바람 줄 4개는 가로 wind 그대로 둔다
-status: accepted
+status: superseded
 accepted_via: pr-merge
 decided_at: 2026-12-01
 owner: "@zaffrex"
