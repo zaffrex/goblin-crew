@@ -526,12 +526,35 @@ const BEAK_KEY_ROWS = [
  * 부리에 열쇠를 문 앉은 까치(smug + 고리). 열쇠를 먼저 외곽선째 그리고 까치를 위에 찍는다.
  * 열쇠 자루 아래 끝(x 79~83, y 36~38)은 MAGPIE_KEY_ZONE 안이다. 비움 마스크는 까치(magpieSit)에만 걸고 이 열쇠에는 안 건다:
  * 3-2 길에서는 둥지가 늘 비어 있어 둥지 고리와 부딪히지 않는다(PR #934 Theo nit).
+ * at({ x, y, flip }, v3): 주면 그 자리에 `magpieSitHolding`으로 찍는다(비움 마스크 없음, 뒤집기 가능). 안 주면 v2 둥지 자리 그대로(픽셀 변화 0).
  */
-export function magpieSitKey(img) {
+export function magpieSitKey(img, at) {
+  if (at) {
+    magpieSitHolding(img, (t, ox, oy) => stamp(t, ox + BEAK_KEY.x - MAGPIE_SIT_AT.x, oy + BEAK_KEY.y - MAGPIE_SIT_AT.y, BEAK_KEY_ROWS, BEAK_KEY_LEGEND), at);
+    return;
+  }
   const t = new Image(img.w, img.h);
-  stamp(t, BEAK_KEY.x, BEAK_KEY.y, BEAK_KEY_ROWS, { Y: C.yelL, y: C.yel, o: C.yelD, W: C.white });
+  stamp(t, BEAK_KEY.x, BEAK_KEY.y, BEAK_KEY_ROWS, BEAK_KEY_LEGEND);
   img.blit(outlined(t), 0, 0);
   magpieSit(img, 'smug');
+}
+const BEAK_KEY_LEGEND = { Y: C.yelL, y: C.yel, o: C.yelD, W: C.white };
+
+/** 부리 물건 판의 여백(물건이 20×18 상자 위·오른쪽으로 나간다. 100엔은 위로 4px, 오른쪽으로 7px) */
+const HOLD_PAD = 8;
+/**
+ * 어느 자리에든 앉은 까치(smug)가 부리에 무언가를 문 한 장(v3, 결정 7eddc391). 물건을 외곽선째 그리고 까치를 위에 찍은 뒤,
+ * 둘을 함께 20×18 상자 가운데 세로줄(x + 10)로 뒤집는다. v2 둥지 열쇠 자리 비움(결정 c21eff40)은 안 건다(v2 둥지 전용).
+ * drawHeld(t, ox, oy): 판 t에서 까치 상자 왼쪽 위가 (ox, oy)일 때 물건 몸(외곽선 안)을 찍는다.
+ * @param {{ x: number, y: number, flip?: boolean }} at 20×18 앉은 까치 상자 왼쪽 위(화면 좌표)
+ */
+export function magpieSitHolding(img, drawHeld, { x, y, flip = false }) {
+  const W = 20 + 2 * HOLD_PAD, H = 18 + 2 * HOLD_PAD;
+  const held = new Image(W, H);
+  drawHeld(held, HOLD_PAD, HOLD_PAD);
+  const t = outlined(held);
+  stamp(t, HOLD_PAD, HOLD_PAD, MAGPIE.smug, MAGPIE_LEGEND);
+  img.blit(t, x - HOLD_PAD, y - HOLD_PAD, flip ? { flipAx: HOLD_PAD + 10 } : {});
 }
 
 /**
