@@ -1,0 +1,7 @@
+- docs: docs/design/screens/**
+  code:
+    - content/screens/**
+    - src/core/puzzle/**
+    - src/core/scene.ts
+    - src/core/sprite.ts
+    - src/core/sceneArt.ts
