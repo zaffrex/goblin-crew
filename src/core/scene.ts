@@ -257,8 +257,9 @@ export interface SceneState {
   /**
    * 물건 키 → 끝난 `hold` 물건 anim(그림 형식 13절, 개정 8, #450)과 그 anim을 시작한 틱. 대기열이 빌 때까지(캐릭터 `held`와 같은 때),
    * 기절, 또는 같은 물건의 다음 anim이 시작될 때까지 마지막 칸으로 그린다. 그림 전용이다(판정·히트 박스는 안 쓴다).
+   * `still`은 시작 연출 맨 앞 `hold` anim을 차례 전에 미리 붙든 것이다(`preHoldIntro`). 첫 칸(ms 0)에 멈춰 있다.
    */
-  heldArt: Record<string, { anim: SceneAnim; since: number }>;
+  heldArt: Record<string, { anim: SceneAnim; since: number; still?: true }>;
   /** 캐릭터가 마지막으로 한 행동의 대상 점(핫스팟 `reachPoint`, 없으면 대상 상자 아래 끝 가운데, #284). 장대 잇기(5-1절)가 쓴다. 상자도 없으면 키가 없다. */
   reach: Partial<Record<CharacterId, Point>>;
   /**
@@ -514,7 +515,26 @@ export function createScene(data: SceneData): SceneState {
     else s.queue.push({ type: 'say', speaker: item.say[0], text: pickText(item.say[1], 1) });
   }
   s.intro = s.queue.length > 0;
+  preHoldIntro(data, s);
   return s;
+}
+
+/**
+ * 시작 연출(`onEnter`) 맨 앞에 이어진 `hold` 물건 anim은 판을 만들 때부터 첫 칸을 붙든다(#1181 V1, PR #1209 리뷰 3).
+ * 밝아짐·시작 카드 동안(장면 시간이 안 흐름)과 앞 anim이 도는 동안에도 그 연출의 첫 모습이 보이고, 차례가 오면
+ * `begin`이 그 칸을 지우고 anim이 처음부터 대신한다. 첫 칸 그대로라 이어지는 자리가 안 튄다.
+ * 대기열은 그대로라 연출 길이·순서·건너뛰기는 안 바뀐다. 건너뛰면 `settle`이 비워 퍼즐 상태 모습이 된다.
+ * 캐릭터 anim·fx·say나 `hold` 없는 물건 anim을 만나면 멈춘다. 같은 물건이 또 나오면 앞의 것을 둔다.
+ */
+function preHoldIntro(data: SceneData, s: SceneState): void {
+  if (!data.art) return;
+  for (const ev of s.queue) {
+    if (ev.type !== 'anim' || isCharacter(ev.target)) return;
+    const obj = animObject(data.art, ev.target, ev.name);
+    const art = obj ? animOf(data.art, ev.target, ev.name, shownFlags(s, obj.key)) : null;
+    if (!art?.anim.hold) return;
+    s.heldArt[art.object] ??= { anim: art.anim, since: s.tick, still: true };
+  }
 }
 
 /**
@@ -1840,7 +1860,7 @@ export function cuedArtView(s: SceneState): Record<string, { anim: SceneAnim; ms
 /** 붙든 물건 anim(13절)을 그리기 쪽 모양(`SceneView.held`)으로. ms는 그 anim 시작 뒤 지난 시간이다. */
 export function heldArtView(s: SceneState): Record<string, { anim: SceneAnim; ms: number }> {
   const out: Record<string, { anim: SceneAnim; ms: number }> = {};
-  for (const [k, h] of Object.entries(s.heldArt)) out[k] = { anim: h.anim, ms: (s.tick - h.since) * TICK_MS };
+  for (const [k, h] of Object.entries(s.heldArt)) out[k] = { anim: h.anim, ms: h.still ? 0 : (s.tick - h.since) * TICK_MS };
   return out;
 }
 
