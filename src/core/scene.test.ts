@@ -14,6 +14,7 @@ import { parseSpriteMeta, spriteBox, spriteFrame } from './sprite';
 import type { CharactersData, ScreenData } from './puzzle/types';
 import { activeFx, activeMarkerVisible, sayChars, sayDuration, approachPoint, bodies, charFacing, charPose, createScene, currentBubble, currentCut, dismissFaintCut, drawOrder, faintCutTicks, gaugeBeforeSay, gaugeDrop, isBusy, runAction, sceneLayout, sceneTap, sceneTick, selectsDuringSay, tapContext, RELEASE_SPREAD, TIMING, type SceneData, type SceneState } from './scene';
 import type { Point } from './viewport';
+import { stillBusy } from './testkit';
 
 const data: SceneData = { screen: screenJson as unknown as ScreenData, characters: charactersJson as CharactersData };
 const center = (b: HitBox): Point => ({ x: b.left + b.width / 2, y: b.top + b.height / 2 });
@@ -59,7 +60,7 @@ function bubbleKey(s: SceneState): string {
 
 function sayTexts(s: SceneState): string[] {
   const out: string[] = [];
-  while (isBusy(s)) {
+  while (stillBusy(s)) {
     const b = currentBubble(s);
     if (b && s.current?.t === 0) out.push(b.text);
     sceneTick(data, s);
@@ -384,12 +385,12 @@ describe('대사 변형과 힌트 ② (ADR-0065 5절, ADR-0018 F3)', () => {
   it('힌트 능력이 자기 능력이면 힌트를 띄우지 않는다', () => {
     const run = (d: SceneData): string[] => {
       const s = createScene(d);
-      while (isBusy(s)) sceneTick(d, s);
+      while (stillBusy(s)) sceneTick(d, s);
       sceneTap(d, s, center(CHAR_SLOTS.mukjik), 0, false);
       const seen: string[] = [];
       for (let i = 0; i < 2; i++) {
         sceneTap(d, s, NEST, 0, false); // 묵직이 쿵: 둥지 → 폴백
-        while (isBusy(s)) {
+        while (stillBusy(s)) {
           const b = currentBubble(s);
           if (b && s.current?.t === 0) seen.push(b.text);
           sceneTick(d, s);
@@ -455,7 +456,7 @@ describe('게이지 0 (#129, ADR-0065 5절 6, ADR-0018 G2)', () => {
     const s = faintNow();
     let faintStart = -1;
     const shownDuringFaint = new Set<number>();
-    while (isBusy(s)) {
+    while (stillBusy(s)) {
       sceneTick(data, s);
       if (s.current?.ev.type === 'faint') {
         if (faintStart < 0) faintStart = s.tick;
@@ -599,7 +600,7 @@ describe('바구니 착지 점과 포개짐 (형식 기록 6절 2번, 10절 2단
   /** 끝날 때까지 틱을 돌리며 c가 서 있던 점을 모두 모은다(같은 점은 한 번). */
   function trail(s: SceneState, c: 'jjuk' | 'mukjik' | 'ppik'): string[] {
     const seen = new Set<string>();
-    while (isBusy(s)) {
+    while (stillBusy(s)) {
       sceneTick(data, s);
       seen.add(`${s.walkers[c].x},${s.walkers[c].y}`);
     }
@@ -750,7 +751,7 @@ describe('클리어 컷 L32 (magpie_nest.md 8절, #68)', () => {
   /** 쭉이가 고리에 매달려 있고 까치는 바닥 → 둥지 뻗기 한 번이면 클리어(정답 4번). */
   function clearNow(d: SceneData): SceneState {
     const s = createScene(d);
-    while (isBusy(s)) sceneTick(d, s);
+    while (stillBusy(s)) sceneTick(d, s);
     s.puzzle = { ...s.puzzle, at: { ...s.puzzle.at, jjuk: 'hook' }, flags: { ...s.puzzle.flags, 'magpie.on_ground': true } };
     const r = sceneTap(d, s, center(sceneLayout(d, s).hotspots.nest!), 0, false);
     expect(r.kind).toBe('intent');
@@ -766,7 +767,7 @@ describe('클리어 컷 L32 (magpie_nest.md 8절, #68)', () => {
     expect(sceneLayout(withLine, s).cut).toBe('magpie_nest.clear');
     expect(currentBubble(s)).toBeNull();
     const from = s.tick;
-    while (isBusy(s)) sceneTick(withLine, s);
+    while (stillBusy(s)) sceneTick(withLine, s);
     expect(s.tick - from).toBe(TIMING.clearCut);
     expect(currentCut(s)).toBeNull();
   });
@@ -791,7 +792,7 @@ describe('클리어 컷 L32 (magpie_nest.md 8절, #68)', () => {
     const ui = JSON.stringify(s.ui);
     expect(sceneTap(withLine, s, center(CHAR_SLOTS.ppik), 0, false).kind).toBe('ignored');
     expect(JSON.stringify(s.ui)).toBe(ui);
-    while (isBusy(s)) sceneTick(withLine, s);
+    while (stillBusy(s)) sceneTick(withLine, s);
     expect(sceneTap(withLine, s, center(CHAR_SLOTS.ppik), 0, false).kind).toBe('ignored');
     expect(JSON.stringify(s.ui)).toBe(ui);
   });
@@ -826,7 +827,7 @@ describe('클리어 컷 L32 (magpie_nest.md 8절, #68)', () => {
   it('clearLine이 없는 화면은 예전처럼 바로 카드(길이 0)', () => {
     const s = clearNow(data);
     let sawCut = false;
-    while (isBusy(s)) {
+    while (stillBusy(s)) {
       sceneTick(data, s);
       if (currentCut(s) !== null) sawCut = true;
     }
@@ -1023,7 +1024,7 @@ describe('칸 신호: show의 fx를 연출 칸에 맞춰 띄운다 (#199, 형식
   /** 까치 삑 정답(magpie_squeak_down) show 그대로. */
   function squeakShow(d: SceneData): SceneState {
     const s = createScene(d);
-    while (isBusy(s)) sceneTick(d, s);
+    while (stillBusy(s)) sceneTick(d, s);
     s.queue.push(
       { type: 'anim', target: 'ppik', name: SQUEEZE },
       { type: 'fx', effect: 'squeak_text', target: 'ppik' },
@@ -1071,7 +1072,7 @@ describe('칸 신호: show의 fx를 연출 칸에 맞춰 띄운다 (#199, 형식
 
   it('신호는 연출 바로 뒤 fx 하나만 띄우고, 그 뒤 fx는 연출이 끝난 뒤 차례로 뜬다(둥지 삑 메아리, ADR-0003)', () => {
     const s = createScene(withSheet);
-    while (isBusy(s)) sceneTick(withSheet, s);
+    while (stillBusy(s)) sceneTick(withSheet, s);
     s.queue.push(
       { type: 'anim', target: 'ppik', name: SQUEEZE },
       { type: 'fx', effect: 'squeak_text', target: 'nest' },
@@ -1092,7 +1093,7 @@ describe('칸 신호: show의 fx를 연출 칸에 맞춰 띄운다 (#199, 형식
 
   it('연출 바로 뒤가 fx가 아니면 신호는 아무것도 띄우지 않는다', () => {
     const s = createScene(withSheet);
-    while (isBusy(s)) sceneTick(withSheet, s);
+    while (stillBusy(s)) sceneTick(withSheet, s);
     s.queue.push(
       { type: 'anim', target: 'ppik', name: SQUEEZE },
       { type: 'say', speaker: 'ppik', text: 'x' },
@@ -1118,7 +1119,7 @@ describe('칸 신호: show의 fx를 연출 칸에 맞춰 띄운다 (#199, 형식
     const meta = parseSpriteMeta({ ...ppikJson, anims: { ...ppik.anims, [SQUEEZE]: { frames: [8, 9, 10], ms: [50, 50, 50], cue: 2 } } });
     const d: SceneData = { ...data, sprites: { ppik: meta } };
     const s = createScene(d);
-    while (isBusy(s)) sceneTick(d, s);
+    while (stillBusy(s)) sceneTick(d, s);
     s.queue.push({ type: 'anim', target: 'ppik', name: SQUEEZE }, { type: 'fx', effect: 'squeak_text', target: 'ppik' });
     untilFx(d, s, 'squeak_text');
     while (s.current !== null) sceneTick(d, s);
@@ -1127,7 +1128,7 @@ describe('칸 신호: show의 fx를 연출 칸에 맞춰 띄운다 (#199, 형식
     expect(sceneTap(d, s, SEESAW_LEFT, 0, false)).toEqual({ kind: 'ignored' });
     // 마지막 장 유지도 fx가 끝날 때까지 남는다.
     expect(s.held.ppik).toMatchObject({ name: SQUEEZE });
-    while (isBusy(s)) sceneTick(d, s);
+    while (stillBusy(s)) sceneTick(d, s);
     expect(activeFx(s)).toEqual([]);
     sceneTick(d, s);
     expect(s.held).toEqual({});
@@ -1151,7 +1152,7 @@ describe('특기 시그니처 fx: 신호 여러 개와 0.6초 (#284, ability-fee
   /** 큐에 넣고, 이벤트별로 처음 뜬 틱(연출 시작 기준)을 모은다. */
   function firstSeen(events: SceneState['queue'], watch: string): Record<string, number> {
     const s = createScene(d);
-    while (isBusy(s)) sceneTick(d, s);
+    while (stillBusy(s)) sceneTick(d, s);
     s.queue.push(...events);
     const seen: Record<string, number> = {};
     let t0 = -1;
@@ -1179,7 +1180,7 @@ describe('특기 시그니처 fx: 신호 여러 개와 0.6초 (#284, ability-fee
 
   it('이어진 fx가 신호보다 적으면 남는 신호는 아무것도 안 띄운다(둥지 뻗기: ビヨーン 하나)', () => {
     const s = createScene(d);
-    while (isBusy(s)) sceneTick(d, s);
+    while (stillBusy(s)) sceneTick(d, s);
     s.queue.push(
       { type: 'anim', target: 'jjuk', name: WOBBLE },
       { type: 'fx', effect: 'stretch_text', target: 'jjuk' },
@@ -1193,7 +1194,7 @@ describe('특기 시그니처 fx: 신호 여러 개와 0.6초 (#284, ability-fee
   it('쿵: ドスン은 2번 칸(400ms = 24틱)에 뜨고, 시그니처는 36틱 남는다. 연출이 끝나기 전에 내려간다', () => {
     expect(mukjik.anims['common.stomp']).toMatchObject({ cue: [2] });
     const s = createScene(d);
-    while (isBusy(s)) sceneTick(d, s);
+    while (stillBusy(s)) sceneTick(d, s);
     s.queue.push({ type: 'anim', target: 'mukjik', name: 'common.stomp' }, { type: 'fx', effect: 'stomp_text', target: 'mukjik' }, { type: 'say', speaker: 'mukjik', text: 'x' });
     while (activeFx(s).length === 0) sceneTick(d, s);
     expect(s.current).toMatchObject({ ev: { name: 'common.stomp' }, t: 24 });
@@ -1427,7 +1428,7 @@ describe('게이지 감소 시점: 첫 say 바로 앞 (ui-interaction.md 6-2-5�
     expect(s.puzzle.gauge).toBe(4);
     let gaugeAtFirstSay: number | null = null;
     let drops = 0;
-    while (isBusy(s)) {
+    while (stillBusy(s)) {
       sceneTick(data, s);
       const d = gaugeDrop(s);
       if (d) {
@@ -1471,7 +1472,7 @@ describe('같은 발 y면 연출 중·조작 중인 사람이 앞 (#506)', () =>
   /** 셋을 같은 바닥 줄에 세우고 쭉이·묵직이를 거의 같은 x에 겹친다(화면 2 쿵 자리 x 339 ≈ 쭉이 시작 x 336). */
   function overlapped(): SceneState {
     const s = createScene(data);
-    while (isBusy(s)) sceneTick(data, s);
+    while (stillBusy(s)) sceneTick(data, s);
     s.walkers.jjuk = { ...s.walkers.jjuk, x: 336, y: 244 };
     s.walkers.mukjik = { ...s.walkers.mukjik, x: 339, y: 244 };
     s.walkers.ppik = { ...s.walkers.ppik, x: 420, y: 244 };

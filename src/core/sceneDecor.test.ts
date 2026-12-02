@@ -6,8 +6,9 @@ import screenJson from '../../content/screens/magpie_nest.json';
 import sheetJson from '../../public/scenes/magpie_nest-objects.json';
 import { CHAR_SLOTS } from './hud';
 import type { CharactersData, ScreenData } from './puzzle/types';
-import { createScene, heldArtView, isBusy, sceneTap, sceneTick, shownFlags, type SceneData, type SceneState } from './scene';
+import { createScene, heldArtView, sceneTap, sceneTick, shownFlags, type SceneData, type SceneState } from './scene';
 import { animObject, coveredIds, litFrames, objectOf, parseSceneArt, sceneDraws, type SceneArtMeta, type SceneView } from './sceneArt';
+import { stillBusy } from './testkit';
 
 const clone = <T>(v: T): T => JSON.parse(JSON.stringify(v)) as T;
 const screen = screenJson as unknown as ScreenData;
@@ -30,7 +31,7 @@ const view = (over: Partial<SceneView> = {}): SceneView => ({ flagsOf: () => scr
 
 function ready(): SceneState {
   const s = createScene(data);
-  while (isBusy(s)) sceneTick(data, s);
+  while (stillBusy(s)) sceneTick(data, s);
   return s;
 }
 
@@ -46,7 +47,7 @@ function squeakDown(): SceneState {
 function trace(s: SceneState, key: string): string[] {
   const out: string[] = [];
   let last = '';
-  while (isBusy(s)) {
+  while (stillBusy(s)) {
     sceneTick(data, s);
     const ev = s.current?.ev;
     const name = !ev ? 'idle' : ev.type === 'anim' ? `${ev.target}.${ev.name}` : ev.type;

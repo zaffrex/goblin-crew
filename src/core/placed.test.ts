@@ -10,6 +10,7 @@ import type { CharactersData, ScreenData } from './puzzle/types';
 import { carried, createScene, isBusy, runAction, sceneArtView, sceneLayout, sceneTick, shownFlags, tapContext, type SceneData, type SceneState } from './scene';
 import { carriedPlace, parseSceneArt, placedShifts, sceneDraws, type SceneArtMeta } from './sceneArt';
 import { parseSpriteMeta, type SpriteMeta } from './sprite';
+import { stillBusy } from './testkit';
 
 const clone = <T>(v: T): T => JSON.parse(JSON.stringify(v)) as T;
 const characters = charactersJson as CharactersData;
@@ -120,7 +121,7 @@ describe('놓인 자리 (ADR-1031 4절)', () => {
     expect(to).toBeGreaterThan(349);
     expect(to).toBeLessThan(400);
     let ticks = 0;
-    while (isBusy(s) && carried(d, s) === null) {
+    while (stillBusy(s) && carried(d, s) === null) {
       expect(s.placed.basket).toBeDefined();
       sceneTick(d, s);
       ticks++;

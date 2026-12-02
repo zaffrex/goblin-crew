@@ -12,6 +12,7 @@ import { parseSceneArt, sceneDraws, tiltDrop } from './sceneArt';
 import { parseSpriteMeta, spriteFrame } from './sprite';
 import type { CharactersData, ScreenData } from './puzzle/types';
 import { activeFx, boardDrop, charPose, createScene, HOP, isBusy, runAction, sceneTap, sceneTick, tiltOf, type SceneData, type SceneState } from './scene';
+import { stillBusy } from './testkit';
 
 const art = parseSceneArt(artJson);
 const sprites = { jjuk: parseSpriteMeta(jjukJson), mukjik: parseSpriteMeta(mukjikJson), ppik: parseSpriteMeta(ppikJson) };
@@ -28,7 +29,7 @@ const mk = sprites.mukjik.anims;
 
 function ready(): SceneState {
   const s = createScene(data);
-  while (isBusy(s)) sceneTick(data, s);
+  while (stillBusy(s)) sceneTick(data, s);
   return s;
 }
 function settle(s: SceneState): void {

@@ -5,9 +5,10 @@ import sheetJson from '../../public/scenes/magpie_nest-objects.json';
 import ppikJson from '../../public/sprites/ppik-base.json';
 import { CHAR_SLOTS } from './hud';
 import type { CharactersData, ScreenData } from './puzzle/types';
-import { createScene, heldArtView, isBusy, sceneArtView, sceneLayout, sceneTap, sceneTick, shownFlags, TIMING, type SceneData, type SceneState } from './scene';
+import { createScene, heldArtView, sceneArtView, sceneLayout, sceneTap, sceneTick, shownFlags, TIMING, type SceneData, type SceneState } from './scene';
 import { animFrameBox, animOf, animTicks, coveredIds, litFrames, loopStarts, objectOf, parseSceneArt, pictureOf, sceneDraws, timedFrame, type LoopStarts, type SceneArtMeta, type ScenePictureObject, type SceneView } from './sceneArt';
 import { parseSpriteMeta, type SpriteMeta } from './sprite';
+import { stillBusy } from './testkit';
 
 const clone = <T>(v: T): T => JSON.parse(JSON.stringify(v)) as T;
 /** 커밋된 삑삑이 시트(서 있기·걷기만, 화면 1 자세는 아직). */
@@ -211,7 +212,7 @@ const NEST = center({ left: 128, top: 30, width: 36, height: 24 });
 
 function ready(d: SceneData = data): SceneState {
   const s = createScene(d);
-  while (isBusy(s)) sceneTick(d, s);
+  while (stillBusy(s)) sceneTick(d, s);
   return s;
 }
 
@@ -219,7 +220,7 @@ function ready(d: SceneData = data): SceneState {
 function trace(s: SceneState, key: string, flag: string, d: SceneData = data): string[] {
   const out: string[] = [];
   let last = '';
-  while (isBusy(s)) {
+  while (stillBusy(s)) {
     sceneTick(d, s);
     const ev = s.current?.ev;
     const name = !ev ? 'idle' : ev.type === 'anim' ? `${ev.target}.${ev.name}` : ev.type;
@@ -315,14 +316,14 @@ describe('보이는 플래그 (형식 기록 4-2절)', () => {
     const s = createScene(data);
     while (!(s.current?.ev.type === 'anim')) sceneTick(data, s);
     expect(s.current.art?.anim.layer).toBe('back'); // onEnter ruffle
-    while (isBusy(s)) sceneTick(data, s);
+    while (stillBusy(s)) sceneTick(data, s);
     sceneTap(data, s, center(CHAR_SLOTS.ppik), 0, false);
     sceneTap(data, s, MAGPIE, 0, false); // 내려옴
-    while (isBusy(s)) sceneTick(data, s);
+    while (stillBusy(s)) sceneTick(data, s);
     const ground = data.screen.hotspots.magpie!.variants![0]!.box!;
     sceneTap(data, s, center({ left: ground[0], top: ground[1], width: ground[2], height: ground[3] }), 0, false); // 또 꽥
     let ruffle: SceneState['current'] = null;
-    while (isBusy(s)) {
+    while (stillBusy(s)) {
       sceneTick(data, s);
       if (s.current?.ev.type === 'anim' && s.current.ev.target === 'magpie') ruffle ??= s.current;
     }
@@ -601,7 +602,7 @@ describe('붙드는 anim `hold` (형식 기록 13절, 개정 8, #450)', () => {
     function run(s: SceneState, d: SceneData): string[] {
       const out: string[] = [];
       let last = '';
-      while (isBusy(s)) {
+      while (stillBusy(s)) {
         sceneTick(d, s);
         const ev = s.current?.ev;
         const name = !ev ? 'idle' : ev.type === 'anim' ? `${ev.target}.${ev.name}` : ev.type;
@@ -663,7 +664,7 @@ describe('붙드는 anim `hold` (형식 기록 13절, 개정 8, #450)', () => {
       const f10 = d.art!.frames[10]!;
       const s = start();
       let otherTicks = 0;
-      while (isBusy(s)) {
+      while (stillBusy(s)) {
         sceneTick(d, s);
         const ev = s.current?.ev;
         if (ev?.type !== 'anim' || ev.target !== 'seesaw_right') continue;
