@@ -40,9 +40,23 @@ describe('heldBadgeBox (6-4-6a절 1)', () => {
   it('오른쪽 끝은 쭉이 얼굴 칸과 2px 틈, 최대 자리는 HUD_AREA·목표 줄과 안 겹친다(누르기는 그대로 월드)', () => {
     const { box } = heldBadgeBox(7, 5);
     expect(CHAR_SLOTS.jjuk.left - (box.left + box.width)).toBe(2);
-    expect(HELD_BADGE_ZONE).toEqual({ left: 272, top: 11, width: 26, height: 14 });
+    expect(HELD_BADGE_ZONE).toEqual({ left: 272, top: 6, width: 26, height: 24 });
     expect(boxesOverlap(HELD_BADGE_ZONE, HUD_AREA)).toBe(false);
     expect(boxesOverlap(HELD_BADGE_ZONE, GOAL_ZONE)).toBe(false);
+  });
+
+  it('최대 자리는 쭉이 얼굴 칸 높이 안이고, 그림 22×20(1배)까지 든다(#1181 세모 옷걸이 20×18)', () => {
+    const z = HELD_BADGE_ZONE;
+    expect(z.top).toBeGreaterThanOrEqual(CHAR_SLOTS.jjuk.top);
+    expect(z.top + z.height).toBeLessThanOrEqual(CHAR_SLOTS.jjuk.top + CHAR_SLOTS.jjuk.height);
+    const inZone = (w: number, h: number) => {
+      const { box } = heldBadgeBox(w, h);
+      return box.left >= z.left && box.top >= z.top && box.top + box.height <= z.top + z.height;
+    };
+    expect(heldBadgeBox(20, 18)).toEqual({ box: { left: 274, top: 7, width: 24, height: 22 }, scale: 1 });
+    expect(inZone(22, 20)).toBe(true);
+    expect(inZone(23, 20)).toBe(false);
+    expect(inZone(22, 21)).toBe(false);
   });
 });
 

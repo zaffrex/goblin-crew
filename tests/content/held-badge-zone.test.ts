@@ -16,7 +16,7 @@ const ORDER = load<string[]>('../../content/screens/order.json');
 const overlap = (a: HitBox, b: HitBox): boolean =>
   a.left < b.left + b.width && b.left < a.left + a.width && a.top < b.top + b.height && b.top < a.top + a.height;
 
-describe('배지 최대 자리 (272,11)–(298,25) × 배포 순서 화면', () => {
+describe('배지 최대 자리 (272,6)–(298,30) × 배포 순서 화면', () => {
   it('배포 순서가 비어 있지 않다', () => {
     expect(ORDER.length).toBeGreaterThan(0);
   });
