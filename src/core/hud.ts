@@ -94,8 +94,11 @@ export const HUD_AREA: HitBox = { left: 300, top: 4, width: 102, height: 44 };
  */
 export const HELD_BADGE_RIGHT = CHAR_SLOTS.jjuk.left - 2;
 export const HELD_BADGE_MID_Y = CHAR_SLOTS.jjuk.top + SLOT / 2;
-/** 배지가 쓸 수 있는 가장 큰 자리 (272,11)–(298,25): 그림 폭 22·높이 10(1배)까지. 화면 대상 상자가 여기와 겹치면 배지가 단서를 덮는다. */
-export const HELD_BADGE_ZONE: HitBox = { left: HELD_BADGE_RIGHT - 26, top: HELD_BADGE_MID_Y - 7, width: 26, height: 14 };
+/**
+ * 배지가 쓸 수 있는 가장 큰 자리 (272,6)–(298,30): 그림 폭 22·높이 20(1배)까지. 화면 대상 상자가 여기와 겹치면 배지가 단서를 덮는다.
+ * 26×14에서 세로로 늘렸다(#1181, 빨래방 v3 세모 옷걸이 carry 20×18을 통째 배지로, 결정 기록 2026-12-02-held-badge-zone-26x24). 얼굴 칸 높이(y 4~32) 안이다.
+ */
+export const HELD_BADGE_ZONE: HitBox = { left: HELD_BADGE_RIGHT - 26, top: HELD_BADGE_MID_Y - 12, width: 26, height: 24 };
 /** 배지가 나타난 뒤 테두리를 hint 색으로 두는 틱(0.5초). 깜빡이지 않고 한 번 바뀐다. */
 export const HELD_BADGE_LIT_TICKS = 30;
 /** 든 물건이 안 맞은 반응의 배지 깜빡임 한 칸(hint ↔ 평소, 0.2초, #1196 Luna). 초당 2.5번 바뀐다. */
@@ -106,7 +109,7 @@ export const PUT_HINT_BLINK_TICKS = PUT_HINT_PHASE_TICKS * 3;
 /**
  * 배지 상자와 그림 배율. 그림 w×h를 정수 배율 s로 키우고(w·2 ≤ 16, h·2 ≤ 12면 2, 아니면 1, 줄이지 않는다) 사방 1px 여백 + 1px 테두리를 두른다.
  * 오른쪽 끝을 `HELD_BADGE_RIGHT`에, 세로 가운데를 `HELD_BADGE_MID_Y`에 맞춘다. 그림은 (left + 2, top + 2)에 그린다.
- * 동전 7×5 → s 2, (280,11) 18×14. 수건 18×10 → s 1, (276,11) 22×14.
+ * 동전 7×5 → s 2, (280,11) 18×14. 수건 18×10 → s 1, (276,11) 22×14. 세모 옷걸이 20×18 → s 1, (274,7) 24×22.
  */
 export function heldBadgeBox(w: number, h: number): { box: HitBox; scale: 1 | 2 } {
   const scale = w * 2 <= 16 && h * 2 <= 12 ? 2 : 1;
