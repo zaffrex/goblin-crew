@@ -98,6 +98,10 @@ export const HELD_BADGE_MID_Y = CHAR_SLOTS.jjuk.top + SLOT / 2;
 export const HELD_BADGE_ZONE: HitBox = { left: HELD_BADGE_RIGHT - 26, top: HELD_BADGE_MID_Y - 7, width: 26, height: 14 };
 /** 배지가 나타난 뒤 테두리를 hint 색으로 두는 틱(0.5초). 깜빡이지 않고 한 번 바뀐다. */
 export const HELD_BADGE_LIT_TICKS = 30;
+/** 든 물건이 안 맞은 반응의 배지 깜빡임 한 칸(hint ↔ 평소, 0.2초, #1196 Luna). 초당 2.5번 바뀐다. */
+export const PUT_HINT_PHASE_TICKS = 12;
+/** 깜빡임 길이: hint 12 → 평소 12 → hint 12(0.6초). 그 뒤는 마지막 말풍선이 닫힐 때까지 hint다. */
+export const PUT_HINT_BLINK_TICKS = PUT_HINT_PHASE_TICKS * 3;
 
 /**
  * 배지 상자와 그림 배율. 그림 w×h를 정수 배율 s로 키우고(w·2 ≤ 16, h·2 ≤ 12면 2, 아니면 1, 줄이지 않는다) 사방 1px 여백 + 1px 테두리를 두른다.

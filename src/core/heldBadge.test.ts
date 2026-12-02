@@ -6,9 +6,9 @@ import texts from '../../content/text/ja.json';
 import laundromatSheet from '../../public/scenes/laundromat-objects.json';
 import jjukJson from '../../public/sprites/jjuk-base.json';
 import { createFirstNotes, currentNote, noteHover, notePicked, SWITCH_NOTE_TICKS } from './firstNotes';
-import { createHeldWatch, heldBadgeLit, settledHands, watchHeld } from './heldBadge';
+import { createHeldWatch, heldBadgeLit, heldBadgeLook, putHintBlink, settledHands, watchHeld } from './heldBadge';
 import type { HitBox } from './hit';
-import { CHAR_SLOTS, GOAL_ZONE, HELD_BADGE_LIT_TICKS, HELD_BADGE_ZONE, heldBadgeBox, HUD_AREA, pickedText } from './hud';
+import { CHAR_SLOTS, GOAL_ZONE, HELD_BADGE_LIT_TICKS, HELD_BADGE_ZONE, heldBadgeBox, HUD_AREA, pickedText, PUT_HINT_BLINK_TICKS } from './hud';
 import type { Action, CharactersData, ScreenData } from './puzzle/types';
 import { carried, createScene, isBusy, runAction, sceneTick, type SceneData, type SceneState } from './scene';
 import { carriedFrame, parseSceneArt, pictureOf, objectOf, type SceneArtMeta } from './sceneArt';
@@ -160,5 +160,88 @@ describe('watchHeld: 실제 빨래방 정답 길', () => {
     s.puzzle = { ...s.puzzle, hands: 'coin' };
     const w = createHeldWatch(s);
     expect(watchHeld(w, 'coin', settledHands(s), s.tick)).toBeNull();
+  });
+});
+
+describe('든 물건 안 맞음 배지 깜빡임 (#1196, 결정 4c6e0105)', () => {
+  const characters = charactersJson as CharactersData;
+  const sheet = parseSceneArt(clone(laundromatSheet)) as SceneArtMeta;
+  /** 빨래방을 바꿔 쓴다: 셔터 `hands_full_*` 규칙을 빼면 폴백 ②, 까치 규칙에 `putHint`를 달면 자기 규칙. */
+  function setup(edit: (screen: ScreenData) => void): { data: SceneData; s: SceneState } {
+    const screen = laundromat();
+    edit(screen);
+    const data: SceneData = { screen, characters, art: sheet, sprites: { jjuk: parseSpriteMeta(clone(jjukJson)) } };
+    const s = createScene(data);
+    // 시작 연출(대사 포함)을 먼저 다 돌린다.
+    for (let n = 0; n < 5000 && isBusy(s); n++) sceneTick(data, s);
+    s.puzzle = { ...s.puzzle, hands: 'coin' };
+    s.ui.active = 'jjuk';
+    return { data, s };
+  }
+  const use = (target: string): Action => ({ char: 'jjuk', verb: 'item', item: 'coin', target });
+
+  /** 행동 하나를 끝까지 돌리며 틱마다 `putHintBlink`와 말풍선 유무를 적는다. */
+  function run(data: SceneData, s: SceneState, a: Action): { tick: number; blink: boolean | null; say: boolean }[] {
+    runAction(data, s, a, null);
+    const out: { tick: number; blink: boolean | null; say: boolean }[] = [];
+    for (let n = 0; n < 5000 && (n === 0 || isBusy(s)); n++) {
+      sceneTick(data, s);
+      out.push({ tick: s.tick, blink: putHintBlink(s.putHint, s.tick), say: s.current?.ev.type === 'say' });
+    }
+    expect(isBusy(s)).toBe(false);
+    return out;
+  }
+
+  it('폴백 ② item_held: 첫 말풍선 틱부터 hint 12 → 평소 12 → hint 12, 그 뒤 말풍선이 닫힐 때까지 hint, 닫히면 끝', () => {
+    const { data, s } = setup((sc) => {
+      sc.rules = sc.rules.filter((r) => r.id !== 'hands_full_shutter');
+    });
+    const ticks = run(data, s, use('shutter'));
+    const sayStart = ticks.findIndex((x) => x.say);
+    const sayEnd = ticks.findIndex((x, i) => i > sayStart && !x.say);
+    expect(sayStart).toBeGreaterThan(0);
+    expect(sayEnd - sayStart).toBeGreaterThan(PUT_HINT_BLINK_TICKS);
+    // 말풍선 전(걷기·reach_wobble)은 안 깜빡인다
+    expect(ticks.slice(0, sayStart).every((x) => x.blink === null)).toBe(true);
+    const during = ticks.slice(sayStart, sayEnd).map((x) => x.blink);
+    expect(during.slice(0, 12).every((b) => b === true)).toBe(true);
+    expect(during.slice(12, 24).every((b) => b === false)).toBe(true);
+    expect(during.slice(24).every((b) => b === true)).toBe(true);
+    expect(ticks.slice(sayEnd).every((x) => x.blink === null)).toBe(true);
+  });
+
+  it('두 번째(hands_full_again)도 같은 박자', () => {
+    const { data, s } = setup((sc) => {
+      sc.rules = sc.rules.filter((r) => r.id !== 'hands_full_shutter');
+    });
+    run(data, s, use('shutter'));
+    const ticks = run(data, s, use('shutter'));
+    const sayStart = ticks.findIndex((x) => x.say);
+    expect(ticks[sayStart + 12]!.blink).toBe(false);
+    expect(ticks[sayStart + 24]!.blink).toBe(true);
+  });
+
+  it('putHint 단 규칙만 깜빡이고, 표시 없는 자기 규칙(hands_full_gap, T6 꼴 coin_empty)은 안 깜빡인다', () => {
+    const { data, s } = setup((sc) => {
+      const r = sc.rules.find((x) => x.id === 'hands_full_magpie')!;
+      r.when = { ...r.when, item: 'coin' };
+      r.putHint = true;
+    });
+    expect(run(data, s, use('magpie')).some((x) => x.blink === true)).toBe(true);
+    expect(run(data, s, use('gap')).every((x) => x.blink === null)).toBe(true);
+    expect(run(data, s, use('washer')).every((x) => x.blink === null)).toBe(true);
+  });
+
+  it('heldBadgeLook: 깜빡임이 나타날 때 강조를 이긴다(꺼진 칸은 평소)', () => {
+    const w = { badge: 'coin', since: 100, settled: 'coin' };
+    expect(heldBadgeLook(w, undefined, 100)).toBe('edge');
+    const p = { from: 0, to: 0, since: 100, until: 200 };
+    expect(heldBadgeLook(w, p, 100)).toBe('thick');
+    expect(heldBadgeLook(w, p, 112)).toBe('none');
+    expect(heldBadgeLook(w, p, 199)).toBe('thick');
+    expect(heldBadgeLook(w, p, 200)).toBe('none');
+    // 말풍선이 36틱 전에 닫혀도 36틱은 채운다
+    expect(putHintBlink({ ...p, until: 110 }, 130)).toBe(true);
+    expect(putHintBlink({ ...p, until: 110 }, 136)).toBeNull();
   });
 });

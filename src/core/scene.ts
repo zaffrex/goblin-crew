@@ -224,6 +224,13 @@ export interface SceneState {
    */
   lent?: { item: string; objects: readonly string[]; from: number; to: number };
   /**
+   * 든 물건 배지 깜빡임(#1196, `docs/decisions/2026-12-02-held-item-put-hint-blink.md`): 이번 행동이 "든 물건이 안 맞음"이면
+   * 그 반응의 첫·마지막 말풍선 순번(`from`·`to`), 첫 말풍선이 뜬 틱(`since`), 마지막 말풍선이 닫힌 틱(`until`).
+   * 켜는 곳은 둘뿐이다: 폴백 ②에서 쭉이가 든 물건을 다른 대상에 쓴 경우, 맞은 규칙에 `putHint: true`가 있는 경우.
+   * 다음 행동에서 지운다. 박자는 `heldBadge.ts` `putHintBlink`가 정한다. UI 상태라 세이브·BFS와 무관하다.
+   */
+  putHint?: PutHint;
+  /**
    * 내려놓은 물건의 놓인 자리(ADR-1031 4절, `Placements`): 물건 ID → 쭉이가 놓을 때 선 발 점. 상자·그림이 `variants`보다 먼저 그리로 간다.
    * `put`이 맞은 행동에서 적고, 연출이 다 끝난 뒤(`prunePlaced`) 다시 들었거나 `present`가 꺼진 물건을 지운다.
    * 바로 지우지 않는 건 다시 집으러 걸어가는 동안 물건이 원래 자리로 튀지 않게 하려는 것이다(손 그림은 `handsShown`을 따른다).
@@ -816,6 +823,49 @@ function lendHand(
   s.lent = { item: action.item, objects: [...objects], from, to: from + events.length - 1 };
 }
 
+/** 든 물건 배지 깜빡임 구간(`SceneState.putHint`). 순번은 말풍선 이벤트, 틱은 `start`·`endCurrent`가 채운다. */
+export interface PutHint {
+  from: number;
+  to: number;
+  since: number | null;
+  until: number | null;
+}
+
+/**
+ * 이번 행동이 배지를 깜빡일 반응이면 그 행동의 첫·마지막 `say` 순번을 적는다(#1196, 결정 4c6e0105). 아니면 지운다.
+ * - 폴백 ②: 코어 `step` 5단계 `held`와 같은 판정(쭉이 `item`, 행동 앞 손 = 그 물건, 물건 ≠ 대상). `item_held` 키 유무와 무관하다.
+ * - 규칙: 맞은 규칙(`ruleId`)에 `putHint: true`. 표시 없는 자기 규칙(v3 T6 같은 "때가 틀림")은 안 켠다.
+ * 순번은 `lendHand`와 같은 셈이다. 말풍선이 없으면 안 적는다(검사가 `putHint` 규칙엔 `say`를 요구한다).
+ */
+function markPutHint(
+  data: SceneData,
+  s: SceneState,
+  before: string | undefined,
+  action: Action,
+  source: StepSource,
+  ruleId: string | undefined,
+  events: readonly PuzzleEvent[],
+): void {
+  delete s.putHint;
+  const heldMiss =
+    source === 'characterFallback' &&
+    action.verb === 'item' &&
+    action.char === PICKER &&
+    before !== undefined &&
+    action.item === before &&
+    action.target !== before;
+  const flagged = source === 'rule' && ruleId !== undefined && data.screen.rules.find((r) => r.id === ruleId)?.putHint === true;
+  if (!heldMiss && !flagged) return;
+  const first = events.findIndex((e) => e.type === 'say');
+  if (first < 0) return;
+  let last = first;
+  events.forEach((e, i) => {
+    if (e.type === 'say') last = i;
+  });
+  const base = s.started + s.queue.length;
+  s.putHint = { from: base + first, to: base + last, since: null, until: null };
+}
+
 /** 손의 `item`이 지금 대상 그림 속에 나가 있나(`SceneState.lent`). 그 행동 이벤트가 돌고, 대상 물건 anim이 재생·겹침·붙듦 중일 때. */
 function lentOut(s: SceneState, item: string): boolean {
   const l = s.lent;
@@ -1249,6 +1299,7 @@ export function runAction(data: SceneData, s: SceneState, action: Action, to: Po
   deferShown(data, s, before, events);
   deferHands(s, prev.hands, events);
   lendHand(data, s, prev.hands, action, r.ruleId, events);
+  markPutHint(data, s, prev.hands, action, r.source, r.ruleId, events);
   if (to) s.floorTo[action.char] = standAside(data, s, action.char, clampToArea(floorTarget(data, to), walkAreaOf(data.screen)));
   // 장대 대상 점: `reachPoint`, 없으면 대상 상자 아래 끝 가운데(#284: 고리 뻗기 실패는 집게가 고리 "바로 아래"에서 멈춘다).
   const rp = data.screen.hotspots[action.target]?.reachPoint;
@@ -1425,6 +1476,7 @@ function start(data: SceneData, s: SceneState, ev: PlayEvent): Playing {
   const seq = s.started++;
   const p = begin(data, s, ev, seq);
   commitShown(s, seq, 'start');
+  if (s.putHint?.from === seq) s.putHint.since = s.tick;
   return p;
 }
 
@@ -2004,6 +2056,7 @@ function endCurrent(s: SceneState): void {
   }
   holdLast(s, c);
   commitShown(s, c.seq, 'end');
+  if (s.putHint?.to === c.seq) s.putHint.until = s.tick;
   s.current = null;
 }
 

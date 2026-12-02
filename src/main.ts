@@ -17,7 +17,7 @@ import type { HitBox } from './core/hit';
 import { cutCenter } from './core/cutPlace';
 import { cardFacePx, cardInput, cardPointer, cardRowGapPx, cardReady, cardText, cardTick, cardTight, createStartCard, entryCardKind, reopenCard, type CardKind } from './core/startCard';
 import { createFirstNotes, currentNote, labelKey, noteAction, noteGauge, noteHover, notePicked, noteStood, noteSwitch, noteSwitched, noteTap, noteWalkDone, noteWalkSkipped, noteWalkStart, noteWalkTap, selectLabelText, standLabel, standSelect } from './core/firstNotes';
-import { createHeldWatch, heldBadgeLit, settledHands, watchHeld, type HeldWatch } from './core/heldBadge';
+import { createHeldWatch, heldBadgeLook, settledHands, watchHeld, type HeldWatch } from './core/heldBadge';
 import { cutFontPx, firstSwitchText, GAUGE_BAND, GAUGE_SEGS, GAUGE_TRACK, GOAL_AT, goalMaxWidthPx, heldBadgeBox, HUD_AREA, hudHoverText, pickedText, hudTagFontPx, hudTags, hudTagTight, LABEL_BOTTOM, labelFontPx, switchText, type HudId } from './core/hud';
 import { hotspotNameId, labelText, resolveTap, type Label } from './core/interact';
 import { PICKER, type CharactersData, type ScreenData } from './core/puzzle/types';
@@ -1021,7 +1021,7 @@ function render(): void {
   const badge = art && heldWatch.scene === scene ? heldWatch.w.badge : null;
   const badgeFrame = badge === null ? null : carriedFrame(art!.meta, badge, (k) => shownFlags(scene, k));
   const badgeSrc = badgeFrame === null ? undefined : art!.meta.frames[badgeFrame]?.src;
-  const held = badgeSrc ? { ...heldBadgeBox(badgeSrc[2], badgeSrc[3]), lit: heldBadgeLit(heldWatch.w, scene.tick) } : null;
+  const held = badgeSrc ? { ...heldBadgeBox(badgeSrc[2], badgeSrc[3]), lit: heldBadgeLook(heldWatch.w, scene.putHint, scene.tick) } : null;
   drawHud(
     ctx,
     layout.hud,

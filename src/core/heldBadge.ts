@@ -2,8 +2,8 @@
 // 배지는 장대 끝 그림과 같은 때(`carried()`)를 따르고, 알림은 손이 "확정"되는 때(쭉이 첫 연출 끝, `handsShown`이 풀림)에 한 번 뜬다.
 // 둘은 18틱(0.30초) 어긋난다: `carried()`는 `common.pick` 1번 칸에서 바뀌고, `handsShown`은 연출 끝에 풀린다(PR #1100 리뷰).
 
-import { HELD_BADGE_LIT_TICKS } from './hud';
-import type { SceneState } from './scene';
+import { HELD_BADGE_LIT_TICKS, PUT_HINT_BLINK_TICKS, PUT_HINT_PHASE_TICKS } from './hud';
+import type { PutHint, SceneState } from './scene';
 
 export interface HeldWatch {
   /** 지금 배지에 그리는 물건 ID. 없으면 null. */
@@ -45,4 +45,28 @@ export function watchHeld(w: HeldWatch, badgeItem: string | null, settled: strin
 /** 배지 테두리를 hint 색으로 둘지(나타난 뒤 0.5초). */
 export function heldBadgeLit(w: HeldWatch, tick: number): boolean {
   return w.badge !== null && tick - w.since < HELD_BADGE_LIT_TICKS;
+}
+
+/**
+ * 든 물건이 안 맞은 반응의 배지 깜빡임(#1196, `docs/decisions/2026-12-02-held-item-put-hint-blink.md` 3절).
+ * 첫 말풍선이 뜬 틱부터 hint 12 → 평소 12 → hint 12틱, 그 뒤 마지막 말풍선이 닫힐 때까지 hint.
+ * 끝은 "36틱과 마지막 말풍선 닫힘 중 늦은 쪽"이다. 이 틱에 켜졌으면 true, 꺼진 칸이면 false, 구간 밖이면 null.
+ */
+export function putHintBlink(p: PutHint | undefined, tick: number): boolean | null {
+  if (!p || p.since === null || tick < p.since) return null;
+  const t = tick - p.since;
+  if (t < PUT_HINT_BLINK_TICKS) return Math.floor(t / PUT_HINT_PHASE_TICKS) % 2 === 0;
+  return p.until === null || tick < p.until ? true : null;
+}
+
+/**
+ * 배지 테두리 모양. `thick` = 테두리 + 안쪽 여백 2px hint(깜빡임 켜진 틱), `edge` = 테두리 1px hint(나타날 때 강조), `none` = 평소.
+ * 둘이 겹치면 깜빡임이 이긴다(꺼진 칸도 평소로 칠한다: "생겼다"와 "여기 봐"가 섞이지 않게).
+ */
+export type HeldBadgeLook = 'none' | 'edge' | 'thick';
+
+export function heldBadgeLook(w: HeldWatch, putHint: PutHint | undefined, tick: number): HeldBadgeLook {
+  const blink = putHintBlink(putHint, tick);
+  if (blink !== null) return blink ? 'thick' : 'none';
+  return heldBadgeLit(w, tick) ? 'edge' : 'none';
 }
