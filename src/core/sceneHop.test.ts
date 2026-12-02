@@ -10,6 +10,7 @@ import { parseSpriteMeta, spriteFrame } from './sprite';
 import type { CharactersData, ScreenData } from './puzzle/types';
 import { bodies, charPose, createScene, HOP, isBusy, runAction, sceneTap, sceneTick, type SceneData, type SceneState } from './scene';
 import type { Point } from './viewport';
+import { stillBusy } from './testkit';
 
 const base: SceneData = { screen: screenJson as unknown as ScreenData, characters: charactersJson as CharactersData };
 const sprites = { jjuk: parseSpriteMeta(jjukJson), mukjik: parseSpriteMeta(mukjikJson), ppik: parseSpriteMeta(ppikJson) };
@@ -20,7 +21,7 @@ const RIGHT = { x: 284, y: 214 };
 
 function ready(data: SceneData): SceneState {
   const s = createScene(data);
-  while (isBusy(s)) sceneTick(data, s);
+  while (stillBusy(s)) sceneTick(data, s);
   return s;
 }
 
@@ -132,7 +133,7 @@ describe('시소 끝 내려서기·판 위 걷기 (#397 1-5-2절)', () => {
   function onLeft(data: SceneData): SceneState {
     const s = ready(data);
     runAction(data, s, { char: 'jjuk', verb: 'move', target: 'seesaw_left' }, null);
-    while (isBusy(s)) sceneTick(data, s);
+    while (stillBusy(s)) sceneTick(data, s);
     expect(pos(s, 'jjuk')).toEqual(LEFT);
     return s;
   }
@@ -207,7 +208,7 @@ describe('판 끝에서 다른 대상 한 번 누르기 = 내려서기 → 대�
     // 행동 뒤 비켜 서기(#862·#1093 ⓔ)는 바닥에서 걸어간 행동에만 붙고 판에서 내려온 길에는 안 붙는다. 그래서 비켜 서기 전 설 곳과 비교한다.
     for (const e of s.queue) if (e.type === 'say') delete e.stepOff;
     s.stepOffIdle = null;
-    while (isBusy(s)) sceneTick(base, s);
+    while (stillBusy(s)) sceneTick(base, s);
     return { at: pos(s, id), facing: s.walkers[id].facing };
   }
 
@@ -219,7 +220,7 @@ describe('판 끝에서 다른 대상 한 번 누르기 = 내려서기 → 대�
         for (const target of TARGETS.filter((t) => !(id === 'jjuk' && t === 'nest'))) {
           const s = ready(base);
           runAction(base, s, { char: id, verb: 'move', target: end }, null);
-          while (isBusy(s)) sceneTick(base, s);
+          while (stillBusy(s)) sceneTick(base, s);
           runAction(base, s, { char: id, verb: VERB[id], target }, null);
           // 한 번 누름에 걷기 하나 + 행동 연출이 모두 대기열에 있다(씹히지 않음).
           expect(s.queue[0]).toMatchObject({ type: 'walk', from: end, to: 'floor' });
@@ -242,7 +243,7 @@ describe('판 끝에서 다른 대상 한 번 누르기 = 내려서기 → 대�
     it(`쭉이 @ ${end} → 둥지 뻗기: 판에서 내려오지 않고 그 자리에서 높이 부족 실패 (#688)`, () => {
       const s = ready(base);
       runAction(base, s, { char: 'jjuk', verb: 'move', target: end }, null);
-      while (isBusy(s)) sceneTick(base, s);
+      while (stillBusy(s)) sceneTick(base, s);
       const before = pos(s, 'jjuk');
       runAction(base, s, { char: 'jjuk', verb: 'stretch', target: 'nest' }, null);
       expect(s.queue.some((e) => e.type === 'walk')).toBe(false);
@@ -259,9 +260,9 @@ describe('판 끝에서 다른 대상 한 번 누르기 = 내려서기 → 대�
   it('묵직이가 서 있던 판 끝을 쿵: 판 옆 바닥(바닥에서 쿵 할 때와 같은 곳)에서 그 끝을 보고 찧는다(15번)', () => {
     const s = ready(base);
     runAction(base, s, { char: 'mukjik', verb: 'move', target: 'seesaw_right' }, null);
-    while (isBusy(s)) sceneTick(base, s);
+    while (stillBusy(s)) sceneTick(base, s);
     runAction(base, s, { char: 'mukjik', verb: 'stomp', target: 'seesaw_right' }, null);
-    while (isBusy(s)) sceneTick(base, s);
+    while (stillBusy(s)) sceneTick(base, s);
     expect(pos(s, 'mukjik')).toEqual(fromFloor('mukjik', { x: 290, y: 240 }, 'stomp', 'seesaw_right').at);
     // 판 끝(오른쪽 가장자리 288) 바깥에 서서 왼쪽을 본다.
     expect(s.walkers.mukjik.x).toBeGreaterThan(288);
@@ -271,19 +272,19 @@ describe('판 끝에서 다른 대상 한 번 누르기 = 내려서기 → 대�
   it('바닥 클릭(move floor)은 지금처럼 누른 점으로 간다', () => {
     const s = ready(base);
     runAction(base, s, { char: 'jjuk', verb: 'move', target: 'seesaw_left' }, null);
-    while (isBusy(s)) sceneTick(base, s);
+    while (stillBusy(s)) sceneTick(base, s);
     clearRight(s);
     runAction(base, s, { char: 'jjuk', verb: 'move', target: 'floor' }, { x: 400, y: 230 });
-    while (isBusy(s)) sceneTick(base, s);
+    while (stillBusy(s)) sceneTick(base, s);
     expect(pos(s, 'jjuk')).toEqual({ x: 400, y: 230 });
   });
 
   it('바닥 클릭(move floor) 점에 동료가 서 있으면 비켜 선 점으로 내려간다(#825)', () => {
     const s = ready(base);
     runAction(base, s, { char: 'jjuk', verb: 'move', target: 'seesaw_left' }, null);
-    while (isBusy(s)) sceneTick(base, s);
+    while (stillBusy(s)) sceneTick(base, s);
     runAction(base, s, { char: 'jjuk', verb: 'move', target: 'floor' }, { x: 400, y: 230 });
-    while (isBusy(s)) sceneTick(base, s);
+    while (stillBusy(s)) sceneTick(base, s);
     const at = pos(s, 'jjuk');
     expect(at.y).toBe(230);
     expect(at.x).not.toBe(400);
