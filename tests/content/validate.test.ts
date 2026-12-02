@@ -405,6 +405,10 @@ describe('validateTexts / validateCharacters / textFits', () => {
     // 공통 실패 리액션은 화면을 몰라서 핫스팟 화자도 못 쓴다(#380).
     const fbHot = { jjuk: { look: { show: [{ say: ['magpie', t] }] } } };
     expect(validateCharacters({ fallbacks: fbHot, hints: full }, ctx).errors.map((e) => e.code)).toEqual(['ref-actor']);
+    // 든 물건 폴백(#1196)은 드는 사람(쭉이)만.
+    const held = { show: [{ say: ['self', t] }] };
+    expect(validateCharacters({ fallbacks: { jjuk: { item_held: held } }, hints: full }, ctx).errors).toEqual([]);
+    expect(validateCharacters({ fallbacks: { mukjik: { item_held: held } }, hints: full }, ctx).errors.map((e) => e.code)).toEqual(['schema']);
   });
 
   it('characters: every character needs hints for both other abilities; own ability warns (#108)', () => {

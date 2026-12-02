@@ -81,6 +81,8 @@
   "char.ppik.hand": "触るのは怖いので\nプピッでいきます！",
   "char.jjuk.stretch": "床やったらもう\n届いてるやん？",
   "char.jjuk.item_miss": "あかん、これは\nここで使えへん",
+  "char.jjuk.hands_full": "おっとっと、サオが\nふさがってるやん",
+  "char.jjuk.hands_full_again": "あーあ、\nまだ持ったままやん",
   "char.mukjik.stomp": "…ビクともしない。",
   "char.ppik.squeak": "プピッ！\n…床は無反応です",
   "char.jjuk.name": "ノビー",

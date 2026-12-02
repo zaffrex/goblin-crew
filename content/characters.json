@@ -4,7 +4,8 @@
       "look": { "show": [{ "say": ["self", "char.jjuk.look"] }] },
       "hand": { "show": [{ "say": ["self", "char.jjuk.hand"] }] },
       "stretch": { "show": [{ "say": ["self", "char.jjuk.stretch"] }] },
-      "item": { "show": [{ "anim": ["self", "common.reach_wobble"] }, { "say": ["self", "char.jjuk.item_miss"] }] }
+      "item": { "show": [{ "anim": ["self", "common.reach_wobble"] }, { "say": ["self", "char.jjuk.item_miss"] }] },
+      "item_held": { "show": [{ "anim": ["self", "common.reach_wobble"] }, { "say": ["self", ["char.jjuk.hands_full", "char.jjuk.hands_full_again"]] }] }
     },
     "mukjik": {
       "look": { "show": [{ "say": ["self", "char.mukjik.look"] }] },

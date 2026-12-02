@@ -233,9 +233,16 @@ export interface ScreenData {
   note?: string;
 }
 
+/**
+ * 폴백 ② 키(#1196): 쭉이(`PICKER`)가 **손에 든 물건**을 다른 대상에 썼는데 규칙·폴백 ①이 없을 때.
+ * 없으면 `item` 키로 돌아간다. 파티 아이템(`items`)은 늘 `item`이다.
+ */
+export const HELD_FALLBACK = 'item_held';
+export type CharacterFallbackKey = Verb | typeof HELD_FALLBACK;
+
 /** `content/characters.json`. 폴백 ②(캐릭터 공통 실패 리액션)와 힌트 대사. */
 export interface CharactersData {
-  fallbacks?: Partial<Record<CharacterId, Partial<Record<Verb, { show: ShowItem[] }>>>>;
+  fallbacks?: Partial<Record<CharacterId, Partial<Record<CharacterFallbackKey, { show: ShowItem[] }>>>>;
   hints?: Partial<Record<CharacterId, Partial<Record<AbilityVerb, string>>>>;
 }
 
