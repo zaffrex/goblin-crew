@@ -47,21 +47,10 @@ describe('heldBadgeBox (6-4-6a절 1)', () => {
 });
 
 // 배포 순서 화면 전체의 핫스팟·서는 자리 겹침 검사는 tests/content/held-badge-zone.test.ts(Node에서 화면 목록을 읽는다).
-describe('빨래방 pick 대상 (6-4-6a절 4)', () => {
-  it('들 수 있는 물건(pick 대상)의 모든 모습 칸은 배지가 최대 자리 안에 든다', () => {
+// pick 대상 모든 모습 줄 칸이 배지 최대 자리 안에 드는지는 배포 순서 화면 전부를 tests/content/held-badge-zone.test.ts에서 본다(결정 8501c1d2).
+describe('빨래방 든 물건 배지 칸 (6-4-6a절 4)', () => {
+  it('배지 칸은 지금 모습 줄을 따른다', () => {
     const sheet = parseSceneArt(clone(laundromatSheet)) as SceneArtMeta;
-    const picks = new Set(laundromat().rules.filter((r) => r.do?.pick).map((r) => r.target));
-    expect([...picks].sort()).toEqual(['coin', 'towel']);
-    for (const item of picks) {
-      const o = objectOf(sheet, item)!;
-      for (const p of [o.default, ...(o.states ?? [])]) {
-        const f = sheet.frames[p.carry ?? p.frame!]!;
-        const { box } = heldBadgeBox(f.src[2], f.src[3]);
-        expect(box.left, item).toBeGreaterThanOrEqual(HELD_BADGE_ZONE.left);
-        expect(box.top, item).toBeGreaterThanOrEqual(HELD_BADGE_ZONE.top);
-        expect(box.top + box.height, item).toBeLessThanOrEqual(HELD_BADGE_ZONE.top + HELD_BADGE_ZONE.height);
-      }
-    }
     // 젖은 수건은 젖은 칸(장대 끝과 같은 칸)
     const towel = objectOf(sheet, 'towel')!;
     expect(carriedFrame(sheet, 'towel', () => ({ 'towel.wet': true }))).toBe(pictureOf(towel, { 'towel.wet': true }).carry);
