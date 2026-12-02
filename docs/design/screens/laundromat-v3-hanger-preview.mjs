@@ -2,13 +2,13 @@
 // 실행: node docs/design/screens/laundromat-v3-hanger-preview.mjs
 // 출력(같은 폴더):
 //   laundromat-v3-hanger-4x.png       진짜 배경 자른 곳 4배. 위 줄: 바닥 세모 / 바닥 납작 / 장대 끝 세모 / 장대 끝 납작(쭉이 carry 높이)
-//                                      아래 줄: T4 틈 앞 세모(틈보다 높아 걸림) / R4 틈 앞 납작(틈 안) / 배지 비교(위 왼쪽 (가) 잘라 쓰기, 위 오른쪽 (라) 통째, 아래 납작)
+//                                      아래 줄: T4 틈 앞 세모(틈보다 높아 걸림) / R4 틈 앞 납작(틈 안) / 배지(오른쪽 진짜 자리 세모, 왼쪽 납작을 30px 옆으로)
 //   laundromat-v3-hanger-1x.png       진짜 배경 한 화면 1배(자리 확인용, 동시에 있지는 않다)
 //   laundromat-v3-hanger-gray-4x.png  4배의 명도(흑백) (ADR-0007 결정 3-6)
 // 검사(어기면 종료 코드 1):
 //   - 그림 상자 크기: 바닥 세모 40×26, 바닥 납작 40×6(설계 2-1절), 장대 끝 세모 20×18·납작 20×7(`CARRY_MAX` 20 안)
 //   - T4: 장대 끝 세모 높이 > 틈 14px(4px 이상 더 높다), 장대 끝 납작 높이 < 14
-//   - 배지: 세모 = 장대 끝 칸 위 10줄(20×10), 납작 = 장대 끝 칸 그대로(20×7). 둘 다 22×10 이하. 위 4줄 모양이 다르다(서 있는 갈고리 ↔ 누운 갈고리)
+//   - 배지: 세모·납작 둘 다 장대 끝 칸 그대로(#1181 (라), PR #1213). 상자가 배지 자리 (272,6) 26×24 안. 위 4줄 모양이 다르다(서 있는 갈고리 ↔ 누운 갈고리)
 //   - 세모 속이 비었다: 세모 안쪽 가운데 줄에서 외곽선 사이 빈칸 ≥ 절반(G2 "속이 빈 세모")
 //   - 갈고리 열린 곳: 세모 갈고리 안쪽 빈칸이 있다(막힌 고리로 안 보이게)
 //   - 띠 명도 차(결정 fac85337): 놓인 자리마다 철사 획이 뒤와 갈린다. 심 1px은 늘 양옆 ink 외곽선에 싸여 뒤에 직접 안 닿으므로
@@ -26,8 +26,8 @@ import { C, PALETTE, EMPTY, Image, indexedPng } from '../../../art/lib/pixel.mjs
 import { fill } from '../../../art/lib/texture.mjs';
 import { LIFT, DENT } from '../../../art/scenes/laundromat.shutter.mjs';
 import {
-  triHangerFloor, triHangerCarry, triHangerBadge, flatHangerFloor, flatHangerCarry,
-  TRI_FLOOR, TRI_CARRY, TRI_BADGE_ROWS, FLAT_FLOOR, FLAT_CARRY, HANGER_ROWS,
+  triHangerFloor, triHangerCarry, flatHangerFloor, flatHangerCarry,
+  TRI_FLOOR, TRI_CARRY, FLAT_FLOOR, FLAT_CARRY, HANGER_ROWS,
 } from '../../../art/scenes/laundromat.hanger.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -37,7 +37,21 @@ const FOOT = 244;
 const GAP_H = LIFT + DENT.rise; // 14
 const POLE_X = 172; // 장대 가운데(towel 미리보기와 같은 가정: 발 x 156 + 16)
 const CARRY_Y = FOOT - 64; // 쭉이 서 있기 carry 점
-const BADGE_ZONE = { x: 272, y: 11, w: 26, h: 14 }; // hud.ts HELD_BADGE_ZONE
+const BADGE_ZONE = { x: 272, y: 6, w: 26, h: 24 }; // hud.ts HELD_BADGE_ZONE (PR #1213)
+// hud.ts heldBadgeBox: 배율(w·2 ≤ 16, h·2 ≤ 12면 2) + 사방 여백 1 + 테두리 1, 오른쪽 끝 298, 세로 가운데 18
+const badgeBox = (w, h) => {
+  const s = w * 2 <= 16 && h * 2 <= 12 ? 2 : 1;
+  const bw = w * s + 4, bh = h * s + 4;
+  return { x: 298 - bw, y: 18 - Math.floor(bh / 2), w: bw, h: bh, s };
+};
+// engine/hud.ts drawHeldBadge 평소 모습: cream 테두리 1px + plum 바탕, 그림은 (x + 2, y + 2). 배율 1 칸만 그린다.
+const drawBadge = (img, draw, w, h, dx = 0) => {
+  const b = badgeBox(w, h);
+  fill(img, b.x + dx, b.y, b.w, b.h, C.white);
+  fill(img, b.x + dx + 1, b.y + 1, b.w - 2, b.h - 2, C.plum);
+  draw(img, b.x + dx + 2, b.y + 2);
+  return b;
+};
 
 function readIndexedPng(file) {
   const buf = readFileSync(file);
@@ -80,11 +94,10 @@ const CW = 64, CH = 48;
 const cell = (key, cx, cy) => crop(placed(key), cx, cy, CW, CH);
 const badgeCell = () => {
   const s = new Image(bg.w, bg.h); s.blit(bg, 0, 0);
-  // 왼쪽 위: (가) 위 10줄 잘라 쓰기 / 오른쪽 위: (라) 장대 끝 칸 통째(배지 자리 26×24로 늘릴 때) / 아래: 납작 배지
-  triHangerBadge(s, BADGE_ZONE.x - 12, BADGE_ZONE.y - 5);
-  triHangerCarry(s, BADGE_ZONE.x + 12, BADGE_ZONE.y - 5);
-  flatHangerCarry(s, BADGE_ZONE.x - 12, BADGE_ZONE.y + 22);
-  return crop(s, BADGE_ZONE.x - 18, 0, CW, CH);
+  // 오른쪽: 세모 배지 진짜 자리 (274,7) 24×22 / 왼쪽: 납작 배지 (274,13) 24×11을 30px 옆으로(같은 자리라 겹치지 않게)
+  drawBadge(s, triHangerCarry, TRI_CARRY.w, TRI_CARRY.h);
+  drawBadge(s, flatHangerCarry, FLAT_CARRY.w, FLAT_CARRY.h, -30);
+  return crop(s, BADGE_ZONE.x - 34, 0, CW, CH);
 };
 const top = [cell('triFloor', 180, FOOT - CH + 4), cell('flatFloor', 180, FOOT - CH + 4), cell('triCarry', POLE_X - 32, CARRY_Y - 36), cell('flatCarry', POLE_X - 32, CARRY_Y - 36)];
 const bottom = [cell('triGap', 88, FOOT - CH + 4), cell('flatGap', 88, FOOT - CH + 4), badgeCell()];
@@ -97,7 +110,7 @@ bottom.forEach((p, i) => sheet.blit(p, i * (CW + GAP), CH + GAP));
 const scene = new Image(bg.w, bg.h);
 scene.blit(bg, 0, 0);
 for (const k of ['triFloor', 'triCarry', 'triGap']) PLACES[k].draw(scene, PLACES[k].x, PLACES[k].y);
-triHangerBadge(scene, BADGE_ZONE.x + 3, BADGE_ZONE.y + 2);
+drawBadge(scene, triHangerCarry, TRI_CARRY.w, TRI_CARRY.h);
 
 // ── 검사
 const problems = [];
@@ -117,11 +130,14 @@ check(TRI_CARRY.w <= 20 && TRI_CARRY.h <= 20 && FLAT_CARRY.w <= 20 && FLAT_CARRY
 check(TRI_CARRY.h - GAP_H >= 4, `T4: 장대 끝 세모 높이 ${TRI_CARRY.h} − 틈 ${GAP_H} = ${TRI_CARRY.h - GAP_H} ≥ 4 (틈보다 높다)`);
 check(FLAT_CARRY.h < GAP_H, `R4: 장대 끝 납작 높이 ${FLAT_CARRY.h} < 틈 ${GAP_H} (들어간다)`);
 
-const triBadge = lone((i, x, y) => triHangerBadge(i, x, y), TRI_CARRY.w, TRI_BADGE_ROWS);
+const triBadge = lone(triHangerCarry, TRI_CARRY.w, TRI_CARRY.h);
 const flatBadge = lone(flatHangerCarry, FLAT_CARRY.w, FLAT_CARRY.h);
 const tb = bboxOf(triBadge), fb = bboxOf(flatBadge);
-check(tb.w <= 22 && tb.h <= 10, `세모 배지(위 ${TRI_BADGE_ROWS}줄 잘라 쓰기) ${tb.w}×${tb.h} ≤ 22×10`);
-check(fb.w <= 22 && fb.h <= 10, `납작 배지(carry 그대로) ${fb.w}×${fb.h} ≤ 22×10`);
+const inZone = (b) => b.x >= BADGE_ZONE.x && b.y >= BADGE_ZONE.y && b.y + b.h <= BADGE_ZONE.y + BADGE_ZONE.h && b.x + b.w <= BADGE_ZONE.x + BADGE_ZONE.w;
+for (const [name, g] of [['세모', tb], ['납작', fb]]) {
+  const b = badgeBox(g.w, g.h);
+  check(b.s === 1 && inZone(b), `${name} 배지(carry 그대로) ${g.w}×${g.h} → 상자 (${b.x},${b.y}) ${b.w}×${b.h}, 배율 ${b.s}, 자리 (272,6) 26×24 안`);
+}
 const topRows = (img, b) => { const r = []; for (let y = b.y; y < b.y + 4; y++) { let s = ''; for (let x = b.x; x < b.x + 20; x++) s += img.get(x, y) === EMPTY ? '.' : '#'; r.push(s); } return r.join('|'); };
 const td = topRows(triBadge, tb), fd = topRows(flatBadge, fb);
 let diff = 0; for (let i = 0; i < td.length; i++) if (td[i] !== fd[i]) diff++;
