@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { stateKey } from './bfs';
 import { checkScreen, replaySolution, screenHost } from './check';
 import { initialState, step } from './step';
-import type { Action, PuzzleState, ScreenData } from './types';
+import type { Action, CharactersData, PuzzleState, ScreenData } from './types';
 
 // 작은 사슬: 묵직이가 양말을 납작하게(변화) → 쭉이가 집어 건조기에 넣음(결합, 양말 사라짐) → 삑삑이 소리로 건조기 켜기(쓰기).
 function chainScreen(): ScreenData {
@@ -91,6 +91,27 @@ describe('hands (ADR-1031)', () => {
     const r = step(screen, holding(screen), { char: 'jjuk', verb: 'item', target: 'dryer', item: 'sock' });
     expect(r.source).toBe('characterFallback');
     expect(r.state.hands).toBe('sock');
+  });
+
+  it('held item fallback (#1196): item_held for the held item, item for party items and put attempts', () => {
+    const screen = chainScreen();
+    const say = (key: string): CharactersData => ({ fallbacks: { jjuk: { item: { show: [{ say: ['self', 'miss'] }] }, ...(key ? { item_held: { show: [{ say: ['self', key] }] } } : {}) } } });
+    const chars = say('full');
+    const text = (r: ReturnType<typeof step>): unknown => r.events.find((e) => e.type === 'say')?.text;
+    const s = holding(screen);
+    const wrong: Action = { char: 'jjuk', verb: 'item', target: 'dryer', item: 'sock' };
+    const r = step(screen, s, wrong, chars);
+    expect(r.source).toBe('characterFallback');
+    expect(text(r)).toBe('full');
+    expect(stateKey(r.state)).toBe(stateKey(s));
+    // 키가 없으면 지금처럼 item.
+    expect(text(step(screen, s, wrong, say('')))).toBe('miss');
+    // 파티 아이템은 item 그대로.
+    const party: ScreenData = { ...screen, start: { ...screen.start, items: ['bone'] } };
+    expect(text(step(party, initialState(party), { char: 'jjuk', verb: 'item', target: 'dryer', item: 'bone' }, chars))).toBe('miss');
+    // free 아닌 자리에서 내려놓기 모양(item = target)은 item 그대로.
+    const onStool = step(screen, s, { char: 'jjuk', verb: 'move', target: 'stool' }).state;
+    expect(text(step(screen, onStool, PUT, chars))).toBe('miss');
   });
 
   it('put empties hands without walking when jjuk stands on a free spot', () => {

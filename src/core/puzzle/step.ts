@@ -5,6 +5,7 @@
 import { CHARACTERS } from '../characters';
 import {
   FLOOR,
+  HELD_FALLBACK,
   isDoHere,
   GAUGE_MAX,
   hotspotPresent,
@@ -360,6 +361,9 @@ export function step(screen: ScreenData, state: PuzzleState, action: Action, cha
   }
 
   // 5. 폴백 ②: 캐릭터 공통 실패 리액션. 상태는 그대로(걷기만 남는다).
-  events.push(...showEvents(characters?.fallbacks?.[actor]?.[verb]?.show, s, actor));
+  // 쭉이가 든 물건을 다른 대상에 쓴 거면 `item_held`가 있을 때 그걸 쓴다(#1196). 내려놓기 모양(item = target)은 그대로 `item`.
+  const mine = characters?.fallbacks?.[actor];
+  const held = verb === 'item' && actor === PICKER && s.hands !== undefined && action.item === s.hands && target !== s.hands;
+  events.push(...showEvents((held ? mine?.[HELD_FALLBACK] : undefined)?.show ?? mine?.[verb]?.show, s, actor));
   return finish('characterFallback');
 }
