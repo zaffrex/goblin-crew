@@ -644,6 +644,35 @@ describe('붙드는 anim `hold` (형식 기록 13절, 개정 8, #450)', () => {
       expect(run(s, data)).toEqual(['magpie.fly_down|', 'say|', 'end|']);
     });
 
+    it('16ms 한 칸 hold anim도 한 틱 재생되고, 다른 물건 anim·말풍선 동안 그 칸을 붙든다(빨래방 v3 R6 `gya_basket` → `key_drop`)', () => {
+      const m = holdMeta();
+      m.anims['magpie.gya'] = { object: 'magpie', frames: [10], ms: [16], layer: 'front', hold: true };
+      const d: SceneData = { screen, characters, art: parseSceneArt(clone(m)) };
+      expect(animTicks(d.art!.anims['magpie.gya']!)).toBe(1);
+      const start = (): SceneState => {
+        const s = ready(d);
+        s.queue.push(
+          { type: 'anim', target: 'magpie', name: 'gya' },
+          { type: 'anim', target: 'seesaw_right', name: 'plank_bounce' },
+          { type: 'say', speaker: 'magpie', text: 'x' },
+        );
+        return s;
+      };
+      expect(run(start(), d)).toEqual(['magpie.gya|', 'seesaw_right.plank_bounce|magpie', 'say|magpie', 'end|']);
+      // 다른 물건 anim이 도는 틱마다 magpie는 붙든 gya 칸(10)을 그린다.
+      const f10 = d.art!.frames[10]!;
+      const s = start();
+      let otherTicks = 0;
+      while (isBusy(s)) {
+        sceneTick(d, s);
+        const ev = s.current?.ev;
+        if (ev?.type !== 'anim' || ev.target !== 'seesaw_right') continue;
+        otherTicks++;
+        expect(animFrameBox(d.art!, sceneArtView(d, s), 'magpie')).toEqual({ left: f10.at[0], top: f10.at[1], width: f10.src[2], height: f10.src[3] });
+      }
+      expect(otherTicks).toBe(animTicks(d.art!.anims['seesaw_right.plank_bounce']!));
+    });
+
     it('기절은 붙든 칸을 놓는다', () => {
       const s = ready(hd);
       s.queue.push({ type: 'anim', target: 'magpie', name: 'fly_down' }, { type: 'faint', to: { ...s.puzzle.at } });
