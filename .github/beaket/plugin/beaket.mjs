@@ -7269,7 +7269,7 @@ var require_public_api = __commonJS({
       }
       return doc;
     }
-    function parse3(src, reviver, options) {
+    function parse4(src, reviver, options) {
       let _reviver = void 0;
       if (typeof reviver === "function") {
         _reviver = reviver;
@@ -7310,7 +7310,7 @@ var require_public_api = __commonJS({
         return value.toString(options);
       return new Document2.Document(value, _replacer, options).toString(options);
     }
-    exports.parse = parse3;
+    exports.parse = parse4;
     exports.parseAllDocuments = parseAllDocuments;
     exports.parseDocument = parseDocument2;
     exports.stringify = stringify;
@@ -9364,18 +9364,18 @@ var validateAsync = async (schema, value, _ctx) => {
   return result.issues.length === 0;
 };
 var _encode = (_Err) => {
-  const parse3 = _parse(_Err);
+  const parse4 = _parse(_Err);
   const fn = (schema, value, _ctx, _params) => {
     const ctx = _ctx ? { ..._ctx, direction: "backward" } : { direction: "backward" };
-    return parse3(schema, value, ctx, finalizeParams(fn, _params));
+    return parse4(schema, value, ctx, finalizeParams(fn, _params));
   };
   return fn;
 };
 var encode = /* @__PURE__ */ _encode($ZodRealError);
 var _decode = (_Err) => {
-  const parse3 = _parse(_Err);
+  const parse4 = _parse(_Err);
   const fn = (schema, value, _ctx, _params) => {
-    return parse3(schema, value, _ctx, finalizeParams(fn, _params));
+    return parse4(schema, value, _ctx, finalizeParams(fn, _params));
   };
   return fn;
 };
@@ -10870,7 +10870,7 @@ function capSize(inst, size) {
   if (!caps.length)
     return;
   const cap = Math.min(...caps.map((c) => c[0]));
-  const parse3 = inst._zod.parse;
+  const parse4 = inst._zod.parse;
   inst._zod.parse = (payload, ctx) => {
     const n = size(payload.value);
     if (n > cap && !ctx?.skipChecks && ctx?.direction !== "backward") {
@@ -10884,7 +10884,7 @@ function capSize(inst, size) {
         }
       }
     }
-    return parse3(payload, ctx);
+    return parse4(payload, ctx);
   };
 }
 var arraySize = (input2) => Array.isArray(input2) ? input2.length : -1;
@@ -27687,53 +27687,10 @@ var inRepository = (cwd) => {
   }
 };
 
-// plugin/lib/agent-read/known.ts
-import { readdirSync as readdirSync4, readFileSync as readFileSync4, realpathSync } from "node:fs";
-import { basename as basename3, dirname as dirname2, isAbsolute, join as join5, posix, relative, sep } from "node:path";
-var workingTree = (root) => {
-  const dir2 = join5(root, "decisions");
-  let names;
-  try {
-    names = readdirSync4(dir2, { withFileTypes: true }).filter((entry2) => entry2.isFile() && isRecordName(entry2.name)).map((entry2) => entry2.name);
-  } catch {
-    return [];
-  }
-  return names.map((name) => ({ path: `decisions/${name}`, text: readFileSync4(join5(dir2, name), "utf8") }));
-};
-var read = (files, source) => files.flatMap(({ path, text: text4 }) => {
-  const { record: record2 } = parseRecord(text4, path);
-  return record2 ? [{ record: record2, path, source, text: text4 }] : [];
-});
-var loadKnownDecisions = (cwd) => {
-  const root = repoRoot(cwd);
-  const remote = defaultBranchDecisions(root);
-  const remoteText = new Map(remote.map(({ path, text: text4 }) => [path, text4]));
-  const local = workingTree(root).filter(({ path, text: text4 }) => remoteText.get(path) !== text4);
-  const byId = /* @__PURE__ */ new Map();
-  for (const known of [...read(local, "working-tree"), ...read(remote, "default-branch")]) {
-    byId.set(known.record.id, known);
-  }
-  return [...byId.values()].sort((a, b) => a.path.localeCompare(b.path));
-};
-var inside = (root, path) => {
-  const rel = relative(root, path);
-  return rel === "" || rel.startsWith("..") || isAbsolute(rel) ? void 0 : rel.split(sep).join("/");
-};
-var realPath = (path) => {
-  try {
-    return realpathSync(path);
-  } catch {
-    const parent = dirname2(path);
-    return parent === path ? path : join5(realPath(parent), basename3(path));
-  }
-};
-var repoPath = (root, path) => {
-  if (!isAbsolute(path)) {
-    const rel = posix.normalize(path.replaceAll("\\", "/")).replace(/^\.\//, "");
-    return rel === "." || rel === ".." || rel.startsWith("../") ? void 0 : rel;
-  }
-  return inside(root, path) ?? inside(root, realPath(path));
-};
+// plugin/lib/agent-read/designs.ts
+var import_yaml2 = __toESM(require_dist(), 1);
+import { readFileSync as readFileSync4 } from "node:fs";
+import { join as join5 } from "node:path";
 
 // plugin/lib/record-format/scope.ts
 var toRegExp = (glob) => {
@@ -27770,6 +27727,105 @@ var scopeCovers = (glob, path) => {
   return compiled.get(glob)?.test(path.replace(/^\.\//, "")) ?? false;
 };
 
+// plugin/lib/agent-read/designs.ts
+var designsFile = "decisions/.beaket/designs.yml";
+var designsSchema = external_exports.array(
+  external_exports.strictObject({
+    docs: external_exports.union([external_exports.string().min(1), external_exports.array(external_exports.string().min(1)).min(1)]),
+    code: external_exports.array(external_exports.string().min(1)).min(1)
+  })
+);
+var readDesigns = (root) => {
+  let text4;
+  try {
+    text4 = readFileSync4(join5(root, designsFile), "utf8");
+  } catch {
+    return [];
+  }
+  try {
+    return designsSchema.parse((0, import_yaml2.parse)(text4) ?? []).map(({ docs, code }) => ({ docs: [docs].flat(), code }));
+  } catch {
+    return [];
+  }
+};
+var codeDesignedBy = (designs, path) => [
+  ...new Set(designs.filter(({ docs }) => docs.some((glob) => scopeCovers(glob, path))).flatMap(({ code }) => code))
+];
+var wordsOf = (title) => [
+  ...new Set(
+    title.toLowerCase().split(/[\s`'"()[\]{}<>,.:;!?/=|+]+/).filter((word) => [...word].length >= 2)
+  )
+];
+var documentText = (root, path) => {
+  try {
+    return readFileSync4(join5(root, path), "utf8").slice(0, 2e5).toLowerCase();
+  } catch {
+    return "";
+  }
+};
+var decisionsDesigned = (root, known, designs, path, covering) => {
+  const code = codeDesignedBy(designs, path);
+  if (code.length === 0) return void 0;
+  const files = [...new Set(code.flatMap((glob) => filesMatching(root, glob)))];
+  const text4 = documentText(root, path);
+  const decisions = known.filter(
+    ({ record: record2 }) => record2.status === "accepted" && !covering.has(record2.id) && record2.scope.some(
+      (scope) => code.some((glob) => scopeCovers(glob, scope)) || files.some((file2) => scopeCovers(scope, file2))
+    )
+  ).map((entry2) => ({ entry: entry2, words: wordsOf(entry2.record.title).filter((word) => text4.includes(word)).length })).sort((a, b) => b.words - a.words || b.entry.record.decided_at.localeCompare(a.entry.record.decided_at)).map(({ entry: entry2 }) => entry2);
+  return decisions.length > 0 ? { path, code, decisions } : void 0;
+};
+var titleLine = ({ record: record2 }) => `- ${record2.title} (${record2.id.slice(0, 8)})`;
+var designedHeader = ({ path, code }) => `Beaket: ${path} designs ${code.join(", ")}, and these recorded decisions govern that code. Before the design goes against one, read it with get_decision and follow it, or say in the design that it overturns it:`;
+
+// plugin/lib/agent-read/known.ts
+import { readdirSync as readdirSync4, readFileSync as readFileSync5, realpathSync } from "node:fs";
+import { basename as basename3, dirname as dirname2, isAbsolute, join as join6, posix, relative, sep } from "node:path";
+var workingTree = (root) => {
+  const dir2 = join6(root, "decisions");
+  let names;
+  try {
+    names = readdirSync4(dir2, { withFileTypes: true }).filter((entry2) => entry2.isFile() && isRecordName(entry2.name)).map((entry2) => entry2.name);
+  } catch {
+    return [];
+  }
+  return names.map((name) => ({ path: `decisions/${name}`, text: readFileSync5(join6(dir2, name), "utf8") }));
+};
+var read = (files, source) => files.flatMap(({ path, text: text4 }) => {
+  const { record: record2 } = parseRecord(text4, path);
+  return record2 ? [{ record: record2, path, source, text: text4 }] : [];
+});
+var loadKnownDecisions = (cwd) => {
+  const root = repoRoot(cwd);
+  const remote = defaultBranchDecisions(root);
+  const remoteText = new Map(remote.map(({ path, text: text4 }) => [path, text4]));
+  const local = workingTree(root).filter(({ path, text: text4 }) => remoteText.get(path) !== text4);
+  const byId = /* @__PURE__ */ new Map();
+  for (const known of [...read(local, "working-tree"), ...read(remote, "default-branch")]) {
+    byId.set(known.record.id, known);
+  }
+  return [...byId.values()].sort((a, b) => a.path.localeCompare(b.path));
+};
+var inside = (root, path) => {
+  const rel = relative(root, path);
+  return rel === "" || rel.startsWith("..") || isAbsolute(rel) ? void 0 : rel.split(sep).join("/");
+};
+var realPath = (path) => {
+  try {
+    return realpathSync(path);
+  } catch {
+    const parent = dirname2(path);
+    return parent === path ? path : join6(realPath(parent), basename3(path));
+  }
+};
+var repoPath = (root, path) => {
+  if (!isAbsolute(path)) {
+    const rel = posix.normalize(path.replaceAll("\\", "/")).replace(/^\.\//, "");
+    return rel === "." || rel === ".." || rel.startsWith("../") ? void 0 : rel;
+  }
+  return inside(root, path) ?? inside(root, realPath(path));
+};
+
 // plugin/lib/agent-read/search.ts
 var isActive = ({ record: record2 }) => record2.status === "accepted";
 var searchDecisions = (known, { query, topic, include_inactive = false, limit = 10 }) => {
@@ -27802,16 +27858,16 @@ var findDecision = (known, id) => {
 var supersededBy = (known, id) => known.find(({ record: record2 }) => record2.supersedes === id);
 
 // plugin/lib/agent-read/seen.ts
-import { mkdirSync as mkdirSync3, readFileSync as readFileSync5, rmSync as rmSync3 } from "node:fs";
-import { dirname as dirname3, join as join6 } from "node:path";
+import { mkdirSync as mkdirSync3, readFileSync as readFileSync6, rmSync as rmSync3 } from "node:fs";
+import { dirname as dirname3, join as join7 } from "node:path";
 var seen = external_exports.record(external_exports.string(), external_exports.string());
 var fileOf2 = (cwd, session) => {
   if (!/^[\w-]+$/.test(session)) throw new Error(`${JSON.stringify(session)} is not a session id`);
-  return join6(beaketDir(cwd), "shown", `${session}.json`);
+  return join7(beaketDir(cwd), "shown", `${session}.json`);
 };
 var readSeen = (cwd, session) => {
   try {
-    return seen.parse(JSON.parse(readFileSync5(fileOf2(cwd, session), "utf8")));
+    return seen.parse(JSON.parse(readFileSync6(fileOf2(cwd, session), "utf8")));
   } catch {
     return {};
   }
@@ -27821,6 +27877,15 @@ var addSeen = (cwd, session, decisions) => {
   const path = fileOf2(cwd, session);
   const value = readSeen(cwd, session);
   for (const { record: record2 } of decisions) value[record2.id] = record2.title;
+  mkdirSync3(dirname3(path), { recursive: true });
+  writeJson(path, value);
+};
+var designsKey = (path) => `designs:${path}`;
+var addSeenKeys = (cwd, session, keys) => {
+  if (keys.length === 0) return;
+  const path = fileOf2(cwd, session);
+  const value = readSeen(cwd, session);
+  for (const key of keys) value[key] = "";
   mkdirSync3(dirname3(path), { recursive: true });
   writeJson(path, value);
 };
@@ -27849,9 +27914,28 @@ var inRepository2 = (cwd) => {
     return false;
   }
 };
+var designedText = ({ decisions, ...designed }, room) => {
+  let text4 = `
+
+${designedHeader({ decisions, ...designed })}`;
+  let listed = 0;
+  for (const decision of decisions) {
+    const line = `
+${titleLine(decision)}`;
+    if (text4.length + line.length + 80 > room) break;
+    text4 += line;
+    listed++;
+  }
+  if (listed === 0) return void 0;
+  const rest = decisions.length - listed;
+  if (rest > 0) text4 += `
+- and ${rest} more: check_paths on ${designed.path} lists them all.`;
+  return { text: text4, ids: decisions.slice(0, listed).map(({ record: record2 }) => record2.id) };
+};
 var showDecisions = (cwd, session, paths2, rule) => {
   const seen2 = new Set(Object.keys(readSeen(cwd, session)));
-  const covering = decisionsCovering(loadKnownDecisions(cwd), paths2);
+  const known = loadKnownDecisions(cwd);
+  const covering = decisionsCovering(known, paths2);
   const unseen = /* @__PURE__ */ new Map();
   for (const path of paths2) {
     for (const decision of covering.get(path) ?? []) {
@@ -27870,12 +27954,31 @@ ${entry(decision)}`;
     text4 += part;
     shown.set(path, [...shown.get(path) ?? [], decision]);
   }
-  if (shown.size === 0) return void 0;
+  const root = repoRoot(cwd);
+  const designs = readDesigns(root);
+  const used = shown.size > 0 ? header([...shown.keys()].join(", "), rule).length + text4.length : 0;
+  let designedPart = "";
+  const listedFor = [];
+  if (designs.length > 0) {
+    for (const path of paths2) {
+      if (seen2.has(designsKey(path))) continue;
+      const ownIds = new Set((covering.get(path) ?? []).map(({ record: record2 }) => record2.id));
+      const designed = decisionsDesigned(root, known, designs, path, ownIds);
+      const part = designed && designedText(designed, contextLimit - used - designedPart.length);
+      if (!part) continue;
+      designedPart += part.text;
+      listedFor.push({ path, ids: part.ids });
+    }
+  }
+  if (shown.size === 0 && listedFor.length === 0) return void 0;
   addSeen(cwd, session, [...shown.values()].flat());
+  addSeenKeys(cwd, session, listedFor.map(({ path }) => designsKey(path)));
   for (const [path, decisions] of shown) {
     logEvent(cwd, { event: "shown", session, ids: decisions.map(({ record: record2 }) => record2.id), path });
   }
-  return withContext("PostToolUse", `${header([...shown.keys()].join(", "), rule)}${text4}`);
+  for (const { path, ids: ids2 } of listedFor) logEvent(cwd, { event: "design-listed", session, ids: ids2, path });
+  const own2 = shown.size > 0 ? `${header([...shown.keys()].join(", "), rule)}${text4}` : "";
+  return withContext("PostToolUse", `${own2}${designedPart}`.replace(/^\n\n/, ""));
 };
 var afterFileTool = (cwd, input2, rule = followRule) => {
   const session = input2.session_id;
@@ -27947,7 +28050,7 @@ var forgetSession = (cwd, session) => {
 
 // plugin/lib/agent-read/tools.ts
 import { existsSync as existsSync3 } from "node:fs";
-import { join as join7 } from "node:path";
+import { join as join8 } from "node:path";
 
 // plugin/lib/capture/mcp.ts
 import { createInterface } from "node:readline";
@@ -28043,7 +28146,7 @@ var serveMcp = async (input2, output2, context2, tools) => {
 
 // plugin/lib/agent-read/tools.ts
 var titleOf = (known, id) => `${id} (${known.find(({ record: record2 }) => record2.id === id)?.record.title ?? "not found"})`;
-var fileNote = ({ root }, { path }) => existsSync3(join7(root, path)) ? path : `${path}, on the default branch only`;
+var fileNote = ({ root }, { path }) => existsSync3(join8(root, path)) ? path : `${path}, on the default branch only`;
 var decisionStart = ({ record: record2 }, most = 300) => {
   const section = (sectionsOf(record2.body).get("decision")?.text ?? "").replace(/\s+/g, " ");
   return section.length <= most ? section : `${section.slice(0, most)}\u2026`;
@@ -28157,14 +28260,21 @@ var checkTool = readTool(
       inRepo.flatMap(({ path }) => path ? [path] : [])
     );
     const returned = /* @__PURE__ */ new Map();
+    const designs = readDesigns(read2.root);
     const parts = inRepo.map(({ given, path }) => {
       if (!path) return `${given}: outside the repository.`;
       const decisions = covering.get(path) ?? [];
-      if (decisions.length === 0) return `${path}: no recorded decision covers it.`;
       for (const entry2 of decisions) returned.set(entry2.record.id, entry2);
-      return `${path}:
+      const own2 = decisions.length === 0 ? `${path}: no recorded decision covers it.` : `${path}:
 
 ${decisions.map((entry2) => describe3(read2, entry2)).join("\n\n")}`;
+      const ownIds = new Set(decisions.map(({ record: record2 }) => record2.id));
+      const designed = decisionsDesigned(read2.root, read2.known, designs, path, ownIds);
+      if (!designed) return own2;
+      return `${own2}
+
+${designedHeader(designed)}
+${designed.decisions.map(titleLine).join("\n")}`;
     });
     return { text: parts.join("\n\n"), returned: [...returned.values()] };
   }
@@ -28172,15 +28282,15 @@ ${decisions.map((entry2) => describe3(read2, entry2)).join("\n\n")}`;
 var readTools = [searchTool, getTool, checkTool];
 
 // plugin/lib/capture/direct-hooks.ts
-import { existsSync as existsSync4, readFileSync as readFileSync6 } from "node:fs";
-import { join as join8 } from "node:path";
+import { existsSync as existsSync4, readFileSync as readFileSync7 } from "node:fs";
+import { join as join9 } from "node:path";
 var criteria2 = "A decision is a choice that weighed two or more alternatives, had its reason said in the task or by you, and affects code beyond the task at hand. Naming things inside the change, doing what a recorded decision already says, and steps taken while debugging are not decisions.";
 var recordIt = (via, session) => `call propose_decision (mcp__plugin_beaket_beaket__propose_decision) with via "${via}" and session "${session}", filling the rest as its field descriptions say, and commit the file it writes with the change it belongs to`;
 var nudge = (session) => `Beaket: this turn may have settled a decision that is not recorded in decisions/. ${criteria2} If it settled one, ${recordIt("nudge", session)}. Otherwise do nothing for it, and finish as you were going to.`;
 var loggedEvents = (cwd) => {
-  const path = join8(beaketDir(cwd), "events.jsonl");
+  const path = join9(beaketDir(cwd), "events.jsonl");
   if (!existsSync4(path)) return [];
-  return readFileSync6(path, "utf8").split("\n").filter(Boolean).flatMap((line) => {
+  return readFileSync7(path, "utf8").split("\n").filter(Boolean).flatMap((line) => {
     try {
       return [JSON.parse(line)];
     } catch {
@@ -28198,7 +28308,7 @@ var recordedTitles = (cwd, session) => {
   const titles = recordedBy(cwd, session, turn2 ? Date.parse(turn2.at) : Number.POSITIVE_INFINITY).filter(({ file: file2 }) => typeof file2 === "string").flatMap(({ file: file2 }) => {
     try {
       const path = file2;
-      return parseRecord(readFileSync6(join8(root, path), "utf8"), path).record?.title ?? [];
+      return parseRecord(readFileSync7(join9(root, path), "utf8"), path).record?.title ?? [];
     } catch {
       return [];
     }
@@ -28250,11 +28360,11 @@ var runDirectHook = (event, input2, { cwd, now }) => {
 
 // plugin/lib/capture/direct.ts
 import { existsSync as existsSync5 } from "node:fs";
-import { join as join10 } from "node:path";
+import { join as join11 } from "node:path";
 
 // plugin/lib/record-format/add.ts
-import { mkdirSync as mkdirSync4, readdirSync as readdirSync5, readFileSync as readFileSync7, rmSync as rmSync4, writeFileSync as writeFileSync2 } from "node:fs";
-import { basename as basename5, join as join9 } from "node:path";
+import { mkdirSync as mkdirSync4, readdirSync as readdirSync5, readFileSync as readFileSync8, rmSync as rmSync4, writeFileSync as writeFileSync2 } from "node:fs";
+import { basename as basename5, join as join10 } from "node:path";
 var issueKey = ({ path, rule, message }) => `${path}
 ${rule}
 ${message}`;
@@ -28263,9 +28373,9 @@ var addRecord = (dir2, record2, slug) => {
   const before = new Set(checkDecisions(dir2).map(issueKey));
   const target = record2.supersedes ? loadDecisions(dir2).records.find(({ record: r }) => r.id === record2.supersedes) : void 0;
   const name = fileNameFor(slug, record2.decided_at, new Set(readdirSync5(dir2)));
-  const written = join9(dir2, name);
+  const written = join10(dir2, name);
   writeFileSync2(written, renderRecord(record2));
-  const targetText = target && readFileSync7(target.path, "utf8");
+  const targetText = target && readFileSync8(target.path, "utf8");
   if (target) writeFileSync2(target.path, renderRecord({ ...target.record, status: "superseded" }));
   const brought = checkDecisions(dir2).filter((issue2) => !before.has(issueKey(issue2)));
   if (brought.length > 0) {
@@ -28281,7 +28391,7 @@ var directVias = ["skill", "nudge", "compact"];
 var recordDirect = (cwd, draft, via) => {
   const issues = draftIssues(cwd, draft);
   if (issues.length > 0) return { issues };
-  const dir2 = join10(repoRoot(cwd), "decisions");
+  const dir2 = join11(repoRoot(cwd), "decisions");
   const here = new Set(existsSync5(dir2) ? loadDecisions(dir2).ids.map(({ id }) => id) : []);
   const behind = ["supersedes", "related", "conflicts"].flatMap(
     (field) => [draft[field] ?? []].flat().filter((id) => !here.has(id)).map((id) => ({
@@ -28335,8 +28445,8 @@ var directProposeTool = {
 };
 
 // plugin/lib/metrics/events.ts
-import { readdirSync as readdirSync6, readFileSync as readFileSync8, statSync as statSync3 } from "node:fs";
-import { basename as basename6, dirname as dirname4, join as join11 } from "node:path";
+import { readdirSync as readdirSync6, readFileSync as readFileSync9, statSync as statSync3 } from "node:fs";
+import { basename as basename6, dirname as dirname4, join as join12 } from "node:path";
 var knownEvents = /* @__PURE__ */ new Set([
   "gate",
   "nudged",
@@ -28353,6 +28463,7 @@ var knownEvents = /* @__PURE__ */ new Set([
   "skipped",
   "recorded",
   "shown",
+  "design-listed",
   "consulted",
   "cited",
   "hook-failed"
@@ -28366,7 +28477,7 @@ var logFiles = (path) => {
     throw new Error(`${path}: no such file or folder`);
   }
   if (!stat.isDirectory()) return [path];
-  return readdirSync6(path, { recursive: true, encoding: "utf8" }).filter((name) => basename6(name) === "events.jsonl").sort().map((name) => join11(path, name));
+  return readdirSync6(path, { recursive: true, encoding: "utf8" }).filter((name) => basename6(name) === "events.jsonl").sort().map((name) => join12(path, name));
 };
 var usable = (value) => typeof value === "object" && value !== null && typeof value.at === "string" && typeof value.event === "string" && knownEvents.has(value.event);
 var readEvents = (paths2) => {
@@ -28376,7 +28487,7 @@ var readEvents = (paths2) => {
   for (const file2 of new Set(paths2.flatMap(logFiles))) {
     const artifact = artifactName.exec(basename6(dirname4(file2)));
     let bad = 0;
-    for (const line of readFileSync8(file2, "utf8").split("\n")) {
+    for (const line of readFileSync9(file2, "utf8").split("\n")) {
       const text4 = line.trim();
       if (!text4 || seen2.has(text4)) continue;
       seen2.add(text4);

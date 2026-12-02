@@ -40,7 +40,7 @@ Text that reaches a file is checked for secrets first. The turn file holds the r
 | `decisions/<date>-<slug>.md` | a new record | `propose_decision` |
 | `decisions/<file>.md` | `status: superseded` in a record a new one replaces | `propose_decision` with `supersedes` |
 | `.git/beaket/turns/<session>.json` | the turn's prompt, secrets replaced, its start time, and a hash of HEAD and `git status` | each prompt; deleted at session end |
-| `.git/beaket/shown/<session>.json` | the ids and titles of decisions already shown | each note or tool answer; deleted at session end |
+| `.git/beaket/shown/<session>.json` | the ids and titles of decisions already shown, and `designs:<path>` for each design document whose list was shown | each note or tool answer; deleted at session end |
 | `.git/beaket/events.jsonl` | one line per event, below | each event |
 
 Nothing else in the working tree is written. `.git/` is never committed, and on a runner it goes away with the runner. The plugin does not commit and does not touch pull requests: the agent commits the records, and writes the pull request's description itself.
@@ -66,9 +66,9 @@ It is informational. Do not make it a required check.
 | PreCompact | before compaction | the event log, the records it names | — | what the summary should keep |
 | SessionStart (`compact`) | after compaction | the same | — | which decisions to record if the summary has unrecorded ones |
 | SessionEnd | the session ends | — | deletes the turn and shown files, `session-end` event | nothing |
-| PostToolUse (`Read`, `Edit`, `Write`, `MultiEdit`, `Bash`) | a file was read or edited, or a shell command ran | for Bash, whether the command's words are files of the repository, and the files its globs match; then `decisions/`, and `decisions/` on the default branch's last fetch | the shown file, `shown` event | the recorded decisions that govern the file, or the files the command names, once each per session |
+| PostToolUse (`Read`, `Edit`, `Write`, `MultiEdit`, `Bash`) | a file was read or edited, or a shell command ran | for Bash, whether the command's words are files of the repository, and the files its globs match; then `decisions/`, and `decisions/` on the default branch's last fetch; `decisions/.beaket/designs.yml`, and for a file it names as a design document, that file's text and the files its code globs match | the shown file, `shown` and `design-listed` events | the recorded decisions that govern the file, or the files the command names, once each per session; for a design document, the titles of the decisions that govern the code it designs, once per session |
 | `propose_decision` | the agent records a decision | `decisions/`, the default branch's last fetch | the record, a superseded record's status, `recorded` event | the file it wrote |
-| `search_decisions`, `get_decision`, `check_paths` | the agent asks | `decisions/`, the default branch's last fetch | the shown file, `consulted` event | the matching decisions |
+| `search_decisions`, `get_decision`, `check_paths` | the agent asks | `decisions/`, the default branch's last fetch; for `check_paths`, also `decisions/.beaket/designs.yml`, and a design document's text and the files its code globs match | the shown file, `consulted` event | the matching decisions; for a design document, also the titles of the decisions that govern the code it designs |
 
 A hook that fails prints one line, `beaket: hook <event>: <message>`, and Claude Code goes on. A run's output keeps no hook's stderr, so it also logs `hook-failed` with the hook's name, and not the message, which can quote the run's text.
 
@@ -80,7 +80,7 @@ A hook that fails prints one line, `beaket: hook <event>: <message>`, and Claude
 - `symbolic-ref -q refs/remotes/origin/HEAD`, and `rev-parse --verify -q` of `refs/remotes/origin/main` or `master`
 - `rev-parse -q --verify HEAD` and `--no-optional-locks status --porcelain -z --untracked-files=all`, at each prompt and Stop
 - `ls-tree -z <ref> -- decisions/` and `cat-file --batch`
-- `ls-files -z --cached --others --exclude-standard -- :(glob)<glob>`, after a shell command with an unquoted `*`, `?` or `[`
+- `ls-files -z --cached --others --exclude-standard -- :(glob)<glob>`, after a shell command with an unquoted `*`, `?` or `[`, and for each code glob of `decisions/.beaket/designs.yml` when a design document it names is read, edited or checked
 - for `metrics` only: `log --first-parent --diff-merges=first-parent --reverse --no-renames --name-status <ref> -- decisions/`, and `cat-file --batch` of the records it names
 
 ```sh
@@ -95,6 +95,7 @@ Each line has `at` (the time), `event` and `session`, and holds no text from the
 |---|---|
 | `recorded` | `id`, `file`, `via`, `supersedes` |
 | `shown` | `ids`, `path` |
+| `design-listed` | `ids`, `path`: decisions listed by title under a design document, not counted as shown |
 | `consulted` | `tool`, `ids` |
 | `cited` | `ids` |
 | `gate`, `nudged` | — |
@@ -114,4 +115,4 @@ It reads the event logs it is given and the history of `decisions/` on the defau
 
 ## What the bundle holds
 
-`beaket.mjs` is built by esbuild from `plugin/bin/direct.ts` of beaket/beaket@7d40212564e6, and is not minified. Comments of the form `// plugin/lib/…` start Beaket's code. `// node_modules/zod/…` starts zod 4.6.7, and `// node_modules/yaml/…` starts yaml 2.9.1. Neither library does any I/O, apart from yaml's two debug switches above.
+`beaket.mjs` is built by esbuild from `plugin/bin/direct.ts` of beaket/beaket@92b439cd3a0a, and is not minified. Comments of the form `// plugin/lib/…` start Beaket's code. `// node_modules/zod/…` starts zod 4.6.7, and `// node_modules/yaml/…` starts yaml 2.9.1. Neither library does any I/O, apart from yaml's two debug switches above.

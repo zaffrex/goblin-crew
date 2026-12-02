@@ -4,6 +4,7 @@ A Claude Code plugin, in a closed trial. In a team of coding agents it:
 
 - records the decisions a run settles, as files in `decisions/` that the agent commits with the change they belong to, so the pull request's review accepts them with the code;
 - shows the recorded decisions that govern a file when an agent reads or edits it, and answers the agents' questions about them;
+  a design document that `decisions/.beaket/designs.yml` names also lists, by title, the decisions that govern the code it designs;
 - stops a run once, at its end, when the run may have settled a decision it did not record.
 
 It calls no network and writes nothing outside `decisions/` and `.git/beaket/`. [REVIEW.md](REVIEW.md) lists everything it does, with the commands that check it.
@@ -28,4 +29,4 @@ Unset the variable, or set it to anything but `true`, and no run loads the plugi
 
 ## Where it comes from
 
-Built from beaket/beaket@7d40212564e6 by `node plugin/publish.ts --agent-team`. Updates come as pull requests that change this folder, so the owner's review sees each one. The terms are in [LICENSE](LICENSE).
+Built from beaket/beaket@92b439cd3a0a by `node plugin/publish.ts --agent-team`. Updates come as pull requests that change this folder, so the owner's review sees each one. The terms are in [LICENSE](LICENSE).
