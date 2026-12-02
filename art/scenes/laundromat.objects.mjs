@@ -54,6 +54,13 @@ export function keyTag(img, x, y) {
   img.blit(t, x, y);
 }
 
+/** v3 집은 열쇠 장대 끝·배지 칸(결정 53feb211): O1에서 나무 패·끈을 뺀 고리·몸·이(열 13~29, 외곽선 포함 17×8). 새 칸 0 */
+export const KEY_CARRY = { w: 17, h: 8, col: 13 };
+/** (x, y) = 잘라 쓴 열쇠 왼쪽 위 */
+export function keyCarry(img, x, y) {
+  stamp(img, x, y, KEY_ROWS.map((r) => r.slice(KEY_CARRY.col)), KEY_LEGEND);
+}
+
 // ═════════════ O2 후드 위 둥지 (빈 둥지 1칸 + 열쇠 든 둥지·반짝 2칸) ═════════════
 // 들창 왼쪽 칸 안, 배기 후드(laundromat.room.mjs HOOD) 위에 얹힌다. magpie_nest 둥지(36×13)보다 작은 22×11:
 // 창 칸 높이 48 안에 까치 18 + 둥지 11 + 후드 9가 들어가야 한다(docs/design/art/laundromat-room.md 2·5절).

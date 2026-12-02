@@ -43,8 +43,8 @@ describe('부는 쪽 효과(pin: source) 줄 자리 (#1157)', () => {
     expect(sourceFx(meta, 'wind')).not.toBeNull();
   });
 
-  it('빨래방 바람 줄 5개가 있다(⑥ washer_go, T8, 수건 세 줄)', () => {
-    expect(lines.filter((l) => l.where.startsWith('content/screens/laundromat.json')).length).toBe(5);
+  it('빨래방 v3(#1181)에는 바람 줄이 없다(v2 ⑥ washer_go·T8·수건 세 줄은 판과 함께 빠짐)', () => {
+    expect(lines.filter((l) => l.where.startsWith('content/screens/laundromat.json')).length).toBe(0);
   });
 
   it.each(lines.map((l) => [l.where, l] as const))('%s: 대상 ppik + 바로 앞 줄이 squeak_text ppik', (_w, l) => {

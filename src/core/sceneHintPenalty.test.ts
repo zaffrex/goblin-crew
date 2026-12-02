@@ -3,9 +3,11 @@
 // "아직 이른 덫"(튜토리얼 시소, 공원 재킷)은 지금 벌점이어도 다음 단서라 그대로 띄운다.
 import { describe, expect, it } from 'vitest';
 import charactersJson from '../../content/characters.json';
-import laundromatJson from '../../content/screens/laundromat.json';
+import laundromatV3Json from '../../content/screens/laundromat.json';
 import magpieJson from '../../content/screens/magpie_nest.json';
 import parkJson from '../../content/screens/park_fountain.json';
+// 세탁기 힌트 끄기·T8 헛행동은 v2 빨래방이 처음 쓴 기능이라 얼려 둔 v2 화면으로 본다(testdata/README.md, #1181).
+import laundromatJson from './testdata/laundromat-v2.screen.json';
 import { hintIsPenalty, hintSpent, spentTable } from './hintSpent';
 import { hotspotHintOff } from './interact';
 import { initialState, step } from './puzzle/step';
@@ -16,6 +18,7 @@ const characters = charactersJson as CharactersData;
 const laundromat = laundromatJson as unknown as ScreenData;
 const magpie = magpieJson as unknown as ScreenData;
 const park = parkJson as unknown as ScreenData;
+const laundromatV3 = laundromatV3Json as unknown as ScreenData;
 const data: SceneData = { screen: laundromat, characters };
 
 const POKE_VEND: Action = { char: 'jjuk', verb: 'stretch', target: 'soap_vending' };
@@ -72,7 +75,8 @@ describe('hintIsPenalty / hintSpent', () => {
 
   // PR #1107 Kai 리뷰 표: 닿는 상태 전부(BFS, `clickActions`) 중 다 쓴 상태 수. 화면이 바뀌면 숫자가 바뀌는 게 맞다. 다시 보고 고친다.
   it.each([
-    ['soap_vending/stomp', 60, laundromat], // C3 B(#1093 16절)로 닿는 상태 90 → 80
+    ['soap_vending/stomp', 60, laundromat], // v2 픽스처: C3 B(#1093 16절)로 닿는 상태 90 → 80
+    ['soap_vending/stomp', 115, laundromatV3], // v3(#1181): 닿는 상태 150 중 coin.down 뒤 23퍼즐 상태 × 게이지 5 (vend_empty)
     ['seesaw_left/stomp', 25, magpie],
     ['seesaw_right/stomp', 15, magpie],
     ['nest/stretch', 0, magpie],

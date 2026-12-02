@@ -3,9 +3,10 @@
 // - 바람 칸 1(퍼짐, +100ms)이 뜨는 틱에 다음 물건 줄(물건 anim·물건 대상 fx)을 겹쳐 시작한다(Luna 그림 조건 #1156).
 // - 시트 메타(`SceneData.propFx`)가 없으면 예전처럼 보통 fx(30틱, 차례대로)다.
 // ⑥(`washer_go` → `lint_blow`)은 `laundromat-timing.test.ts`가 실제 탭으로 본다. 여기서는 수건 줄(`hop towel`)과 자리 계산만.
+// v3(#1181)는 바람을 안 쓴다. 엔진 기능 회귀라 v2 빨래방을 얼려 둔 데이터로 본다(`src/core/testdata/README.md`).
 import { describe, expect, it } from 'vitest';
 import charactersJson from '../../content/characters.json';
-import laundromatJson from '../../content/screens/laundromat.json';
+import laundromatJson from '../../src/core/testdata/laundromat-v2.screen.json';
 import propFxJson from '../../public/ui/prop-fx.json';
 import ppikJson from '../../public/sprites/ppik-base.json';
 import { FX_TICKS } from '../../src/core/fx';

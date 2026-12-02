@@ -26,8 +26,8 @@ const RULES: Record<string, OrderRule[]> = {
   magpie_nest: [{ below: 'nest', above: 'magpie', why: '까치가 둥지 위에 앉는다' }],
   laundromat: [
     { below: 'shutter', above: 'gap', why: '틈 속 열쇠·까치 머리가 셔터 판 위(PR #917 리뷰)' },
-    { below: 'nest', above: 'magpie', why: '앉은 까치가 둥지 위(결정 2026-11-25-laundromat-magpie-sit-key-zone-mask)' },
-    { below: 'magpie', above: 'shutter', belowAnims: ['fly_out', 'fly_in'], why: '날기는 벽 뒤(laundromat.md E3)' },
+    { below: 'nest', above: 'magpie', why: 'v3 자는 까치가 둥지 오른쪽 가장자리 위(결정 5be7be0e)' },
+    { below: 'hanger', above: 'magpie', why: 'R1 뒤 깬 까치가 걸린 옷걸이 앞으로 돌아 선반에 내려앉는다(결정 58832d3a)' },
   ],
 };
 

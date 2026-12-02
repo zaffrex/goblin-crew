@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { checkScreen } from '../../src/core/puzzle/check';
 import type { CharactersData, ScreenData } from '../../src/core/puzzle/types';
 
-// #67 on stage 3 v2 (#1031): design laundromat-v2.md 4·5절 BFS expectations, so a data change that adds a
+// #67 on stage 3 v3 (#1181): design laundromat-v3.md 3·5절 BFS expectations, so a data change that adds a
 // dead end, a damage shortcut, or drops a required ability fails CI.
 const load = (rel: string): unknown => JSON.parse(readFileSync(fileURLToPath(new URL(rel, import.meta.url)), 'utf8'));
 const screen = load('../../content/screens/laundromat.json') as ScreenData;
@@ -19,14 +19,13 @@ describe('laundromat BFS check', () => {
     expect(r.explore.deadEnds).toEqual([]);
   });
   it('matches the expected size and shortest path', () => {
-    // v2 16절 C3 B (#1093): 16 puzzle states (flags × hands; the towel falls with the magpie, so the
-    // "magpie gone, towel still on the duct" states are gone and the soaked state is new) × gauge 5..1 = 80. One free spot, no hold.
-    // Shortest = the 10-click solution (16-3 C6 8~12); no damage needed, so the safe path is also 10.
-    expect(r.explore.stateCount).toBe(80);
+    // v3 (#1181): 30 puzzle states (flags × hands; Theo PR #1228 review counted the same 30) × gauge 5..1 = 150. One free spot, no hold.
+    // Shortest = the 10-click solution (design 3절, decision 273fa50d); no damage needed, so the safe path is also 10.
+    expect(r.explore.stateCount).toBe(150);
     expect(r.explore.shortestLength).toBe(10);
     expect(r.explore.safeShortestLength).toBe(10);
   });
-  it('needs all three abilities (design 4-1 C4(b))', () => {
+  it('needs all three abilities (design 3절 C4(b))', () => {
     expect(r.requiredAbilities).toEqual({ stretch: true, stomp: true, squeak: true });
   });
   it('has no damage dependence or shortcut', () => {
