@@ -58,6 +58,9 @@ export const FX_STYLE: Readonly<Record<string, { color: FxColor; height: number 
   shaa_text: { color: 'aqua', height: 8 },
   splash_text: { color: 'tealM', height: 8 },
   shiin_text: { color: 'lint', height: 8 },
+  beep_text: { color: 'lint', height: 6 },
+  snap_text: { color: 'yelL', height: 8 },
+  clatter_text: { color: 'white', height: 8 },
 };
 
 /**
