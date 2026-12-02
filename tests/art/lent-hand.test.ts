@@ -2,6 +2,7 @@
 // 빨래방 `gap_dry`(마른 수건이 틈 밖을 들떠 지나감)·`gap_drag`(젖은 수건으로 덮어 끌어옴)는 수건을 손에 든 채 끝나는 `item` 행동이다.
 // 손이 안 바뀌어서 `deferHands`가 안 걸리고, 틈 그림(`gap.towel_slip`·`towel_cover`)이 수건을 그리는 동안 장대 끝 수건도 같이 그려졌다
 // (재 보니 `gap_dry` 46틱 0.77초, 클리어 26틱 0.43초). 그 동안 손에도 제자리에도 안 그리고(`at: null`), 틈 anim이 끝나면 손으로 돌아온다.
+// v3(#1181)에서 수건이 빠져서 v2 빨래방을 얼려 둔 데이터로 본다(`src/core/testdata/README.md`). v3 옷걸이 `gap.hook_drag`가 시트에 붙으면 그쪽으로 옮긴다.
 
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
@@ -13,12 +14,12 @@ import { parseSpriteMeta, type SpriteMeta } from '../../src/core/sprite';
 
 const ROOT = join(import.meta.dirname, '..', '..');
 const load = (...p: string[]): unknown => JSON.parse(readFileSync(join(ROOT, ...p), 'utf8'));
-const screen = load('content', 'screens', 'laundromat.json') as ScreenData;
+const screen = load('src', 'core', 'testdata', 'laundromat-v2.screen.json') as ScreenData;
 const characters = load('content', 'characters.json') as CharactersData;
 const sprites = Object.fromEntries(
   (['jjuk', 'mukjik', 'ppik'] as const).map((c) => [c, parseSpriteMeta(load('public', 'sprites', `${c}-base.json`))]),
 ) as Record<CharacterId, SpriteMeta>;
-const data: SceneData = { screen, characters, art: parseSceneArt(load('public', 'scenes', 'laundromat-objects.json')), sprites };
+const data: SceneData = { screen, characters, art: parseSceneArt(load('src', 'core', 'testdata', 'laundromat-v2.objects.json')), sprites };
 const SOLUTION: readonly Action[] = screen.solution ?? [];
 const GAP: Action = { char: 'jjuk', verb: 'item', target: 'gap', item: 'towel' };
 

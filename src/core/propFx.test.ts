@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import sheetJson from '../../public/scenes/laundromat-objects.json';
+// v2 빨래방 낀 동전·젖은 수건이 처음 쓴 기능이라 얼려 둔 v2 시트로 본다(testdata/README.md, #1181).
+import sheetJson from './testdata/laundromat-v2.objects.json';
 import { pinPoint } from './propFx';
 import { carriedProp, parseSceneArt, sceneDraws, type SceneView } from './sceneArt';
 

@@ -3,7 +3,8 @@
 // 화면 JSON은 #1093 C7 화면 JSON PR부터 `walkUp: ["squeak"]`을 가진다. 여기서는 화면을 복사해 그 줄을 덮어써서(있음/없음) 필드 동작만 본다.
 import { describe, expect, it } from 'vitest';
 import charactersJson from '../../content/characters.json';
-import laundromatJson from '../../content/screens/laundromat.json';
+// walkUp은 v2 빨래방 낀 동전이 처음 쓴 기능이라 얼려 둔 v2 화면으로 본다(testdata/README.md, #1181).
+import laundromatJson from './testdata/laundromat-v2.screen.json';
 import { explore } from './puzzle/bfs';
 import { screenHost } from './puzzle/check';
 import { initialState, step } from './puzzle/step';

@@ -65,10 +65,12 @@ describe('heldBadgeBox (6-4-6a절 1)', () => {
 describe('빨래방 든 물건 배지 칸 (6-4-6a절 4)', () => {
   it('배지 칸은 지금 모습 줄을 따른다', () => {
     const sheet = parseSceneArt(clone(laundromatSheet)) as SceneArtMeta;
-    // 젖은 수건은 젖은 칸(장대 끝과 같은 칸)
-    const towel = objectOf(sheet, 'towel')!;
-    expect(carriedFrame(sheet, 'towel', () => ({ 'towel.wet': true }))).toBe(pictureOf(towel, { 'towel.wet': true }).carry);
-    expect(carriedFrame(sheet, 'towel', () => ({}))).not.toBe(carriedFrame(sheet, 'towel', () => ({ 'towel.wet': true })));
+    // v3(#1181): 납작 옷걸이는 납작 칸, 세모 옷걸이는 세모 칸(장대 끝과 같은 칸)
+    const hanger = objectOf(sheet, 'hanger')!;
+    const flat = { 'magpie.awake': true, 'hanger.down': true, 'hanger.flat': true };
+    const tri = { 'magpie.awake': true, 'hanger.down': true };
+    expect(carriedFrame(sheet, 'hanger', () => flat)).toBe(pictureOf(hanger, flat).carry);
+    expect(carriedFrame(sheet, 'hanger', () => tri)).not.toBe(carriedFrame(sheet, 'hanger', () => flat));
   });
 });
 
@@ -127,7 +129,7 @@ describe('watchHeld: 실제 빨래방 정답 길', () => {
     return { badgeAt, picked, badgeEnd: w.badge };
   }
 
-  it('동전 집기: 배지는 장대 끝 그림과 같은 틱, 알림은 집기 연출 끝(18틱 뒤) 한 번. 세탁기에 넣으면(take) 배지가 사라지고 알림 없음', () => {
+  it('동전 집기: 배지는 장대 끝 그림과 같은 틱, 알림은 집기 연출 끝(18틱 뒤) 한 번. 까치에 주면(R6 take) 배지가 사라지고 알림 없음', () => {
     const s = createScene(data);
     const w = createHeldWatch(s);
     const coinPick = solution.findIndex((a) => a.verb === 'stretch' && a.target === 'coin');
@@ -149,11 +151,11 @@ describe('watchHeld: 실제 빨래방 정답 길', () => {
     expect(s.puzzle.hands).toBeUndefined();
   });
 
-  it('정답 길 끝까지: 알림은 집기 횟수(수건 2·동전 1)만큼, 클리어 뒤 배지 없음', () => {
+  it('정답 길 끝까지: 알림은 집기 횟수(옷걸이·동전·열쇠 1번씩, v3 #1181)만큼, 클리어 뒤 배지 없음', () => {
     const s = createScene(data);
     const w = createHeldWatch(s);
     const all = solution.flatMap((a) => play(s, w, a).picked.map((p) => p.item));
-    expect(all).toEqual(['towel', 'coin', 'towel']);
+    expect(all).toEqual(['hanger', 'coin', 'key']);
     expect(s.cleared).toBe(true);
     expect(w.badge).toBeNull();
   });
@@ -169,7 +171,7 @@ describe('watchHeld: 실제 빨래방 정답 길', () => {
 describe('든 물건 안 맞음 배지 깜빡임 (#1196, 결정 4c6e0105)', () => {
   const characters = charactersJson as CharactersData;
   const sheet = parseSceneArt(clone(laundromatSheet)) as SceneArtMeta;
-  /** 빨래방을 바꿔 쓴다: 셔터 `hands_full_*` 규칙을 빼면 폴백 ②, 까치 규칙에 `putHint`를 달면 자기 규칙. */
+  /** 빨래방 v3를 바꿔 쓴다: 규칙 없는 대상(셔터)은 폴백 ②, 까치 T6 규칙(`magpie_coin_high`)에 `putHint`를 달면 자기 규칙. */
   function setup(edit: (screen: ScreenData) => void): { data: SceneData; s: SceneState } {
     const screen = laundromat();
     edit(screen);
@@ -196,9 +198,7 @@ describe('든 물건 안 맞음 배지 깜빡임 (#1196, 결정 4c6e0105)', () =
   }
 
   it('폴백 ② item_held: 첫 말풍선 틱부터 hint 12 → 평소 12 → hint 12, 그 뒤 말풍선이 닫힐 때까지 hint, 닫히면 끝', () => {
-    const { data, s } = setup((sc) => {
-      sc.rules = sc.rules.filter((r) => r.id !== 'hands_full_shutter');
-    });
+    const { data, s } = setup(() => {});
     const ticks = run(data, s, use('shutter'));
     const sayStart = ticks.findIndex((x) => x.say);
     const sayEnd = ticks.findIndex((x, i) => i > sayStart && !x.say);
@@ -214,9 +214,7 @@ describe('든 물건 안 맞음 배지 깜빡임 (#1196, 결정 4c6e0105)', () =
   });
 
   it('두 번째(hands_full_again)도 같은 박자', () => {
-    const { data, s } = setup((sc) => {
-      sc.rules = sc.rules.filter((r) => r.id !== 'hands_full_shutter');
-    });
+    const { data, s } = setup(() => {});
     run(data, s, use('shutter'));
     const ticks = run(data, s, use('shutter'));
     const sayStart = ticks.findIndex((x) => x.say);
@@ -224,15 +222,14 @@ describe('든 물건 안 맞음 배지 깜빡임 (#1196, 결정 4c6e0105)', () =
     expect(ticks[sayStart + 24]!.blink).toBe(true);
   });
 
-  it('putHint 단 규칙만 깜빡이고, 표시 없는 자기 규칙(hands_full_gap, T6 꼴 coin_empty)은 안 깜빡인다', () => {
-    const { data, s } = setup((sc) => {
-      const r = sc.rules.find((x) => x.id === 'hands_full_magpie')!;
-      r.when = { ...r.when, item: 'coin' };
-      r.putHint = true;
+  it('putHint 단 규칙만 깜빡이고, 표시 없는 자기 규칙(vend_coin_back, T6 magpie_coin_high 그대로)은 안 깜빡인다', () => {
+    const marked = setup((sc) => {
+      sc.rules.find((x) => x.id === 'magpie_coin_high')!.putHint = true;
     });
-    expect(run(data, s, use('magpie')).some((x) => x.blink === true)).toBe(true);
-    expect(run(data, s, use('gap')).every((x) => x.blink === null)).toBe(true);
-    expect(run(data, s, use('washer')).every((x) => x.blink === null)).toBe(true);
+    expect(run(marked.data, marked.s, use('magpie')).some((x) => x.blink === true)).toBe(true);
+    const plain = setup(() => {});
+    expect(run(plain.data, plain.s, use('magpie')).every((x) => x.blink === null)).toBe(true);
+    expect(run(plain.data, plain.s, use('soap_vending')).every((x) => x.blink === null)).toBe(true);
   });
 
   it('heldBadgeLook: 깜빡임이 나타날 때 강조를 이긴다(꺼진 칸은 평소)', () => {

@@ -27,7 +27,9 @@ const CHAR_IDS: ReadonlySet<string> = new Set(CHARACTERS.map((c) => c.id));
 const ALLOWED: Record<string, string[]> = {
   magpie_nest: [],
   park_fountain: [],
-  laundromat: [],
+  // v3(#1181) 화면 JSON이 시트 anim보다 먼저 들어갔다. 다음 시트 PR이 그 물건 자기 anim(R1 `magpie.fall_hook` object hanger,
+  // R4 `gap.key_fall`·R6 `magpie.key_drop` object key)을 붙이면 세 줄 다 지운다(이야기 글 7-2 "열쇠 자기 anim").
+  laundromat: ['gap:key 나타남 @ jjuk.common.stretch', 'magpie:hanger 나타남 @ ppik.common.squeeze_chicken', 'magpie:key 나타남 @ jjuk.common.stretch'],
 };
 
 type Flags = Readonly<Record<string, boolean>>;

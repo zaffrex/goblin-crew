@@ -4,6 +4,10 @@
 // v2(#1031, 설계 docs/design/screens/laundromat-v2.md): 옛 판 정답 길 H5 검사(3-2 빈 부리 멍 + 깃털, ★① 양말 혹)는 그 연출이
 // 시트에서 빠져서(설계 9-3) 지웠다. 남은 3번 건조기 장난감(O5 문 벌컥 → 머리 위 양말)만 본다.
 // 시트에 칸이 아직 없는 anim은 그 줄을 건너뛴다. 상한을 고치고 싶으면 이 파일을 고치는 PR에서 replay로 다시 재서 본문에 적는다.
+//
+// v3(#1181, 설계 laundromat-v3.md): 화면 JSON이 v3로 바뀌었다. 건조기 장난감·셔터·클리어 전체 길이는 v3로 잰다.
+// v2 수건 줄(① 같이 떨어짐, 클리어 수건 한 장, C7 ⓒ 동전 튐)은 이야기에서 빠져서 지웠다.
+// C7 ⑥(walkUp + 바람 + keep 상자)은 엔진 기능 회귀라 얼려 둔 v2 데이터(`src/core/testdata/`)로 계속 본다.
 
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
@@ -11,8 +15,7 @@ import { join } from 'node:path';
 import { TICK_MS } from '../../src/core/config';
 import { CHARACTERS } from '../../src/core/characters';
 import type { Action, CharactersData, ScreenData } from '../../src/core/puzzle/types';
-import { activeFx, boardDrop, carried, charPose, createScene, isBusy, sceneLayout, sceneTap, sceneTick, shownFlags, type SceneData, type SceneState } from '../../src/core/scene';
-import { hotspotPresent } from '../../src/core/puzzle/types';
+import { activeFx, boardDrop, charPose, createScene, isBusy, sceneLayout, sceneTap, sceneTick, shownFlags, type SceneData, type SceneState } from '../../src/core/scene';
 import { parseSceneArt } from '../../src/core/sceneArt';
 import { parseSpriteMeta, spriteBeak, spriteFacing } from '../../src/core/sprite';
 import { parsePropFxMeta, sourcePlace } from '../../src/core/propFx';
@@ -45,14 +48,6 @@ describe('laundromat 장난감 길이 (H5)', () => {
     expect(burst + sock, `burst ${burst}ms + sock_head ${sock}ms`).toBeLessThanOrEqual(H5_MAX_MS);
   });
 
-  // ① 까치가 날아간 뒤 수건이 같이 떨어짐(설계 16-1 C3', 16-6). 옛 판 ③ 얼굴 덮기(N11 `towel.face`)·`towel.slide`는 #1136에서 시트에서 뺐다.
-  // 붙인 박자는 떨어짐 하나다(K6 출렁 0.5초는 빠짐). 얼굴·머리 덮기를 다시 붙이면 그 anim도 여기 더한다.
-  it.skipIf(!has('towel.fall'))(`① 수건 같이 떨어짐: fall(+ face·slide 있으면) ≤ ${H5_MAX_MS}ms`, () => {
-    const names = ['towel.fall', 'towel.face', 'towel.slide'].filter((n) => has(n));
-    const parts = names.map((n) => `${n} ${totalMs(n)}ms`).join(' + ');
-    const sum = names.reduce((a, n) => a + totalMs(n), 0);
-    expect(sum, parts).toBeLessThanOrEqual(H5_MAX_MS);
-  });
 
   it.skipIf(!has('dryer_3.burst', 'dryer_3.burst#2'))('두 번째부터: `burst#2`가 첫 판보다 짧다(H5 짧은 판)', () => {
     expect(totalMs('dryer_3.burst#2')).toBeLessThan(totalMs('dryer_3.burst'));
@@ -99,15 +94,15 @@ const sceneData: SceneData = {
 };
 
 /** 행동 하나를 실제 탭으로 누르고, 마지막 탭부터 연출이 끝날 때까지 틱 수. */
-function tapAndWait(s: SceneState, a: Action, input: Input): number {
-  const plan = planAction(sceneData.screen, sceneLayout(sceneData, s), a, input, {});
+function tapAndWait(s: SceneState, a: Action, input: Input, d: SceneData = sceneData): number {
+  const plan = planAction(d.screen, sceneLayout(d, s), a, input, {});
   expect(plan.warnings).toEqual([]);
   let ticks = 0;
   for (const t of plan.taps) {
-    expect(sceneTap(sceneData, s, t.at, input === 'touch' ? 8 : 0, input === 'touch').kind).toBe('intent');
+    expect(sceneTap(d, s, t.at, input === 'touch' ? 8 : 0, input === 'touch').kind).toBe('intent');
     ticks = 0;
     while (isBusy(s) && ticks < 20_000) {
-      sceneTick(sceneData, s);
+      sceneTick(d, s);
       ticks++;
     }
   }
@@ -140,96 +135,48 @@ describe('laundromat 클리어 전체 길이 (H6, 마지막 탭 → 카드)', ()
   });
 });
 
-// 클리어 뒤 수건은 한 장만 보인다(#1090 Luna 우려 1, Kai). `gap_drag`가 든 젖은 수건을 `take`하고 `key.back`으로 바닥 더미 핫스팟을 끈다.
-// 장대 연출(stretch)이 끝나 수건이 틈 밖(`gap.towel_cover` → `towel_drag`)으로 넘어간 뒤에는 쭉이 장대 끝에도, 바닥 더미 자리에도 수건이 없어야 한다.
-describe('laundromat 클리어: 장대 연출 뒤 수건은 틈 밖 한 장', () => {
-  it('pull_back·대사·셔터·카드 동안 쭉이 손이 비고 바닥 더미가 안 그려진다', () => {
-    const c = CASES_BY_SCREEN.laundromat!.find((x) => x.id === 'aha-10-clear')!;
-    const s = createScene(sceneData);
-    while (stillBusy(s)) sceneTick(sceneData, s);
-    for (const a of c.pre ?? []) tapAndWait(s, a, 'mouse');
-    expect(s.puzzle.hands, '클리어 직전에 젖은 수건을 들고 있어야 한다').toBe('towel');
-    const plan = planAction(sceneData.screen, sceneLayout(sceneData, s), c.action!, 'mouse', {});
-    for (const t of plan.taps) sceneTap(sceneData, s, t.at, 0, false);
-    let sawStretchCarry = false;
-    let afterStretch = 0;
-    for (let i = 0; i < 20_000 && isBusy(s); i++) {
-      sceneTick(sceneData, s);
-      const ev = s.current?.ev;
-      const name = ev && ev.type === 'anim' && ev.target === 'jjuk' ? ev.name : null;
-      if (name === 'common.stretch' && carried(sceneData, s)?.item === 'towel') sawStretchCarry = true;
-      if (name === 'common.stretch' || afterStretch === 0 && name !== 'pull_back') continue;
-      afterStretch++;
-      expect(carried(sceneData, s), `장대 연출 뒤 ${afterStretch}틱: 쭉이 손에 수건`).toBeNull();
-      expect(hotspotPresent(sceneData.screen, shownFlags(s, 'towel'), 'towel'), `장대 연출 뒤 ${afterStretch}틱: 바닥 더미가 다시 보임`).toBe(false);
-    }
-    expect(sawStretchCarry, '장대로 밀 때는 수건이 장대 끝에 있어야 한다').toBe(true);
-    expect(afterStretch).toBeGreaterThan(0);
-    expect(s.cleared).toBe(true);
-    expect(carried(sceneData, s), '카드 동안 쭉이 손에 수건').toBeNull();
-  });
-});
+// ── v2 픽스처(엔진 기능 회귀) ───────────────────────────────────────────────
+// v3는 walkUp·바람·keep 상자 겹침을 안 쓴다(#1181). 엔진 기능은 남아 있어서 v2 빨래방을 얼려 둔 데이터로 실제 탭을 돌린다.
+// ⑥ 앞까지 = v2 정답 앞 6개(까치 깨우기 → 동전 → 수건 집기 → 통에 → 동전 집기 → 낀 동전), ⑥ = 7번째(プピ × 세탁기).
+const TESTDATA = join(ROOT, 'src', 'core', 'testdata');
+const v2Sheet = parseSceneArt(JSON.parse(readFileSync(join(TESTDATA, 'laundromat-v2.objects.json'), 'utf8')));
+const v2Screen = JSON.parse(readFileSync(join(TESTDATA, 'laundromat-v2.screen.json'), 'utf8')) as ScreenData;
+const v2Data: SceneData = {
+  ...sceneData,
+  screen: v2Screen,
+  art: v2Sheet,
+  texts: { ...texts, ...(JSON.parse(readFileSync(join(TESTDATA, 'laundromat-v2.ja.json'), 'utf8')) as Record<string, string>) },
+};
+const V2_GO = { pre: v2Screen.solution!.slice(0, 6), action: v2Screen.solution![6]! };
+const v2Has = (n: string): boolean => n in v2Sheet.anims;
+const v2TotalMs = (n: string): number => {
+  const anim = v2Sheet.anims[n]!;
+  const ms = anim.ms as number | number[];
+  return Array.isArray(ms) ? ms.reduce((a, b) => a + b, 0) : ms * anim.frames.length;
+};
 
-// ① 까치 깨우기 뒤 수건은 까치가 창 밖으로 나간 **뒤에** 떨어진다(#1112 Luna 리뷰 발견, 설계 16-1 C3').
-// 수건 자기 anim(`towel.fall`)이 날아감 뒤에 있어야 수건 그림의 `towel.down`이 그때 바뀐다. 없으면 보이는 플래그가 첫 anim(プピ 쥐기) 끝에 바뀌어,
-// 털 곤두섬 동안 바닥 더미가 먼저 나타난다.
-// 규칙 두 개(`magpie_wake`·`towel_wake`) 다 본다. 대상이 수건이어도 같은 줄이다.
-describe('laundromat ① 까치가 떠난 뒤에 수건이 같이 떨어진다', () => {
-  for (const target of ['magpie', 'towel'] as const) {
-    it.skipIf(!has('towel.fall'))(`ppik squeak ${target}: ruffle·fly_out 동안 수건은 덕트 위, fall 시작에 떨어짐`, () => {
-      const s = createScene(sceneData);
-      while (stillBusy(s)) sceneTick(sceneData, s);
-      const plan = planAction(sceneData.screen, sceneLayout(sceneData, s), { char: 'ppik', verb: 'squeak', target }, 'mouse', {});
-      expect(plan.warnings).toEqual([]);
-      for (const t of plan.taps) sceneTap(sceneData, s, t.at, 0, false);
-      const seen: string[] = [];
-      let droppedAt: string | null = null;
-      for (let i = 0; i < 20_000 && isBusy(s); i++) {
-        sceneTick(sceneData, s);
-        const ev = s.current?.ev;
-        const name = ev && ev.type === 'anim' ? `${ev.target}.${ev.name}` : null;
-        if (name && seen.at(-1) !== name) seen.push(name);
-        if (droppedAt === null && shownFlags(s, 'towel')['towel.down'] === true) droppedAt = name ?? ev?.type ?? 'idle';
-      }
-      expect(s.puzzle.flags['magpie.gone']).toBe(true);
-      expect(s.puzzle.flags['towel.down']).toBe(true);
-      expect(seen).toEqual(expect.arrayContaining(['magpie.ruffle', 'magpie.fly_out', 'towel.fall']));
-      expect(seen.indexOf('towel.fall'), `연출 순서 ${seen.join(' → ')}`).toBeGreaterThan(seen.indexOf('magpie.fly_out'));
-      expect(droppedAt, `연출 순서 ${seen.join(' → ')}`).toBe('towel.fall');
-    });
-  }
-});
-
-describe('laundromat C7 ⓒ 낀 동전 누르기: 동전이 말풍선보다 먼저 튀어나온다 (#1093)', () => {
-  const screen = JSON.parse(readFileSync(join(ROOT, 'content', 'screens', 'laundromat.json'), 'utf8')) as ScreenData;
-  const rule = screen.rules.find((r) => r.id === 'washer_poke_coin');
-
-  it('washer.coin_pop이 시트에 있고 2칸·300ms 안이다', () => {
-    expect(has('washer.coin_pop')).toBe(true);
-    expect(msOf('washer.coin_pop')).toHaveLength(2);
-    expect(totalMs('washer.coin_pop')).toBeLessThanOrEqual(300);
-  });
-
-  it('washer_poke_coin show에서 coin_pop이 say 앞이다(말풍선이 낀 동전 위쪽을 덮기 전에 보인다)', () => {
-    const show = (rule?.show ?? []) as Array<Record<string, unknown>>;
-    const pop = show.findIndex((s) => JSON.stringify(s.anim) === JSON.stringify(['washer', 'coin_pop']));
-    const say = show.findIndex((s) => 'say' in s);
-    expect(pop, 'coin_pop 줄이 없음').toBeGreaterThanOrEqual(0);
-    expect(pop).toBeLessThan(say);
-  });
-});
+/** v2 픽스처에서 ⑥ 앞까지 실제 탭으로 가고 ⑥ 탭을 넣은 장면(연출은 아직 안 돎). `before`는 ⑥ 탭 직전 상태를 본다. */
+function v2AtGo(before?: (s: SceneState) => void): SceneState {
+  const s = createScene(v2Data);
+  while (stillBusy(s)) sceneTick(v2Data, s);
+  for (const a of V2_GO.pre) tapAndWait(s, a, 'mouse', v2Data);
+  before?.(s);
+  const plan = planAction(v2Data.screen, sceneLayout(v2Data, s), V2_GO.action, 'mouse', {});
+  expect(plan.warnings).toEqual([]);
+  for (const t of plan.taps) sceneTap(v2Data, s, t.at, 0, false);
+  return s;
+}
 
 // C7 다시 짜기 ⑥(#1093, 설계 16-13-4·16-13-5): 낀 동전 상태에서 プピ × 세탁기는 오른쪽 옆까지 걸어가(`walkUp`) 꽉 쥐고,
 // 보풀이 홈에서 날아가며 동전이 가라앉는다(`washer.lint_blow`). "왜 들어갔나"의 원인(보풀 띠)이 날림 직전까지 화면에 있어야 한다.
 // 탭 → 걷기 → 쥐기 동안 세탁기 그림이 이미 낀 동전 아닌 모습으로 바뀌면 원인과 결과가 시간에서 떨어진다(Luna #1154 조건).
-describe('laundromat C7 ⑥ 보풀 날림: 걸어가서 불고, 날림 직전까지 낀 동전·보풀이 보인다 (#1093)', () => {
-  const screen = JSON.parse(readFileSync(join(ROOT, 'content', 'screens', 'laundromat.json'), 'utf8')) as ScreenData;
-  const rule = screen.rules.find((r) => r.id === 'washer_go');
+describe('laundromat v2 픽스처 C7 ⑥ 보풀 날림: 걸어가서 불고, 날림 직전까지 낀 동전·보풀이 보인다 (#1093)', () => {
+  const rule = v2Screen.rules.find((r) => r.id === 'washer_go');
 
   it('washer.lint_blow가 시트에 있고 500ms 안·hold다', () => {
-    expect(has('washer.lint_blow')).toBe(true);
-    expect(totalMs('washer.lint_blow')).toBeLessThanOrEqual(500);
-    expect(sheet.anims['washer.lint_blow']!.hold).toBe(true);
+    expect(v2Has('washer.lint_blow')).toBe(true);
+    expect(v2TotalMs('washer.lint_blow')).toBeLessThanOrEqual(500);
+    expect(v2Sheet.anims['washer.lint_blow']!.hold).toBe(true);
   });
 
   it('washer_go show: 쥐기 뒤, 부르르·회전·대사 앞에 lint_blow', () => {
@@ -244,16 +191,10 @@ describe('laundromat C7 ⑥ 보풀 날림: 걸어가서 불고, 날림 직전까
   });
 
   it('⑥ 탭 → lint_blow 시작: プピ가 세탁기 옆(발 x 236 근처)에 서 있고, 그때까지 세탁기는 낀 동전 모습', () => {
-    const s = createScene(sceneData);
-    while (stillBusy(s)) sceneTick(sceneData, s);
-    const c = CASES_BY_SCREEN.laundromat!.find((x) => x.id === 'aha-7-go')!;
-    for (const a of c.pre ?? []) tapAndWait(s, a, 'mouse');
-    expect(s.puzzle.flags['coin.stuck']).toBe(true);
-    const plan = planAction(sceneData.screen, sceneLayout(sceneData, s), c.action!, 'mouse', {});
-    for (const t of plan.taps) sceneTap(sceneData, s, t.at, 0, false);
+    const s = v2AtGo((b) => expect(b.puzzle.flags['coin.stuck']).toBe(true));
     let startX: number | null = null;
     for (let i = 0; i < 20_000 && isBusy(s); i++) {
-      sceneTick(sceneData, s);
+      sceneTick(v2Data, s);
       // 바람 칸 1 신호로 겹쳐 뜨므로(#1157) 대기열 차례(`current`)와 겹친 것(`overlays`)을 다 본다.
       const blowing = [s.current, ...s.overlays].some((p) => p?.ev.type === 'anim' && p.ev.target === 'washer' && p.ev.name === 'lint_blow');
       if (blowing) {
@@ -269,18 +210,13 @@ describe('laundromat C7 ⑥ 보풀 날림: 걸어가서 불고, 날림 직전까
 
 // #1157 바람 걸음: `プピッ`과 바람은 꽉 쥔 칸(squeeze 칸 1, 200ms) 신호에 같이 뜨고, 보풀 날림(`lint_blow`)은
 // 바람 칸 1(퍼짐, +100ms)이 뜨는 틱에 겹쳐 시작한다(Luna 그림 조건 #1156). ⑥은 위로 부는 `wind_up`(투입 홈 보풀 쪽, #1093)이다. 바람·날림은 닭 연출 1000ms 안에 끝나 ⑥ 길이에 더하지 않는다.
-describe('laundromat C7 ⑥ 바람: 꽉 쥔 칸에 プピッ+바람, 바람 퍼짐 틱에 보풀 날림 (#1157)', () => {
+describe('laundromat v2 픽스처 C7 ⑥ 바람: 꽉 쥔 칸에 プピッ+바람, 바람 퍼짐 틱에 보풀 날림 (#1157)', () => {
   it('시작 틱: squeak_text = wind_up = 쥐기 + 12, lint_blow = wind_up + 6, 바람 22틱, 다 닭 연출(60틱) 안', () => {
-    const s = createScene(sceneData);
-    while (stillBusy(s)) sceneTick(sceneData, s);
-    const c = CASES_BY_SCREEN.laundromat!.find((x) => x.id === 'aha-7-go')!;
-    for (const a of c.pre ?? []) tapAndWait(s, a, 'mouse');
-    const plan = planAction(sceneData.screen, sceneLayout(sceneData, s), c.action!, 'mouse', {});
-    for (const t of plan.taps) sceneTap(sceneData, s, t.at, 0, false);
+    const s = v2AtGo();
     const first: Record<string, number> = {};
     let windLast = -1;
     for (let i = 0; i < 20_000 && isBusy(s); i++) {
-      sceneTick(sceneData, s);
+      sceneTick(v2Data, s);
       for (const p of [s.current, ...s.overlays]) {
         if (!p) continue;
         const ev = p.ev;
@@ -306,10 +242,10 @@ describe('laundromat C7 ⑥ 바람: 꽉 쥔 칸에 プピッ+바람, 바람 퍼�
 // 가로 범위는 상자 안이라 "바로 밑에서 위를 가리킴"이다. 멀어지면(빈 줄 > 5px) 보풀을 안 가리키는 그림이 된다.
 // 그림(`wind_up` 칸 모양·anchor), プピ 부리 점(`beak`), 걸어가는 자리(`walkUp` 설 곳)가 바뀌면 이 거리가 같이 움직여서 한 곳에서 막는다.
 // 부는 점은 엔진 `main.ts` `beakAt`과 같은 식이다(바람이 시작된 틱의 칸 부리 점, 판 위면 발 내림).
-describe('laundromat C7 ⑥ 바람 끝: 낀 동전 keep 상자를 안 덮고 가까이서 멈춘다 (#1172)', () => {
+describe('laundromat v2 픽스처 C7 ⑥ 바람 끝: 낀 동전 keep 상자를 안 덮고 가까이서 멈춘다 (#1172)', () => {
   const fxMeta = sceneData.propFx!;
   const fxPng = decodeIndexed(readFileSync(join(ROOT, 'public', 'ui', 'prop-fx.png')));
-  const stuck = sheet.objects.find((o) => o.key === 'washer')!.states!.find((p) => p.when?.flags?.['coin.stuck'] === true);
+  const stuck = v2Sheet.objects.find((o) => o.key === 'washer')!.states!.find((p) => p.when?.flags?.['coin.stuck'] === true);
   const keep = (stuck && 'keep' in stuck ? stuck.keep : undefined)?.[0];
   if (!keep) throw new Error('washer 낀 동전 모습 줄에 keep 상자 없음');
 
@@ -324,24 +260,19 @@ describe('laundromat C7 ⑥ 바람 끝: 낀 동전 keep 상자를 안 덮고 가
   }
 
   it('바람이 도는 매 틱: keep 상자 안 픽셀 0, 칸 1 줄 끝과 상자 사이 빈 줄 1~5px(#1172 배포본 세로 2px)', () => {
-    const s = createScene(sceneData);
-    while (stillBusy(s)) sceneTick(sceneData, s);
-    const c = CASES_BY_SCREEN.laundromat!.find((x) => x.id === 'aha-7-go')!;
-    for (const a of c.pre ?? []) tapAndWait(s, a, 'mouse');
-    const plan = planAction(sceneData.screen, sceneLayout(sceneData, s), c.action!, 'mouse', {});
-    for (const t of plan.taps) sceneTap(sceneData, s, t.at, 0, false);
+    const s = v2AtGo();
     const [kx, ky, kw, kh] = keep;
     const inKeep = ([x, y]: [number, number]) => x >= kx && x < kx + kw && y >= ky && y < ky + kh;
     let drawn = 0;
     let frame1Gap: number | null = null;
     for (let i = 0; i < 20_000 && isBusy(s); i++) {
-      sceneTick(sceneData, s);
+      sceneTick(v2Data, s);
       const f = activeFx(s).find((x) => x.effect === 'wind_up');
       if (!f) continue;
-      const pose = charPose(sceneData, s, 'ppik');
+      const pose = charPose(v2Data, s, 'ppik');
       const then = pose.event ? { ...pose, event: { ...pose.event, ms: Math.round(pose.event.ms - f.t * TICK_MS) } } : pose;
       const w = s.walkers.ppik;
-      const at = spriteBeak(sprites.ppik!, then, w.x, w.y + boardDrop(sceneData, s, 'ppik'), spriteFacing(sprites.ppik!, then, w.facing));
+      const at = spriteBeak(sprites.ppik!, then, w.x, w.y + boardDrop(v2Data, s, 'ppik'), spriteFacing(sprites.ppik!, then, w.facing));
       expect(at, `${f.t}틱: 부리 점 없음(바람이 안 그려짐)`).not.toBeNull();
       const p = sourcePlace(fxMeta, 'wind_up', at!, f.t * TICK_MS);
       if (!p) continue;

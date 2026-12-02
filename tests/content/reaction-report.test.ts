@@ -5,7 +5,7 @@ import { reactionReport } from './difficulty';
 import type { CharactersData, ScreenData } from '../../src/core/puzzle/types';
 
 // #67 / PR #822 review (Theo): pin the reactionReport warnings on a toy screen derived from laundromat.
-// Since laundromat v2 (#1031) soap_vending is a chain object and dryer_3 is the only toy (design laundromat-v2.md 9-3), so the decoy here is dryer_3.
+// Since laundromat v2 (#1031) soap_vending is a chain object and dryer_3 is the only toy (v3 #1181 keeps it, design laundromat-v3.md 4-5), so the decoy here is dryer_3.
 const dir = (rel: string): string => fileURLToPath(new URL(rel, import.meta.url));
 const load = <T>(p: string): T => JSON.parse(readFileSync(p, 'utf8')) as T;
 const characters = load<CharactersData>(dir('../../content/characters.json'));
@@ -14,7 +14,7 @@ const base = (): ScreenData => load<ScreenData>(dir('../../content/screens/laund
 describe('reactionReport', () => {
   it('counts decoy actions taken at reached states', () => {
     const r = reactionReport(base(), characters);
-    expect(r.wrong.states).toBe(16); // C3 B(#1093 16절): 덕트 위 수건 + 까치 없음 상태가 사라짐
+    expect(r.wrong.states).toBe(30); // v3(#1181): 퍼즐 상태 30(laundromat.check.test.ts와 같은 셈)
     expect(r.wrong.reactions).toBeGreaterThan(0);
   });
 
@@ -26,7 +26,7 @@ describe('reactionReport', () => {
 
   it('warns when a decoy rule changes flags', () => {
     const s = base();
-    s.rules.push({ id: 'decoy.dryer_stomp', target: 'dryer_3', verb: 'stomp', do: { set: { 'towel.down': true } } });
+    s.rules.push({ id: 'decoy.dryer_stomp', target: 'dryer_3', verb: 'stomp', do: { set: { 'hanger.down': true } } });
     expect(reactionReport(s, characters).warnings.join('\n')).toContain('decoy.dryer_stomp');
   });
 

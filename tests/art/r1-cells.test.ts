@@ -71,7 +71,11 @@ const LEDGER: Record<string, { cells: number; base: number }> = {
   // #1136 C3 다시 짜기(설계 16-6): 반응 −4 = towel.face 3·towel.slide 3·옛 towel.fall 3을 빼고 ① towel.fall 5(N7 뒤집음 덕트 → 바닥 더미 자리).
   //   기본 그대로 23 = 덕트 위 늘어짐(N1 loose, 까치 간 뒤 덕트 위 수건 상태가 없음) −1 + 흠뻑 더미(N12 웅덩이 + N3 젖음, burst_out 끝 칸과 같음) +1. 손그림 0칸.
   // #1093 C7 ⓒ: 반응 +2 = washer.coin_pop 2(N5 낀 동전을 3px·1px 올린 자리. 홈 속 아래 2줄로 원판을 닫은 것만 다르고 손그림 0칸).
-  laundromat: { cells: 66, base: 23 },
+  // v3(#1181 화면 JSON PR): 시트를 v3 정적 모습으로 갈았다. 66/23 → 36/31. 뺀 것: 수건·1번 세탁기 물건과 anim 전부(towel.*, washer.*),
+  //   까치 부르르·날아 나감, gap.towel_*. 남긴 것: gap.glint·nudge, roll_up, 건조기·자판기 장난감. 기본 31 = 자는 까치 + 문 옷걸이 z 4,
+  //   둥지 + 병뚜껑 별 4, 걸린 옷걸이 까딱 3 + 바닥 세모·납작 + 든 칸 둘, 선반 까치 셋, 쓰러진 옷걸이, 바닥 열쇠 둘 + 든 칸, 100엔 든 칸,
+  //   반환구 100엔 자판기 등. 이 PR 손그림 0칸(전부 #1212~#1226 칸). v3 새 anim은 다음 시트 PR에서 반응 칸으로 더한다.
+  laundromat: { cells: 36, base: 31 },
 };
 
 /** 캐릭터 시트에서 반응 비용이 아닌 anim(가만히·걷기·올라서기·들기·공용). */

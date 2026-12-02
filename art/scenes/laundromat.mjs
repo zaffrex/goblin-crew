@@ -1,38 +1,35 @@
 // 스테이지 3 `laundromat` 빨래방 화면 그림 (#764, 설계 docs/design/screens/laundromat-v2.md, 형식 docs/decisions/2026-11-16-scene-art-format-v1.md).
 // 이 파일이 배경 + 물건 시트를 묶는다. 칸 그림은 laundromat.*.mjs에 있고, 여기서는 자리·상태·anim만 정한다.
 //
-// v2 물건 시트(#1031 화면 JSON PR #1086, 칸은 #1067): 젖은 수건 사슬.
-//   `magpie` 조는 까치(N2) + 대기 z 떠오름 → プピッ에 부르르·날아감(창 안 날기 재사용).
-//   `towel` 덕트 위 수건(N1 귀퉁이 눌림) → 바닥 더미(N3 마름/젖음, 흠뻑 = N12 웅덩이 + N3 젖음), 든 칸 N10(마름/젖음).
-//   `towel.fall`(① 까치와 같이 떨어짐, N7 뒤집음 덕트 → 바닥 더미), `towel.burst_out`(N7 젖음 → 흠뻑 더미).
-//   `washer` 1번 세탁기: 빈 통(문 열림) / 수건 든 통(N4) / 동전 낌(N5, 1px 떨림 반복). `washer.spin`(N6 두 칸 + 1px 부르르).
-//   `coin` 바닥 동전(자판기 `spill_coin` 끝 자리, 이 anim이 동전 물건을 그린다).
-//   `gap` 길바닥 열쇠 + `gap.towel_slip`(N8 들뜸) / `gap.towel_cover`(N8 젖음, 들뜸 0).
-//   `gap.towel_drag`(N9 수건 뭉치 끝에 대롱 매달린 패, 쭉이 `pull_back`과 같이 돈다).
-// 옛 판 그림(드럼 역회전 O4, 덕트 혹 O6·양말 혹, 열쇠 든 둥지 O2, 내려다보기·틈 속 머리·부리 열쇠 O3, 둥지 모자 O7, 깃털 O8)은
-//   설계 9-3절대로 시트에서 뺐다. 칸 코드는 laundromat.objects.mjs에 남아 있다(미리보기 스크립트가 쓴다).
+// v3 물건 시트(#1181 화면 JSON PR, 설계 docs/design/screens/laundromat-v3.md, 칸은 #1212~#1226): 「カササギとハンガー」.
+//   `nest` 옷걸이로 엮은 둥지(덕트 위, 장식) + 병뚜껑 별 반복. `magpie` 자는 까치 + 문 세모 옷걸이 → 선반 바구니 위(빈 부리 / 열쇠 / 100엔).
+//   `hanger` 덕트에 걸린 세모(까딱 반복) → 바닥 세모 → 납작, 든 칸 둘. `hanger_used` R4 뒤 쓰러진 납작 옷걸이(장식).
+//   `key` 가게 바닥 열쇠 두 자리, 든 칸은 O1 잘라 쓰기. `coin` 바닥 100엔, 든 칸은 100엔 앞면. `soap_vending` 반환구에 걸친 100엔.
+//   이 PR은 정적 모습만 붙인다. v3 새 anim은 다음 시트 PR이다(그 전에는 화면 JSON의 그 줄이 그림 없이 지나간다).
+// v2 수건·1번 세탁기 물건과 그 anim은 v3에서 뺐다(세탁기 줄은 배경, 설계 1절). 칸 코드는 laundromat.towel.mjs 등에 남아 있다(미리보기 스크립트가 쓴다).
 //
 // 배경 물건(셔터·건조기·자판기·1번 세탁기)은 ink 없이 그린 그림이다. 시트에서는 히트 상자 **안** 픽셀만 물건으로 떼어 바깥 ink 외곽선을 두르고
 // (ADR-0007 결정 3-1, park_fountain 동상과 같은 방식), 상자 **밖** 픽셀(셔터 통, 바닥 빛 띠, 바닥 그림자 줄)은 배경에 굽는다(#882 Theo 리뷰).
 // 바닥 쪽 외곽선은 안 두른다: 아래 끝이 바닥 그림자·빛 띠 줄과 붙어 있어서 ink 줄이 그 줄을 덮는다.
-// 1번 세탁기는 배경에서 뺐다: 문이 닫히는 칸(`washer.spin`)에서 배경의 열린 문(x 170~176)이 비쳐 남으면 안 된다.
+// 1번 세탁기는 v3에서 다시 배경이다(핫스팟 없음, 설계 1절). v2 `washer.spin` 때문에 물건으로 뺐던 것을 되돌렸다.
 //
-// 그리는 순서(엔진은 층마다 objects 순서대로, tests/art/draw-order.test.ts): nest < towel < magpie < shutter < gap.
-//   둥지 → 수건(귀퉁이 띠가 둥지 윗줄에 눕는다) → 그 위 조는 까치(몸이 띠를 덮어 "깔고 있다"), 까치 날기는 셔터보다 뒤(E3), 틈 속 열쇠는 셔터 판 위(#917).
+// 그리는 순서(엔진은 층마다 objects 순서대로, tests/art/draw-order.test.ts): nest < hanger_used < hanger < magpie < shutter < gap < key.
+//   둥지 → 걸린 옷걸이 → 그 앞 까치(R1 뒤 날기가 옷걸이 앞), 틈 속 열쇠는 셔터 판 위(#917).
 
 import { Image, EMPTY, C } from '../lib/pixel.mjs';
-import { outlined, stamp, line } from '../lib/texture.mjs';
-import { room, W, H, TRANSOM } from './laundromat.room.mjs';
+import { outlined } from '../lib/texture.mjs';
+import { room, W, H } from './laundromat.room.mjs';
 import { washer } from './laundromat.washer.mjs';
 import { shutter, SHUTTER, gapLift } from './laundromat.shutter.mjs';
 import { dryer, DRYER_DOOR_SWING, DRUM_STEP } from './laundromat.dryer.mjs';
 import { vending, soapBox, VEND_BUTTON_Y, VEND_BOX as SOAP_BOX, VEND_CHUTE, VEND_COIN_RETURN } from './laundromat.vending.mjs';
-import { keyTag, KEY_ON_STREET, nestEmpty, magpieSit, flySock, bottleCap, sparkStar, coin } from './laundromat.objects.mjs';
-import { ductTowel, magpieDoze } from './laundromat.duct-towel.mjs';
-import { drumTowel, slotCoin, flyLint, spinTowel, floorTowel, poleTowel, flyTowel, soakedPile, SLOT_COIN_BOX, SLOT_LINT_BOX, FLY_LINT_STEPS, WASHER_OPEN_SPAN } from './laundromat.towel.mjs';
-import { gapTowel, GAP_TOWEL_POSE, gapBundle, GAP_BUNDLE_POSE } from './laundromat.gap-towel.mjs';
+import { keyTag, keyCarry, KEY_ON_STREET, magpieSitKey, magpieSitHolding, flySock, bottleCap, sparkStar, coin } from './laundromat.objects.mjs';
+import { drumTowel, slotCoin, flyLint, FLY_LINT_STEPS, WASHER_OPEN_SPAN } from './laundromat.towel.mjs';
+import { hookedHanger, HOOKED_AT, HOOKED_LOOP_MS, triHangerFloor, flatHangerFloor, triHangerCarry, flatHangerCarry } from './laundromat.hanger.mjs';
+import { magpieDozeHanger, DOZE_HANGER_LOOP_MS } from './laundromat.magpie-doze-hanger.mjs';
+import { NEST_V3_LOOP } from './laundromat.nest-v3.mjs';
+import { coinFace, coinInReturn, magpieSitCoin } from './laundromat.coin-face.mjs';
 import { ANCHOR_ORIGIN } from '../scene-build.mjs';
-import { MAGPIE_FLY, MAGPIE_LEGEND, feather } from './magpie_nest.objects.mjs';
 
 // ── 히트 상자(content/screens/laundromat.json과 같은 값. 다르면 빌드 picture 검사가 "겹치지 않는다"로 잡는다)
 const SHUTTER_BOX = [SHUTTER.x, SHUTTER.y, SHUTTER.w, SHUTTER.h];
@@ -42,8 +39,6 @@ const WASHER_BOX = [177, 180, 38, 56];
 /** 세탁기 줄(배경). laundromat-bg-sketch.mjs와 같은 값(#853). 1번(i = 0)은 `washer` 물건이라 배경에서 뺀다 */
 const ROW = { x0: 176, y: 180, pitch: 40 };
 const ROW_DOORS = ['open', 'load', 'load', 'load']; // #1093 H3: 2~4번은 남의 빨래가 든 통(1번만 `空いてる洗濯機`). 통마다 주색이 달라 #985 "옮겨 감"을 막는다
-/** 바닥 수건 더미 자리(`towel` variants 상자 156,220 32×24 안, 아래 끝 = 발 기준선 244) */
-const PILE_AT = { x: 156, y: 232 };
 
 const inside = ([bx, by, bw, bh], x, y) => x >= bx && x < bx + bw && y >= by && y < by + bh;
 
@@ -79,8 +74,7 @@ const washerOpenRaw = (img) => washer(img, WX, WY, { n: 1, door: 'open' });
 
 function drawBg(img) {
   room(img);
-  for (let i = 1; i < 4; i++) washer(img, ROW.x0 + i * ROW.pitch + 1, ROW.y, { n: i + 1, door: ROW_DOORS[i] });
-  outsideOf(img, washerOpenRaw, WASHER_OPEN_BOX);
+  for (let i = 0; i < 4; i++) washer(img, ROW.x0 + i * ROW.pitch + 1, ROW.y, { n: i + 1, door: ROW_DOORS[i] });
   outsideOf(img, shutterLocked, SHUTTER_BOX);
   outsideOf(img, dryerStill, DRYER_BOX);
   outsideOf(img, vendStill, VEND_BOX);
@@ -95,27 +89,6 @@ const washerOpen = ({ towel = false, coin: stuck = false, nudge = 0, lift = 0, l
   // 날아가는 보풀은 동전보다 앞에 찍는다(겹치는 픽셀은 0이다, laundromat-v2-lint-preview.mjs)
   if (fly >= 0) flyLint(img, WX, WY, fly);
 };
-// 낀 동전 모습은 늘 보풀 띠와 같이 그린다(16-13: 동전이 보풀 위에 걸려 멈췄다). 보풀 없는 낀 동전 칸은 이제 시트에 없다.
-const stuckWith = (o = {}) => washerOpen({ towel: true, coin: true, lint: true, ...o });
-// N5 대기 반복: 낀 동전이 1px 떨렸다 멈춘다(설계 9-2 N5 "1px 떨림 반복으로 눈을 끈다"). 첫 칸 = 멈춘 모습. 보풀 띠는 홈에 붙어 안 떨린다.
-const COIN_JITTER = { ms: [1400, 90, 90], frames: [stuckWith(), stuckWith({ nudge: 1 }), stuckWith()] };
-// 말풍선이 단서로 피할 낀 동전 상자(형식 19절, #1093 C7). 세탁기 상자 38×64에 대한 비율로는 몇 %라 말풍선이 동전 위를 덮었다
-// (3-1 #17, PR #1142 Luna). 폭 +1 = 떨림 칸(nudge 1)까지 덮는다. N5' 보풀 띠가 원인 그림이라 오른쪽으로 띠 끝까지 넓힌다
-// (설계 16-13-7, 12 → 23). 위·아래는 동전 상자 그대로다(띠는 동전 상자 높이 안).
-const COIN_KEEP_X = WX + SLOT_COIN_BOX.dx;
-const COIN_KEEP = [
-  COIN_KEEP_X,
-  WY + SLOT_COIN_BOX.dy,
-  Math.max(SLOT_COIN_BOX.dx + SLOT_COIN_BOX.w + 1, SLOT_LINT_BOX.dx + SLOT_LINT_BOX.w) - SLOT_COIN_BOX.dx,
-  SLOT_COIN_BOX.h,
-];
-
-// `washer.coin_pop`(#1093 C7 ⓒ, 0칸): ノビー가 낀 동전을 장대로 누른 뒤(`washer_poke_coin`) 동전이 홈에서 톡 튀어나왔다가 다시 낀다.
-//   3px(원판이 다 나옴) → 1px → 끝나면 멈춘 모습(`coin.stuck` 떨림 반복)으로. "밀어도 돌아온다"를 세탁기 1 위 그 자리에서 보인다.
-//   말풍선보다 먼저 돈다(show에서 say 앞). 홈 줄과 세탁기 몸은 안 움직인다.
-//   보풀 띠는 첫 칸에서 털 줄이 눌렸다가(쿠션, 16-13-1) 둘째 칸에서 돌아온다. 0칸(같은 함수 인자).
-const COIN_POP = { ms: [140, 100], frames: [stuckWith({ lift: 3, lint: 'pressed' }), stuckWith({ lift: 1 })] };
-
 // `washer.lint_blow`(#1093 C7 B안 ⑥, 설계 16-13-4·16-13-7): プピ 바람에 보풀이 홈에서 날아가고(N13 4자리) 동전이 홈으로 가라앉는다.
 //   엔진이 바람 `wind` 첫 칸 + 100ms에 칸 신호로 띄운다(#1157 Theo). 바람과 겹쳐야 원인과 결과가 한 사건으로 보인다(#1156 Luna 조건).
 //   보풀 띠는 첫 칸부터 없다(날아가기 시작한 덩이가 그 띠다). 동전은 보풀이 동전 위를 넘는 셋째 칸부터 2px씩 가라앉는다(チャリン, 0칸).
@@ -130,47 +103,6 @@ export const LINT_BLOW = {
   frames: [...LINT_BLOW_LIFT.map((lift, fly) => washerOpen({ towel: true, coin: true, lift, fly })), washerOpen({ towel: true })],
   hold: true,
 };
-
-// `washer.spin`(⑦ プピッ에 부르르 → 돈다): 문 닫힘 + 유리 너머 수건 N6 A·B를 번갈아, 몸을 1px 좌우로 흔든다(0칸, 9-2 N6).
-//   열림 → 닫힘은 두 그림으로 바로 넘긴다(9-2 N6). 끝나면 물건 그림이 빈 통(문 열림)으로 돌아가 "문이 벌컥" 열린 게 된다.
-//   유리 너머는 마른 색이다(결정 ecaf5e6b). 젖은 색은 바로 다음 `towel.burst_out`(N7 젖음)부터.
-const washerSpinPic = (frame, dx) => boxed((t) => { washer(t, WX + dx, WY, { n: 1, door: 'empty' }); spinTowel(t, WX + dx, WY, frame); }, [WX + dx, WY, WASHER_BOX[2], WASHER_BOX[3]]);
-const WASHER_SPIN = {
-  ms: [110, 110, 110, 110, 110, 130],
-  frames: [washerSpinPic(0, -1), washerSpinPic(1, 1), washerSpinPic(0, -1), washerSpinPic(1, 1), washerSpinPic(0, 0), washerSpinPic(1, 0)],
-};
-
-// ═════════════ 수건 (`towel`) ═════════════
-// 멈춘 모습: 덕트 위(N1, 귀퉁이가 둥지로 끌려감). 까치가 날아가면 같이 떨어져 바닥 더미(N3)다. 젖으면 같은 칸 색만,
-//   흠뻑(`towel.soaked`, 세탁 직후)이면 그 밑에 N12 웅덩이. 흠뻑·젖음 둘 다 `towel.down`이 참이라 줄 순서가 흠뻑 → 젖음 → 마름이어야 한다.
-// 든 칸(형식 17절): 그림 있는 줄 전부 N10. 덕트 위 줄은 못 집지만 17절 규칙대로 둔다.
-const towelCarry = (wet = false) => (img) => poleTowel(img, 1, 1, { wet });
-const pile = (wet = false) => (img) => floorTowel(img, PILE_AT.x, PILE_AT.y, { wet });
-const fly = (x, y, o) => (img) => flyTowel(img, x, y, o);
-/** 흠뻑 더미(N12 웅덩이 + N3 젖음, 결정 3a41f633). 짜면(`towel_wring`) 상태가 바뀌는 순간 웅덩이가 같이 꺼진다(따로 anim 없음) */
-const soaked = (img) => soakedPile(img, PILE_AT.x, PILE_AT.y);
-// ① `towel.fall`(설계 16-1 C3'): プピッ에 까치가 날아가면 깔고 있던 수건이 같이 떨어진다. `magpie.fly_out`(hold) 뒤에 돈다.
-//   덕트 위(N1 자리 119,47) → 셔터 오른쪽 바닥 더미(N3 156,232). 진행 방향이 오른쪽 아래라 N7을 뒤집어 쓴다(결정 87e298d6).
-//   처음 칸은 덕트 위에서 막 미끄러진 자리(가장 느림), 가운데는 떨어지며 빨라지고, 마지막 칸은 바닥 바로 위에서 펴진다. 그다음 멈춘 모습이 더미다.
-//   사람 앞(front)이다: 셔터 통·덕트·밑에 선 동료 앞을 지나간다.
-//   옛 판(③ ズッシー 쿵)의 얼굴 덮기(N11 `towel.face`)·미끄러짐(`towel.slide`)은 지웠다(16-6). プピ 머리로 옮기려 했지만
-//   プピッ은 제자리에서 울려서(걸어가지 않음) プピ가 어디 서 있든 같은 화면 좌표 길로는 머리에 못 닿는다. 덕트 위 늘어짐(N1 `towel.loosen`)도
-//   까치가 간 뒤 덕트 위 수건 상태가 없어져 지웠다.
-const TOWEL_FALL = {
-  layer: 'front',
-  ms: [80, 60, 60, 60, 90],
-  frames: [
-    fly(118, 54, { flip: true }),
-    fly(125, 88, { flip: true }),
-    fly(134, 132, { flip: true }),
-    fly(144, 180, { flip: true }),
-    fly(151, 214, { flip: true }),
-  ],
-};
-// ⑧ `towel.burst_out`: 문이 열린 통에서 젖은 수건이 N7(젖음, 안 뒤집음)로 왼쪽 아래로 튀어나와 바닥에 철퍽.
-//   `washer.spin` 뒤에 둬서 바닥 수건이 회전보다 먼저 나타나지 않는다(#1084 검사, 4-2 (a)).
-//   나오는 건 흠뻑 수건이라(`towel.soaked`, 설계 16-1) 마지막 칸이 N12 웅덩이 + N3 젖음(`soaked`)이다. 멈춘 모습과 같은 그림이라 이어서 튀지 않는다.
-const TOWEL_BURST_OUT = { ms: [90, 110, 160], frames: [fly(168, 190, { wet: true }), fly(156, 208, { wet: true }), soaked] };
 
 // ═════════════ 틈 속 열쇠 (`gap`) ═════════════
 /** 그림을 셔터 찌그러진 틈(판 아래 끝 244 − gapLift 위로는 판) 안만 남긴다. 판 앞에 열쇠가 그려지지 않게(PR #929 Theo 리뷰). */
@@ -198,52 +130,38 @@ const keyGlint = (size) => (img) => inGap(img, (t) => {
 });
 const GLINT = { ms: [80, 200, 100, 120], frames: [keyGlint('small'), keyGlint('big'), keyGlint('small'), keyStreet(0)] };
 
-// N8 틈 밖 수건(결정 acd4190b): 셔터 판 뒤는 gapTowel이 잘라 그린다. 열쇠는 그 밑에 먼저 그린다.
-const keyAndTowel = (pose) => (img) => { keyStreet(0)(img); gapTowel(img, pose); };
-// T5 `gap.towel_slip`: 마른 수건이 열쇠 위를 아치로 들떠 지나침 → 빈 수건이 가게 바닥으로 돌아옴 → 열쇠 그대로(멈춘 모습).
-const TOWEL_SLIP = { ms: [380, 300, 80], frames: [keyAndTowel(GAP_TOWEL_POSE.slip), keyAndTowel(GAP_TOWEL_POSE.back), keyStreet(0)] };
-// 클리어 첫 박자 `gap.towel_cover`: 젖은 수건이 들뜸 0으로 열쇠를 다 덮는다. 다음 `gap.towel_drag`(N9)가 끌어온다.
-//   hold(형식 13절): 장대 뻗기가 끝나고 쭉이 `pull_back`이 시작될 때까지(약 13틱) 덮은 칸을 붙든다. 같은 물건의 다음 anim(towel_drag)이
-//   넘겨받아서, 덮은 수건이 사라졌다 다시 나오는 깜빡임이 없다.
-const TOWEL_COVER = { hold: true, ms: [420], frames: [keyAndTowel(GAP_TOWEL_POSE.cover)] };
-// 클리어 둘째 박자 `gap.towel_drag`(N9): 쭉이 `pull_back` 0번 칸 신호로 시작한다. 뭉침 → 셔터 아래 끝 넘음 → 가게 바닥(출렁) → 멈춤 + 반짝.
-//   900ms = 대롱 3박(위·아래·멈춤). `pull_back`(900ms)이 대기열을 막아서 클리어 대사가 끌어오기 **뒤에** 뜬다.
-//   hold: `key.back`이 켜져 멈춘 모습은 그리지 않으므로(열쇠가 틈에서 빠짐), 대사·셔터 roll_up 동안 끌려온 뭉치 + 열쇠를 붙든다.
-const TOWEL_DRAG = { hold: true, ms: [150, 250, 250, 250], frames: GAP_BUNDLE_POSE.map((p) => (img) => gapBundle(img, p)) };
+// ═════════════ v3 까치·옷걸이·열쇠 (#1181, 설계 laundromat-v3.md, 그림 #1212~#1226) ═════════════
+// 정적 모습만 여기서 붙인다. v3 새 물건 anim(gya·fall_hook·fly_shelf·peek·snatch·gya_basket·key_drop·bite_coin·snub,
+//   hanger.drop·flatten, gap.hook_drag·lean·lean_glint·lean_fall·key_fall·key_slip, shutter.intro_open·roll_down, key.intro_carry)은 다음 시트 PR.
+// 자는 까치 + 문 세모 옷걸이(결정 5be7be0e): z만 떠오르는 대기 반복(v2 `DOZE_LOOP`와 같은 ms).
+const DOZE_HANGER_LOOP = { ms: DOZE_HANGER_LOOP_MS, frames: [0, 1, 2, 3].map((zLift) => (img) => magpieDozeHanger(img, { zLift })) };
+/** 선반 빈 바구니 위 앉은 까치 상자 왼쪽 위(결정 584e8abb·58832d3a) */
+const SHELF_SIT = { x: 231, y: 134 };
+const sitShelfEmpty = (img) => magpieSitHolding(img, () => {}, SHELF_SIT);
+const sitShelfKey = (img) => magpieSitKey(img, SHELF_SIT);
+const sitShelfCoin = (img) => magpieSitCoin(img, SHELF_SIT.x, SHELF_SIT.y);
+// keep 상자(결정 2a6853af): 부리 + 문 물건. 바구니 위 까치가 사람 말풍선 높이(y 128~186)라 R6 대사가 동전·열쇠를 덮지 않게.
+//   100엔 줄은 Luna PR #1228 리뷰 2 제안값 그대로. 열쇠 줄은 제안 [246, 133, 10, 13]이 칸 상자 231,134 24×18 밖(19절)이라
+//   부리 열쇠 외곽선 자리(BEAK_KEY 5×10 + 외곽선, 바구니 자리로 옮김)로 줄였다. 스크린샷 확정은 Luna.
+const KEEP_SHELF_KEY = [248, 134, 7, 12];
+const KEEP_SHELF_COIN = [247, 130, 11, 9];
 
-// ═════════════ 까치 (`magpie`) ═════════════
-const sit = (pose, opt) => (img) => magpieSit(img, pose, opt);
-// N2 조는 까치 대기 반복: z만 1px씩 떠오른다(코드 이동 0칸, 9-2 N2). 첫 칸 = 멈춘 모습.
-const DOZE_LOOP = { ms: [700, 500, 500, 500], frames: [0, 1, 2, 3].map((zLift) => (img) => magpieDoze(img, { zLift })) };
+// 덕트에 걸린 세모 옷걸이(H5·H6, 결정 58832d3a): 대부분 멈춤 + 짧게 까딱(이야기 글 7-2, PM #1216).
+const hooked = (tilt) => (img) => hookedHanger(img, HOOKED_AT.x, HOOKED_AT.y, tilt);
+const HOOKED_LOOP = { ms: HOOKED_LOOP_MS, frames: [hooked(0), hooked(-1), hooked(0), hooked(1)] };
+/** R2로 떨어진 바닥 자리(걸린 그림 x 209~249에서 곧장 떨어짐, 아래 끝 246, Luna PR #1228 리뷰 4) */
+const HANGER_FLOOR = { tri: { x: 209, y: 220 }, flat: { x: 209, y: 240 } };
+const triFloor = (img) => triHangerFloor(img, HANGER_FLOOR.tri.x, HANGER_FLOOR.tri.y);
+const flatFloor = (img) => flatHangerFloor(img, HANGER_FLOOR.flat.x, HANGER_FLOOR.flat.y);
+const triCarry = (img) => triHangerCarry(img, 1, 1);
+const flatCarry = (img) => flatHangerCarry(img, 1, 1);
+/** R4 뒤 쓰러진 납작 옷걸이(장식 `hanger_used`, Luna PR #1228 리뷰 5) */
+const USED_FLAT_AT = { x: 158, y: 240 };
 
-/** 들창 왼쪽 칸 안(하늘)만 남긴다. 까치는 창 밖에서 날고, 창틀·판자 밖은 벽이라 안 보인다(E3). */
-const PANE = { x0: TRANSOM.paneL.x, x1: TRANSOM.paneL.x + TRANSOM.paneL.w, y0: TRANSOM.inY, y1: TRANSOM.inY + TRANSOM.inH };
-function inPane(img, draw) {
-  const t = new Image(W, H);
-  draw(t);
-  for (let y = PANE.y0; y < PANE.y1; y++) for (let x = PANE.x0; x < PANE.x1; x++) { const c = t.get(x, y); if (c !== EMPTY) img.set(x, y, c); }
-}
-/** 창 안 날기 한 장(magpie_nest 날기 포즈 재사용, 0칸) + 속도선. 올라가면 속도선이 몸 아래에 남는다. */
-const flyPane = (pose, x, y) => (img) => inPane(img, (t) => {
-  const b = new Image(W, H);
-  stamp(b, x, y, MAGPIE_FLY[pose], MAGPIE_LEGEND);
-  t.blit(outlined(b), 0, 0);
-  for (const [dx, len] of [[6, 3], [12, 4], [17, 2]]) line(t, x + dx, y + 15, x + dx, y + 15 + len, C.lint);
-});
-
-/** 부르르(magpie_nest와 같은 박자): 깬 까치가 부풀린 채 좌우 2px → 깃털 셋 튐 → 하나 떨어짐. 깃털은 창 칸 안 */
-const RUFFLE = {
-  ms: [100, 150, 100, 80],
-  frames: [
-    sit('puff', { dx: -2 }),
-    (img) => { magpieSit(img, 'puff', { dx: 2 }); feather(img, 61, 30); feather(img, 79, 25); feather(img, 66, 24); },
-    (img) => { magpieSit(img, 'puff'); feather(img, 61, 38); },
-    sit('puff'),
-  ],
-};
-// ① 날아 나감: 부풀림 → 날개 위로 → 창 위로 빠져나감(아래 절반만 보임). 끝나면 `magpie.gone`이라 물건이 없다.
-//   창 아래(후드 쪽)로 내려가지 않는다: 바깥 후드보다 먼 곳을 나는 새가 후드 앞에 그려지면 앞뒤가 틀린다.
-const FLY_OUT = { ms: [100, 90, 110], frames: [sit('puff'), flyPane('up', 60, 20), flyPane('down', 57, 8)] };
+// 가게 바닥 열쇠(O1 그대로): 기본 = R4_keep 벽 밑, key.stolen = R6 바구니 밑(Luna PR #1228 리뷰 5).
+const KEY_FLOOR = { keep: { x: 204, y: 237 }, stolen: { x: 226, y: 237 } };
+// 집은 열쇠 장대 끝·배지 칸: O1에서 고리·몸·이 17×8(결정 53feb211)
+const keyCarryPic = (img) => keyCarry(img, 1, 1);
 
 // ═════════════ 셔터 (`shutter`, 시트 2/2-c1) ═════════════
 // 클리어 마지막 박자(설계 4절 6, 12절 4) `shutter.roll_up`: 잠긴 판이 통 속으로 감겨 올라가고 그 밑으로 새벽 거리가 드러난다.
@@ -393,59 +311,56 @@ export const SPILL_BOX_PATHS = BOX_PATHS;
 
 // ═════════════ 물건 ═════════════
 const OBJECTS = {
-  // 장식 둥지(대상 없음). v2에서는 늘 빈 둥지다(열쇠 든 둥지 O2는 9-3절대로 뺐다).
-  nest: { ids: [], draw: nestEmpty },
-  towel: {
-    draw: (img) => ductTowel(img, { corner: 'pinned' }),
-    carry: towelCarry(),
+  // 장식 둥지(대상 없음): 옷걸이로 엮은 v3 둥지 + 병뚜껑 별 반복(결정 c34b360b). 덕트 윗면 y 52에 얹힌다.
+  nest: { ids: [], draw: NEST_V3_LOOP.frames[0], loop: NEST_V3_LOOP },
+  // R4 뒤 옷걸이(장식, 형식 15절, 결정 ea3021a6). 그 전에는 안 그린다. 기댐·반짝·쓰러짐 anim은 다음 시트 PR.
+  hanger_used: { ids: [], draw: null, states: [{ when: { flags: { 'hanger.used': true } }, draw: (img) => flatHangerFloor(img, USED_FLAT_AT.x, USED_FLAT_AT.y) }] },
+  // 들 물건 옷걸이: R1 뒤 덕트에 걸림(present가 magpie.awake부터) → 바닥 세모 → 납작. 첫 일치라 납작 줄이 앞.
+  hanger: {
+    draw: HOOKED_LOOP.frames[0],
+    loop: HOOKED_LOOP,
+    carry: triCarry,
     states: [
-      // 흠뻑은 못 집지만(`towel_heavy`) 그림 있는 줄이라 든 칸을 둔다(형식 17절)
-      { when: { flags: { 'towel.soaked': true } }, draw: soaked, carry: towelCarry(true), prop: 'wet' },
-      { when: { flags: { 'towel.wet': true } }, draw: pile(true), carry: towelCarry(true), prop: 'wet' },
-      { when: { flags: { 'towel.down': true } }, draw: pile(), carry: towelCarry() },
+      { when: { flags: { 'hanger.flat': true } }, draw: flatFloor, carry: flatCarry },
+      { when: { flags: { 'hanger.down': true } }, draw: triFloor, carry: triCarry },
     ],
   },
-  // 날아간 뒤에도 핫스팟은 남는다(빈 둥지 H1, #1093 묶음 2). 그림은 까치만 빠지고 장식 nest가 남는다.
+  // R1 전: 덕트 위 둥지에서 세모 옷걸이를 문 채 자는 까치. 깨면 선반 바구니 위(빈 부리 → 열쇠 → 100엔).
   magpie: {
-    draw: (img) => magpieDoze(img),
-    loop: DOZE_LOOP,
-    states: [{ when: { flags: { 'magpie.gone': true } }, draw: null }],
+    draw: DOZE_HANGER_LOOP.frames[0],
+    loop: DOZE_HANGER_LOOP,
+    states: [
+      { when: { flags: { 'magpie.coin': true } }, draw: sitShelfCoin, keep: [KEEP_SHELF_COIN] },
+      { when: { flags: { 'key.stolen': true, 'key.floor': false } }, draw: sitShelfKey, keep: [KEEP_SHELF_KEY] },
+      { when: { flags: { 'magpie.awake': true } }, draw: sitShelfEmpty },
+    ],
   },
   shutter: {
     draw: boxed(shutterLocked, SHUTTER_BOX),
-    states: [{ when: { flags: { 'key.back': true } }, draw: boxed(shutterUp, SHUTTER_BOX) }],
+    states: [{ when: { flags: { 'shutter.open': true } }, draw: boxed(shutterUp, SHUTTER_BOX) }],
   },
-  gap: { draw: keyStreet(0), states: [{ when: { flags: { 'key.back': true } }, draw: null }] },
-  washer: {
-    draw: washerOpen(),
-    states: [
-      // coin.stuck은 washer.towel이 켜져 있을 때만 켜진다(coin_stick 조건). 앞 줄이 이긴다.
-      { when: { flags: { 'coin.stuck': true } }, draw: COIN_JITTER.frames[0], loop: COIN_JITTER, keep: [COIN_KEEP] },
-      { when: { flags: { 'washer.towel': true } }, draw: washerOpen({ towel: true }) },
-    ],
+  gap: { draw: keyStreet(0), states: [{ when: { flags: { 'key.in': true } }, draw: null }] },
+  key: {
+    draw: (img) => keyTag(img, KEY_FLOOR.keep.x, KEY_FLOOR.keep.y),
+    carry: keyCarryPic,
+    states: [{ when: { flags: { 'key.stolen': true } }, draw: (img) => keyTag(img, KEY_FLOOR.stolen.x, KEY_FLOOR.stolen.y), carry: keyCarryPic }],
   },
-  coin: { draw: coinRest },
+  // 바닥 100엔(자판기 `spill_coin` 끝 자리). 든 칸은 100엔 앞면 7×7(결정 6d00ca5c)
+  coin: { draw: coinRest, carry: (img) => coinFace(img, 1, 1) },
   // 장난감(9-3절 O5 재사용): 정회전만 돈다
   dryer_3: { draw: SPIN[0], loop: FORWARD_LOOP },
   // 머리 위 양말(장식 물건, 평소 안 보임 · 형식 16절). `dryer_3.sock_head`가 anchor로 그린다
   sock: { ids: [], draw: null },
-  soap_vending: { draw: boxed(vendStill, VEND_BOX) },
+  // R5: 반환구 입에 걸친 100엔(`coinInReturn`, 결정 6d00ca5c). 떨어진 뒤엔 빈 반환구
+  soap_vending: {
+    draw: (img) => { boxed(vendStill, VEND_BOX)(img); coinInReturn(img, VX, VY); },
+    states: [{ when: { flags: { 'coin.down': true } }, draw: boxed(vendStill, VEND_BOX) }],
+  },
 };
 
 const ANIMS = {
-  'magpie.ruffle': RUFFLE,
-  'magpie.fly_out': FLY_OUT,
-  'towel.fall': TOWEL_FALL,
-  'towel.burst_out': TOWEL_BURST_OUT,
-  'washer.spin': WASHER_SPIN,
-  'washer.coin_pop': COIN_POP,
-  // ⑥ 보풀 날림(설계 16-13-4, `washer_go`가 부름). R1 장부 반응 +4(62 → 66). 마지막 칸(빈 통 + 수건)은 기본 칸이라 안 센다(#1161).
-  'washer.lint_blow': LINT_BLOW,
   'gap.glint': GLINT,
   'gap.nudge': NUDGE,
-  'gap.towel_slip': TOWEL_SLIP,
-  'gap.towel_cover': TOWEL_COVER,
-  'gap.towel_drag': TOWEL_DRAG,
   'shutter.roll_up': ROLL_UP,
   'dryer_3.burst': BURST,
   'dryer_3.burst#2': BURST_2,
