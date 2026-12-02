@@ -3,8 +3,9 @@
 // 이 둥지가 말하는 것 둘(행동 전 화면에 보이는 성질, G2):
 //   ① 이 새는 철사 옷걸이를 모은다: 잔가지 사이로 은색 철사 세 가닥이 들락날락 엮여 있고, 왼쪽 끝에 옷걸이 갈고리 하나가 "?"처럼 솟는다.
 //      R1에서 자는 까치가 문 세모 옷걸이(laundromat.magpie-doze-hanger.mjs)와 같은 lint 심 + ink 외곽선이라 "같은 물건"으로 읽힌다.
-//   ② 이 새는 반짝이는 걸 가져간다(R4' 원인 낱말 "반짝이 좋아함"): 둥지 왼쪽 앞에 병뚜껑(v2 O5 `bottleCap` 재사용 0칸)이 꽂혀 있고,
+//   ② 이 새는 반짝이는 걸 가져간다(R4' 원인 낱말 "반짝이 좋아함"): 둥지 왼쪽 앞에 빨간 왕관 병뚜껑(v2 O5 `bottleCap` 실루엣, `tone: 'red'` 색만 바꿈 0칸)이 꽂혀 있고,
 //      대기 반복에서 그 위로 `sparkStar`(둥지 열쇠·`gap.glint`와 같은 별, 0칸)가 천천히 반짝인다.
+//      은색이면 별 없는 2.6초 동안 회색 돌로 읽혀(PR #1222 리뷰, "왜" 관문은 before.png 한 장 판정) 별 없이도 "병뚜껑"으로 읽히게 빨강 + white 톱니로 했다.
 // 병뚜껑과 별은 자는 까치(210,26 20×18)·ギャッ 칸에 안 가리는 둥지 왼쪽(x ≤ 208)에 둔다. 까치가 R1 전부터 둥지에 앉아 있어서
 //   prop-fx `shine`(pin top-right, 결정 cc464616)을 쓰면 별이 칸 상자 오른쪽 위 = 자는 까치 머리 위에 뜬다. 그래서 별은 칸에 합성한다.
 // 손그림 새 칸은 둥지 몸(잔가지 + 철사 + 갈고리) 하나뿐이다. 병뚜껑·별은 재사용.
@@ -70,7 +71,7 @@ export function nestV3(img, { spark = null } = {}) {
   for (const [x, y] of HOOK) t.set(x, y, C.lint);
   t.set(HOOK_GLINT[0], HOOK_GLINT[1], C.white);
   img.blit(outlined(t), 0, 0);
-  bottleCap(img, NEST_CAP_AT.x, NEST_CAP_AT.y);
+  bottleCap(img, NEST_CAP_AT.x, NEST_CAP_AT.y, { tone: 'red' });
   if (spark) sparkStar(img, NEST_V3_SPARK.x, NEST_V3_SPARK.y, spark);
 }
 
