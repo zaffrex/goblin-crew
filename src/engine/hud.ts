@@ -4,6 +4,7 @@
 
 import type { CharacterId } from '../core/characters';
 import type { HitBox } from '../core/hit';
+import type { HeldBadgeLook } from '../core/heldBadge';
 import { gaugeChipWidth, gaugeShakeX } from '../core/hud';
 
 /** 보송 32색 중 HUD가 쓰는 것. 번호는 bosong-32.hex 줄 순서(0부터). */
@@ -30,10 +31,10 @@ export interface HudView {
   /** 게이지가 줄어드는 연출 중이면 잃은 칸 [from, to)와 경과 틱(크림 조각 + 흔들림, 설계 6-3-4절). */
   gaugeDrop: { from: number; to: number; t: number } | null;
   /**
-   * 쭉이가 든 물건 배지(설계 6-4-6a절, #1098): 상자(`heldBadgeBox`), 그림 배율, 나타난 뒤 0.5초 강조 중인가. 손이 비었거나 그림이 없으면 null.
+   * 쭉이가 든 물건 배지(설계 6-4-6a절, #1098): 상자(`heldBadgeBox`), 그림 배율, 테두리 모양(`heldBadgeLook`: 나타난 뒤 0.5초 강조, 안 맞음 깜빡임 #1196). 손이 비었거나 그림이 없으면 null.
    * 지금 캐릭터가 쭉이가 아니어도 그린다(손은 쭉이 것).
    */
-  held?: { box: HitBox; scale: number; lit: boolean } | null;
+  held?: { box: HitBox; scale: number; lit: HeldBadgeLook } | null;
 }
 
 /** 배지 안 그림을 (x, y)에 정수 배율로 그린다. 시트가 아직이면 false(바탕·테두리만 남는다). */
@@ -105,9 +106,14 @@ export function drawGauge(ctx: CanvasRenderingContext2D, g: GaugeLayout, gauge: 
   }
 }
 
-/** 든 물건 배지: 테두리 1px(cream, 나타난 뒤 0.5초 hint) + plum 바탕 + 그림(사방 1px 여백 안). 6-4-6a절 1. */
+/** 든 물건 배지: 테두리 1px(cream, 나타난 뒤 0.5초 hint, 깜빡임 켜진 틱엔 여백까지 2px hint) + plum 바탕 + 그림(사방 1px 여백 안). 6-4-6a절 1. */
 function drawHeldBadge(ctx: CanvasRenderingContext2D, held: NonNullable<HudView['held']>, draw: DrawHeld): void {
-  frame(ctx, held.box, C.plum, held.lit ? C.hint : C.cream);
+  frame(ctx, held.box, C.plum, held.lit === 'none' ? C.cream : C.hint);
+  // 깜빡임 켜진 틱(#1196 Luna): 안쪽 여백 1px도 hint. 상자 크기는 그대로, 그림은 (left + 2, top + 2)부터라 안 덮는다.
+  if (held.lit === 'thick') {
+    const b = held.box;
+    frame(ctx, { left: b.left + 1, top: b.top + 1, width: b.width - 2, height: b.height - 2 }, C.plum, C.hint);
+  }
   draw(ctx, { x: held.box.left + 2, y: held.box.top + 2 }, held.scale);
 }
 
