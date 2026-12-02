@@ -153,6 +153,46 @@ jobs:
           echo "QA run end: $(cat /tmp/qa-end.json)" | tee -a "$GITHUB_STEP_SUMMARY"
           echo "::notice title=QA run end::$(cat /tmp/qa-end.json)"
 
+      # 결정 찾아보기를 문구가 아니라 실제 호출로 센다(#1167, #89). 숫자만 남긴다(대화 원문·도구 입력 없음).
+      # 한계: Bash(sed·heredoc)로 고친 파일은 Edit 수에 안 잡힌다. before_first_edit는 Edit·Write·MultiEdit·NotebookEdit 기준이다.
+      # 모으기: gh run download <run> -n lookup-<role>-<run_id> -D d && jq -s . d/lookup.json (scripts/metrics/README.md)
+      - name: Count decision lookups
+        id: lookups
+        if: always() && vars.BEAKET_ENABLED == 'true' && inputs.role != 'qa'
+        env:
+          EXEC_FILE: ${{ steps.agent.outputs.execution_file }}
+          ROLE: ${{ inputs.role }}
+          MODE: ${{ inputs.mode }}
+          RUN_ID: ${{ github.run_id }}
+        run: |
+          mkdir -p /tmp/lookup
+          if [ -n "$EXEC_FILE" ] && [ -f "$EXEC_FILE" ]; then
+            jq -c --arg role "$ROLE" --arg mode "$MODE" --arg run_id "$RUN_ID" --arg at "$(date -u +%Y-%m-%dT%H:%M:%SZ)" '
+              [.[]|select(.type=="assistant")|.message.content[]?|select(.type=="tool_use")|.name] as $n
+              | ($n|map(select(test("^(Edit|Write|MultiEdit|NotebookEdit)$")))) as $edits
+              | ($n|map(select(test("__(check_paths|search_decisions)$")))) as $looks
+              | ($n|map(test("^(Edit|Write|MultiEdit|NotebookEdit)$"))|index(true)) as $first
+              | {role:$role, mode:$mode, run_id:$run_id, at:$at,
+                 check_paths:($n|map(select(test("__check_paths$")))|length),
+                 search_decisions:($n|map(select(test("__search_decisions$")))|length),
+                 edits:($edits|length),
+                 before_first_edit:(if $first==null then null else ($n[0:$first]|any(test("__(check_paths|search_decisions)$"))) end)}' "$EXEC_FILE" > /tmp/lookup/lookup.json 2>/dev/null \
+              || echo "{\"role\":\"$ROLE\",\"run_id\":\"$RUN_ID\",\"error\":\"jq failed\"}" > /tmp/lookup/lookup.json
+          else
+            echo "{\"role\":\"$ROLE\",\"run_id\":\"$RUN_ID\",\"error\":\"no execution_file\"}" > /tmp/lookup/lookup.json
+          fi
+          echo "Lookup count: $(cat /tmp/lookup/lookup.json)" | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "::notice title=Lookup count::$(cat /tmp/lookup/lookup.json)"
+
+      - name: Keep lookup counts
+        if: always() && vars.BEAKET_ENABLED == 'true' && inputs.role != 'qa'
+        uses: actions/upload-artifact@v7
+        with:
+          name: lookup-${{ inputs.role }}-${{ github.run_id }}
+          path: /tmp/lookup/lookup.json
+          if-no-files-found: ignore
+          retention-days: 30
+
       # Mia 스크린샷을 팀이 볼 수 있게 한다(#684). PNG만 올린다(report.md 등 제외). 보관 7일, 공개 저장소라 로그인한 사람은 받을 수 있다.
       - name: Upload QA screenshots
         id: qa_shots
