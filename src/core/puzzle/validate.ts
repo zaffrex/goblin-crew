@@ -110,7 +110,7 @@ const SPOT_KEYS = fieldsOf<SpotDef>({
 });
 const HOTSPOT_KEYS = fieldsOf<HotspotDef>({ box: true, approach: true, variants: true, present: true, hintAbility: true, reachPoint: true });
 const VARIANT_KEYS = fieldsOf<HotspotVariant>({ when: true, box: true, approach: true, name: true, hint: true, walkUp: true });
-const RULE_KEYS = fieldsOf<RuleDef>({ id: true, target: true, verb: true, when: true, do: true, show: true, chain: true });
+const RULE_KEYS = fieldsOf<RuleDef>({ id: true, target: true, verb: true, when: true, do: true, show: true, chain: true, putHint: true });
 const COND_KEYS = fieldsOf<Condition>({ who: true, at: true, flags: true, has: true, lacks: true, item: true, occupied: true, holds: true });
 const EFFECT_KEYS = fieldsOf<Effect>({ set: true, pick: true, put: true, give: true, take: true, move: true, gauge: true });
 const ACTION_KEYS = fieldsOf<Action>({ char: true, verb: true, target: true, item: true });
@@ -686,6 +686,20 @@ export function validateScreen(raw: unknown, ctx: ValidateContext): ValidationRe
     if (!off) c.err(path, 'take-leaves-item', `들 물건 ${item}을 take하는데 같은 규칙 set이 ${item}의 present를 끄지 않는다(제자리에 다시 생긴다)`);
   };
 
+  // 든 물건 배지 깜빡임 표시(결정 4c6e0105, #1196). 내려놓으라는 신호라 "든 물건이 안 맞은" 반응에만 단다.
+  const putHintRule = (r: Obj, p: string): void => {
+    const hp = `${p}.putHint`;
+    if (r.putHint !== true) return c.err(hp, 'schema', 'putHint는 true만');
+    const item = isObj(r.when) ? r.when.item : undefined;
+    if (r.verb !== 'item' || item === undefined) return c.err(hp, 'schema', 'putHint는 verb item + when.item 규칙에만(든 물건이 안 맞은 반응)');
+    if (typeof item !== 'string' || !pickIds.has(item)) return c.err(hp, 'schema', `putHint는 들 물건(pick 규칙 있음)을 쓰는 규칙에만: ${String(item)}`);
+    const d = isObj(r.do) ? r.do : {};
+    if (d.pick !== undefined || d.put !== undefined) return c.err(hp, 'schema', 'pick·put 규칙에는 putHint를 달지 않는다');
+    if (Array.isArray(d.take) && d.take.includes(item)) return c.err(hp, 'schema', `든 물건 ${item}을 take하는 규칙에는 putHint를 달지 않는다(손이 빈다)`);
+    const says = Array.isArray(r.show) && r.show.some((x) => isObj(x) && 'say' in x);
+    if (!says) c.err(hp, 'schema', 'putHint 규칙은 show에 say 줄이 있어야 한다(깜빡임은 첫 말풍선 틱에 시작)');
+  };
+
   // --- 규칙 ---
   const ruleIds = new Set<string>();
   ruleList.forEach((r, i) => {
@@ -731,6 +745,7 @@ export function validateScreen(raw: unknown, ctx: ValidateContext): ValidationRe
     if (r.chain !== undefined && !(CHAIN_KINDS as readonly unknown[]).includes(r.chain)) {
       c.err(`${p}.chain`, 'schema', `chain은 ${CHAIN_KINDS.join('·')} 중 하나`);
     }
+    if (r.putHint !== undefined) putHintRule(r, p);
 
     if (r.do !== undefined && c.obj(r.do, `${p}.do`, EFFECT_KEYS)) {
       const d = r.do;

@@ -483,6 +483,29 @@ describe('validateScreen: hands (ADR-1031 pick/put/holds/chain)', () => {
     expect(codes(withRules(pick, { ...put, when: { item: 'item.shop_key' } }))).toEqual(['put-verb']);
   });
 
+  it('putHint: true only, on a verb-item rule using a picked item, not pick/put/take-held, with a say line (#1196)', () => {
+    const say = { say: ['jjuk', 'char.jjuk.hands_full'] };
+    const hint = { id: 'nest_no', target: 'magpie', verb: 'item', when: { item: 'nest' }, show: [say], putHint: true };
+    const hintCodes = (rule: Record<string, unknown>): string[] => codes(withRules(pick, put, { ...hint, ...rule }));
+    expect(hintCodes({})).toEqual([]);
+    // 말풍선 앞에 anim이 와도 say 줄이 있으면 된다.
+    expect(hintCodes({ show: [{ anim: ['jjuk', 'stretch'] }, say] })).toEqual([]);
+    expect(hintCodes({ putHint: false })).toEqual(['schema']);
+    expect(hintCodes({ show: [{ anim: ['jjuk', 'stretch'] }] })).toEqual(['schema']);
+    expect(hintCodes({ show: undefined })).toEqual(['schema']);
+    expect(hintCodes({ verb: 'stretch', when: undefined })).toEqual(['schema']);
+    // 파티 아이템은 배지에 안 뜬다.
+    expect(hintCodes({ when: { item: 'item.shop_key' } })).toEqual(['schema']);
+    expect(codes(withRules(pick, { ...put, show: [say], putHint: true }))).toEqual(['schema']);
+    expect(codes(withRules({ ...pick, show: [say], putHint: true }))).toEqual(['schema']);
+    // 든 물건을 재료로 써서 손이 비면 내려놓을 게 없다.
+    const r = mutate((s) => {
+      gone(s);
+      s.rules.push(pick, put, { ...useNest, show: [say], putHint: true });
+    });
+    expect(r.errors).toEqual([expect.objectContaining({ code: 'schema', path: `rules[${BASE.rules.length + 2}].putHint` })]);
+  });
+
   it('chain tag is one of change/combine/use', () => {
     const r = mutate((s) => (s.rules[0].chain = 'merge'));
     expect(r.errors).toEqual([expect.objectContaining({ code: 'schema', path: 'rules[0].chain' })]);
