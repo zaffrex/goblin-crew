@@ -2,7 +2,7 @@
 schema: 1
 id: 584e8abb-7501-4de4-b714-ffd0ea9ed554
 title: 빨래방 v3의 깬 까치는 R1 직후 선반 빈 바구니 위에 내려앉아 딴청을 피우고, R6은 거기서 한다
-status: accepted
+status: superseded
 accepted_via: pr-merge
 decided_at: 2026-12-01
 owner: "@zaffrex"
