@@ -159,8 +159,10 @@ const HOOK_BONES = { neckEnd: 17, apex: 18, base: 34, half: 19 };
 /** 상자: 축을 dx 25에 두고 기운 칸(좌우 25, 아래 끝 y 87)까지 들어가게 51×41. (x, y) = 왼쪽 위. */
 export const HOOKED = { w: 51, h: 41, pivot: { dx: 25, dy: 2 } };
 export const HOOKED_AT = { x: HOOK_PIVOT.x - HOOKED.pivot.dx, y: HOOK_PIVOT.y - HOOKED.pivot.dy };
-/** 흔들림 반복 제안(ms): 똑바름 → 기움 → 똑바름 → 반대로 기움. 화면 JSON에서 Theo가 정한다. */
-export const HOOKED_LOOP_MS = [500, 350, 500, 350];
+/** 흔들림 반복 제안(ms): 똑바름 → 기움 → 똑바름 → 반대로 기움. 화면 JSON에서 Theo가 replay로 정한다.
+ *  대부분 멈춤(1400) + 짧게 까딱: 평소 흔들림이 R2 쿵 `rattle`과 달라 보여야 한다(설계 문서 7-2).
+ *  진자처럼 끝(기움)에 오래, 가운데는 빨리 지난다. 기움 칸은 아래 끝이 5~6px 옮겨 가서 120ms면 튐으로 보여 200ms로 둔다. */
+export const HOOKED_LOOP_MS = [1400, 200, 120, 200];
 
 // 4연결 선: 대각으로 한 칸 갈 때 가로 칸을 하나 더 찍어 획이 끊긴 점선으로 안 보이게 한다(triangleCore 계단 메움과 같은 뜻).
 function line4(set, x0, y0, x1, y1) {
