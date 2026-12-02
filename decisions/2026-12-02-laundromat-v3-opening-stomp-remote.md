@@ -2,7 +2,7 @@
 schema: 1
 id: c6540627-17d1-430c-9a4e-3988a6ef2c89
 title: 빨래방 v3 첫 장면은 밤 11시 문단속 중 ズッシー가 시코를 밟다 셔터 리모컨을 밟는 것으로 하고, 리모컨은 그리지 않는다
-status: accepted
+status: superseded
 accepted_via: pr-merge
 decided_at: 2026-12-02
 owner: "@zaffrex"
