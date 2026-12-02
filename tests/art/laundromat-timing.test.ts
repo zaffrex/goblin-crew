@@ -19,6 +19,7 @@ import { parsePropFxMeta, sourcePlace } from '../../src/core/propFx';
 import { decodeIndexed } from './png';
 import { CASES_BY_SCREEN } from '../../scripts/playtest/cases/index';
 import { planAction, type Input } from '../../scripts/playtest/plan';
+import { stillBusy } from '../../src/core/testkit';
 
 const ROOT = join(import.meta.dirname, '..', '..');
 const sheet = parseSceneArt(JSON.parse(readFileSync(join(ROOT, 'public', 'scenes', 'laundromat-objects.json'), 'utf8')));
@@ -116,7 +117,7 @@ function tapAndWait(s: SceneState, a: Action, input: Input): number {
 function clearTicks(input: Input): number {
   const c = CASES_BY_SCREEN.laundromat!.find((x) => x.id === 'aha-10-clear')!;
   const s = createScene(sceneData);
-  while (isBusy(s)) sceneTick(sceneData, s);
+  while (stillBusy(s)) sceneTick(sceneData, s);
   for (const a of c.pre ?? []) tapAndWait(s, a, input);
   const ticks = tapAndWait(s, c.action!, input);
   expect(s.cleared, '사례가 클리어까지 안 감').toBe(true);
@@ -145,7 +146,7 @@ describe('laundromat 클리어: 장대 연출 뒤 수건은 틈 밖 한 장', ()
   it('pull_back·대사·셔터·카드 동안 쭉이 손이 비고 바닥 더미가 안 그려진다', () => {
     const c = CASES_BY_SCREEN.laundromat!.find((x) => x.id === 'aha-10-clear')!;
     const s = createScene(sceneData);
-    while (isBusy(s)) sceneTick(sceneData, s);
+    while (stillBusy(s)) sceneTick(sceneData, s);
     for (const a of c.pre ?? []) tapAndWait(s, a, 'mouse');
     expect(s.puzzle.hands, '클리어 직전에 젖은 수건을 들고 있어야 한다').toBe('towel');
     const plan = planAction(sceneData.screen, sceneLayout(sceneData, s), c.action!, 'mouse', {});
@@ -177,7 +178,7 @@ describe('laundromat ① 까치가 떠난 뒤에 수건이 같이 떨어진다',
   for (const target of ['magpie', 'towel'] as const) {
     it.skipIf(!has('towel.fall'))(`ppik squeak ${target}: ruffle·fly_out 동안 수건은 덕트 위, fall 시작에 떨어짐`, () => {
       const s = createScene(sceneData);
-      while (isBusy(s)) sceneTick(sceneData, s);
+      while (stillBusy(s)) sceneTick(sceneData, s);
       const plan = planAction(sceneData.screen, sceneLayout(sceneData, s), { char: 'ppik', verb: 'squeak', target }, 'mouse', {});
       expect(plan.warnings).toEqual([]);
       for (const t of plan.taps) sceneTap(sceneData, s, t.at, 0, false);
@@ -244,7 +245,7 @@ describe('laundromat C7 ⑥ 보풀 날림: 걸어가서 불고, 날림 직전까
 
   it('⑥ 탭 → lint_blow 시작: プピ가 세탁기 옆(발 x 236 근처)에 서 있고, 그때까지 세탁기는 낀 동전 모습', () => {
     const s = createScene(sceneData);
-    while (isBusy(s)) sceneTick(sceneData, s);
+    while (stillBusy(s)) sceneTick(sceneData, s);
     const c = CASES_BY_SCREEN.laundromat!.find((x) => x.id === 'aha-7-go')!;
     for (const a of c.pre ?? []) tapAndWait(s, a, 'mouse');
     expect(s.puzzle.flags['coin.stuck']).toBe(true);
@@ -271,7 +272,7 @@ describe('laundromat C7 ⑥ 보풀 날림: 걸어가서 불고, 날림 직전까
 describe('laundromat C7 ⑥ 바람: 꽉 쥔 칸에 プピッ+바람, 바람 퍼짐 틱에 보풀 날림 (#1157)', () => {
   it('시작 틱: squeak_text = wind_up = 쥐기 + 12, lint_blow = wind_up + 6, 바람 22틱, 다 닭 연출(60틱) 안', () => {
     const s = createScene(sceneData);
-    while (isBusy(s)) sceneTick(sceneData, s);
+    while (stillBusy(s)) sceneTick(sceneData, s);
     const c = CASES_BY_SCREEN.laundromat!.find((x) => x.id === 'aha-7-go')!;
     for (const a of c.pre ?? []) tapAndWait(s, a, 'mouse');
     const plan = planAction(sceneData.screen, sceneLayout(sceneData, s), c.action!, 'mouse', {});
@@ -324,7 +325,7 @@ describe('laundromat C7 ⑥ 바람 끝: 낀 동전 keep 상자를 안 덮고 가
 
   it('바람이 도는 매 틱: keep 상자 안 픽셀 0, 칸 1 줄 끝과 상자 사이 빈 줄 1~5px(#1172 배포본 세로 2px)', () => {
     const s = createScene(sceneData);
-    while (isBusy(s)) sceneTick(sceneData, s);
+    while (stillBusy(s)) sceneTick(sceneData, s);
     const c = CASES_BY_SCREEN.laundromat!.find((x) => x.id === 'aha-7-go')!;
     for (const a of c.pre ?? []) tapAndWait(s, a, 'mouse');
     const plan = planAction(sceneData.screen, sceneLayout(sceneData, s), c.action!, 'mouse', {});

@@ -11,6 +11,7 @@ import { CHAR_SLOTS } from './hud';
 import type { CharactersData, ScreenData } from './puzzle/types';
 import { charFacing, createScene, headAnchor, isBusy, speakerFaceBox, sceneArtView, sceneTap, sceneTick, type SceneData, type SceneState } from './scene';
 import { animFrameBox, animOf, coverFrames, headKeepBoxes, headPlace, headPlaces, litFrames, parseSceneArt, sceneDraws, type SceneArtMeta, type SceneView } from './sceneArt';
+import { stillBusy } from './testkit';
 
 const clone = <T>(v: T): T => JSON.parse(JSON.stringify(v)) as T;
 const screen = screenJson as unknown as ScreenData;
@@ -34,7 +35,7 @@ const view = (over: Partial<SceneView> = {}): SceneView => ({ flagsOf: () => scr
 
 function squeakDown(): SceneState {
   const s = createScene(data);
-  while (isBusy(s)) sceneTick(data, s);
+  while (stillBusy(s)) sceneTick(data, s);
   sceneTap(data, s, center(CHAR_SLOTS.ppik), 0, false);
   sceneTap(data, s, MAGPIE, 0, false);
   return s;
@@ -98,7 +99,7 @@ describe('머리 위 anim (형식 기록 16절, 개정 12)', () => {
     while (playingFlyDown(s)) sceneTick(data, s);
     expect(isBusy(s)).toBe(true); // 뒤에 shiver·say가 남아 있다
     expect(sceneDraws(meta, sceneArtView(data, s)).heads).toEqual([{ frame: sockFrame, char: 'mukjik' }]);
-    while (isBusy(s)) sceneTick(data, s);
+    while (stillBusy(s)) sceneTick(data, s);
     expect(sceneDraws(meta, sceneArtView(data, s)).heads).toEqual([]);
   });
 

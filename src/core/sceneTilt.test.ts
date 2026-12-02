@@ -13,6 +13,7 @@ import { parseSceneArt, sceneDraws, tiltDrop, type ScenePictureObject } from './
 import { parseSpriteMeta } from './sprite';
 import type { CharactersData, ScreenData } from './puzzle/types';
 import { boardDrop, createScene, floorTarget, HOP, isBusy, runAction, sceneLayout, sceneTap, sceneTick, tiltOf, type SceneData, type SceneState } from './scene';
+import { stillBusy } from './testkit';
 
 const art = parseSceneArt(artJson);
 const sprites = { jjuk: parseSpriteMeta(jjukJson), mukjik: parseSpriteMeta(mukjikJson), ppik: parseSpriteMeta(ppikJson) };
@@ -30,7 +31,7 @@ const top = (d: number, x: number): number => 214 + tiltDrop(tilt, d, x);
 
 function ready(): SceneState {
   const s = createScene(data);
-  while (isBusy(s)) sceneTick(data, s);
+  while (stillBusy(s)) sceneTick(data, s);
   return s;
 }
 
@@ -274,7 +275,7 @@ describe('보이는 탑승으로 기울기 정하기 (1-5-4·1-7절)', () => {
     delete plain.anims['seesaw_right.plank_bounce']!.tilt;
     const noTilt: SceneData = { ...data, art: parseSceneArt(plain) };
     const s = createScene(noTilt);
-    while (isBusy(s)) sceneTick(noTilt, s);
+    while (stillBusy(s)) sceneTick(noTilt, s);
     runAction(noTilt, s, { char: 'jjuk', verb: 'move', target: 'seesaw_left' }, null);
     for (let i = 0; i < 3000 && isBusy(s); i++) sceneTick(noTilt, s);
     runAction(noTilt, s, { char: 'mukjik', verb: 'stomp', target: 'seesaw_right' }, null);
