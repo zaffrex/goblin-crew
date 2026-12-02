@@ -152,10 +152,11 @@ const Z_SMALL = ['wwww', '..w.', '.w..', 'wwww'];
  * @param {Image} img
  * @param {object} [o]
  * @param {boolean} [o.z] z를 그릴지
+ * @param {number} [o.zColor] z 색. v2 들창 하늘(purD) 앞은 white(기본). v3 덕트 위 둥지는 뒤가 벽 cotton이라 white와 27 차밖에 안 나서 dusk(0칸, 색만)
  */
-export function magpieDoze(img, { dx = 0, dy = 0, z = true, zLift = 0 } = {}) {
+export function magpieDoze(img, { dx = 0, dy = 0, z = true, zLift = 0, zColor = C.white } = {}) {
   stamp(img, MAGPIE_DOZE_AT.x + dx, MAGPIE_DOZE_AT.y + dy, MAGPIE_DOZE, MAGPIE_LEGEND);
   if (!z) return;
-  stamp(img, DOZE_Z.x + dx, DOZE_Z.y + dy - zLift, Z_BIG, { w: C.white });
-  stamp(img, DOZE_Z.x + dx + 6, DOZE_Z.y + dy - zLift - 3, Z_SMALL, { w: C.white });
+  stamp(img, DOZE_Z.x + dx, DOZE_Z.y + dy - zLift, Z_BIG, { w: zColor });
+  stamp(img, DOZE_Z.x + dx + 6, DOZE_Z.y + dy - zLift - 3, Z_SMALL, { w: zColor });
 }
