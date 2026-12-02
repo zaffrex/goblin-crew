@@ -594,6 +594,20 @@ const CAP_ROWS = [
 ];
 const SOCK_LEGEND = { w: C.white, p: C.pinkL, P: C.pink };
 const CAP_LEGEND = { c: C.lint, W: C.white, d: C.lav };
+// 빨간 왕관 병뚜껑(v3 둥지, #1181): CAP_ROWS와 같은 실루엣(톱니 자리 그대로), 색만 다르다.
+//   은색 병뚜껑은 위 왼쪽 빛 → 아래 오른쪽 그늘이 공처럼 칠해져서 1배·4배 모두 회색 돌·쇠구슬로 읽혔다(PR #1222 리뷰).
+//   v3 100엔 앞면(은색 7×7, 테 + 가운데 면)과도 크기·색이 같아 "둥지에 동전"으로 헷갈린다.
+//   그래서 면은 redL(빛) → red(그늘), 톱니 끝은 white, 톱니 사이 홈은 redD로 주름(크림프)을 세운다. 톱니 white가 빛 쪽(위·왼쪽)에만 있다.
+const RED_CAP_ROWS = [
+  '..W.W..',
+  '.QWQWQ.',
+  'WWrrrQr',
+  '.QrrrRQ',
+  'WWrrRQQ',
+  '.QRQRQ.',
+  '..R.R..',
+];
+const RED_CAP_LEGEND = { W: C.white, r: C.redL, R: C.red, Q: C.redD };
 /** 양말 몸(외곽선 안) 크기 */
 export const SOCK = { w: 12, h: 7 };
 /** 병뚜껑 몸(외곽선 안) 크기 */
@@ -609,9 +623,13 @@ function stampOutlined(img, x, y, rows, legend, flip) {
 export function flySock(img, x, y, { flip = false } = {}) {
   stampOutlined(img, x, y, SOCK_ROWS, SOCK_LEGEND, flip);
 }
-/** O5 병뚜껑. (x, y) = 몸 왼쪽 위 */
-export function bottleCap(img, x, y) {
-  stampOutlined(img, x, y, CAP_ROWS, CAP_LEGEND, false);
+/**
+ * O5 병뚜껑. (x, y) = 몸 왼쪽 위. tone 'silver'(v2 기본) | 'red'(v3 둥지 빨간 왕관, 같은 실루엣)
+ * @param {{ tone?: 'silver' | 'red' }} [o]
+ */
+export function bottleCap(img, x, y, { tone = 'silver' } = {}) {
+  const red = tone === 'red';
+  stampOutlined(img, x, y, red ? RED_CAP_ROWS : CAP_ROWS, red ? RED_CAP_LEGEND : CAP_LEGEND, false);
 }
 
 // ═════════════ 자판기 동전(2칸, 물건 시트 2/2-c2 `soap_vending.spill_coin`) ═════════════

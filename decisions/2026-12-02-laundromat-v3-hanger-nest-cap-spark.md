@@ -2,7 +2,7 @@
 schema: 1
 id: c34b360b-0394-4d6b-89aa-3273789a0151
 title: 빨래방 v3 둥지는 잔가지 막대를 엇갈려 꽂고 철사 세 가닥·옷걸이 갈고리로 엮으며, 병뚜껑 반짝임은 prop-fx shine 대신 sparkStar를 칸에 합성한다
-status: accepted
+status: superseded
 accepted_via: pr-merge
 decided_at: 2026-12-02
 owner: "@zaffrex"

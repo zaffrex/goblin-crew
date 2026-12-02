@@ -9,7 +9,8 @@
 // 검사(어기면 종료 코드 1):
 //   - 자리: 둥지 몸(갈고리 빼고)이 둥지 계획 196,41 29×12를 꽉 채우고, 아래 외곽선 줄 = 덕트 윗면 y 52(덕트에 얹힘)
 //   - 엮음: 철사(lint·white) 픽셀이 잔가지 사이에 구간 3개 이상으로 끊겨 보이고 합 20px 이상. 갈고리는 둥지 위로 3px 넘게 솟음
-//   - 재사용: 병뚜껑 픽셀 = v2 `bottleCap`, 별 = `sparkStar`(새 손그림 0). 별 칸은 별 상자 밖 픽셀 변화 0
+//   - 재사용: 병뚜껑 = v2 `bottleCap` 실루엣(외곽선 포함 자리 같음) + `tone: 'red'` 색, 별 = `sparkStar`(새 손그림 0). 별 칸은 별 상자 밖 픽셀 변화 0
+//   - 병뚜껑이 돌·동전으로 안 읽힘(PR #1222 리뷰): 은색(lint·lav) 픽셀 0, 빨강 면 ≥ 8px, 톱니 끝 white ≥ 4px
 //   - 까치에 안 가림(그리는 순서 nest < magpie): 자는 까치 + 문 옷걸이, ギャッ 칸이 병뚜껑·별 픽셀을 가리는 수 0
 //   - 피하는 것: 덕트 걸이 줄(x 236)·게시판·시계·목표 칸·HUD·배지 자리(+ 터치 여유 8)와 겹침 0. 둥지 오른쪽 끝과 걸린 옷걸이 갈고리(x 228) 사이 ≥ 3px
 //   - 명도 차(결정 fac85337): 둥지 바깥 가장자리(외곽선) ↔ 뒤 ≥ 30 전부. 갈고리 획(심·ink 중 큰 쪽) ↔ 뒤 ≥ 30. 큰 별 픽셀 ↔ 별 없는 칸 같은 자리 ≥ 30이 80% 이상
@@ -72,7 +73,8 @@ const placed = (draw) => { const s = blank(); s.blit(bg, 0, 0); draw(s); return 
 const only = (draw) => { const i = blank(); draw(i); return i; };
 const nest = only((i) => nestV3(i));
 const nestBig = only((i) => nestV3(i, { spark: 'big' }));
-const capOnly = only((i) => bottleCap(i, NEST_CAP_AT.x, NEST_CAP_AT.y));
+const capOnly = only((i) => bottleCap(i, NEST_CAP_AT.x, NEST_CAP_AT.y, { tone: 'red' }));
+const capV2 = only((i) => bottleCap(i, NEST_CAP_AT.x, NEST_CAP_AT.y));
 const starOnly = only((i) => sparkStar(i, NEST_V3_SPARK.x, NEST_V3_SPARK.y, 'big'));
 const doze = only((i) => magpieDozeHanger(i));
 const gya = only((i) => magpieGya(i, DOZE_ON_NEST.x, DOZE_ON_NEST.y));
@@ -108,7 +110,18 @@ check(ny - all.y0 >= 4, `갈고리가 둥지 위로 ${ny - all.y0}px 솟음(외�
 
 // 재사용
 let capDiff = 0; each(capOnly, (x, y, c) => { if (c !== EMPTY && nest.get(x, y) !== c) capDiff++; });
-check(capDiff === 0, `병뚜껑 픽셀 = v2 bottleCap: 다른 픽셀 ${capDiff}`);
+check(capDiff === 0, `병뚜껑 픽셀 = bottleCap(tone red): 다른 픽셀 ${capDiff}`);
+let shapeDiff = 0; each(capV2, (x, y, c) => { if ((c === EMPTY) !== (capOnly.get(x, y) === EMPTY)) shapeDiff++; });
+check(shapeDiff === 0, `빨간 병뚜껑 실루엣 = v2 은색 bottleCap: 자리 다른 픽셀 ${shapeDiff}`);
+{
+  let silver = 0, red = 0, tips = 0;
+  each(capOnly, (x, y, c) => {
+    if (c === C.lint || c === C.lav) silver++;
+    if (c === C.redL || c === C.red) red++;
+    if (c === C.white && [[0, -1], [-1, 0]].some(([dx, dy]) => capOnly.get(x + dx, y + dy) === C.ink)) tips++;
+  });
+  check(silver === 0 && red >= 8 && tips >= 4, `병뚜껑 색: 은색 ${silver}px(0), 빨강 면 ${red}px(≥ 8), 바깥에 닿은 톱니 white ${tips}px(≥ 4)`);
+}
 let starDiff = 0, outside = 0;
 each(nestBig, (x, y, c) => {
   const s = starOnly.get(x, y);
