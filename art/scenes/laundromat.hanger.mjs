@@ -67,10 +67,9 @@ export function triHangerFloor(img, x, y) {
 
 // ═════════════ H2 세모 옷걸이(장대 끝 carry) ═════════════
 // 심 18×16 + 외곽선 = 20×18(`CARRY_MAX` 20 안). 틈 14px보다 4px 높다(T4). 바닥 칸을 줄인 같은 모양: 갈고리가 위에 서 있다.
-// 배지: #1181 (가) 위 10줄(갈고리 + 꼭짓점) 잘라 쓰기를 그려 봤더니 4배에서 "갈고리 + 발톱"으로 읽혀서(세모 변이 잘려 다리처럼 남음),
-// 그림 쪽 추천은 (라) 이 칸 통째(배지 자리 26×24, Theo 0칸 대안)다. `triHangerBadge`는 미리보기 비교용으로만 남긴다.
+// 배지 칸은 이 칸 통째다(`badge` 키 없음 → `carry ?? frame`). 배지 상자 (274,7) 24×22, 자리 26×24 안(#1181 (라), PR #1213).
+// 위 10줄만 잘라 쓰는 (가)는 4배에서 "갈고리 + 발톱"으로 읽혀서(세모 변이 잘려 다리처럼 남음) 버렸다(PR #1212).
 export const TRI_CARRY = { w: 20, h: 18 };
-export const TRI_BADGE_ROWS = 10;
 const TRI_CARRY_HOOK = [
   '.........WWll.....',
   '........W....l....',
@@ -87,21 +86,10 @@ export function triHangerCarry(img, x, y) {
   img.blit(outlined(t), 0, 0);
 }
 
-/** H2 배지: 장대 끝 칸의 위 10줄(외곽선 포함). (x, y) = 배지 칸 왼쪽 위. */
-export function triHangerBadge(img, x, y) {
-  const full = new Image(TRI_CARRY.w, TRI_CARRY.h);
-  triHangerCarry(full, 0, 0);
-  for (let j = 0; j < TRI_BADGE_ROWS; j++)
-    for (let i = 0; i < TRI_CARRY.w; i++) {
-      const c = full.get(i, j);
-      if (c >= 0) img.set(x + i, y + j, c);
-    }
-}
-
 // ═════════════ H3 납작 옷걸이(바닥) ═════════════
 // 심 38×4 + 외곽선 = 40×6. ズッシー가 밟아 세모가 두 겹 긴 철사로 눌렸다: 윗줄 white(빛), 아랫줄 lint.
 // 왼쪽 끝 갈고리도 밟혀 옆으로 누운 작은 고리(구멍 1px)가 됐다. 밑변이 접힌 오른쪽 끝은 둥글게 1px 처진다.
-// 위 4줄이 세모 배지와 다르다(세모는 갈고리가 서 있고, 이건 누워 있다. #1181 그림 조건).
+// 위 4줄이 세모 장대 끝 칸(= 세모 배지)과 다르다(세모는 갈고리가 서 있고, 이건 누워 있다. #1181 그림 조건).
 export const FLAT_FLOOR = { w: 40, h: 6 };
 const FLAT_FLOOR_ROWS = [
   '.WWl..................................',
@@ -121,7 +109,7 @@ export function flatHangerFloor(img, x, y) {
 // 심 18×5 + 외곽선 = 20×7. 두 겹 철사 몸(왼쪽 = 장대 쪽) 끝에서 철사가 올라갔다가 오른쪽으로 말려 아래로 내려온 갈고리(J).
 // 열린 곳은 아래 왼쪽을 본다(틈 밑으로 밀어 넣으면 열쇠 고리에 걸리는 방향). 높이 7 < 틈 14라 "이건 들어간다"가 칸 크기로 보인다.
 // 갈고리 끝은 몸 쪽으로 다 말지 않고 한 칸에서 멈춘다(끝까지 말면 1배에서 닫힌 고리 = 바늘귀로 읽힌다, 첫 시안).
-// 배지 칸은 이 칸 그대로(`badge` 키 없음 → `carry ?? frame`). 20×7 ≤ 22×10.
+// 배지 칸은 이 칸 그대로(`badge` 키 없음 → `carry ?? frame`). 배지 상자 (274,13) 24×11.
 export const FLAT_CARRY = { w: 20, h: 7 };
 const FLAT_CARRY_ROWS = [
   '.............WWl..',
