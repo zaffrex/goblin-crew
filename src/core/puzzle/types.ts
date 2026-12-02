@@ -192,6 +192,12 @@ export interface RuleDef {
    * 집기(`pick`)·내려놓기(`put`) 규칙에는 달지 않는다.
    */
   chain?: ChainKind;
+  /**
+   * 든 물건 배지 깜빡임을 켠다(결정 4c6e0105, #1196). "든 물건이 여기엔 안 맞다 → 내려놓기 쪽"을 가리키는 규칙에 사람이 단다.
+   * UI 연출만 읽는다. `step`·BFS·세이브는 안 읽는다. 폴백 ② `item_held`는 표시 없이 엔진이 켠다.
+   * `verb: 'item'` + `when.item`(들 물건) 규칙에만, `show`에 `say`가 있어야 한다(깜빡임은 첫 말풍선 틱에 시작).
+   */
+  putHint?: true;
   note?: string;
 }
 
