@@ -249,6 +249,10 @@
   - `gap.lean` 다섯 자리: p1 틈 앞(−80, +18) → p2 꼭대기(−46, −63, 칸 아래 끝 y 178 < x 137 쭉이 머리 위 끝 180) → 기댐 → 1px 튕김 → 기댐. 80·80·80·50·40 = 330ms. 7-2 조건 1의 "열쇠 위 끝 y 176 아래"는 멈춘 칸 조건으로 읽었다. p2 80ms 한 자리만 벽 cotton 앞을 지난다.
   - `gap.lean_glint` 별 가운데 192,204(고리 오른쪽 위), 100·200·16 = 19틱. `gap.lean_fall`은 H3을 158,240에 16ms(1틱): R4_keep에서 바로 뒤 열쇠 떨어짐 anim까지 열쇠가 안 보이는 틈을 줄인다.
   - 결정 `decisions/2026-12-02-laundromat-v3-r4-lean-hanger-cell.md`.
+- **낚아채기 칸(Luna 그림 PR, 15칸 중 15칸째, v3 그림 끝)**: 표의 "낚아채기" 줄. 그림 `art/scenes/laundromat.magpie-snatch.mjs` `magpieFlyKey`, 검사 `laundromat-v3-snatch-preview.mjs`.
+  - `MAGPIE_FLY.up` + `BEAK_KEY`(바구니 열쇠와 같은 금색 27px) 합성 26×19, 손그림 0px. 부리 끝 바로 밑에 고리 윗테.
+  - `peek`은 내려다보기를 **뒤집어**(0칸) 왼쪽 아래 열쇠 쪽을 본다(v2 칸은 오른쪽 아래를 봄). `snatch`는 뒤집은 날기 세 자리 70ms씩 + 이 칸 16ms(185,197) hold, `fly_basket`은 이 칸 세 자리 + 바구니 열쇠 문 칸 100ms(멈춘 모습과 같음). 상수 `SNATCH_ANIM`, 붙이는 건 anim 시트 PR(Theo).
+  - 결정 `decisions/2026-12-03-laundromat-v3-r4p-magpie-snatch-cell.md`.
 
 ### 7-2. 엔진·그림 조건 (Theo·Luna, PR #1189 리뷰)
   - R1: 옷걸이는 `present` `{ magpie.awake: true, hanger.used: false }`이고 그 전에는 까치 그림의 일부(문 옷걸이)다. `show`는 까치 `gya` → 옷걸이 물건 anim `fall_hook` 순서로 겹쳐 시작한다. 그래서 `gya` 첫 칸은 옷걸이를 물고, 신호 칸부터는 빈 부리여야 한다. 안 맞으면 옷걸이가 한 틱 두 개로 보인다.

@@ -517,7 +517,7 @@ export function magpieSit(img, pose, { flip = false, dx = 0, dy = 0 } = {}) {
 //   자루는 길바닥 열쇠처럼 이 두 개(x 82, y 35·37)를 달아 둥지 속 고리보다 "열쇠"로 읽히게 했다. 패·끈은 까치 가슴 뒤로 숨는다(1배에서 안 보임).
 //   전부 들창 왼쪽 칸(x 60~85) 하늘 안이고 둥지 윗줄(y 43)보다 위라 빈 둥지와 안 겹친다. 3-2 둥지는 늘 비어 있어 열쇠 자리 비움과도 안 부딪힌다.
 const BEAK_KEY = { x: 78, y: 28 };
-const BEAK_KEY_ROWS = [
+export const BEAK_KEY_ROWS = [
   '.YYy.',
   'YW.yy',
   'Y...y',
@@ -545,7 +545,7 @@ export function magpieSitKey(img, at) {
   img.blit(outlined(t), 0, 0);
   magpieSit(img, 'smug');
 }
-const BEAK_KEY_LEGEND = { Y: C.yelL, y: C.yel, o: C.yelD, W: C.white };
+export const BEAK_KEY_LEGEND = { Y: C.yelL, y: C.yel, o: C.yelD, W: C.white };
 
 /** 부리 물건 판의 여백(물건이 20×18 상자 위·오른쪽으로 나간다. 100엔은 위로 4px, 오른쪽으로 7px) */
 const HOLD_PAD = 8;
