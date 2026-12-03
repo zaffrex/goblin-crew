@@ -1,12 +1,12 @@
 # 현재 상태 (PM Noah가 관리)
 
-마지막 갱신: 2026-12-02 20:3x KST (v3.1 #1209 머지·PM 판단 #1211, 그림·엔진 #1210 #1212~#1214, #1167 첫 실측)
+마지막 갱신: 2026-12-03 09:2x KST (v3 설계 #1228·정적 JSON #1233 머지, 그림 15칸 중 14칸, general 읽는 사람 기준 #1237)
 
 이 문서는 **지금 상태 요약**이다. 150줄·16KB를 넘으면 테스트(`tests/status-size.test.ts`)가 막는다. 점검 기록은 여기 쌓지 않고, 마일스톤이 끝나거나 상한에 가까워지면 [status-log/](status-log/)로 옮긴다. 이슈·PR 상태의 진실은 GitHub다. 진행은 시각 마감이 아니라 **조건**으로 한다(운영 매뉴얼 "진행은 조건으로").
 
 ## 한눈에
 - **M1**: 11/22 통과, 닫음([#257](https://github.com/zaffrex/goblin-crew/issues/257)). 후속 #736 닫힘. 진마씨 우려 "웃긴 순간 별로 없었다" → M2 플래닝 안건 1 → **ADR-0761 머지**(#784 #787, 정답 길 웃긴 박자, 클리어 연출 8초 안·`park_fountain` 12초 예외).
-- **빨래방 v3 = #1181 (p0)**: v2는 진마씨 12/1 "깼는데 왜 깼는지 모르겠어" → "A,B,C 특히 C, 고전 20편 이상 공부하고 처음부터"([기록](../decisions/2026-12-01-classic-20-story-study-then-rewrite.md)). 조사 #1183(20편 21사슬) → 이야기 글 「カササギとハンガー」 #1189 #1190 → **진마씨 12/2 17:3x 답: 사슬(인과·리듬)은 "말이 된다", 글은 "풀이 메모" 수준이라 이야기·코미디를 다듬을 것**([기록](../decisions/2026-12-02-laundromat-v3-story-ceo-verdict.md), [요약](https://github.com/zaffrex/goblin-crew/issues/1181#issuecomment-7339747276)). 고리 7개 그대로, Kai v3.1 #1209 머지(밤 11시 문단속·시코로 리모컨 밟기, PM 판단·H5 기준 #1211) → Kai 후속(H5 셈·진입 순서) 12/3 15시 → 12/3(목) 저녁 PM이 1절을 같은 스레드에. 그림·엔진 진행: 둥지 x 196~226, 옷걸이 4칸 #1212, 배지 26×24 #1213 #1214, 시작 모습 #1210 → Theo v3 JSON → Mia "왜" 관문(× 0·△ ≤1, [셈법](../decisions/2026-12-02-mia-why-gate-procedure.md)) → 요청(12/6~12/7 추측). 글에 풀이가 다 있어 진마씨 재플레이 ④는 약한 증거, 주 근거는 Mia 관문. v2 경과(11/28~12/2): [status-log](status-log/2026-11-28_laundromat-v2.md).
+- **빨래방 v3 = #1181 (p0)**: v2는 진마씨 12/1 "깼는데 왜 깼는지 모르겠어" → "A,B,C 특히 C, 고전 20편 이상 공부하고 처음부터"([기록](../decisions/2026-12-01-classic-20-story-study-then-rewrite.md)). 조사 #1183(20편 21사슬) → 이야기 글 「カササギとハンガー」 #1189 #1190 → **진마씨 12/2 17:3x 답: 사슬(인과·리듬)은 "말이 된다", 글은 "풀이 메모" 수준이라 이야기·코미디를 다듬을 것**([기록](../decisions/2026-12-02-laundromat-v3-story-ceo-verdict.md), [요약](https://github.com/zaffrex/goblin-crew/issues/1181#issuecomment-7339747276)). 고리 7개 그대로, v3.1 #1209 + PM 판단 #1211. **12/3 아침**: 설계 문서 #1228(핫스팟 8·`solution` 10클릭·대사 38줄) → 정적 화면 JSON #1233 머지(BFS 최단 10·막다른 0). **기본 링크 빨래방이 지금 anim 없는 v3**(정답 길은 돎, 진마씨께는 anim·관문 뒤). 그림 15칸 중 14칸(#1220~#1235), 정답지 원인 낱말 읽기 미리 박음(R4' #1229, R4 #1234). 남은 줄: Luna 낚아채기 1칸 ∥ Theo anim 시트 21개 + 틱 테스트(`key_slip`은 엉덩방아 칸에 겹치기, Luna 조건) ∥ Kai 자판기 이름 9자 확인 → Mia "왜" 관문(× 0·△ ≤1, [셈법](../decisions/2026-12-02-mia-why-gate-procedure.md), 깬 길이 선제 100엔 길인지 따로 적음) → 요청 12/6~12/7(추측). **PM은 12/3(목) 저녁 진마씨 스레드에 1절 + 날짜**. v2 경과(11/28~12/2): [status-log](status-log/2026-11-28_laundromat-v2.md).
 - **M2** ([milestone/3](https://github.com/zaffrex/goblin-crew/milestone/3), 회의록 [m2-planning](../meetings/2026-11-22-m2-planning.md)): 기본 링크가 **늘 최신 main**이고([기록](../decisions/2026-11-22-default-link-always-latest.md)) 쿼리 없이 화면 1 → 2 → 3(회색 `laundromat`)으로 이어진다(#789, 배포 `7298410`). 임시 순서는 #764 그림 뒤 회의록 순서로 되돌림([기록](../decisions/2026-11-22-default-link-interim-order.md), Luna 한 줄 PR).
 - **화면 2 `park_fountain`**: 진마씨 11/24 **뻔함, 웃긴 곳 0** → 멈춤. 진마씨 A "스테이지 3은 획기적 아이디어로"([기록](../decisions/2026-11-24-stage2-stop-stage3-breakthrough.md)) → **B「거꾸로 도는 건조기」**([기록](../decisions/2026-11-24-stage3-candidate-b.md)) → 설계 #900. 경과: [status-log](status-log/2026-11-21_park_fountain.md), 기준 [기록](../decisions/2026-11-22-puzzle-unexpected-but-obvious.md). Mia는 이슈 **본문만** 본다 → 회차 지시는 본문 "이번 회차" 절에만.
 - **Kai** 정기 실행(#965, KST 3·9·15·21시). #802 후속 (a)~(d) #966·#981 머지(11/26). 노비 공중 버그 #938 고침(11/25). 경과·닫힌 줄: [status-log](status-log/2026-11-24_laundromat.md).
@@ -16,8 +16,8 @@
 - **M0 킥오프** ([milestone/1](https://github.com/zaffrex/goblin-crew/milestone/1)): 완료 11/15. 배포 URL에서 클릭 이동.
 - **M1 수직 슬라이스** ([milestone/2](https://github.com/zaffrex/goblin-crew/milestone/2)): 퍼즐 화면 1개("빨랫대 꼭대기 까치 둥지")를 배포 URL에서 클릭/탭만으로 클리어. 절차 [m1-acceptance.md](m1-acceptance.md), 결과 이슈 #257. **완료 11/22.**
   - 날짜를 6번 옮김(회고 #1 문제 ②), 경과는 [status-log](status-log/2026-11-14_2026-11-20.md).
-- **M2 MVP 데모** ([milestone/3](https://github.com/zaffrex/goblin-crew/milestone/3)): 3화면(`magpie_nest` → `park_fountain` → `laundromat`, **ADR-0905** #906 머지 11/25, 빨래방이 마지막 판)을 한 데모로 잇고 세이브·모바일 터치. 플래닝 #230 닫힘, 회의록 [m2-planning](../meetings/2026-11-22-m2-planning.md). 완료 조건은 [m2-plan-draft.md](m2-plan-draft.md) "M2 완료 조건 (안)" + ADR-0761 웃긴 박자를 세 화면이 지킴. 4·5번째 화면은 Q5 조건(진마씨 "더 하고 싶다" + 사용량 여유). 진마씨 요청으로 메인화면·맵 #792 추가. 날짜는 아직 안 박음: 빨래방 그림 #764는 **11/27 닫힘**(완료 조건 3개, `solve.ts --require-art` 0 #1011), 진마씨 3화면 답(11/28) 뒤 가장 긴 줄은 #1031 빨래방 다시 짜기다. ADR-0905 0칸 글 후속 (a)~(d)는 #966·#981로 다 머지(11/26).
-- **#89 외부 결정 기록 도구 2주 시범**: 11/22 14:19 켬(#742 #743). **12/6 실험 제공 쪽 판정**(계속/1주 연장/중단) → "계속"이면 M2 끝까지 켜 두고 팀 계속 사용은 M2 끝에 결정. 주간 리포트에 팀 기준선(#746) 숫자 중간 공유. **11/30 00:00 KST부터 고치기 전 결정 찾아보기 규칙**(`CLAUDE.md` 작업 루프 4번, 진마씨 11/27) → 숫자는 M2-가(도구만)/M2-나(도구+규칙). **12/1 진마씨 셈 보강**: 3번 옆 3-판정(사람 표시, [첫 셈](https://github.com/zaffrex/goblin-crew/issues/89#issuecomment-7300308562) 가 예 7/키워드 22) + 실제 찾아보기 호출 수 #1167(PR #1169 12/2 16:11 머지). **첫 실측(실행 23개): Edit/Write 실행 4개 중 고치기 전 찾아봄 0**, Bash 쓰기·훅 노출은 안 셈, 12/6까지 PM은 재촉 안 함([셈](https://github.com/zaffrex/goblin-crew/issues/89#issuecomment-7343833238)). 12/4·12/6에 셋 나란히. **M1 88회 3-판정 끝 + Ben 다시 보기 → 예 M1 6회(1.1) · M2-가 6회(2.0, #1087 경계로 내림)**, 리포트엔 "6회 vs 6회"로([정리](https://github.com/zaffrex/goblin-crew/issues/89#issuecomment-7308674266)). **M2-나 중간(12/2 06시, 2.3일·PR 70): 🔁 6회 · 예 3회**, 새 예 2회는 v3 이야기 글 #1189가 엔진 결정을 놓친 것, 키워드에 안 걸린 예 1회 더([셈](https://github.com/zaffrex/goblin-crew/issues/89#issuecomment-7326021155)). [기록](../decisions/2026-11-22-external-decision-tool-trial.md)
+- **M2 MVP 데모** ([milestone/3](https://github.com/zaffrex/goblin-crew/milestone/3)): 3화면(`magpie_nest` → `park_fountain` → `laundromat`, **ADR-0905** #906 머지 11/25, 빨래방이 마지막 판)을 한 데모로 잇고 세이브·모바일 터치. 플래닝 #230 닫힘, 회의록 [m2-planning](../meetings/2026-11-22-m2-planning.md). 완료 조건은 [m2-plan-draft.md](m2-plan-draft.md) "M2 완료 조건 (안)" + ADR-0761 웃긴 박자를 세 화면이 지킴. 4·5번째 화면은 Q5 조건(진마씨 "더 하고 싶다" + 사용량 여유). 진마씨 요청으로 메인화면·맵 #792 추가. 날짜는 아직 안 박음: 가장 긴 줄은 빨래방 v3 #1181이다.
+- **#89 외부 결정 기록 도구 2주 시범**: 11/22 14:19 켬(#742 #743). **12/6 실험 제공 쪽 판정**(계속/1주 연장/중단) → "계속"이면 M2 끝까지 켜 두고 팀 계속 사용은 M2 끝에 결정. 주간 리포트에 팀 기준선(#746) 숫자 중간 공유. **11/30 00:00 KST부터 고치기 전 결정 찾아보기 규칙**(`CLAUDE.md` 작업 루프 4번, 진마씨 11/27) → 숫자는 M2-가(도구만)/M2-나(도구+규칙). **12/1 진마씨 셈 보강**: 3번 옆 3-판정(사람 표시, [첫 셈](https://github.com/zaffrex/goblin-crew/issues/89#issuecomment-7300308562) 가 예 7/키워드 22) + 실제 찾아보기 호출 수 #1167(PR #1169 12/2 16:11 머지). **첫 실측(실행 23개): Edit/Write 실행 4개 중 고치기 전 찾아봄 0**, 12/6까지 PM은 재촉 안 함([셈](https://github.com/zaffrex/goblin-crew/issues/89#issuecomment-7343833238)). 12/4·12/6에 셋 나란히. **연장이면 12/7부터 Beaket gate를 main 필수 체크로**(진마씨 12/2, #1223 blocked: v0.25.0 태그 → A PM → B Sam → C 진마씨, 그 뒤 숫자는 M2-다). **M1 88회 3-판정 끝 + Ben 다시 보기 → 예 M1 6회(1.1) · M2-가 6회(2.0, #1087 경계로 내림)**, 리포트엔 "6회 vs 6회"로([정리](https://github.com/zaffrex/goblin-crew/issues/89#issuecomment-7308674266)). **M2-나 중간(12/2 06시, 2.3일·PR 70): 🔁 6회 · 예 3회**, 새 예 2회는 v3 이야기 글 #1189가 엔진 결정을 놓친 것, 키워드에 안 걸린 예 1회 더([셈](https://github.com/zaffrex/goblin-crew/issues/89#issuecomment-7326021155)). [기록](../decisions/2026-11-22-external-decision-tool-trial.md)
 
 ## 진마씨 방침 (지금도 유효)
 - 일정보다 디테일 품질 우선 ([human-characters](../decisions/2026-11-15-human-characters.md)).
@@ -29,6 +29,7 @@
 - 진마씨께는 **거의 완성된 판만** 올린다: 그림 완성 + Mia QA 통과(p0·p1 고친 뒤 재확인) + 체크리스트 + 대사 감수([기록](../decisions/2026-11-21-near-final-only-to-ceo.md), 11/21).
 - Mia는 일본어가 모국어인 첫 플레이어. 진행 기록은 일본어, 보고서에 "어색한 대사" 칸. 고치는 건 Kai([기록](../decisions/2026-11-21-qa-japanese-first-player.md), 11/21 #608; 11/22 결정 B로 Luna → Kai).
 - 호칭은 "진마씨", Slack 멘션은 `{CEO}`.
+- `#goblin-general`은 게임 문서를 안 읽은 사람 기준: 개발 말·숫자·내부 번호 금지, 캐릭터는 노비·즈시·푸피, 웃긴 한 줄 먼저(진마씨 12/2 "어디서 웃을지 모르겠다", #1237 [기록](../decisions/2026-12-03-general-plain-jokes.md)). 12/4 리포트에서 그 뒤 글을 셈.
 
 ## 진행 중 (M2 p1 요약, 상세는 이슈)
 | 이슈 | 담당 | 지금 | 다음 |
@@ -38,7 +39,7 @@
 | #802 퍼즐 다시 보기(새 기준) | Kai (그림 비용 Luna, 엔진 Theo) | 표 #843·대사 #851 #870, `laundromat` 설계 #900, 후속 (a)~(d) #966 #981 머지(11/26), 화자 대사 #1007 머지 | 진마씨 3화면 답 → 웃김/짜증 자리 반영. `park_fountain`은 스테이지 3이 통한 뒤 |
 | #792 메인화면 + 깬 판 맵 | Luna 설계 → Theo (세이브 읽기 Ben), 글 Kai | 설계·타이틀·맵·찍는 도구 머지, 완료 조건 6개 중 4개 ✅([표](https://github.com/zaffrex/goblin-crew/issues/792#issuecomment-7140581667)). 11/27 3화면 요청 → 11/28 답(판정 B, 글대로 #1031) | 남은 일·휴대폰 줄은 그대로. 메인·맵 한 줄은 퍼즐 판 바뀐 뒤 재플레이 때 |
 | #1093 빨래방 v2 Mia | PM → Mia | v2 회차 끝, #1181로 대신하고 고치지 않음 | p2 가림(#1010)은 v3 그림 때. 경과: [status-log](status-log/2026-11-28_laundromat-v2.md) |
-| **#1196** 든 물건 안 맞음 폴백 + 배지 깜빡임 (p1) | Theo (글 Kai, 깜빡임 Luna, 코어 Ben) | 다 머지(12/2, #1197~#1204). v2 판에선 안 깜빡임 | T4 켜진 틱 스크린샷은 v3 JSON PR에서 Luna. v3 Mia 첫 회차 반응 뒤 3클릭 안에 배지·얼굴 칸 누르면 통과, 3클릭 초과 → 화살표, 5클릭 초과 → `おろす` 다시 봄 |
+| **#1196** 든 물건 안 맞음 폴백 + 배지 깜빡임 (p1) | Theo (글 Kai, 깜빡임 Luna, 코어 Ben) | 다 머지(12/2, #1197~#1204) | v3 Mia 첫 회차 반응 뒤: 3클릭 안에 배지·얼굴 칸 누르면 통과, 초과 → 화살표, 5클릭 초과 → `おろす` 다시 봄 |
 | #67 반응 수 검사 (코어 PR) | Ben | 리포트 #822 머지, ADR-0761 5절과 다른 점 기록 #830 | 최단 길 비교 경고는 다음 화면 JSON PR 때(p2) |
 | #468·#380·#71 화면 2 설계 꼬리 | Kai | 남은 그림 0 | 스테이지 2 다시 열 때 닫을지 본다 |
 | #11 Slack 리스너 운영 | Sam | 오래된 스레드 답글 읽기, 리스너 교대(#758 닫힘). 6시간 역할 감시 #982(PM ✅, 교대 직후 슬롯 놓침 우려 1개) | 15 KST 슬롯: puzzle tick 06:20Z 깨어남 확인(PM). Sam 로그 확인 → 점검 마감 보고 후 닫기. #536 `qa` 토큰은 QA 시범 판정 때까지 보류(PM) |
@@ -66,7 +67,7 @@
 | 다른 회사 모델 API | 없음 | 0원 | #456 B2를 고르면 사용량 과금 → L3 |
 
 ## 막힘
-- 막힌 팀원 없음(v3는 진마씨 답 대기). 워크플로 PR 진마씨 Approve는 `zaffrex` 계정이어야 센다(`jihnma` 승인은 안 셈, #1162·#1169 12/2). PM은 `workflow_dispatch` 403이라 수동 실행 불가, 늦은 역할은 GitHub 토큰으로 부른다(#978).
+- 막힌 팀원 없음. frontend tick 12/2 20:16 `error_max_turns` 1회(v3 JSON이 커서, 다음 실행에 PR #1233), 두 번째면 Sam이 쪼개기·상한 안 올림. 워크플로 PR 진마씨 Approve는 `zaffrex` 계정이어야 센다(`jihnma` 승인은 안 셈, #1162·#1169 12/2). PM은 `workflow_dispatch` 403이라 수동 실행 불가, 늦은 역할은 GitHub 토큰으로 부른다(#978).
 - 리뷰 게이트는 줄 맨 앞 `✅ 승인`만 센다. `리뷰 ✅ 승인`처럼 앞에 글이 붙으면 안 셈(#948, Ben 11/25).
 - Kai는 `[[puzzle]]` 토큰으로 깨어난다(#902, 11/24). 설계 리뷰 왕복이 길면 루프 방지가 걸리니 고칠 줄은 한 코멘트에 묶는다. Mia는 아직 qa 토큰으로는 안 깨어난다. #601 `role:qa` 라벨을 떼었다 붙여서 부른다.
 - p2(진마씨 요청 글 "알고 있는 것"으로): 첫 물벼락 이유 모름, 관리실 옆 소품 3개 헛걸음 약 8클릭(진마씨 플레이에서도 나오면 반응 핫스팟 1개), 휴대폰 말풍선 얼굴 가림, 게이지 문구 짧음.
