@@ -6,14 +6,16 @@ import { C, EMPTY } from './pixel.mjs';
 /**
  * 바닥 먼지 한 덩이: 가운데 x, 크기 0~2. 아래 행은 칸 마지막 행에 닿는다.
  * opt.behind: true면 이미 칠한 픽셀(몸)은 덮지 않는다(먼지가 신발 뒤에서 피어오른다).
+ * opt.legend: 색 바꾸기 { c: 밝은 가장자리, w: 몸, l: 아래 그늘 }. 기본은 cotton·white·lint(바닥 먼지).
  */
+export const PUFF_ROWS = [
+  ['..cww..', '.cwwwc.', 'clwwwlc', '.lllll.'],
+  ['...cww.cw...', '.cwwwwcwwwc.', 'cwwwwwwwwwlc', 'clwwlwwlwwll', '.llll.lllll.'],
+  ['.c....w..', '...c.....', 'c.....l.c', '..l.c....'],
+];
 export function puff(K, cx, size, opt = {}) {
-  const rows = [
-    ['..cww..', '.cwwwc.', 'clwwwlc', '.lllll.'],
-    ['...cww.cw...', '.cwwwwcwwwc.', 'cwwwwwwwwwlc', 'clwwlwwlwwll', '.llll.lllll.'],
-    ['.c....w..', '...c.....', 'c.....l.c', '..l.c....'],
-  ][size];
-  const legend = { c: C.cotton, w: C.white, l: C.lint };
+  const rows = PUFF_ROWS[size];
+  const legend = opt.legend ?? { c: C.cotton, w: C.white, l: C.lint };
   const w = rows[0].length;
   const x0 = Math.round(cx - w / 2), y0 = K.h - rows.length;
   if (!opt.behind) {

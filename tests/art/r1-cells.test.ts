@@ -85,7 +85,8 @@ const LEDGER: Record<string, { cells: number; base: number }> = {
   //   intro_carry 장대 끝 든 칸 1, fly_shelf 시계 비켜 가는 날기 +1(9 → 10자리, Luna #1241 리뷰). intro_open(올라감 그림)·roll_down(roll_up 칸
   //   거꾸로 + 잠김)은 있는 칸과 같아 0. 손그림 0칸.
   // R2 덕트 흔들림(#1181 10-2 K1 그림 조건): 89 → 93(> 48 경고). +4 = dryer_3.duct_shake 4(배경 덕트를 옮겨 찍은 칸, 손그림 0칸).
-  laundromat: { cells: 93, base: 31 },
+  // R2 덕트 먼지(#1181 진마씨 선택지 A, R2 단서): 93 → 94(> 48 경고). +1 = duct_shake ⑤ 혹 가라앉음 + 흩어진 먼지(공용 puff 색 바꿈, 손그림 0칸).
+  laundromat: { cells: 94, base: 31 },
 };
 
 /** 캐릭터 시트에서 반응 비용이 아닌 anim(가만히·걷기·올라서기·들기·공용). */
