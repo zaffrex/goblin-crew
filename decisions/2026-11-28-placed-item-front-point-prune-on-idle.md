@@ -2,7 +2,7 @@
 schema: 1
 id: a8c9d0d4-4ac0-4c92-9f04-4ebb2490ed96
 title: 내려놓은 물건은 크기 그대로 아래 가운데를 쭉이 몸 앞(안 되면 등 뒤) 바닥 점에 옮기고, 놓인 자리는 연출 대기열이 빌 때만 지운다
-status: accepted
+status: superseded
 accepted_via: pr-merge
 decided_at: 2026-11-28
 owner: "@zaffrex"

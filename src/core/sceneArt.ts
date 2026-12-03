@@ -582,6 +582,23 @@ export function placedShifts(
   return out;
 }
 
+/**
+ * 내려놓은 물건(`SceneState.placed`)의 `back` 칸을 `back` 맨 끝으로 옮긴다(#1259, Mia 묶음 2-1 다시 #22). 바닥에 놓인 물건이
+ * 시트 순서상 뒤에 그리는 물건(빨래방 `hanger` → `shutter`) 그림 뒤로 0px까지 숨지 않게 한다. 캐릭터·`front` 층·`overlays`보다
+ * 위로는 안 올린다. 효과 자리(11절)는 제자리, 옮기는 칸끼리는 원래 순서 그대로다. 새 배열을 준다.
+ */
+export function liftPlaced(meta: SceneArtMeta, draws: SceneDraws, placedIds: Iterable<string>): SceneDraws {
+  const lift = new Set<number>();
+  for (const id of placedIds) {
+    const o = objectOf(meta, id);
+    for (const f of o ? (draws.byObject[o.key] ?? []) : []) lift.add(f);
+  }
+  if (lift.size === 0) return draws;
+  const stay = draws.back.filter((f) => typeof f !== 'number' || !lift.has(f));
+  const top = draws.back.filter((f) => typeof f === 'number' && lift.has(f));
+  return { ...draws, back: [...stay, ...top] };
+}
+
 export interface HeadPlaced {
   frame: number;
   char: CharacterId;

@@ -6,9 +6,11 @@ import sheetJson from '../../public/scenes/magpie_nest-objects.json';
 import jjukJson from '../../public/sprites/jjuk-base.json';
 import { frameNudges } from './fxShape';
 import { hotspotBox, placedBox, resolveTap } from './interact';
+import { characterDef, characterHitBox } from './characters';
+import type { HitBox } from './hit';
 import type { CharactersData, ScreenData } from './puzzle/types';
 import { carried, createScene, isBusy, runAction, sceneArtView, sceneLayout, sceneTick, shownFlags, tapContext, type SceneData, type SceneState } from './scene';
-import { carriedPlace, parseSceneArt, placedShifts, sceneDraws, type SceneArtMeta } from './sceneArt';
+import { carriedPlace, liftPlaced, parseSceneArt, placedShifts, sceneDraws, type SceneArtMeta, type SceneDraws } from './sceneArt';
 import { parseSpriteMeta, type SpriteMeta } from './sprite';
 import { stillBusy } from './testkit';
 
@@ -163,7 +165,12 @@ describe('놓인 자리 (ADR-1031 4절)', () => {
   });
 
   it('앞이 걷기 영역 밖이면 등 뒤, 등 뒤도 밖이면 발 x', () => {
+    // 걷기 영역 규칙만 본다: 동료는 멀리 치운다(동료 피하기는 #1259 describe).
+    const away = (s: SceneState, xs: [number, number]): void => {
+      (['mukjik', 'ppik'] as const).forEach((id, i) => Object.assign(s.walkers[id], { x: xs[i], target: null }));
+    };
     const { d, s } = setup();
+    away(s, [120, 180]);
     // 오른쪽 벽(걷기 영역 오른쪽 463) 가까이: 앞 440 + 33 = 473 → 상자 457~488이 넘는다. 등 뒤 440 − 13 − 2 − 16 = 409.
     putAt300(d, s, 440, 1);
     expect(s.placed.basket).toEqual({ x: 409, y: s.walkers.jjuk.y });
@@ -171,6 +178,7 @@ describe('놓인 자리 (ADR-1031 4절)', () => {
     expect(box.left + box.width - 1).toBeLessThanOrEqual(463);
     // 왼쪽을 보고 왼쪽 벽(16) 가까이: 앞 30 − 15 − 2 − 16 = −3 → 넘는다. 등 뒤 30 + 13 + 2 + 16 = 61.
     const t = setup();
+    away(t.s, [300, 400]);
     putAt300(t.d, t.s, 30, -1);
     expect(t.s.placed.basket).toEqual({ x: 61, y: t.s.walkers.jjuk.y });
     // 걷기 영역을 좁혀 앞뒤 둘 다 넘으면 발 x.
@@ -188,5 +196,108 @@ describe('놓인 자리 (ADR-1031 4절)', () => {
     putAt300(d, s);
     expect(Object.keys(s.placed)).toEqual(['basket']);
     expect(createScene(d).placed).toEqual({});
+  });
+});
+
+describe('동료 몸 피하기 (#1259)', () => {
+  const overlaps = (a: HitBox, b: HitBox): boolean =>
+    a.left < b.left + b.width && b.left < a.left + a.width && a.top < b.top + b.height && b.top < a.top + a.height;
+  /** 동료를 x에 세운다(걷기 멈춤). */
+  const standAt = (s: SceneState, id: 'mukjik' | 'ppik', x: number): void => {
+    const w = s.walkers[id];
+    w.x = x;
+    w.y = s.walkers.jjuk.y;
+    w.target = null;
+  };
+  const mateBox = (s: SceneState, id: 'mukjik' | 'ppik'): HitBox => characterHitBox(characterDef(id), s.walkers[id].x, s.walkers[id].y, s.walkers[id].facing);
+
+  it('앞에 동료가 서 있으면 등 뒤에 놓는다 (Mia 묶음 2-1 r11: 100엔이 プピ 몸 뒤 0px)', () => {
+    const { d, s } = setup();
+    runAction(d, s, { char: 'jjuk', verb: 'stretch', target: 'basket' }, null);
+    settle(d, s);
+    standAt(s, 'ppik', FRONT_X);
+    standAt(s, 'mukjik', 100);
+    s.walkers.jjuk.x = 300;
+    s.walkers.jjuk.facing = 1;
+    runAction(d, s, { char: 'jjuk', verb: 'item', target: 'basket', item: 'basket' }, null);
+    // 등 뒤 = 300 − 13 − 2 − 16 = 269. 상자 253~285는 プピ 몸과 안 겹친다.
+    expect(s.placed.basket).toEqual({ x: 269, y: s.walkers.jjuk.y });
+  });
+
+  it('앞뒤 둘 다 동료면 동료 옆 빈 곳 중 발에 가장 가까운 곳, 상자는 누구 몸과도 안 겹친다', () => {
+    const { d, s } = setup();
+    runAction(d, s, { char: 'jjuk', verb: 'stretch', target: 'basket' }, null);
+    settle(d, s);
+    standAt(s, 'ppik', FRONT_X);
+    standAt(s, 'mukjik', 269);
+    s.walkers.jjuk.x = 300;
+    s.walkers.jjuk.facing = 1;
+    runAction(d, s, { char: 'jjuk', verb: 'item', target: 'basket', item: 'basket' }, null);
+    const at = s.placed.basket!;
+    expect(at.x).not.toBe(FRONT_X);
+    expect(at.x).not.toBe(269);
+    const box = hotspotBox(d.screen, s.puzzle, 'basket', s.placed)!;
+    for (const id of ['mukjik', 'ppik'] as const) expect(overlaps(box, mateBox(s, id))).toBe(false);
+    expect(box.left).toBeGreaterThanOrEqual(16);
+    expect(box.left + box.width - 1).toBeLessThanOrEqual(463);
+    // 발 x 300에서 가장 가까운 후보: プピ 오른쪽 또는 ズッシー 왼쪽(둘 다 70px 안팎).
+    expect(Math.abs(at.x - 300)).toBeLessThanOrEqual(72);
+  });
+
+  it('동료가 걷는 중이면 목표 자리를 피한다', () => {
+    const { d, s } = setup();
+    runAction(d, s, { char: 'jjuk', verb: 'stretch', target: 'basket' }, null);
+    settle(d, s);
+    standAt(s, 'mukjik', 100);
+    standAt(s, 'ppik', 420);
+    s.walkers.ppik.target = { x: FRONT_X, y: s.walkers.jjuk.y };
+    s.walkers.jjuk.x = 300;
+    s.walkers.jjuk.facing = 1;
+    runAction(d, s, { char: 'jjuk', verb: 'item', target: 'basket', item: 'basket' }, null);
+    expect(s.placed.basket).toEqual({ x: 269, y: s.walkers.jjuk.y });
+  });
+
+  it('동료가 멀리 있으면 예전 그대로 몸 앞', () => {
+    const { d, s } = setup();
+    standAt(s, 'mukjik', 100);
+    standAt(s, 'ppik', 420);
+    putAt300(d, s);
+    expect(s.placed.basket).toEqual({ x: FRONT_X, y: s.walkers.jjuk.y });
+  });
+});
+
+describe('liftPlaced (#1259, 셔터 뒤 0px)', () => {
+  const draws = (): SceneDraws => ({
+    back: [1, { key: 'dust' } as unknown as SceneDraws['back'][number], 15, 2, 3],
+    front: [9],
+    overlays: [{ sortY: 200, frame: 8 }],
+    heads: [],
+    byObject: {},
+    props: [],
+  });
+
+  it('놓인 물건 칸은 back 맨 끝으로, 나머지·효과 자리 순서와 front·overlays는 그대로', () => {
+    const d = draws();
+    const key = art.objects.find((o) => o.ids.includes('basket'))!.key;
+    d.byObject[key] = [15];
+    const out = liftPlaced(art, d, ['basket']);
+    expect(out.back).toEqual([1, d.back[1], 2, 3, 15]);
+    expect(out.front).toEqual([9]);
+    expect(out.overlays).toEqual(d.overlays);
+    expect(d.back).toEqual([1, d.back[1], 15, 2, 3]);
+  });
+
+  it('놓인 물건이 없으면 같은 객체를 돌려준다', () => {
+    const d = draws();
+    expect(liftPlaced(art, d, [])).toBe(d);
+  });
+
+  it('실제 시트: 바구니를 내려놓으면 바구니 칸이 back 마지막 숫자 칸이다', () => {
+    const { d, s } = setup();
+    putAt300(d, s);
+    settle(d, s);
+    const out = liftPlaced(art, sceneDraws(art, sceneArtView(d, s)), Object.keys(s.placed));
+    const nums = out.back.filter((f): f is number => typeof f === 'number');
+    expect(nums.at(-1)).toBe(BASKET_FRAME);
   });
 });

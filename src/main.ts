@@ -29,7 +29,7 @@ import type { SaveData } from './core/save/schema';
 import orderJson from '../content/screens/order.json';
 import { activeFx, activeMarkerVisible, boardDrop, carried, charPose, headAnchor, charWalking, createScene, currentBubble, dismissFaintCut, drawOrder, speakerFaceBox, stepOffBubbleBox, gaugeDrop, introHoverScene, isBusy, isHanging, sceneArtView, shownFlags, sceneLayout, mouseHoverThroughSay, sceneTap, sceneTick, selectsDuringSay, takeHeldTap, takeWalkStart, tapContext, type SceneData, type SceneState } from './core/scene';
 import { spentTable } from './core/hintSpent';
-import { animFrameBox, carriedFrame, carriedPlace, carriedProp, coveredIds, placedShifts, headKeepBoxes, headPlaces, litFrames, loopStarts, pictureKeepBoxes, sceneDraws, type HeadPlaced, type LoopStarts, type SceneDraws, type SceneView } from './core/sceneArt';
+import { animFrameBox, carriedFrame, carriedPlace, carriedProp, coveredIds, placedShifts, liftPlaced, headKeepBoxes, headPlaces, litFrames, loopStarts, pictureKeepBoxes, sceneDraws, type HeadPlaced, type LoopStarts, type SceneDraws, type SceneView } from './core/sceneArt';
 import { internalToScreen, screenToInternal, type Point, type Rect } from './core/viewport';
 import { isTapKey } from './core/keys';
 import { createRestartButton, loadingDone, RESTART_BOX, restartArmed, restartPress } from './core/restart';
@@ -886,7 +886,8 @@ function render(): void {
     const view: SceneView = sceneArtView(data, scene);
     artView = view;
     s.loopClock = loopStarts(art.meta, view, s.loopClock);
-    draws = sceneDraws(art.meta, { ...view, loopStarts: s.loopClock });
+    // 내려놓은 물건은 물건 뒤층 맨 끝(#1259): 셔터 같은 서 있는 그림 뒤로 안 숨는다.
+    draws = liftPlaced(art.meta, sceneDraws(art.meta, { ...view, loopStarts: s.loopClock }), Object.keys(scene.placed));
   }
   const lit = draws ? litFrames(art!.meta, draws, litTarget) : new Set<number>();
   // 내려놓은 물건(ADR-1031 4절): 시트 칸을 놓인 자리로 옮긴다. 임시 상자는 `sceneLayout`이 이미 옮긴 상자라 위 `nudges`만 쓴다.
