@@ -15,9 +15,9 @@ import { join } from 'node:path';
 import { TICK_MS } from '../../src/core/config';
 import { CHARACTERS } from '../../src/core/characters';
 import type { Action, CharactersData, ScreenData } from '../../src/core/puzzle/types';
-import { activeFx, boardDrop, charPose, createScene, isBusy, sceneArtView, sceneLayout, sceneTap, sceneTick, shownFlags, type SceneData, type SceneState } from '../../src/core/scene';
+import { activeFx, boardDrop, charFacing, charPose, createScene, isBusy, sceneArtView, sceneLayout, sceneTap, sceneTick, shownFlags, type SceneData, type SceneState } from '../../src/core/scene';
 import { animFrameBox, animTicks, objectOf, parseSceneArt, sceneDraws } from '../../src/core/sceneArt';
-import { parseSpriteMeta, spriteBeak, spriteFacing } from '../../src/core/sprite';
+import { parseSpriteMeta, spriteBeak, spriteCarry, spriteFacing } from '../../src/core/sprite';
 import { parsePropFxMeta, sourcePlace } from '../../src/core/propFx';
 import { decodeIndexed } from './png';
 import { CASES_BY_SCREEN } from '../../scripts/playtest/cases/index';
@@ -439,5 +439,90 @@ describe('laundromat v3 R4·R6 열쇠는 매 틱 딱 하나 (#1181 시트 PR 2/3
     const ts = keyCounts(caseId);
     // 한 틱(16ms)만 봐준다: R4' 채 가는 칸(부리·갈고리 둘, 결정 82501dad), 쓰러짐 1틱(R4_keep), ギャッ 1틱(R6, 결정 efe78680).
     expect(ts.filter((t) => t.keys !== 1).length, runs(ts)).toBeLessThanOrEqual(1);
+  });
+});
+
+// v3 시트 PR 3/3: 진입(설계 4-6, 결정 228e7e0d). 셔터 열림·장대 끝 열쇠로 시작 → 시코 → ピッ → 셔터 내려옴 → 엉덩방아 → 열쇠 미끄러짐 → 반짝.
+// 열쇠는 장대 끝(gap이 붙든 칸) → 떨어짐·미끄러짐(gap.key_slip) → 길바닥(gap 멈춘 모습)으로 한 물건 안에서 옮겨 간다.
+describe('laundromat v3 진입: 장대 끝 열쇠가 쿵에 튀어 틈 밖으로 (#1181 시트 PR 3/3)', () => {
+  const NEED = ['shutter.intro_open', 'key.intro_carry', 'shutter.roll_down', 'gap.key_slip'];
+  const framesOf = (name: string): number[] => sheet.anims[name]?.frames ?? [];
+  const keyFrames = (): Set<number> => {
+    const gap = objectOf(sheet, 'gap')!;
+    return new Set([...['key.intro_carry', 'gap.key_slip', 'gap.glint'].flatMap(framesOf), gap.default.frame as number]);
+  };
+  type Tick = { tick: number; ev: string; keys: number; drawn: number[]; bumpMs: number | null };
+  /** 판을 만든 틱(0)부터 대기열이 빌 때까지 매 틱 그린 칸. */
+  function introTicks(): Tick[] {
+    const s = createScene(sceneData);
+    const keys = keyFrames();
+    const out: Tick[] = [];
+    const snap = (): void => {
+      const ev = s.current?.ev;
+      const d = sceneDraws(sheet, sceneArtView(sceneData, s));
+      const drawn = [...d.back.filter((f): f is number => typeof f === 'number'), ...d.front, ...d.overlays.map((o) => o.frame)];
+      const pose = charPose(sceneData, s, 'jjuk');
+      out.push({
+        tick: s.tick,
+        ev: !ev ? 'idle' : ev.type === 'anim' ? `${ev.target}.${ev.name}` : ev.type,
+        keys: drawn.filter((f) => keys.has(f)).length,
+        drawn,
+        bumpMs: pose.event?.name === 'common.bump_bottom' ? pose.event.ms : null,
+      });
+    };
+    snap();
+    while (stillBusy(s)) {
+      sceneTick(sceneData, s);
+      snap();
+    }
+    return out;
+  }
+
+  it.skipIf(!has(...NEED))('시작 모습 둘은 1틱 hold, 셔터 내려옴은 roll_up과 같은 29틱이고 끝 칸이 잠긴 셔터(멈춘 모습)', () => {
+    for (const n of ['shutter.intro_open', 'key.intro_carry']) {
+      expect(sheet.anims[n]!.hold, n).toBe(true);
+      expect(animTicks(sheet.anims[n]!), n).toBe(1);
+    }
+    expect(sheet.anims['key.intro_carry']!.object).toBe('gap');
+    expect(animTicks(sheet.anims['shutter.roll_down']!)).toBe(animTicks(sheet.anims['shutter.roll_up']!));
+    expect(framesOf('shutter.roll_down').at(-1)).toBe(objectOf(sheet, 'shutter')!.default.frame);
+    expect(framesOf('gap.key_slip').at(-1)).toBe(objectOf(sheet, 'gap')!.default.frame);
+  });
+
+  it.skipIf(!has(...NEED))('장대 끝 열쇠는 쭉이 시작 자리 서 있기 carry 점에 아래 가운데를 맞춘다', () => {
+    const s = createScene(sceneData);
+    const w = s.walkers.jjuk;
+    const c = spriteCarry(sprites.jjuk!, charPose(sceneData, s, 'jjuk'), w.x, w.y, charFacing(sceneData, s, 'jjuk'));
+    expect(c).not.toBe('rest');
+    const f = sheet.frames[framesOf('key.intro_carry')[0]!]!;
+    const { x, y } = c as { x: number; y: number };
+    expect([f.at[0], f.at[1]]).toEqual([Math.round(x - f.src[2] / 2), y - f.src[3]]);
+  });
+
+  it.skipIf(!has(...NEED))('판을 만든 틱부터 끝까지 열쇠는 매 틱 딱 하나이고, 길바닥 열쇠는 미끄러짐 전에 안 보인다', () => {
+    const ts = introTicks();
+    expect(ts.filter((t) => t.keys !== 1).map((t) => `${t.tick}:${t.ev}:${t.keys}`)).toEqual([]);
+    const street = objectOf(sheet, 'gap')!.default.frame as number;
+    const slip0 = framesOf('gap.key_slip')[0]!;
+    const firstSlip = ts.findIndex((t) => t.drawn.includes(slip0));
+    expect(firstSlip).toBeGreaterThan(0);
+    for (const t of ts.slice(0, firstSlip)) expect(t.drawn.includes(street), `${t.tick}:${t.ev}`).toBe(false);
+    // 틱 0(밝아짐·카드 동안)부터 열린 셔터 + 장대 끝 열쇠
+    expect(ts[0]!.drawn).toContain(framesOf('shutter.intro_open')[0]!);
+    expect(ts[0]!.drawn).toContain(framesOf('key.intro_carry')[0]!);
+  });
+
+  it.skipIf(!has(...NEED))('열쇠 미끄러짐은 엉덩방아 칸 1(쿵, 100ms)에 겹쳐 시작한다(Luna PR #1233 조건)', () => {
+    const ts = introTicks();
+    const slip0 = framesOf('gap.key_slip')[0]!;
+    const first = ts.find((t) => t.drawn.includes(slip0))!;
+    expect(first.bumpMs, '엉덩방아 중이 아님').not.toBeNull();
+    expect(first.bumpMs!).toBeGreaterThanOrEqual(100);
+    expect(first.bumpMs!).toBeLessThan(100 + TICK_MS);
+  });
+
+  it.skipIf(!has(...NEED))('진입 전체 ≤ 10초(600틱, 넘으면 E3부터 줄임, 이야기 글 2-1)', () => {
+    const ts = introTicks();
+    expect(ts.at(-1)!.tick).toBeLessThanOrEqual(600);
   });
 });

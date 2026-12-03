@@ -81,7 +81,10 @@ const LEDGER: Record<string, { cells: number; base: number }> = {
   // v3 시트 PR 2/3(R4·R4'·R6·T7 anim): 51 → 76(> 48 경고). +25: hook_drag 4(#1230), lean 챔질 자리 4·반짝 2(#1235),
   //   peek 뒤집은 내려다보기 1·snatch 날기 3 + 채 감 1·fly_basket 날기 3(#1240), key_fall 세운 열쇠 2·key_drop 부리 열쇠 3(옮겨 찍기),
   //   gya_basket 1·snub 뒤집은 열쇠 문 칸 1. 끝 칸(바닥 열쇠·바구니 까치·쓰러진 옷걸이)은 멈춘 모습 칸이라 0. 손그림 0칸.
-  laundromat: { cells: 76, base: 31 },
+  // v3 시트 PR 3/3(진입 + 날기 길): 76 → 89(> 48 경고). +13: key_slip 11(든 칸 떨어짐 3 + O1 바닥 미끄러짐 7 + 셔터 밑 1, 끝 칸은 gap 멈춘 모습),
+  //   intro_carry 장대 끝 든 칸 1, fly_shelf 시계 비켜 가는 날기 +1(9 → 10자리, Luna #1241 리뷰). intro_open(올라감 그림)·roll_down(roll_up 칸
+  //   거꾸로 + 잠김)은 있는 칸과 같아 0. 손그림 0칸.
+  laundromat: { cells: 89, base: 31 },
 };
 
 /** 캐릭터 시트에서 반응 비용이 아닌 anim(가만히·걷기·올라서기·들기·공용). */

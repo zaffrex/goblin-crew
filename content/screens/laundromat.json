@@ -1,6 +1,6 @@
 {
   "id": "laundromat",
-  "note": "스테이지 3 v3「カササギとハンガー」(설계 docs/design/screens/laundromat-v3.md, 이야기 글 laundromat-v3-story.md, #1181). 세 번째 판(order.json). 좌표는 그림 코드 상수 + Luna PR #1228 리뷰 값이고 이 파일이 진실이다. 시작 좌표(엔진 배치, floor ±40): jjuk 240,244 / mukjik 280,244 / ppik 320,244. v3 새 물건 anim 중 R1~R3(magpie.gya·fall_hook·fly_shelf, hanger.drop·flatten)은 시트 PR 1/3에서 붙었고, 나머지(magpie.peek·snatch·fly_basket·gya_basket·key_drop·bite_coin·snub, gap.hook_drag·lean·lean_glint·lean_fall·key_fall·key_slip, shutter.intro_open·roll_down, key.intro_carry)은 물건 시트에 아직 없다(다음 시트 PR). 시트가 붙기 전에는 그 줄이 그림 없이 지나간다. 진입 ノビー 놀람은 Luna가 스크린샷 보고 정할 때까지 common.bump_bottom",
+  "note": "스테이지 3 v3「カササギとハンガー」(설계 docs/design/screens/laundromat-v3.md, 이야기 글 laundromat-v3-story.md, #1181). 세 번째 판(order.json). 좌표는 그림 코드 상수 + Luna PR #1228 리뷰 값이고 이 파일이 진실이다. 시작 좌표(엔진 배치, floor ±40): jjuk 240,244 / mukjik 280,244 / ppik 320,244. v3 새 물건 anim 21개는 시트 PR 1/3·2/3·3/3에서 다 붙었다. 진입 ノビー 놀람은 common.bump_bottom(Luna PR #1233 리뷰로 확정), 그 칸 1 신호에 gap.key_slip이 겹쳐 시작한다. key.intro_carry는 gap 물건을 바꿔 그린다(장대 끝 열쇠)",
   "walkArea": { "top": 244 },
   "start": { "at": { "jjuk": "floor", "mukjik": "floor", "ppik": "floor" }, "items": [] },
   "exitFlag": "shutter.open",
