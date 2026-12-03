@@ -193,14 +193,16 @@ jobs:
           if-no-files-found: ignore
           retention-days: 30
 
-      # Mia 스크린샷을 팀이 볼 수 있게 한다(#684). PNG만 올린다(report.md 등 제외). 보관 7일, 공개 저장소라 로그인한 사람은 받을 수 있다.
+      # Mia 스크린샷을 팀이 볼 수 있게 한다(#684). PNG와 실행별 동작 목록 `*.steps.txt`(#1258)만 올린다(report.md 등 제외). 보관 7일, 공개 저장소라 로그인한 사람은 받을 수 있다.
       - name: Upload QA screenshots
         id: qa_shots
         if: always() && inputs.role == 'qa'
         uses: actions/upload-artifact@v7
         with:
           name: qa-shots
-          path: qa-work/*.png
+          path: |
+            qa-work/*.png
+            qa-work/*.steps.txt
           retention-days: 7
           if-no-files-found: ignore
 
