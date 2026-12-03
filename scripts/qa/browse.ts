@@ -100,6 +100,11 @@ try {
   const seen = formatSeen(kept, clicks);
   console.log(seen.length ? `화면에 뜬 글 (스크린샷 사이 포함, 시간 순서):\n${seen.map((l) => `  ${l}`).join('\n')}` : '화면에 뜬 글: 없음');
 } finally {
-  writeStepsLog();
+  // 기록 쓰기가 실패해도 브라우저는 반드시 닫는다(QA 실행 한 번이 이 기록 때문에 죽지 않게).
+  try {
+    writeStepsLog();
+  } catch (e) {
+    console.error(`steps log 쓰기 실패(무시): ${(e as Error).message}`);
+  }
   await browser.close();
 }
