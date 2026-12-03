@@ -6,7 +6,8 @@ import type { CharactersData, ScreenData } from '../../src/core/puzzle/types';
 
 // #67 / PR #822 review (Theo): pin the reactionReport warnings on a toy screen derived from laundromat.
 // Since laundromat v2 (#1031) soap_vending is a chain object and dryer_3 is the only toy (v3 #1181 keeps it, design laundromat-v3.md 4-5), so the decoy here is dryer_3.
-// v3 K1 (design 10-2) gave dryer_3 one chain rule (`hanger_shake_dryer`, only while the hanger hangs on the duct), so `toy()` drops it to keep a pure toy for the warning test.
+// v3 K1 (design 10-2) gave dryer_3 one chain rule (`hanger_shake_dryer`, only while the hanger hangs on the duct), so `toy()` drops it to keep a pure toy for the warning tests.
+// The R1-before rule `dryer_stomp_doze` (K1 add-on, no `do`) is dropped too, otherwise it shadows the pushed decoy rule while the magpie sleeps.
 const dir = (rel: string): string => fileURLToPath(new URL(rel, import.meta.url));
 const load = <T>(p: string): T => JSON.parse(readFileSync(p, 'utf8')) as T;
 const characters = load<CharactersData>(dir('../../content/characters.json'));
@@ -31,13 +32,13 @@ describe('reactionReport', () => {
   });
 
   it('warns when a decoy rule changes flags', () => {
-    const s = base();
+    const s = toy();
     s.rules.push({ id: 'decoy.dryer_stomp', target: 'dryer_3', verb: 'stomp', do: { set: { 'hanger.down': true } } });
     expect(reactionReport(s, characters).warnings.join('\n')).toContain('decoy.dryer_stomp');
   });
 
   it('does not warn when a decoy rule only changes position', () => {
-    const s = base();
+    const s = toy();
     s.spots.perch = { x: 300, y: 200, free: true };
     s.rules.push({ id: 'decoy.dryer_stomp', target: 'dryer_3', verb: 'stomp', do: { move: [{ who: 'self', to: 'perch' }] } });
     const r = reactionReport(s, characters);
