@@ -16,7 +16,7 @@ import { TICK_MS } from '../../src/core/config';
 import { CHARACTERS } from '../../src/core/characters';
 import type { Action, CharactersData, ScreenData } from '../../src/core/puzzle/types';
 import { activeFx, boardDrop, charPose, createScene, isBusy, sceneArtView, sceneLayout, sceneTap, sceneTick, shownFlags, type SceneData, type SceneState } from '../../src/core/scene';
-import { animFrameBox, animTicks, parseSceneArt } from '../../src/core/sceneArt';
+import { animFrameBox, animTicks, objectOf, parseSceneArt, sceneDraws } from '../../src/core/sceneArt';
 import { parseSpriteMeta, spriteBeak, spriteFacing } from '../../src/core/sprite';
 import { parsePropFxMeta, sourcePlace } from '../../src/core/propFx';
 import { decodeIndexed } from './png';
@@ -365,5 +365,79 @@ describe('laundromat v3 R1 까치 깸: ギャッ → 옷걸이 걸림 → 바구
 
   it.skipIf(!has('hanger.drop'))('R2 옷걸이 떨어짐은 설계 330ms(이야기 글 2-1 R2)', () => {
     expect(totalMs('hanger.drop')).toBe(330);
+  });
+});
+
+// v3 시트 PR 2/3: R4 끌어오기 → 벽에 기댐 → (R4') 까치가 채 감 / (R4_keep) 바닥으로 떨어짐, R6 거래, T7 등 돌림.
+// 열쇠는 이 사이 여러 물건 그림(틈·기댄 옷걸이·까치 부리·바닥 열쇠)을 옮겨 다닌다. 매 틱 화면에 열쇠가 딱 하나인지 본다(두 개·0개면 "튀었다").
+// R4_keep은 `カシャン`(30틱)이 쓰러짐과 열쇠 떨어짐 사이에 있으면 열쇠가 0.5초 안 보여서, show를 쓰러짐 → 열쇠 떨어짐 → カシャン으로 둔다.
+describe('laundromat v3 R4·R6 열쇠는 매 틱 딱 하나 (#1181 시트 PR 2/3)', () => {
+  const framesOf = (name: string): number[] => sheet.anims[name]?.frames ?? [];
+  const pic = (target: string) => objectOf(sheet, target)!;
+  const restFrames = (target: string, pickState: (flags: Record<string, boolean>) => boolean = () => true): number[] => {
+    const o = pic(target);
+    const out: number[] = [];
+    if (typeof o.default.frame === 'number' && pickState({})) out.push(o.default.frame);
+    for (const st of o.states ?? []) if (typeof st.frame === 'number' && pickState(st.when.flags ?? {})) out.push(st.frame);
+    return out;
+  };
+  /** 열쇠가 그려진 칸 전부. 열쇠 없는 칸: gap.lean_fall, peek, snatch 날기 셋, gya_basket, bite_coin, 빈 부리·100엔 까치. */
+  const keyFrames = (): Set<number> =>
+    new Set([
+      ...['gap.hook_drag', 'gap.lean', 'gap.lean_glint', 'gap.key_fall', 'magpie.key_drop', 'magpie.fly_basket', 'magpie.snub'].flatMap(framesOf),
+      framesOf('magpie.snatch').at(-1)!,
+      ...restFrames('gap'),
+      ...restFrames('key'),
+      ...restFrames('magpie', (f) => f['key.stolen'] === true),
+    ]);
+
+  /** 사례 pre까지 가고 action을 탭한 뒤, 틱마다 (재생 중 이벤트, 그린 칸 중 열쇠 칸 수). */
+  function keyCounts(caseId: string): { ev: string; keys: number }[] {
+    const c = CASES_BY_SCREEN.laundromat!.find((x) => x.id === caseId)!;
+    const s = createScene(sceneData);
+    while (stillBusy(s)) sceneTick(sceneData, s);
+    for (const a of c.pre ?? []) tapAndWait(s, a, 'mouse');
+    const keys = keyFrames();
+    const plan = planAction(sceneData.screen, sceneLayout(sceneData, s), c.action!, 'mouse', {});
+    const out: { ev: string; keys: number }[] = [];
+    for (const t of plan.taps) {
+      expect(sceneTap(sceneData, s, t.at, 0, false).kind).toBe('intent');
+      while (stillBusy(s)) {
+        sceneTick(sceneData, s);
+        const ev = s.current?.ev;
+        const d = sceneDraws(sheet, sceneArtView(sceneData, s));
+        const drawn = [...d.back.filter((f): f is number => typeof f === 'number'), ...d.front, ...d.overlays.map((o) => o.frame)];
+        out.push({ ev: !ev ? 'idle' : ev.type === 'anim' ? `${ev.target}.${ev.name}` : ev.type, keys: drawn.filter((f) => keys.has(f)).length });
+      }
+    }
+    return out;
+  }
+  /** 같은 (이벤트, 열쇠 수)가 이어지는 구간으로 줄인 글. 실패 메시지용. */
+  const runs = (ts: { ev: string; keys: number }[]): string => {
+    const out: string[] = [];
+    let prev = '', n = 0;
+    for (const t of ts) {
+      const k = `${t.ev}:${t.keys}`;
+      if (k === prev) n++;
+      else {
+        if (prev) out.push(`${prev}×${n}`);
+        prev = k;
+        n = 1;
+      }
+    }
+    if (prev) out.push(`${prev}×${n}`);
+    return out.join(' → ');
+  };
+
+  const NEED = ['gap.hook_drag', 'gap.lean', 'gap.lean_glint', 'gap.lean_fall', 'gap.key_fall', 'magpie.peek', 'magpie.snatch', 'magpie.fly_basket', 'magpie.gya_basket', 'magpie.key_drop', 'magpie.bite_coin', 'magpie.snub'];
+  it.skipIf(!has(...NEED)).each([
+    ['aha-6-hook', "R4 + R4' 채 감"],
+    ['aha-hook-keep', 'R4_keep 바닥으로'],
+    ['aha-8-trade', 'R6 거래'],
+    ['try-t7-snub', 'T7 등 돌림'],
+  ])('%s (%s)', (caseId) => {
+    const ts = keyCounts(caseId);
+    // 한 틱(16ms)만 봐준다: R4' 채 가는 칸(부리·갈고리 둘, 결정 82501dad), 쓰러짐 1틱(R4_keep), ギャッ 1틱(R6, 결정 efe78680).
+    expect(ts.filter((t) => t.keys !== 1).length, runs(ts)).toBeLessThanOrEqual(1);
   });
 });
