@@ -5,7 +5,7 @@
 //   `nest` 옷걸이로 엮은 둥지(덕트 위, 장식) + 병뚜껑 별 반복. `magpie` 자는 까치 + 문 세모 옷걸이 → 선반 바구니 위(빈 부리 / 열쇠 / 100엔).
 //   `hanger` 덕트에 걸린 세모(까딱 반복) → 바닥 세모 → 납작, 든 칸 둘. `hanger_used` R4 뒤 쓰러진 납작 옷걸이(장식).
 //   `key` 가게 바닥 열쇠 두 자리, 든 칸은 O1 잘라 쓰기. `coin` 바닥 100엔, 든 칸은 100엔 앞면. `soap_vending` 반환구에 걸친 100엔.
-//   정적 모습은 화면 JSON PR(#1233), R1~R3 anim은 시트 PR 1/3. 나머지 v3 anim은 다음 시트 PR이다(그 전에는 화면 JSON의 그 줄이 그림 없이 지나간다).
+//   정적 모습은 화면 JSON PR(#1233), v3 anim 21개는 시트 PR 1/3·2/3·3/3.
 // v2 수건·1번 세탁기 물건과 그 anim은 v3에서 뺐다(세탁기 줄은 배경, 설계 1절). 칸 코드는 laundromat.towel.mjs 등에 남아 있다(미리보기 스크립트가 쓴다).
 //
 // 배경 물건(셔터·건조기·자판기·1번 세탁기)은 ink 없이 그린 그림이다. 시트에서는 히트 상자 **안** 픽셀만 물건으로 떼어 바깥 ink 외곽선을 두르고
@@ -23,7 +23,7 @@ import { washer } from './laundromat.washer.mjs';
 import { shutter, SHUTTER, gapLift } from './laundromat.shutter.mjs';
 import { dryer, DRYER_DOOR_SWING, DRUM_STEP } from './laundromat.dryer.mjs';
 import { vending, soapBox, VEND_BUTTON_Y, VEND_BOX as SOAP_BOX, VEND_CHUTE, VEND_COIN_RETURN } from './laundromat.vending.mjs';
-import { keyTag, keyCarry, KEY_ON_STREET, magpieSitKey, magpieSitHolding, flySock, bottleCap, sparkStar, coin } from './laundromat.objects.mjs';
+import { keyTag, keyCarry, KEY_CARRY, KEY_ON_STREET, magpieSitKey, magpieSitHolding, flySock, bottleCap, sparkStar, coin } from './laundromat.objects.mjs';
 import { drumTowel, slotCoin, flyLint, FLY_LINT_STEPS, WASHER_OPEN_SPAN } from './laundromat.towel.mjs';
 import { hookedHanger, HOOKED_AT, HOOKED_LOOP_MS, triHangerFloor, flatHangerFloor, triHangerCarry, flatHangerCarry } from './laundromat.hanger.mjs';
 import { magpieDozeHanger, DOZE_HANGER_LOOP_MS, DOZE_ON_NEST, HELD_LIFT } from './laundromat.magpie-doze-hanger.mjs';
@@ -137,9 +137,49 @@ const keyGlint = (size) => (img) => inGap(img, (t) => {
 });
 const GLINT = { ms: [80, 200, 100, 120], frames: [keyGlint('small'), keyGlint('big'), keyGlint('small'), keyStreet(0)] };
 
+// ── 진입 (#1181 시트 PR 3/3, 설계 laundromat-v3.md 4-6, 결정 228e7e0d). 손그림 0칸: 셔터 두 그림·`rolled`·O1·든 칸 잘라 쓰기를 옮겨 찍는다.
+// 시작 모습(결정 d85f170a): `shutter.intro_open`·`key.intro_carry`가 onEnter 맨 앞 hold라 판을 만들 때부터 붙든다. 둘 다 1틱이다.
+//   `key.intro_carry`는 `gap`을 바꿔 그린다(object gap). 그래야 진입 내내 길바닥 열쇠(gap 멈춘 모습)가 안 보이고, 장대 끝 → 틈 밖이
+//   `gap` 한 물건 안에서 이어진다(`gap.key_slip`이 붙든 칸을 바꾼다). `key` 물건은 key.floor 전이라 그동안 안 그린다.
+/** 쭉이 시작 자리(240,244 오른쪽 보기) 서 있기 `carry` 점 = 든 물건 아래 가운데. 틱 테스트가 엔진 값과 맞댄다. */
+export const INTRO_POLE_TIP = { x: 251, y: 180 };
+/** 든 칸(O1 잘라 쓰기 17×8) 왼쪽 위를 받아 그린다. 아래 가운데 = (x + 8.5, y + 8), 엔진 `bottomCenterAt`과 같은 반올림. */
+const keyCarryAt = (x, y) => (img) => keyCarry(img, x, y);
+const POLE_KEY = { x: Math.round(INTRO_POLE_TIP.x - KEY_CARRY.w / 2), y: INTRO_POLE_TIP.y - KEY_CARRY.h };
+const INTRO_OPEN = { ms: [16], frames: [boxed(shutterUp, SHUTTER_BOX)], hold: true };
+const INTRO_CARRY = { object: 'gap', ms: [16], frames: [keyCarryAt(POLE_KEY.x, POLE_KEY.y)], hold: true };
+// `shutter.roll_down`: `roll_up` 칸을 거꾸로(판이 통에서 21px씩 내려옴) → 잠김 그림(= 멈춘 모습). 29틱(이야기 글 셈 그대로), 새 칸 0.
+// `gap.key_slip`: 쭉이 `common.bump_bottom` 칸 1(쿵, 장대 끝 12px 내려감) 신호로 겹쳐 시작한다(Luna PR #1233 리뷰 조건).
+//   든 칸이 장대 끝에서 튀어 왼쪽 아래로 떨어지고(떨어짐이라 칸 사이 21px 넘음, R3 예외) → 바닥에 닿는 칸부터 O1(패 달림, 고리 자리 그대로)
+//   → 가게 바닥 y 248(G2 끌려온 열쇠와 같은 줄)을 왼쪽으로 20px씩 미끄러짐 → 셔터 밑 → 틈 밖 길바닥(= gap 멈춘 모습).
+//   떨어지는 동안 쭉이 몸·장대 앞을 지나서 front. 끝 칸이 멈춘 모습이라 hold 없음(곧바로 `gap.glint`가 같은 물건으로 이어진다).
+const slipTag = (x, y) => (img) => {
+  const t = new Image(W, H);
+  keyTag(t, x, y);
+  const bottom = SHUTTER.y + SHUTTER.h;
+  for (let py = 0; py < H; py++) for (let px = 0; px < W; px++) {
+    const c = t.get(px, py);
+    if (c !== EMPTY && py >= bottom - gapLift(px)) img.set(px, py, c); // 판 앞은 지우고(셔터 밑으로 들어감) 틈·가게 바닥만
+  }
+};
+const SLIP_FLOOR_Y = 248;
+/** 바닥에 닿은 O1 왼쪽 위 x들(떨어진 든 칸 고리 자리 그대로 = 든 칸 x − 13) */
+export const KEY_SLIP_FLOOR_X = [213, 193, 173, 153, 133, 113, 93];
+const KEY_SLIP = {
+  layer: 'front',
+  ms: [40, 40, 40, 60, 40, 40, 50, 50, 60, 60, 60, 100],
+  frames: [
+    keyCarryAt(POLE_KEY.x - 5, POLE_KEY.y + 8),
+    keyCarryAt(POLE_KEY.x - 11, POLE_KEY.y + 28),
+    keyCarryAt(KEY_SLIP_FLOOR_X[0] + KEY_CARRY.col, POLE_KEY.y + 50),
+    ...KEY_SLIP_FLOOR_X.map((x) => slipTag(x, SLIP_FLOOR_Y)),
+    slipTag(KEY_ON_STREET.x, KEY_ON_STREET.y + 6),
+    keyStreet(0),
+  ],
+};
+
 // ═════════════ v3 까치·옷걸이·열쇠 (#1181, 설계 laundromat-v3.md, 그림 #1212~#1226) ═════════════
-// 정적 모습은 화면 JSON PR, R1~R3 anim은 아래 시트 PR 1/3. 나머지 v3 물건 anim(peek·snatch·fly_basket·gya_basket·key_drop·bite_coin·snub,
-//   gap.hook_drag·lean·lean_glint·lean_fall·key_fall·key_slip, shutter.intro_open·roll_down, key.intro_carry)은 다음 시트 PR.
+// 정적 모습은 화면 JSON PR, R1~R3 anim은 시트 PR 1/3, R4·R4'·R6·T7은 2/3, 진입(intro_open·intro_carry·roll_down·key_slip)은 3/3.
 // 자는 까치 + 문 세모 옷걸이(결정 5be7be0e): z만 떠오르는 대기 반복(v2 `DOZE_LOOP`와 같은 ms).
 const DOZE_HANGER_LOOP = { ms: DOZE_HANGER_LOOP_MS, frames: [0, 1, 2, 3].map((zLift) => (img) => magpieDozeHanger(img, { zLift })) };
 /** 선반 빈 바구니 위 앉은 까치 상자 왼쪽 위(결정 584e8abb·58832d3a) */
@@ -189,9 +229,11 @@ const flyAt = (pose, x, y, flip = false) => (img) => {
   img.blit(t, x, y, flip ? { flipAx: FLY_W / 2 } : {});
 };
 /** 날기 자리(칸 왼쪽 위). 검사·틱 테스트가 읽는다. */
+//   벽시계(x 259~278 · y 91~109)를 오른쪽으로 비켜 밑으로 돈다(Luna PR #1241 리뷰): 꺾이며 뒤집히는 칸이 흰 시계 판에 묻히지 않게.
 export const FLY_SHELF_PATH = [
   ['up', 214, 20], ['down', 232, 24], ['up', 248, 32], ['down', 261, 47],
-  ['up', 266, 66], ['down', 262, 86], ['up', 250, 98, true], ['down', 242, 112, true], ['up', 236, 124, true],
+  ['up', 266, 66], ['down', 279, 82], ['up', 281, 99, true], ['down', 265, 111, true],
+  ['up', 249, 119, true], ['down', 236, 125, true],
 ];
 const FLY_SHELF = {
   ms: [200, ...FLY_SHELF_PATH.map(() => 60), 80],
@@ -274,6 +316,10 @@ const ROLL_STEP = 21;
 const ROLL_UP = {
   ms: [90, 90, 90, 90, 120],
   frames: [...[1, 2, 3, 4].map((k) => boxed(rolled(k * ROLL_STEP), SHUTTER_BOX)), boxed(shutterUp, SHUTTER_BOX)],
+};
+const ROLL_DOWN = {
+  ms: [90, 90, 90, 90, 120],
+  frames: [...[4, 3, 2, 1].map((k) => boxed(rolled(k * ROLL_STEP), SHUTTER_BOX)), boxed(shutterLocked, SHUTTER_BOX)],
 };
 
 // ═════════════ 3번 건조기 (`dryer_3`, 시트 2/2-a) ═════════════
@@ -462,6 +508,10 @@ const ANIMS = {
   'magpie.key_drop': { object: 'key', ...KEY_DROP },
   'magpie.bite_coin': BITE_COIN,
   'magpie.snub': SNUB,
+  'shutter.intro_open': INTRO_OPEN,
+  'key.intro_carry': INTRO_CARRY,
+  'shutter.roll_down': ROLL_DOWN,
+  'gap.key_slip': KEY_SLIP,
   'gap.glint': GLINT,
   'gap.nudge': NUDGE,
   'shutter.roll_up': ROLL_UP,
