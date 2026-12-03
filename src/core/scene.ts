@@ -18,7 +18,7 @@ import { sourceCueMs, sourceFx, sourceTotalMs, type PropFxMeta } from './propFx'
 import { sayText, seenSayKey } from './sayText';
 import { cueMs, spriteBox, spriteCarry, spriteFacing, spriteFrame, spriteHit, spriteOpaqueAt, type Pose, type SpriteAnim, type SpriteMeta } from './sprite';
 import { approachFor, initialState, step } from './puzzle/step';
-import { GAUGE_MAX, PICKER, TURN_VERBS, hotspotPresent, type Action, type CharactersData, type PuzzleEvent, type PuzzleState, type ScreenData, type StepSource, type Verb } from './puzzle/types';
+import { GAUGE_MAX, HELD_TARGET_FALLBACK, PICKER, TURN_VERBS, hotspotPresent, type Action, type CharactersData, type PuzzleEvent, type PuzzleState, type ScreenData, type StepSource, type Verb } from './puzzle/types';
 import type { Point } from './viewport';
 import { clampToArea, createWalker, stepWalker, walkTo, type Facing, type Walker } from './walk';
 
@@ -707,7 +707,16 @@ export function drawnBodies(data: SceneData, s: SceneState): Partial<Record<Char
 }
 
 export function tapContext(data: SceneData, s: SceneState): TapContext {
-  return { screen: data.screen, puzzle: s.puzzle, bodies: bodies(data, s), faces: faces(data, s), drawn: drawnBodies(data, s), order: drawOrder(data, s), placed: s.placed };
+  const ctx: TapContext = { screen: data.screen, puzzle: s.puzzle, bodies: bodies(data, s), faces: faces(data, s), drawn: drawnBodies(data, s), order: drawOrder(data, s), placed: s.placed };
+  const react = heldReactChars(data.characters);
+  return react.length > 0 ? { ...ctx, heldReact: react } : ctx;
+}
+
+/** 폴백 ② `on_held`가 있는 캐릭터(#1181). 배지 자리를 누르면 전환 대신 든 물건에 자기 능력을 쓴다(`interact.ts` 1-1). */
+function heldReactChars(characters: CharactersData | undefined): CharacterId[] {
+  const fb = characters?.fallbacks;
+  if (!fb) return [];
+  return (Object.keys(fb) as CharacterId[]).filter((c) => c !== PICKER && fb[c]?.[HELD_TARGET_FALLBACK] !== undefined);
 }
 
 function pickText(text: string | string[], count: number): string {

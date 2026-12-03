@@ -44,6 +44,11 @@ export interface TapContext {
   order?: readonly CharacterId[];
   /** 내려놓은 물건의 놓인 자리(`Placements`, ADR-1031 4절). 있으면 그 물건 상자가 `variants`보다 먼저 그리로 간다. */
   placed?: Placements;
+  /**
+   * 쭉이가 든 동안 배지 자리를 누르면 전환 대신 든 물건에 자기 능력을 쓰는 캐릭터(#1181). 엔진이 `characters.json` 폴백 ②
+   * `on_held` 키가 있는 캐릭터로 채운다. 화면 규칙이 아니라 캐릭터 공통 반응이라 원칙 1(규칙 데이터 안 읽음)과 안 부딪힌다.
+   */
+  heldReact?: readonly CharacterId[];
 }
 
 /**
@@ -329,9 +334,13 @@ export function resolveTap(ctx: TapContext, ui: UiState, p: Point, slop: number)
 
   // 1-1. 든 물건 배지(6-4-6a절, #1093 묶음 2-3 #52-53): 쭉이가 들고 있는 동안만 쭉이 얼굴 칸과 같다.
   // 쭉이면 내려놓기(free 자리), 다른 사람이면 쭉이로 전환. 상자는 배지 최대 자리라 그림 크기와 상관없이 같다.
+  // 단 `heldReact`에 있는 사람은 전환 대신 든 물건에 자기 능력(#1181 v3 2-1 다시 #21: ズッシー로 든 옷걸이 밟으려 함).
+  // 코어가 규칙 없이 폴백 ② `on_held`로만 반응한다(상태 변화 0).
   // 빈손이면 지금처럼 월드로 간다(그 자리는 화면 대상이 없게 검사로 막는다, `tests/content/held-badge-zone.test.ts`).
   if (ctx.puzzle.hands !== undefined && hitTest([{ id: 'held', box: HELD_BADGE_ZONE, z: 0 }], p, slop)) {
-    return me === PICKER ? ownFaceIntent(ctx, me) : { kind: 'switch', char: PICKER, label: { verb: null, target: PICKER } };
+    if (me === PICKER) return ownFaceIntent(ctx, me);
+    if (ctx.heldReact?.includes(me)) return ability(me, ctx.puzzle.hands);
+    return { kind: 'switch', char: PICKER, label: { verb: null, target: PICKER } };
   }
 
   // 2. 월드.

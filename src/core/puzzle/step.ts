@@ -6,6 +6,7 @@ import { CHARACTERS } from '../characters';
 import {
   FLOOR,
   HELD_FALLBACK,
+  HELD_TARGET_FALLBACK,
   isDoHere,
   GAUGE_MAX,
   hotspotPresent,
@@ -57,6 +58,14 @@ function cloneState(s: PuzzleState): PuzzleState {
 /** 이 행동이 든 물건 내려놓기 모양인가: 쭉이가 든 물건을 그 물건 자신에게 쓴다(ADR-1031 4절). */
 function isPutAction(s: PuzzleState, a: Action): boolean {
   return a.char === PICKER && a.verb === 'item' && s.hands !== undefined && a.item === s.hands && a.target === s.hands;
+}
+
+/**
+ * 쭉이 아닌 캐릭터가 쭉이가 든 물건에 자기 능력을 쓰는 모양인가(#1181, 예: ズッシー가 든 옷걸이를 밟으려 함).
+ * 든 물건은 장대 끝에 있어 닿지 않는다. 규칙·폴백 ①을 안 보고 폴백 ② `on_held`로만 반응한다(상태 변화 0).
+ */
+function isHeldAbility(s: PuzzleState, a: Action): boolean {
+  return s.hands !== undefined && a.target === s.hands && a.char !== PICKER && a.verb === ABILITY[a.char] && a.item === undefined;
 }
 
 function capacityOf(spot: SpotDef): number {
@@ -251,7 +260,8 @@ function isValidAction(screen: ScreenData, s: PuzzleState, a: Action): boolean {
   if (!isTarget) return false;
   if (s.hands !== undefined) {
     // 든 물건은 장대 끝에 있어 화면 대상이 아니다. 그 물건을 누르는 건 내려놓기 모양뿐이다(ADR-1031 1·4절).
-    if (a.target === s.hands) return isPutAction(s, a);
+    // 쭉이 아닌 사람의 자기 능력은 받되 반응만 한다(`isHeldAbility`, #1181).
+    if (a.target === s.hands) return isPutAction(s, a) || isHeldAbility(s, a);
     // 든 채로 쭉이는 장대 능력이 안 나간다(4절 표).
     if (a.char === PICKER && a.verb === ABILITY[PICKER]) return false;
   }
@@ -313,6 +323,14 @@ export function step(screen: ScreenData, state: PuzzleState, action: Action, cha
     events.push(...after);
     return finish('rule', rule.id);
   };
+
+  // 0. 쭉이가 든 물건에 남의 능력(#1181): 걷지 않고, 매달린 자리도 안 놓고, 규칙·폴백 ① 없이 폴백 ② `on_held`만.
+  // 든 물건이 대상인 규칙(예: 바닥 옷걸이 밟기)이 든 채로 맞아 버리지 않게 맨 앞에서 끝낸다.
+  if (isHeldAbility(s, action)) {
+    const mine = characters?.fallbacks?.[actor];
+    events.push(...showEvents((mine?.[HELD_TARGET_FALLBACK] ?? mine?.[verb])?.show, s, actor));
+    return finish('characterFallback');
+  }
 
   // 1. 유지 상태: 그 자리에서 할 수 있는 규칙만, 아니면 손을 놓고 끝.
   const here = s.at[actor];

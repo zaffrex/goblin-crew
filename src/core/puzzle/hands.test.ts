@@ -67,8 +67,10 @@ describe('hands (ADR-1031)', () => {
   it('while holding, the held item is not a screen target and the pole ability does not fire', () => {
     const screen = chainScreen();
     const s = holding(screen);
-    expect(step(screen, s, { char: 'mukjik', verb: 'stomp', target: 'sock' }).source).toBe('invalid');
+    // 남의 자기 능력은 반응만 한다(아래 #1181 테스트). 그 밖의 동사는 그대로 invalid.
     expect(step(screen, s, { char: 'ppik', verb: 'look', target: 'sock' }).source).toBe('invalid');
+    expect(step(screen, s, { char: 'mukjik', verb: 'hand', target: 'sock' }).source).toBe('invalid');
+    expect(step(screen, s, { char: 'mukjik', verb: 'squeak', target: 'sock' }).source).toBe('invalid');
     expect(step(screen, s, { char: 'jjuk', verb: 'stretch', target: 'dryer' }).source).toBe('invalid');
     // 쭉이만 든 물건을 쓴다.
     expect(step(screen, s, { char: 'ppik', verb: 'item', target: 'dryer', item: 'sock' }).source).toBe('invalid');
@@ -112,6 +114,38 @@ describe('hands (ADR-1031)', () => {
     // free 아닌 자리에서 내려놓기 모양(item = target)은 item 그대로.
     const onStool = step(screen, s, { char: 'jjuk', verb: 'move', target: 'stool' }).state;
     expect(text(step(screen, onStool, PUT, chars))).toBe('miss');
+  });
+
+  it('held target (#1181): another character\'s own ability on the held item skips rules and plays on_held, state unchanged', () => {
+    const screen = chainScreen();
+    const s = holding(screen);
+    const stomp: Action = { char: 'mukjik', verb: 'stomp', target: 'sock' };
+    const chars: CharactersData = {
+      fallbacks: {
+        mukjik: { stomp: { show: [{ say: ['self', 'generic'] }] }, on_held: { show: [{ say: ['self', 'held'] }] } },
+        ppik: { squeak: { show: [{ say: ['self', 'squeak'] }] } },
+      },
+    };
+    const text = (r: ReturnType<typeof step>): unknown => r.events.find((e) => e.type === 'say')?.text;
+    const r = step(screen, s, stomp, chars);
+    expect(r.source).toBe('characterFallback');
+    expect(r.ruleId).toBeUndefined();
+    expect(text(r)).toBe('held');
+    // `flatten_sock`(stomp × sock)이 든 채로 맞으면 안 된다. 걷지도 않는다.
+    expect(r.state.flags['sock.flat']).toBe(false);
+    expect(r.events.some((e) => e.type === 'walk')).toBe(false);
+    expect(stateKey(r.state)).toBe(stateKey(s));
+    // 키가 없으면 그 능력 폴백(プピ squeak). 연출이 없어도 상태는 그대로.
+    expect(text(step(screen, s, { char: 'ppik', verb: 'squeak', target: 'sock' }, chars))).toBe('squeak');
+    expect(stateKey(step(screen, s, stomp).state)).toBe(stateKey(s));
+    // 매달린(hold) 자리여도 손을 놓지 않는다.
+    const hang: ScreenData = { ...screen, spots: { ...screen.spots, bar: { x: 50, y: 150, hold: true, releaseTo: 'floor' } } };
+    const hung = { ...holding(hang), at: { ...holding(hang).at, mukjik: 'bar' } };
+    const rh = step(hang, hung, stomp, chars);
+    expect(rh.state.at.mukjik).toBe('bar');
+    expect(text(rh)).toBe('held');
+    // 빈손이면 지금처럼 규칙(납작하게).
+    expect(step(screen, initialState(screen), stomp, chars).ruleId).toBe('flatten_sock');
   });
 
   it('put empties hands without walking when jjuk stands on a free spot', () => {

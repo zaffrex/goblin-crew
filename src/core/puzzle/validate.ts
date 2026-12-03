@@ -9,6 +9,7 @@ import {
   CHAIN_KINDS,
   FLOOR,
   HELD_FALLBACK,
+  HELD_TARGET_FALLBACK,
   PICKER,
   STAY,
   TURN_VERBS,
@@ -247,7 +248,7 @@ export function validateCharacters(raw: unknown, ctx: ValidateContext): Validati
       if (raw[field] === undefined) continue;
       for (const [who, m, p] of c.idMap(raw[field], field)) {
         if (!(CHAR_IDS as readonly string[]).includes(who)) c.err(p, 'ref-char', `없는 캐릭터: ${who}`);
-        const keys: readonly string[] = field === 'hints' ? ABILITIES : who === PICKER ? [...VERBS, HELD_FALLBACK] : VERBS;
+        const keys: readonly string[] = field === 'hints' ? ABILITIES : who === PICKER ? [...VERBS, HELD_FALLBACK] : [...VERBS, HELD_TARGET_FALLBACK];
         for (const [k, v, kp] of c.idMap(m, p)) {
           if (!keys.includes(k)) c.err(kp, 'schema', `여기에 올 수 없는 동사: ${k}`);
           if (field === 'hints') checkTextRef(c, ctx, v, kp);
