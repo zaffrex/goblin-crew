@@ -10,7 +10,8 @@
     "mukjik": {
       "look": { "show": [{ "say": ["self", "char.mukjik.look"] }] },
       "hand": { "show": [{ "say": ["self", "char.mukjik.hand"] }] },
-      "stomp": { "show": [{ "say": ["self", "char.mukjik.stomp"] }] }
+      "stomp": { "show": [{ "say": ["self", "char.mukjik.stomp"] }] },
+      "on_held": { "show": [{ "say": ["self", "char.mukjik.held_stomp"] }] }
     },
     "ppik": {
       "look": { "show": [{ "say": ["self", "char.ppik.look"] }] },

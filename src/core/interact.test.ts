@@ -678,6 +678,18 @@ describe('쭉이 손 1칸 입력 (ADR-1031 4절 표)', () => {
     expect(resolveTap(ctxFor(holding({ jjuk: 'stool' }), hs), ui('jjuk'), at, 0).kind).toBe('none');
   });
 
+  it('배지 자리: heldReact에 있는 사람은 전환 대신 든 물건에 제 능력(#1181), 없는 사람은 그대로 전환', () => {
+    const ctx = { ...ctxFor(holding(), hs), heldReact: ['mukjik'] as const };
+    const at = center(HELD_BADGE_ZONE);
+    const r = resolveTap(ctx, ui('mukjik'), at, 0);
+    expect(r).toMatchObject({ kind: 'act', action: { char: 'mukjik', verb: 'stomp', target: 'sock' }, to: null });
+    expect(r.label).toEqual({ verb: 'stomp', target: 'sock' });
+    expect(resolveTap(ctx, ui('ppik'), at, 0)).toMatchObject({ kind: 'switch', char: 'jjuk' });
+    expect(resolveTap(ctx, ui('jjuk'), at, 0)).toMatchObject({ kind: 'act', action: { char: 'jjuk', verb: 'item', target: 'sock' } });
+    // 빈손이면 지금처럼 월드.
+    expect(resolveTap({ ...ctxFor(empty, hs), heldReact: ['mukjik'] }, ui('mukjik'), at, 0).kind).toBe('walk');
+  });
+
   it('터치 여유 8px 안이면 배지다. 터치도 내려놓기는 2번', () => {
     const ctx = ctxFor(holding(), hs);
     const near = { x: HELD_BADGE_ZONE.left - 6, y: HELD_BADGE_ZONE.top + 2 };

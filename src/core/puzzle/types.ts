@@ -244,7 +244,13 @@ export interface ScreenData {
  * 없으면 `item` 키로 돌아간다. 파티 아이템(`items`)은 늘 `item`이다.
  */
 export const HELD_FALLBACK = 'item_held';
-export type CharacterFallbackKey = Verb | typeof HELD_FALLBACK;
+/**
+ * 폴백 ② 키(#1181 v3 묶음 2-1 다시 #21): 쭉이 아닌 캐릭터가 **쭉이가 든 물건**에 자기 능력을 썼을 때.
+ * 든 물건은 화면 대상이 아니라 규칙·폴백 ①을 안 보고 바로 이 키로 반응한다(상태·게이지 변화 0). 없으면 그 능력 키.
+ * 입력(`interact.ts` 배지 자리)은 이 키가 있는 캐릭터만 이 행동을 낸다. 쭉이에게는 못 둔다(검사 `schema`).
+ */
+export const HELD_TARGET_FALLBACK = 'on_held';
+export type CharacterFallbackKey = Verb | typeof HELD_FALLBACK | typeof HELD_TARGET_FALLBACK;
 
 /** `content/characters.json`. 폴백 ②(캐릭터 공통 실패 리액션)와 힌트 대사. */
 export interface CharactersData {

@@ -409,6 +409,9 @@ describe('validateTexts / validateCharacters / textFits', () => {
     const held = { show: [{ say: ['self', t] }] };
     expect(validateCharacters({ fallbacks: { jjuk: { item_held: held } }, hints: full }, ctx).errors).toEqual([]);
     expect(validateCharacters({ fallbacks: { mukjik: { item_held: held } }, hints: full }, ctx).errors.map((e) => e.code)).toEqual(['schema']);
+    // 든 물건에 남의 능력(#1181)은 쭉이 말고만.
+    expect(validateCharacters({ fallbacks: { mukjik: { on_held: held }, ppik: { on_held: held } }, hints: full }, ctx).errors).toEqual([]);
+    expect(validateCharacters({ fallbacks: { jjuk: { on_held: held } }, hints: full }, ctx).errors.map((e) => e.code)).toEqual(['schema']);
   });
 
   it('characters: every character needs hints for both other abilities; own ability warns (#108)', () => {

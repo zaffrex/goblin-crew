@@ -2,7 +2,7 @@
 schema: 1
 id: aedaf395-529e-4733-a10d-193abc1ac60a
 title: 쭉이가 든 동안 든 물건 배지 자리를 누르면 쭉이 얼굴 칸과 같다(쭉이면 내려놓기, 다른 사람이면 쭉이로 전환)
-status: accepted
+status: superseded
 accepted_via: pr-merge
 decided_at: 2026-11-29
 owner: "@zaffrex"
