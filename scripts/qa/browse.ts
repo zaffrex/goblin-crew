@@ -6,7 +6,7 @@
 // 동작 하나: `click <x> <y>` (스크린샷 픽셀 좌표) | `wait <ms>` | `shot <이름>` (그 순간을 `<shot>-<이름>.png`로 한 장 더, #643)
 //   | `speed <1|2|4>` (그 뒤 동작을 그 배수로 빨리 감기, `wait`·클릭 뒤 쉼도 게임 시간 기준, #1093).
 // 파일은 한 줄에 하나, `--steps`는 `;`로 구분. `#`로 시작하면 메모.
-import { mkdirSync, readFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { parseArgs } from 'node:util';
 import { Browser, sleep } from '../playtest/cdp.ts';
@@ -42,6 +42,17 @@ if (args.actions && args.steps) throw new Error('--actions와 --steps 중 하나
 const steps = parseSteps(args.actions ? readFileSync(args.actions, 'utf8') : (args.steps ?? ''));
 mkdirSync(dirname(args.shot), { recursive: true });
 
+// 실행마다 파싱한 동작 목록과 실제로 보낸 클릭 수를 스크린샷 옆에 남긴다(#1258). 어긋난 재생이 절차 탓인지 도구 탓인지 가르는 용도.
+// Mia가 넘긴 동작만 적는다(정답 경로 없음). 실패해도 어디까지 갔는지 남도록 finally에서 쓴다.
+const stepsFile = args.shot.replace(/\.png$/i, '') + '.steps.txt';
+let sent = 0; // 실제로 보낸 클릭·탭 수
+let done = 0; // 끝낸 동작 수
+const writeStepsLog = () => {
+  const head = `# parsed ${steps.length} actions (${steps.filter((s) => s.cmd === 'click').length} clicks), done ${done}, clicks sent ${sent}`;
+  const body = steps.map((s, i) => `${i + 1}${i < done ? '' : ' (안 함)'}: ${s.cmd === 'click' ? `click ${s.x} ${s.y}` : s.cmd === 'wait' ? `wait ${s.ms}` : s.cmd === 'shot' ? `shot ${s.name}` : `speed ${s.rate}`}`);
+  writeFileSync(stepsFile, [head, ...body].join('\n') + '\n');
+};
+
 const browser = await Browser.launch({ noSandbox: args['no-sandbox'] });
 try {
   const page = await browser.newPage();
@@ -74,8 +85,10 @@ try {
       const p = { x: s.x / vp.dpr, y: s.y / vp.dpr };
       clicks.push(await page.evaluate<number>('performance.now()'));
       if (mobile) await page.tap(p); else await page.click(p);
+      sent++;
       await sleep(400 / rate);
     } else await sleep(s.ms / rate);
+    done++;
   }
   await page.screenshot(args.shot);
   const mid = shots.length ? `, mid-run ${shots.join(' ')}` : '';
@@ -87,5 +100,6 @@ try {
   const seen = formatSeen(kept, clicks);
   console.log(seen.length ? `화면에 뜬 글 (스크린샷 사이 포함, 시간 순서):\n${seen.map((l) => `  ${l}`).join('\n')}` : '화면에 뜬 글: 없음');
 } finally {
+  writeStepsLog();
   await browser.close();
 }
