@@ -1122,7 +1122,9 @@ export const SHEET = {
     { name: 'common.flatten', frames: 4, ms: [100, 600, 150, 450] },
     // 납작에서 멈춤(#357 1번): 새 칸 없이 꽝 → 납작 두 칸만. 엔진이 마지막 장(납작)을 다음 말풍선이 끝날 때까지 붙든다(형식 기록 5절).
     { name: 'common.flatten_stay', reuse: [['common.flatten', 0], ['common.flatten', 1]], ms: [100, 600] },
-    { name: 'common.bump_bottom', frames: 4, ms: [100, 400, 300, 500] },
+    // cue [1]: 쿵(엉덩이가 바닥에 닿고 장대 끝이 약 12px 내려가는 칸)에 바로 뒤 물건 anim을 겹쳐 띄운다. 빨래방 v3 진입 `gap.key_slip`
+    //   (장대 끝 열쇠가 튐, Luna PR #1233 리뷰). 다른 곳의 쭉이 엉덩방아 뒤는 전부 `say`라(신호가 안 받음) 박자 변화 0.
+    { name: 'common.bump_bottom', frames: 4, ms: [100, 400, 300, 500], cue: [1] },
     // cue [1]: 이 연출 뒤에는 `ビヨーン`이 없다(장대가 안 펴짐, #587 안 A). 바로 뒤 대상 소리(`カーン`·`ギイッ` 등)를
     //   장대 끝이 대상에 닿는 1번 칸에 띄운다. 0번 칸은 낮게 쥔 준비 자세라 거기 띄우면 150ms 일찍 울렸다(#716 우려).
     { name: 'common.stretch', frames: 3, ms: [150, 300, 350], cue: [1] },

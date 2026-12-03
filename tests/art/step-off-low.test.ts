@@ -15,7 +15,7 @@ import ppikJson from '../../public/sprites/ppik-base.json';
 import type { AlphaMask } from '../../src/core/alpha';
 import { CHARACTERS, type CharacterId } from '../../src/core/characters';
 import { hotspotBox, resolveTap } from '../../src/core/interact';
-import { createScene, isBusy, runAction, sceneTick, STEP_OFF_LOW_MAX, tapContext, type SceneData, type SceneState } from '../../src/core/scene';
+import { bodies, createScene, isBusy, runAction, sceneTick, STEP_OFF_LOW_MAX, tapContext, type SceneData, type SceneState } from '../../src/core/scene';
 import { parseSceneArt } from '../../src/core/sceneArt';
 import { parseSpriteMeta, type SpriteMeta } from '../../src/core/sprite';
 import type { Action, CharactersData, ScreenData } from '../../src/core/puzzle/types';
@@ -26,6 +26,8 @@ const ROOT = join(import.meta.dirname, '..', '..', 'public');
 const sprites: Record<CharacterId, SpriteMeta> = { jjuk: parseSpriteMeta(jjukJson), mukjik: parseSpriteMeta(mukjikJson), ppik: parseSpriteMeta(ppikJson) };
 const masks: Record<string, AlphaMask> = Object.fromEntries(CHARACTERS.map((c) => [c.id, pngAlpha(join(ROOT, 'sprites', sprites[c.id].image))]));
 const IDS = CHARACTERS.map((c) => c.id);
+const boxesOverlap = (a: HitBox, b: HitBox): boolean =>
+  a.left < b.left + b.width && b.left < a.left + a.width && a.top < b.top + b.height && b.top < a.top + a.height;
 
 function screenData(screen: unknown, artJson: unknown): SceneData {
   const art = parseSceneArt(artJson);
@@ -100,5 +102,53 @@ describe('낮은 대상 뒤 비켜 서기 (#1093 ⓔ)', () => {
     act(laundromat, s, { char: 'mukjik', verb: 'stomp', target: 'magpie' });
     expect(s.walkers.mukjik.x).not.toBe(86);
     for (const c of ['jjuk', 'ppik'] as const) expect(eatenPx(laundromat, s, gap, c), c).toBe(0);
+  });
+
+  /** 시트 anim 마지막 칸 그림 상자(화면 좌표). */
+  const lastCell = (key: string): HitBox => {
+    const a = laundromat.art!.anims[key]!;
+    const f = laundromat.art!.frames[a.frames[a.frames.length - 1]!]!;
+    return { left: f.at[0], top: f.at[1], width: f.src[2], height: f.src[3] };
+  };
+  const solution = (laundromatJson as unknown as { solution: Action[] }).solution;
+
+  it('빨래방 v3 R2: 떨어진 세모 옷걸이(행동 뒤 바닥 상자)를 ズッシー가 깔고 서지 않는다, 가까운 쪽으로 96px 안 (#1181 Luna 실측 ①)', () => {
+    const s = ready(laundromat);
+    for (const a of solution.slice(0, 2)) act(laundromat, s, a);
+    const fromX = s.walkers.mukjik.x;
+    act(laundromat, s, solution[2]!);
+    const hanger = hotspotBox(laundromat.screen, s.puzzle, 'hanger')!;
+    expect(hanger.top + hanger.height).toBeGreaterThan(200); // 바닥으로 내려왔다
+    const body = bodies(laundromat, s).mukjik;
+    expect(boxesOverlap(body, hanger)).toBe(false);
+    expect(s.walkers.mukjik.x).toBe(180.5); // 온 쪽(오른쪽)은 동료 둘 너머 355.5(126px)
+    expect(Math.abs(s.walkers.mukjik.x - 229.5)).toBeLessThanOrEqual(STEP_OFF_LOW_MAX);
+    expect(s.walkers.mukjik.facing).toBe(1); // 옷걸이 쪽
+    expect(fromX).toBe(417);
+  });
+
+  it('빨래방 v3 R4: 기댄 옷걸이(`gap.lean`)·열쇠 채는 까치(`magpie.snatch`) 칸이 떠 있는 동안 아무 몸도 그 상자와 안 겹친다 (#1181 Luna 실측 ②)', () => {
+    const s = ready(laundromat);
+    for (const a of solution.slice(0, 5)) act(laundromat, s, a);
+    const r4 = solution[5]!;
+    expect(r4).toMatchObject({ char: 'jjuk', verb: 'item', target: 'gap' });
+    const keep = [lastCell('gap.lean'), lastCell('magpie.snatch')];
+    s.ui = { active: r4.char, selected: null };
+    runAction(laundromat, s, r4, null);
+    let seen = 0;
+    for (let i = 0; i < 5000 && (isBusy(s) || walking(s)); i++) {
+      sceneTick(laundromat, s);
+      const ev = s.current?.ev;
+      const leaning = ev?.type === 'say' || (ev?.type === 'anim' && ['lean_glint', 'peek', 'snatch'].includes(ev.name));
+      if (!leaning) continue;
+      seen++;
+      const b = bodies(laundromat, s);
+      for (const c of IDS) for (const k of keep) expect(boxesOverlap(b[c], k), `${c} tick ${s.tick}`).toBe(false);
+    }
+    expect(seen).toBeGreaterThan(60);
+    // 끝난 뒤: ズッシー는 자리 비켜 주기로 옷걸이 오른쪽, ノビー는 끌어온 자리 그대로.
+    expect(s.walkers.mukjik.x).toBeGreaterThan(keep[1]!.left + keep[1]!.width);
+    expect(s.walkers.mukjik.x).toBe(235);
+    expect(s.walkers.jjuk.x).toBe(137);
   });
 });

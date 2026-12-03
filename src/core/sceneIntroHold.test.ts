@@ -107,13 +107,15 @@ describe('시작 연출 맨 앞 hold 물건 anim은 처음부터 첫 칸 (#1181)
   });
 
   // 화면 1·2는 시작 연출이 fx로 시작해서 미리 붙드는 칸이 없다(배포본 모습 그대로).
-  // v3 빨래방(#1181)은 `shutter.intro_open`·`key.intro_carry`로 시작하지만 그 anim이 아직 시트에 없어 붙들 칸이 없다.
-  // 다음 시트 PR이 둘을 붙이면 이 줄은 { shutter: 0, key: 0 }으로 바뀐다.
   it.each([
     ['magpie_nest', magpieJson, magpieArt],
     ['park_fountain', parkJson, parkArt],
-    ['laundromat', laundromatV3Json, laundromatV3Art],
   ])('%s: 배포 화면은 그대로다', (_, screen, art) => {
     expect(createScene(dataOf(screen, art)).heldArt).toEqual({});
+  });
+
+  // v3 빨래방(#1181 시트 PR 3/3)은 `shutter.intro_open`(열린 셔터)·`key.intro_carry`(object gap, 장대 끝 열쇠)로 시작한다.
+  it('laundromat v3: 열린 셔터와 장대 끝 열쇠(gap)를 판을 만들 때부터 붙든다', () => {
+    expect(msOf(createScene(dataOf(laundromatV3Json, laundromatV3Art)))).toEqual({ shutter: 0, gap: 0 });
   });
 });
