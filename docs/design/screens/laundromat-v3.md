@@ -73,6 +73,7 @@
 | `magpie_wake` | p squeak `magpie` | `magpie.awake: false` | `set` `magpie.awake` | change | `squeeze_chicken` + `squeak_text` → `magpie.gya`(hold) → `hanger.fall_hook`(덕트에 걸려 잦아드는 흔들림) → 까치 선반으로 날기 → 말 | `laundromat.magpie_wake` |
 | `magpie_reach` | j stretch `magpie` | `magpie.awake: false` | — | — | `common.reach_wobble` + `stretch_text` (T2) | `laundromat.reach` / `_again` |
 | `magpie_stomp` | m stomp `magpie` | `magpie.awake: false` | — | — | `common.stomp` + `stomp_text` → 덕트 `rattle` → 까치 더 꽉 묾 (T3) | `laundromat.magpie_stomp` / `_again` |
+| `dryer_stomp_doze` | m stomp `dryer_3` | `magpie.awake: false` | — | — | `common.stomp` + `stomp_text` → `dryer_3.duct_shake`(덕트 흔들림 4칸) → `rattle magpie`(T3처럼 문 채 떨림) → `dryer_3.burst` → `sock_head` (10-2 K1 덧) | `laundromat.dryer_stomp` / `_again` |
 | `magpie_coin_high` | j item `coin` → `magpie` | `magpie.awake: false` | — | — | `common.reach_wobble` (T6). `putHint` 없음(결정 4c6e0105) | `laundromat.reach` / `laundromat.coin_reach_again` |
 | `magpie_trade` | j item `coin` → `magpie` | `key.stolen: true`, `key.floor: false` | `set` `magpie.coin`·`key.floor`, `take: ["coin"]` | use | `common.stretch` → `magpie.gya_basket`(hold, 16ms) → `magpie.key_drop`(`object: "key"`, `チャリン`) → `magpie.bite_coin`(hold) + `chirp_text` → 말 (결정 efe78680) | `laundromat.magpie_trade` |
 | `magpie_bribe` | j item `coin` → `magpie` | `magpie.awake: true`, `key.stolen: false` | `set` `magpie.coin`, `take: ["coin"]` | use | `common.stretch` → `magpie.gya_basket` → `magpie.bite_coin`(hold) → 말 (선제 순서) | `laundromat.magpie_bribe` |
@@ -135,7 +136,7 @@
 | `key` | squeak | `squeeze_chicken` + `squeak_text` | `laundromat.key_squeak` |
 | `gap` | stomp / squeak | v2 그대로 | `laundromat.gap_stomp` / `laundromat.gap_squeak` (v2 글 그대로) |
 | `soap_vending` | stretch / squeak | v2 그대로 | v2 키 그대로 |
-| `dryer_3` | 전부 | v2 그대로 (장난감) | v2 키 그대로 |
+| `dryer_3` | 전부 | v2 그대로 (장난감). stomp는 R1 전 규칙 `dryer_stomp_doze`, R1 뒤·R2 전 규칙 `hanger_shake_dryer`(K1)가 먼저 받아서 폴백은 R2 뒤만 | v2 키 그대로 |
 
 - 든 물건이 안 맞는 대상은 화면 규칙 없이 엔진 폴백 ② `item_held`(`char.jjuk.hands_full`)가 받는다(결정 4c31dffc). 위 표의 `vend_coin_back`·`magpie_offer_hanger`·`magpie_show_key`만 일부러 규칙으로 둔 웃음이다.
 - v2 폴백 `magpie.stomp`(수건 출렁)는 지운다. v3은 규칙 `magpie_stomp`가 받는다.
@@ -300,6 +301,13 @@
 - **PM 선호 (Luna 판단)**: 덕트 오려 내기가 들어가면 R1 **전** 건조기 양말 개그(`dryer_3` 폴백)에서도 덕트가 같이 덜컹이게 한다. "건조기 쿵이 덕트를 타고 천장까지 간다"를 R1 전에 그림으로 한 번 심어, R1 뒤 건조기를 다시 밟지 않은 1-1형 플레이도 덮으려는 것이다. 새 칸 0·대사 변화 0일 때만이고, 칸이 늘거나 양말 개그 박자가 흐려지면 뺀다.
   - Kai 의견(뻔함 쪽 이의 없음): R1 전에는 덕트에 걸린 게 없어서, 덕트 덜컹은 "건조기와 덕트가 이어져 있다"까지만 말하고 "옷걸이가 떨어진다"는 말하지 않는다. 정답 예고편이 아니라 빵부스러기 쪽이다.
   - 대신 조건 하나: 덕트가 덜컹일 때 그 위 둥지의 **자는 까치가 아무 반응도 없으면** T3(`magpie_stomp`: 덕트 `rattle` → 까치가 더 꽉 묾)과 어긋난다. 그러면 "덕트가 흔들려도 위에는 아무 일 없다"로 거꾸로 배울 수 있다. 그래서 둘 중 하나로 한다(Luna가 칸 수로 고름): ⓐ 덜컹을 세로 덕트(x 약 360)와 가로 덕트 오른쪽에서 멈추고 둥지·옷걸이 자리(x 약 196~255)까지 보내지 않음, ⓑ 끝까지 보내고 T3의 "더 꽉 묾" 칸을 같이 냄(재사용 0칸). 대사는 양말 줄 그대로다.
+
+#### K1 덧. R1 전 양말 개그에도 덕트 흔들림 (PM 선호, Kai 조건, Luna ⓑ, PR #1253)
+- 1-1형(R1 전 양말을 보고 건조기를 장난감으로 넣어 둠)을 덮으려고, R1 전 건조기 쿵에서도 흔들림이 덕트를 타고 둥지 밑까지 간다. Kai 조건대로 자는 까치는 무반응이 아니라 T3과 같은 `rattle magpie`(문 채 떨리고 안 놓음)다.
+- 규칙 `dryer_stomp_doze`(4-1 표, `magpie_stomp` 바로 뒤, `do` 없음): 쿵 → `dryer_3.duct_shake` → `rattle magpie` → 문 벌컥 → 양말 → 같은 양말 줄. 상태 조건이 있어서 폴백이 아니라 규칙이다(R2 뒤는 까치가 둥지에 없어서 폴백 양말만).
+- 앞 절반(쿵 → 덕트 흔들림 → 둥지 밑)은 K1과 같고 끝만 다르다: R1 전엔 "까치가 꽉 물어서 안 떨어짐", R1 뒤엔 "걸쳐진 옷걸이가 떨어짐". 같은 쿵이 상태에 따라 갈리는 걸 그림으로 한 번 보여 준다.
+- 새 칸 0(시트 칸도 0, #1253 덕트 4칸 재사용 + 코드 흔들기). 양말 줄 셈은 규칙별이라 R2 뒤 폴백에서 첫 줄이 한 번 더 나올 수 있다.
+- 리스크: 쿵 → 문 벌컥 사이가 약 0.7초(덕트 220ms + 까치 흔들기 500ms) 늘어난다. 묶음 2에서 "건조기가 답답하다/길다"가 나오면 ⓐ(덕트를 둥지 앞에서 멈춤, 까치 흔들기 뺌), 그래도 어색하면 뺀다.
 
 #### K2. `magpie_squeak_coin` (4-1 표, `magpie_squeak_awake` 바로 앞)
 | 규칙 키 | 누가 × 대상 | 조건 | `do` | show | 대사 키 |

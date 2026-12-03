@@ -145,6 +145,22 @@
       "note": "T3. 자는 까치 + 문 옷걸이가 같이 떨려도 그대로 물고 있다(rattle magpie, Luna PR #1228 리뷰 6)"
     },
     {
+      "id": "dryer_stomp_doze",
+      "target": "dryer_3",
+      "verb": "stomp",
+      "when": { "flags": { "magpie.awake": false } },
+      "show": [
+        { "anim": ["mukjik", "common.stomp"] },
+        { "fx": ["stomp_text", "mukjik"] },
+        { "anim": ["dryer_3", "duct_shake"] },
+        { "fx": ["rattle", "magpie"] },
+        { "anim": ["dryer_3", "burst"] },
+        { "anim": ["dryer_3", "sock_head"] },
+        { "say": ["mukjik", ["laundromat.dryer_stomp", "laundromat.dryer_stomp_again"]] }
+      ],
+      "note": "R1 전 건조기 쿵(설계 10-2 K1 덧, Luna ⓑ). 흔들림이 덕트를 타고 둥지 밑까지 가고 자는 까치가 T3처럼 같이 떨려도 문다 → 그다음 양말 개그. R2 뒤는 dryer_3 폴백(양말만)"
+    },
+    {
       "id": "magpie_coin_high",
       "target": "magpie",
       "verb": "item",
