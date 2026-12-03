@@ -1297,7 +1297,7 @@ export function runAction(data: SceneData, s: SceneState, action: Action, to: Po
   w.target = null;
   w.walkTicks = 0;
   // 내려놓기(ADR-1031 4절): 쭉이 몸 앞(안 되면 등 뒤)에 놓는다. 내려놓기는 걷지 않으니(행동 상자 없음) 지금 자리 기준이다.
-  if (putItem(prev, s.puzzle, action)) s.placed[action.target] = putPoint(data, s.puzzle, action.target, w);
+  if (putItem(prev, s.puzzle, action)) s.placed[action.target] = putPoint(data, s, action.target, w);
   const first = events[0];
   const leaving = stepDownWalk(data, events, action.char);
   const sb = stompBoard(data, action);
@@ -2126,8 +2126,13 @@ const STAND_POSE: Pose = { walkedPx: null, holding: false, event: null, clockMs:
  * 내려놓은 물건의 놓인 점(상자 아래 가운데, #1066 Luna 리뷰). 발 x에 두면 물건이 쭉이 다리에 가려 안 보인다(v2 동전 0%).
  * 서 있기 몸 상자(시트 `hit`·`anchor`) 앞 끝에서 `APPROACH_GAP` + 물건 폭/2 앞. 그 상자가 걷기 영역(`walkAreaOf`, 양 끝 포함)을
  * 넘으면 등 뒤에 같은 거리로, 둘 다 넘으면 발 x. y는 발 y. 물건 크기는 놓은 뒤 상자(`variants` 반영)다.
+ *
+ * 동료 몸 피하기(#1259, Mia 묶음 2-1 r11: 100엔이 プピ 몸 뒤에 놓여 0px): 앞·등 뒤 후보는 서 있는 동료 몸(걷는 중이면 목표 자리)과
+ * `APPROACH_GAP` 넘게 떨어져야 한다. 둘 다 막히면 동료 몸 양옆 후보 중 걷기 영역 안·안 겹치는 것 가운데 발 x에 가장 가까운 것
+ * (같으면 왼쪽). 그것도 없으면 예전 규칙(앞 → 등 뒤 → 발 x) 그대로다.
  */
-function putPoint(data: SceneData, puzzle: PuzzleState, id: string, w: Walker): Point {
+function putPoint(data: SceneData, s: SceneState, id: string, w: Walker): Point {
+  const puzzle = s.puzzle;
   const foot = { x: Math.round(w.x), y: w.y };
   const box = hotspotBox(data.screen, puzzle, id);
   if (!box) return foot;
@@ -2137,11 +2142,37 @@ function putPoint(data: SceneData, puzzle: PuzzleState, id: string, w: Walker): 
   const right = body.left + body.width + APPROACH_GAP + half;
   const left = body.left - APPROACH_GAP - half;
   const area = walkAreaOf(data.screen);
-  for (const x of w.facing === 1 ? [right, left] : [left, right]) {
+  const inArea = (x: number): boolean => {
     const b = placedBox(box, { x, y: w.y });
-    if (b.left >= area.left && b.left + b.width - 1 <= area.right) return { x, y: w.y };
+    return b.left >= area.left && b.left + b.width - 1 <= area.right;
+  };
+  const mates = mateBodies(data, s, PICKER).map((b) => ({ left: b.left - APPROACH_GAP, top: b.top, width: b.width + APPROACH_GAP * 2, height: b.height }));
+  const clear = (x: number): boolean => !mates.some((m) => boxesOverlap(placedBox(box, { x, y: w.y }), m));
+  const ordered = w.facing === 1 ? [right, left] : [left, right];
+  for (const x of ordered) if (inArea(x) && clear(x)) return { x, y: w.y };
+  let best: number | null = null;
+  for (const m of mates) {
+    // 놓인 상자 왼쪽 = round(x − 폭/2). 동료 상자(틈 포함) 바로 왼쪽·오른쪽에 붙는 x.
+    for (const x of [m.left - half - 1, m.left + m.width + half]) {
+      if (!inArea(x) || !clear(x)) continue;
+      if (best === null || Math.abs(x - foot.x) < Math.abs(best - foot.x) || (Math.abs(x - foot.x) === Math.abs(best - foot.x) && x < best)) best = x;
+    }
   }
+  if (best !== null) return { x: best, y: w.y };
+  for (const x of ordered) if (inArea(x)) return { x, y: w.y };
   return foot;
+}
+
+/** `char`를 뺀 동료 몸(걷는 중이면 목표 자리의 서 있기 상자, 아니면 지금 판정 몸). `standAside`와 같은 규칙이다. */
+function mateBodies(data: SceneData, s: SceneState, char: CharacterId): HitBox[] {
+  const now = bodies(data, s);
+  const out: HitBox[] = [];
+  for (const c of CHARACTERS) {
+    if (c.id === char) continue;
+    const o = s.walkers[c.id];
+    out.push(o.target ? characterHitBox(characterDef(c.id), o.target.x, o.target.y, o.facing) : now[c.id]);
+  }
+  return out;
 }
 
 function putItem(before: PuzzleState, after: PuzzleState, action: Action): boolean {
