@@ -6,10 +6,16 @@ import type { CharactersData, ScreenData } from '../../src/core/puzzle/types';
 
 // #67 / PR #822 review (Theo): pin the reactionReport warnings on a toy screen derived from laundromat.
 // Since laundromat v2 (#1031) soap_vending is a chain object and dryer_3 is the only toy (v3 #1181 keeps it, design laundromat-v3.md 4-5), so the decoy here is dryer_3.
+// v3 K1 (design 10-2) gave dryer_3 one chain rule (`hanger_shake_dryer`, only while the hanger hangs on the duct), so `toy()` drops it to keep a pure toy for the warning test.
 const dir = (rel: string): string => fileURLToPath(new URL(rel, import.meta.url));
 const load = <T>(p: string): T => JSON.parse(readFileSync(p, 'utf8')) as T;
 const characters = load<CharactersData>(dir('../../content/characters.json'));
 const base = (): ScreenData => load<ScreenData>(dir('../../content/screens/laundromat.json'));
+const toy = (): ScreenData => {
+  const s = base();
+  s.rules = s.rules.filter((r) => r.target !== 'dryer_3');
+  return s;
+};
 
 describe('reactionReport', () => {
   it('counts decoy actions taken at reached states', () => {
@@ -19,7 +25,7 @@ describe('reactionReport', () => {
   });
 
   it('warns when a decoy fallback does gauge', () => {
-    const s = base();
+    const s = toy();
     s.fallbacks!.dryer_3!.stretch!.do = { gauge: -1 };
     expect(reactionReport(s, characters).warnings.join('\n')).toContain('dryer_3.stretch');
   });

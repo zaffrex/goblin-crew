@@ -232,6 +232,18 @@
       "note": "빈 부리 까치. 고개 돌림은 smug 그대로"
     },
     {
+      "id": "magpie_squeak_coin",
+      "target": "magpie",
+      "verb": "squeak",
+      "when": { "flags": { "magpie.coin": true } },
+      "show": [
+        { "anim": ["ppik", "common.squeeze_chicken"] },
+        { "fx": ["squeak_text", "ppik"] },
+        { "say": ["ppik", ["laundromat.magpie_squeak", "laundromat.magpie_squeak_coin_again"]] }
+      ],
+      "note": "K2(설계 10-2). 100엔 문 까치. T5와 같고 두 번째 줄만 '되찾을 것 없음' 쪽으로. 거래 길(R6 뒤)도 magpie.coin이라 여기로 온다"
+    },
+    {
       "id": "magpie_squeak_awake",
       "target": "magpie",
       "verb": "squeak",
@@ -283,6 +295,22 @@
         { "say": ["mukjik", "laundromat.hanger_shake"] }
       ],
       "note": "R2. 쿵 → 건조기 덜컹 → 옷걸이 떨어짐(drop 330ms). 덕트 세로·가로 흔들림 칸은 시트 PR(덕트가 배경이라 장식 물건으로 오려야 함)"
+    },
+    {
+      "id": "hanger_shake_dryer",
+      "target": "dryer_3",
+      "verb": "stomp",
+      "chain": "change",
+      "when": { "flags": { "magpie.awake": true, "hanger.down": false } },
+      "do": { "set": { "hanger.down": true } },
+      "show": [
+        { "anim": ["mukjik", "common.stomp"] },
+        { "fx": ["stomp_text", "mukjik"] },
+        { "fx": ["rattle", "dryer_3"] },
+        { "anim": ["hanger", "drop"] },
+        { "say": ["mukjik", "laundromat.hanger_shake"] }
+      ],
+      "note": "K1(설계 10-2). R2의 다른 길: 덕트에 옷걸이가 걸린 동안 건조기 쿵이 덕트를 흔들어 떨어뜨린다. 그 밖(R1 전·R2 뒤)은 dryer_3 폴백 양말 그대로. 문 벌컥·양말은 안 넣는다(Luna #1251)"
     },
     {
       "id": "hanger_flatten",
