@@ -279,10 +279,11 @@
         { "anim": ["mukjik", "common.stomp"] },
         { "fx": ["stomp_text", "mukjik"] },
         { "fx": ["rattle", "dryer_3"] },
+        { "anim": ["dryer_3", "duct_shake"] },
         { "anim": ["hanger", "drop"] },
         { "say": ["mukjik", "laundromat.hanger_shake"] }
       ],
-      "note": "R2. 쿵 → 건조기 덜컹 → 옷걸이 떨어짐(drop 330ms). 덕트 세로·가로 흔들림 칸은 시트 PR(덕트가 배경이라 장식 물건으로 오려야 함)"
+      "note": "R2. 쿵 → 건조기 덜컹 → 덕트 흔들림(duct_shake 220ms, 장식 물건 duct) → 옷걸이 떨어짐(drop 330ms)"
     },
     {
       "id": "hanger_flatten",
