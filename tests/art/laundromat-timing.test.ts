@@ -15,8 +15,8 @@ import { join } from 'node:path';
 import { TICK_MS } from '../../src/core/config';
 import { CHARACTERS } from '../../src/core/characters';
 import type { Action, CharactersData, ScreenData } from '../../src/core/puzzle/types';
-import { activeFx, boardDrop, charPose, createScene, isBusy, sceneLayout, sceneTap, sceneTick, shownFlags, type SceneData, type SceneState } from '../../src/core/scene';
-import { parseSceneArt } from '../../src/core/sceneArt';
+import { activeFx, boardDrop, charPose, createScene, isBusy, sceneArtView, sceneLayout, sceneTap, sceneTick, shownFlags, type SceneData, type SceneState } from '../../src/core/scene';
+import { animFrameBox, animTicks, parseSceneArt } from '../../src/core/sceneArt';
 import { parseSpriteMeta, spriteBeak, spriteFacing } from '../../src/core/sprite';
 import { parsePropFxMeta, sourcePlace } from '../../src/core/propFx';
 import { decodeIndexed } from './png';
@@ -289,5 +289,81 @@ describe('laundromat v2 픽스처 C7 ⑥ 바람 끝: 낀 동전 keep 상자를 �
     expect(frame1Gap, '칸 1이 안 그려짐').not.toBeNull();
     expect(frame1Gap!).toBeGreaterThanOrEqual(1);
     expect(frame1Gap!, '칸 1 줄 끝이 보풀에서 멀어짐(보풀을 안 가리킴)').toBeLessThanOrEqual(5);
+  });
+});
+
+// v3 R1(#1181 시트 PR 1/3, 이야기 글 7-2 R1): プピ × 자는 까치 → `magpie.gya`(hold) → `magpie.fall_hook`(object hanger) → `magpie.fly_shelf`.
+// PM #1219 리뷰: ギャッ 칸이 `fall_hook` 끝까지 남는지. Luna 7-2: 날기는 걸린 옷걸이를 가로지르지 않는다(오른쪽 밖으로 돌아 아래로).
+describe('laundromat v3 R1 까치 깸: ギャッ → 옷걸이 걸림 → 바구니로 (#1181)', () => {
+  type Box = { left: number; top: number; width: number; height: number };
+  const frameBox = (i: number): Box => {
+    const f = sheet.frames[i]!;
+    return { left: f.at[0], top: f.at[1], width: f.src[2], height: f.src[3] };
+  };
+  const overlaps = (a: Box, b: Box): boolean =>
+    a.left < b.left + b.width && b.left < a.left + a.width && a.top < b.top + b.height && b.top < a.top + a.height;
+  const center = (b: Box): [number, number] => [b.left + b.width / 2, b.top + b.height / 2];
+
+  /** R1 직전(정답 첫 수 R5까지)에서 R1을 탭하고, 틱마다 (재생 중 이벤트, 까치 칸, 옷걸이 칸, 옷걸이 없음)을 모은다. */
+  function r1Ticks(): { ev: string; magpie: Box | null; hanger: Box | null; hangerAbsent: boolean }[] {
+    const s = createScene(sceneData);
+    while (stillBusy(s)) sceneTick(sceneData, s);
+    const [r5, r1] = sceneData.screen.solution!;
+    tapAndWait(s, r5!, 'mouse');
+    const plan = planAction(sceneData.screen, sceneLayout(sceneData, s), r1!, 'mouse', {});
+    const out: ReturnType<typeof r1Ticks> = [];
+    for (const t of plan.taps) {
+      expect(sceneTap(sceneData, s, t.at, 0, false).kind).toBe('intent');
+      while (stillBusy(s)) {
+        sceneTick(sceneData, s);
+        const ev = s.current?.ev;
+        const view = sceneArtView(sceneData, s);
+        const absent = view.absent!;
+        out.push({
+          ev: !ev ? 'idle' : ev.type === 'anim' ? `${ev.target}.${ev.name}` : ev.type,
+          magpie: animFrameBox(sheet, view, 'magpie'),
+          hanger: animFrameBox(sheet, view, 'hanger'),
+          hangerAbsent: absent('hanger'),
+        });
+      }
+    }
+    return out;
+  }
+
+  it.skipIf(!has('magpie.gya', 'magpie.fall_hook', 'magpie.fly_shelf'))('ギャッ은 1틱 hold이고, fall_hook 내내 둥지에 입 벌린 채 남는다', () => {
+    expect(animTicks(sheet.anims['magpie.gya']!)).toBe(1);
+    expect(sheet.anims['magpie.gya']!.hold).toBe(true);
+    const gya = frameBox(sheet.anims['magpie.gya']!.frames[0]!);
+    const ticks = r1Ticks();
+    const fall = ticks.filter((t) => t.ev === 'magpie.fall_hook');
+    expect(fall.length).toBe(animTicks(sheet.anims['magpie.fall_hook']!));
+    for (const t of fall) expect(t.magpie).toEqual(gya);
+    // 옷걸이는 fall_hook 전에는 안 그리고(까치 그림의 일부), 첫 틱은 반쯤 떨어진 칸이다(부리 옷걸이와 한 틱 두 개 0).
+    const firstFall = ticks.findIndex((t) => t.ev === 'magpie.fall_hook');
+    for (const t of ticks.slice(0, firstFall)) expect(t.hangerAbsent && t.hanger === null, t.ev).toBe(true);
+    expect(fall[0]!.hanger).toEqual(frameBox(sheet.anims['magpie.fall_hook']!.frames[0]!));
+  });
+
+  it.skipIf(!has('magpie.fall_hook', 'magpie.fly_shelf'))('날기 칸은 걸린 옷걸이(까딱 칸 포함)와 안 겹치고, 칸 사이 가운데 이동 ≤ 21px(R3)', () => {
+    const hooked = sheet.anims['magpie.fall_hook']!.frames.slice(1).map(frameBox);
+    const fly = sheet.anims['magpie.fly_shelf']!.frames.map(frameBox);
+    for (const [i, b] of fly.entries()) for (const h of hooked) expect(overlaps(b, h), `fly_shelf 칸 ${i}`).toBe(false);
+    for (let i = 1; i < fly.length; i++) {
+      const [ax, ay] = center(fly[i - 1]!), [bx, by] = center(fly[i]!);
+      expect(Math.hypot(bx - ax, by - ay), `fly_shelf 칸 ${i - 1} → ${i}`).toBeLessThanOrEqual(21);
+    }
+    // 마지막 칸 = 빈 바구니 위 앉은 까치(멈춘 모습)라 끝나도 안 튄다.
+    const ticks = r1Ticks();
+    const flyTicks = ticks.filter((t) => t.ev === 'magpie.fly_shelf');
+    expect(flyTicks.at(-1)!.magpie).toEqual(fly.at(-1));
+  });
+
+  it.skipIf(!has('magpie.gya', 'magpie.fall_hook', 'magpie.fly_shelf'))(`R1 까치·옷걸이 연출 합 ≤ H5 ${H5_MAX_MS}ms`, () => {
+    const sum = totalMs('magpie.gya') + totalMs('magpie.fall_hook') + totalMs('magpie.fly_shelf');
+    expect(sum).toBeLessThanOrEqual(H5_MAX_MS);
+  });
+
+  it.skipIf(!has('hanger.drop'))('R2 옷걸이 떨어짐은 설계 330ms(이야기 글 2-1 R2)', () => {
+    expect(totalMs('hanger.drop')).toBe(330);
   });
 });
