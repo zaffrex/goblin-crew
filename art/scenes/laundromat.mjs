@@ -33,6 +33,10 @@ import { stamp } from '../lib/texture.mjs';
 import { NEST_V3_LOOP } from './laundromat.nest-v3.mjs';
 import { coinFace, coinInReturn, magpieSitCoin } from './laundromat.coin-face.mjs';
 import { ANCHOR_ORIGIN } from '../scene-build.mjs';
+import { GAP_HOOK_DRAG } from './laundromat.gap-hook.mjs';
+import { LEAN_ANIM, leanKeyOnly, leanFallen } from './laundromat.lean-hanger.mjs';
+import { SNATCH_ANIM } from './laundromat.magpie-snatch.mjs';
+import { BEAK_KEY_ROWS, BEAK_KEY_LEGEND } from './laundromat.objects.mjs';
 
 // ── 히트 상자(content/screens/laundromat.json과 같은 값. 다르면 빌드 picture 검사가 "겹치지 않는다"로 잡는다)
 const SHUTTER_BOX = [SHUTTER.x, SHUTTER.y, SHUTTER.w, SHUTTER.h];
@@ -158,8 +162,6 @@ const triFloor = (img) => triHangerFloor(img, HANGER_FLOOR.tri.x, HANGER_FLOOR.t
 const flatFloor = (img) => flatHangerFloor(img, HANGER_FLOOR.flat.x, HANGER_FLOOR.flat.y);
 const triCarry = (img) => triHangerCarry(img, 1, 1);
 const flatCarry = (img) => flatHangerCarry(img, 1, 1);
-/** R4 뒤 쓰러진 납작 옷걸이(장식 `hanger_used`, Luna PR #1228 리뷰 5) */
-const USED_FLAT_AT = { x: 158, y: 240 };
 
 // 가게 바닥 열쇠(O1 그대로): 기본 = R4_keep 벽 밑, key.stolen = R6 바구니 밑(Luna PR #1228 리뷰 5).
 const KEY_FLOOR = { keep: { x: 204, y: 237 }, stolen: { x: 226, y: 237 } };
@@ -201,6 +203,50 @@ const triAt = (y) => (img) => triHangerFloor(img, HANGER_FLOOR.tri.x, y);
 const HANGER_DROP = { ms: [60, 40, 40, 40, 40, 110], frames: [hooked(1), triAt(80), triAt(118), triAt(165), triAt(212), triFloor] };
 // R3 `hanger.flatten`: 쿵 → 세모가 한 박자 버티다 납작(H3). 두 칸 다 멈춘 모습 칸이라 새 칸 0.
 const HANGER_FLATTEN = { ms: [60, 120], frames: [triFloor, flatFloor] };
+
+// ── R4·R4'·R6·T7 anim (#1181 시트 PR 2/3, 이야기 글 7-2). 손그림 0칸: #1230 끌어오기·#1235 벽에 기댐·#1240 낚아채기 칸을 그대로 쓰고,
+//   떨어지는 열쇠 두 줄만 있는 칸(세운 열쇠·부리 열쇠·O1)을 옮겨 찍는다.
+// R4 `gap.hook_drag`: G1 걸림 → 당김 → G2 끌려옴 → 작은 별(Luna 900ms). 쭉이 `pull_back` 칸 신호로 겹쳐 돈다.
+//   hold를 안 건다: 끝나면 `gap`이 비고(key.in) 바로 `gap.lean`(hanger_used) 첫 칸이 틈 앞에서 열쇠를 들어 올린다. hold면 G2 열쇠가 남아 두 개다.
+//   당김 칸(G1 3px 아래)은 철사 접힌 끝 외곽선이 화면 맨 아래 줄(269)에 닿는다(빌드 8절 개정 10). 그 줄만 외곽선 없이 철사 몸으로 끝낸다.
+const openBottom = (draw) => (img) => {
+  const t = new Image(W, H);
+  draw(t);
+  for (let x = 0; x < W; x++) {
+    if (t.get(x, H - 1) !== C.ink) continue;
+    const up = t.get(x, H - 2);
+    t.set(x, H - 1, up !== C.ink ? up : EMPTY);
+  }
+  img.blit(t, 0, 0);
+};
+const HOOK_DRAG = { ...GAP_HOOK_DRAG, frames: GAP_HOOK_DRAG.frames.map(openBottom) };
+// R4 `gap.lean`·`gap.lean_glint`·`gap.lean_fall`(object hanger_used): 결정 82501dad 그대로(챔질 330 hold · 반짝 316 hold · 쓰러짐 1틱).
+// R4' `magpie.peek`·`snatch`·`fly_basket`: 결정 74ccae8b 그대로(980 · 226 hold · 310).
+// R4_keep `gap.key_fall`(object key): 갈고리에서 빠진 세운 열쇠가 바로 밑으로 떨어져 눕는다 → 벽 밑 바닥 열쇠(멈춘 모습 204,237).
+//   열쇠 자기 anim이라 바닥 열쇠가 이 anim 시작에 나타난다(형식 4-2 (a)). 틈 앞(x 90~120)에는 안 떨어진다(7-2).
+const KEY_FALL = {
+  ms: [40, 40, 100],
+  frames: [(img) => leanKeyOnly(img, 2, 6), (img) => leanKeyOnly(img, 6, 13), (img) => keyTag(img, KEY_FLOOR.keep.x, KEY_FLOOR.keep.y)],
+};
+// R6 `magpie.gya_basket`: 바구니 자리 ギャッ 빈 부리 1틱 hold(결정 efe78680). R1 칸을 옮겨 찍기(0칸).
+const GYA_BASKET = { ms: [16], frames: [(img) => magpieGya(img, SHELF_SIT.x, SHELF_SIT.y)], hold: true };
+// R6 `magpie.key_drop`(object key): 부리 열쇠(BEAK_KEY 5×10, 외곽선째)가 바구니 밑으로 곧장 → 바구니 밑 바닥 열쇠(멈춘 모습 226,237).
+//   부리 열쇠 자리 = 앉은 까치 상자 + (18, 1) = 249,135. 떨어짐이라 칸 사이 21px를 넘는다(R3 예외, `hanger.drop`과 같음).
+//   ①+② ≤ 39틱(결정 efe78680): 1 + 14 = 15틱.
+const BEAK_KEY_AT = { x: SHELF_SIT.x + 18, y: SHELF_SIT.y + 1 };
+const beakKeyAt = (dy) => (img) => {
+  const t = new Image(5, 10);
+  stamp(t, 0, 0, BEAK_KEY_ROWS, BEAK_KEY_LEGEND);
+  img.blit(outlined(t), BEAK_KEY_AT.x - 1, BEAK_KEY_AT.y - 1 + dy);
+};
+const KEY_DROP = {
+  ms: [40, 40, 40, 100],
+  frames: [beakKeyAt(28), beakKeyAt(60), beakKeyAt(88), (img) => keyTag(img, KEY_FLOOR.stolen.x, KEY_FLOOR.stolen.y)],
+};
+// R6 `magpie.bite_coin`: 100엔 문 앉은 까치(= 멈춘 모습), hold(결정 efe78680 3).
+const BITE_COIN = { ms: [100], frames: [sitShelfCoin], hold: true };
+// T7 `magpie.snub`: 열쇠 문 채 홱 등 돌림(결정 7eddc391). [열쇠 문 칸, 뒤집은 열쇠 문 칸]. hold라 대사 동안 등 돌린 채다.
+const SNUB = { ms: [80, 400], frames: [sitShelfKey, (img) => magpieSitKey(img, { ...SHELF_SIT, flip: true })], hold: true };
 
 // ═════════════ 셔터 (`shutter`, 시트 2/2-c1) ═════════════
 // 클리어 마지막 박자(설계 4절 6, 12절 4) `shutter.roll_up`: 잠긴 판이 통 속으로 감겨 올라가고 그 밑으로 새벽 거리가 드러난다.
@@ -352,8 +398,9 @@ export const SPILL_BOX_PATHS = BOX_PATHS;
 const OBJECTS = {
   // 장식 둥지(대상 없음): 옷걸이로 엮은 v3 둥지 + 병뚜껑 별 반복(결정 c34b360b). 덕트 윗면 y 52에 얹힌다.
   nest: { ids: [], draw: NEST_V3_LOOP.frames[0], loop: NEST_V3_LOOP },
-  // R4 뒤 옷걸이(장식, 형식 15절, 결정 ea3021a6). 그 전에는 안 그린다. 기댐·반짝·쓰러짐 anim은 다음 시트 PR.
-  hanger_used: { ids: [], draw: null, states: [{ when: { flags: { 'hanger.used': true } }, draw: (img) => flatHangerFloor(img, USED_FLAT_AT.x, USED_FLAT_AT.y) }] },
+  // R4 뒤 옷걸이(장식, 형식 15절, 결정 ea3021a6). 그 전에는 안 그린다. 기댐·반짝·쓰러짐은 `gap.lean*`(object hanger_used)이 그린다.
+  //   멈춘 모습 = `gap.lean_fall` 칸(leanFallen, 158,240)이라 쓰러짐 1틱 뒤 안 튄다.
+  hanger_used: { ids: [], draw: null, states: [{ when: { flags: { 'hanger.used': true } }, draw: leanFallen }] },
   // 들 물건 옷걸이: R1 뒤 덕트에 걸림(present가 magpie.awake부터) → 바닥 세모 → 납작. 첫 일치라 납작 줄이 앞.
   hanger: {
     draw: HOOKED_LOOP.frames[0],
@@ -403,6 +450,18 @@ const ANIMS = {
   'magpie.fly_shelf': FLY_SHELF,
   'hanger.drop': HANGER_DROP,
   'hanger.flatten': HANGER_FLATTEN,
+  'gap.hook_drag': HOOK_DRAG,
+  'gap.lean': { object: 'hanger_used', ...LEAN_ANIM.lean },
+  'gap.lean_glint': { object: 'hanger_used', ...LEAN_ANIM.lean_glint },
+  'gap.lean_fall': { object: 'hanger_used', ...LEAN_ANIM.lean_fall },
+  'gap.key_fall': { object: 'key', ...KEY_FALL },
+  'magpie.peek': SNATCH_ANIM.peek,
+  'magpie.snatch': SNATCH_ANIM.snatch,
+  'magpie.fly_basket': SNATCH_ANIM.fly_basket,
+  'magpie.gya_basket': GYA_BASKET,
+  'magpie.key_drop': { object: 'key', ...KEY_DROP },
+  'magpie.bite_coin': BITE_COIN,
+  'magpie.snub': SNUB,
   'gap.glint': GLINT,
   'gap.nudge': NUDGE,
   'shutter.roll_up': ROLL_UP,

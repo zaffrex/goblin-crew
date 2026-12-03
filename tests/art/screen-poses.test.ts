@@ -144,22 +144,10 @@ function missingObjectAnims(screen: ScreenData): string[] | null {
 const MISSING_OBJECT_ANIMS: Record<string, string[]> = {
   magpie_nest: [],
   park_fountain: [],
-  // v3 화면 JSON(#1181)이 먼저 들어가고 v3 새 anim은 다음 시트 PR이 붙인다. 칸은 #1212~#1226에서 다 그렸다(새 손그림 0).
+  // v3 화면 JSON(#1181)이 먼저 들어가고 v3 새 anim은 시트 PR이 붙인다. 1/3 R1~R3, 2/3 R4·R4'·R6·T7. 남은 넷은 3/3(진입·셔터).
   laundromat: [
-    'gap.hook_drag',
-    'gap.key_fall',
     'gap.key_slip',
-    'gap.lean',
-    'gap.lean_fall',
-    'gap.lean_glint',
     'key.intro_carry',
-    'magpie.bite_coin',
-    'magpie.fly_basket',
-    'magpie.gya_basket',
-    'magpie.key_drop',
-    'magpie.peek',
-    'magpie.snatch',
-    'magpie.snub',
     'shutter.intro_open',
     'shutter.roll_down',
   ],
