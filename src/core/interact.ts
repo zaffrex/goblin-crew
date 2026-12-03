@@ -102,6 +102,13 @@ export interface WorldTarget extends HitTarget {
 /** 캐릭터가 서는 자리·핫스팟과 같은 거리(0)로 겹치면 캐릭터가 이긴다. 그림도 앞에 있다. */
 const CHAR_Z_BASE = 10_000;
 
+/**
+ * 내려놓은 물건(`placed`)은 다른 핫스팟·자리(z 0)와 같은 거리로 겹치면 이긴다. 그림도 물건 뒤층 맨 끝에 그린다
+ * (`liftPlaced`, 결정 9b21b80c). 없으면 id 사전순이라 빨래방에서 놓인 `hanger`의 왼쪽이 `gap`에 졌다(#1264 Luna 리뷰).
+ * 사람보다는 아래다(그림도 사람 아래).
+ */
+const PLACED_Z = 1;
+
 const toHitBox = ([left, top, width, height]: Box): HitBox => ({ left, top, width, height });
 
 function flagsMatch(puzzle: PuzzleState, flags: Record<string, boolean>): boolean {
@@ -213,7 +220,7 @@ export function worldTargets(ctx: TapContext, ui: UiState): WorldTarget[] {
   }
   for (const id of Object.keys(ctx.screen.hotspots)) {
     const box = hotspotBox(ctx.screen, ctx.puzzle, id, ctx.placed);
-    if (box) out.push({ id: `hotspot:${id}`, kind: 'hotspot', ref: id, box, z: 0 });
+    if (box) out.push({ id: `hotspot:${id}`, kind: 'hotspot', ref: id, box, z: ctx.placed?.[id] ? PLACED_Z : 0 });
   }
   return out;
 }
