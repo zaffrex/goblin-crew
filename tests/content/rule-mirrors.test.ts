@@ -14,10 +14,22 @@ type Rule = {
   show?: unknown;
 };
 
-/** [화면, 원본 규칙 id, 거울 규칙 id] */
-const MIRRORS: [screen: string, source: string, mirror: string][] = [
+/**
+ * [화면, 원본 규칙 id, 거울 규칙 id, 조건만 더 좁혀도 되는가]
+ * `narrowerWhen`이면 거울의 `when`은 원본 `when`을 다 담고 조건을 더 붙일 수 있다.
+ * 나머지(동사·`do`·`show`)는 글자 그대로 같아야 한다.
+ */
+const MIRRORS: [
+  screen: string,
+  source: string,
+  mirror: string,
+  narrowerWhen?: true,
+][] = [
   ["park_fountain", "jacket_ground_stomp", "pigeons_stomp_wet"],
   ["park_fountain", "pigeons_perch", "pigeons_stomp_perch"],
+  // K1(설계 laundromat-v3 10-2, 결정 a1bb218d): 건조기 쿵도 R2. 연출·대사는 `hanger_shake`와 같고
+  // 조건에 `magpie.awake: true`만 더 붙는다. `hanger_shake`에만 칸을 더하면 K1이 몰래 갈라진다(#1254 Kai 리뷰).
+  ["laundromat", "hanger_shake", "hanger_shake_dryer", true],
 ];
 
 const rulesOf = (screen: string): Rule[] =>
@@ -39,7 +51,7 @@ const behaviour = (r: Rule) => ({
 });
 
 describe("rule mirrors: same reaction, different target", () => {
-  for (const [screen, source, mirror] of MIRRORS) {
+  for (const [screen, source, mirror, narrowerWhen] of MIRRORS) {
     it(`${screen}: ${mirror} mirrors ${source}`, () => {
       const rules = rulesOf(screen);
       const a = rules.find((r) => r.id === source);
@@ -47,7 +59,18 @@ describe("rule mirrors: same reaction, different target", () => {
       expect(a, `${source} missing`).toBeDefined();
       expect(b, `${mirror} missing`).toBeDefined();
       expect(b!.target).not.toBe(a!.target);
-      expect(behaviour(b!)).toEqual(behaviour(a!));
+      if (narrowerWhen) {
+        expect(
+          b!.when,
+          `${mirror} must keep every ${source} condition`,
+        ).toMatchObject(a!.when ?? {});
+        expect({ ...behaviour(b!), when: null }).toEqual({
+          ...behaviour(a!),
+          when: null,
+        });
+      } else {
+        expect(behaviour(b!)).toEqual(behaviour(a!));
+      }
     });
   }
 });
