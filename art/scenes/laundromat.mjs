@@ -13,7 +13,7 @@
 // 바닥 쪽 외곽선은 안 두른다: 아래 끝이 바닥 그림자·빛 띠 줄과 붙어 있어서 ink 줄이 그 줄을 덮는다.
 // 1번 세탁기는 v3에서 다시 배경이다(핫스팟 없음, 설계 1절). v2 `washer.spin` 때문에 물건으로 뺐던 것을 되돌렸다.
 //
-// 그리는 순서(엔진은 층마다 objects 순서대로, tests/art/draw-order.test.ts): nest < hanger_used < hanger < magpie < shutter < gap < key.
+// 그리는 순서(엔진은 층마다 objects 순서대로, tests/art/draw-order.test.ts): duct < nest < hanger_used < hanger < magpie < shutter < gap < key.
 //   둥지 → 걸린 옷걸이 → 그 앞 까치(R1 뒤 날기가 옷걸이 앞), 틈 속 열쇠는 셔터 판 위(#917).
 
 import { Image, EMPTY, C } from '../lib/pixel.mjs';
@@ -37,6 +37,7 @@ import { GAP_HOOK_DRAG } from './laundromat.gap-hook.mjs';
 import { LEAN_ANIM, leanKeyOnly, leanFallen } from './laundromat.lean-hanger.mjs';
 import { SNATCH_ANIM } from './laundromat.magpie-snatch.mjs';
 import { BEAK_KEY_ROWS, BEAK_KEY_LEGEND } from './laundromat.objects.mjs';
+import { ductShakeFrame, DUCT_SHAKE_POSES, DUCT_SHAKE_MS } from './laundromat.duct-shake.mjs';
 
 // ── 히트 상자(content/screens/laundromat.json과 같은 값. 다르면 빌드 picture 검사가 "겹치지 않는다"로 잡는다)
 const SHUTTER_BOX = [SHUTTER.x, SHUTTER.y, SHUTTER.w, SHUTTER.h];
@@ -79,8 +80,8 @@ const [WX, WY] = WASHER_BOX;
 const WASHER_OPEN_BOX = [WX + WASHER_OPEN_SPAN.dx, WY, WASHER_OPEN_SPAN.w, WASHER_BOX[3]];
 const washerOpenRaw = (img) => washer(img, WX, WY, { n: 1, door: 'open' });
 
-function drawBg(img) {
-  room(img);
+function drawBg(img, { duct = true } = {}) {
+  room(img, { duct });
   for (let i = 0; i < 4; i++) washer(img, ROW.x0 + i * ROW.pitch + 1, ROW.y, { n: i + 1, door: ROW_DOORS[i] });
   outsideOf(img, shutterLocked, SHUTTER_BOX);
   outsideOf(img, dryerStill, DRYER_BOX);
@@ -245,6 +246,10 @@ const triAt = (y) => (img) => triHangerFloor(img, HANGER_FLOOR.tri.x, y);
 const HANGER_DROP = { ms: [60, 40, 40, 40, 40, 110], frames: [hooked(1), triAt(80), triAt(118), triAt(165), triAt(212), triFloor] };
 // R3 `hanger.flatten`: 쿵 → 세모가 한 박자 버티다 납작(H3). 두 칸 다 멈춘 모습 칸이라 새 칸 0.
 const HANGER_FLATTEN = { ms: [60, 120], frames: [triFloor, flatFloor] };
+// R2 `dryer_3.duct_shake`(object duct): 건조기 덜컹 → 세로 덕트 → 가로 덕트 혹이 걸린 옷걸이 밑까지(laundromat.duct-shake.mjs).
+//   `hanger.drop` 바로 앞. 손그림 0칸(배경 덕트 옮겨 찍기), 4칸 220ms. 끝나면 `duct`가 다시 안 그려져 배경 덕트 그대로다.
+const bgNoDuct = (img) => drawBg(img, { duct: false });
+const DUCT_SHAKE = { ms: DUCT_SHAKE_MS, frames: DUCT_SHAKE_POSES.map((p) => ductShakeFrame(bgNoDuct, p)) };
 
 // ── R4·R4'·R6·T7 anim (#1181 시트 PR 2/3, 이야기 글 7-2). 손그림 0칸: #1230 끌어오기·#1235 벽에 기댐·#1240 낚아채기 칸을 그대로 쓰고,
 //   떨어지는 열쇠 두 줄만 있는 칸(세운 열쇠·부리 열쇠·O1)을 옮겨 찍는다.
@@ -442,6 +447,8 @@ export const SPILL_BOX_PATHS = BOX_PATHS;
 
 // ═════════════ 물건 ═════════════
 const OBJECTS = {
+  // 덕트 흔들림 칸만 그리는 장식(형식 15·16절). 덕트는 배경에 있어 평소 안 그린다. 둥지·옷걸이·까치보다 먼저(뒤) 그린다.
+  duct: { ids: [], draw: null },
   // 장식 둥지(대상 없음): 옷걸이로 엮은 v3 둥지 + 병뚜껑 별 반복(결정 c34b360b). 덕트 윗면 y 52에 얹힌다.
   nest: { ids: [], draw: NEST_V3_LOOP.frames[0], loop: NEST_V3_LOOP },
   // R4 뒤 옷걸이(장식, 형식 15절, 결정 ea3021a6). 그 전에는 안 그린다. 기댐·반짝·쓰러짐은 `gap.lean*`(object hanger_used)이 그린다.
@@ -494,6 +501,7 @@ const ANIMS = {
   'magpie.gya': GYA_ON_NEST,
   'magpie.fall_hook': { object: 'hanger', ...FALL_HOOK },
   'magpie.fly_shelf': FLY_SHELF,
+  'dryer_3.duct_shake': { object: 'duct', ...DUCT_SHAKE },
   'hanger.drop': HANGER_DROP,
   'hanger.flatten': HANGER_FLATTEN,
   'gap.hook_drag': HOOK_DRAG,
