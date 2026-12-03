@@ -1047,7 +1047,14 @@ function stepOffPoint(
   if (events.some((e) => (e.type === 'walk' || e.type === 'place' || e.type === 'release') && e.char === char)) return null;
   if (events.some((e) => e.type === 'faint' || e.type === 'clear')) return null;
   const high = tb.top + tb.height <= HIGH_TARGET_LINE;
-  const low = high ? lowPuzzleTargets(data, after, s.placed, action.target) : lowTargets(data, after, s.placed, action.target);
+  // 방금 행동이 만든 낮은 그림(#1181 Luna 실측)은 비켜 설 조건과 피할 목록에 둘 다 넣는다.
+  // ① 높은 대상이 행동으로 바닥에 내려왔으면(R2 떨어진 옷걸이) 그 뒤 상자. 그 뒤로는 낮은 대상처럼 가까운 곳을 찾는다.
+  // ② 이번 행동 show의 `hold` 물건 anim 마지막 칸(R4 기댄 옷걸이·열쇠 채는 까치, `heldLowBoxes`).
+  // 낮은 대상의 뒤 상자는 아래 `afterBox`가 피할 목록에만 넣는다(처음 설 곳은 대상 옆이라서).
+  const fell = high ? targetBox(data.screen, after, action.target, s.placed) : null;
+  const dropped = fell !== null && fell.top + fell.height > HIGH_TARGET_LINE;
+  const made = [...(dropped ? [fell] : []), ...heldLowBoxes(data, after, events)];
+  const low = [...(high ? lowPuzzleTargets(data, after, s.placed, action.target) : lowTargets(data, after, s.placed, action.target)), ...made];
   const def = characterDef(char);
   const face = ap.face ?? s.walkers[char].facing;
   if (!low.some((b) => boxesOverlap(characterHitBox(def, ap.x, ap.y, face), b))) return null;
@@ -1071,14 +1078,15 @@ function stepOffPoint(
   // 도착하면 처음 대상 쪽으로 돌아선다(#865 Luna): 등지고 서면 "포기하고 간다"로 읽힌다.
   const land = (x: number): { to: Point; face: Facing } => ({ to: { x, y: ap.y }, face: tb.left + tb.width / 2 < x ? -1 : 1 });
   const inArea = (x: number): boolean => x >= area.left && x <= area.right;
-  if (high) {
+  if (high && !dropped) {
     // 높은 대상: 온 쪽을 끝까지 먼저 본다(#862).
     for (const dir of [first, -first as Facing]) {
       for (let x = ap.x + dir; inArea(x); x += dir) if (clear(x, dir)) return land(x);
     }
     return null;
   }
-  // 낮은 대상: 가장 가까운 x, 같으면 온 쪽, `STEP_OFF_LOW_MAX` 안(#1093 ⓔ). 빨래방 바닥은 대상이 촘촘해서 온 쪽만 끝까지 보면 120px씩 걸었다.
+  // 낮은 대상(과 바닥으로 내려온 높은 대상): 가장 가까운 x, 같으면 온 쪽, `STEP_OFF_LOW_MAX` 안(#1093 ⓔ). 빨래방 바닥은 대상이 촘촘해서 온 쪽만 끝까지 보면 120px씩 걸었다.
+  // R2도 온 쪽(오른쪽)은 동료 둘 너머 x 355.5(126px)였고 반대쪽 x 180은 49.5px다.
   for (let d = 1; d <= STEP_OFF_LOW_MAX; d++) {
     for (const dir of [first, -first as Facing]) {
       const x = ap.x + dir * d;
@@ -1086,6 +1094,26 @@ function stepOffPoint(
     }
   }
   return null;
+}
+
+/**
+ * 이번 행동 이벤트 중 `hold` 물건 anim(형식 13절)의 마지막 칸 그림 상자 중 아래 끝이 `HIGH_TARGET_LINE` 아래인 것(#1181, 비켜 서기 `stepOffPoint`).
+ * 대기열이 빌 때까지 그 칸이 화면에 남는다. 장식 물건(`ids: []`)도 든다: 핫스팟이 없어 낮은 대상 목록에는 안 들어가는 그림이다.
+ * 빨래방 R4: `gap.lean`(기댄 옷걸이 172,205 25×37)·`magpie.snatch`(열쇠 채는 까치 185,197 26×19) 앞에 ノビー가 섰다.
+ * 갈래(`variants`)는 행동 뒤 플래그로 고른다. 머리 위 anim(`anchor`)·효과 anim(칸 없음)은 뺀다.
+ */
+function heldLowBoxes(data: SceneData, after: PuzzleState, events: readonly PuzzleEvent[]): HitBox[] {
+  const art = data.art;
+  const out: HitBox[] = [];
+  if (!art) return out;
+  for (const ev of events) {
+    if (ev.type !== 'anim') continue;
+    const a = animOf(art, ev.target, ev.name, after.flags)?.anim;
+    if (!a?.hold || a.anchor || a.frames.length === 0) continue;
+    const f = art.frames[a.frames[a.frames.length - 1]!];
+    if (f && f.at[1] + f.src[3] > HIGH_TARGET_LINE) out.push({ left: f.at[0], top: f.at[1], width: f.src[2], height: f.src[3] });
+  }
+  return out;
 }
 
 /** 낮은 대상 뒤 비켜 서기(#1093 ⓔ)가 피하는 상자: 낮은 퍼즐 대상 + 그 밖의 낮은 핫스팟(장난감·배경 물건). `skip`은 뺀다. */
@@ -1151,13 +1179,17 @@ function makeRoom(data: SceneData, s: SceneState, action: Action, events: readon
   // 틈·열쇠 위(x 100)로 비켜 서서 클리어 그림(수건이 열쇠를 덮어 끌어옴)을 가렸다. 높은 대상은 바닥 몸과 안 겹치니 낮을 때만 넣는다.
   const tb = targetBox(data.screen, s.puzzle, action.target, s.placed);
   if (tb && tb.top + tb.height > HIGH_TARGET_LINE) low.push(tb);
+  // 이번 행동이 붙들 그림(`hold` 물건 anim 마지막 칸, #1181)도 피하고, 그 자리에 서 있는 동료도 비킨다.
+  // 빨래방 v3: R3 뒤 ズッシー(x 186, 몸 164~203)가 R4 기댄 옷걸이(172~197) 자리에 서 있어서 끌어올 때 옷걸이·까치를 다 가렸다.
+  const held = heldLowBoxes(data, s.puzzle, events);
+  low.push(...held);
   const placed: Partial<Record<CharacterId, HitBox>> = {};
   for (const c of CHARACTERS) {
     if (c.id === char) continue;
     const o = s.walkers[c.id];
     if (o.target || s.hops[c.id] || !isFree(data, s.puzzle.at[c.id] ?? '')) continue;
     if (events.some((e) => ('char' in e && e.char === c.id) || (e.type === 'anim' && e.target === c.id))) continue;
-    if (!boxesOverlap(actor, now[c.id])) continue;
+    if (!boxesOverlap(actor, now[c.id]) && !held.some((b) => boxesOverlap(now[c.id], b))) continue;
     const def = characterDef(c.id);
     const mates: HitBox[] = [actor];
     for (const m of CHARACTERS) {
