@@ -2,7 +2,7 @@
 schema: 1
 id: 5c162e74-0c7f-4cad-9756-cf6ad6cf0f8a
 title: 빨래방 v3 자판기 이름은 라벨 폭 480px 안에 들게 「おつりのある自販機」(9자)로 둔다
-status: accepted
+status: superseded
 accepted_via: pr-merge
 decided_at: 2026-12-02
 owner: "@zaffrex"

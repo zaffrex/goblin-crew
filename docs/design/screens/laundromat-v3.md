@@ -14,7 +14,7 @@
 | `gap` | 틈 + 길바닥 열쇠 | 80,222 40×24 (v2 그대로) | `{ key.in: false }` | — | `gap` → `すき間` | 없음 |
 | `magpie` | 까치 | 194,22 34×31 (덕트 위, Luna #1181 12/2) | — | ① `{ magpie.coin: true }` 선반 상자, `magpie_coin` ② `{ key.stolen: true, key.floor: false }` 선반 상자, `magpie_key` ③ `{ magpie.awake: true }` 선반 상자, `magpie_awake` | `magpie` → `寝てるカササギ` / `magpie_awake` → `起きたカササギ` / `magpie_key` → `泥棒カササギ` / `magpie_coin` → `ごきげんカササギ` | `squeak` |
 | `hanger` | 철사 옷걸이 (들 물건) | 204,47 51×41 (덕트에 걸림, 결정 58832d3a) | `{ magpie.awake: true, hanger.used: false }` | ① `{ hanger.flat: true }` 바닥 상자, `hanger_flat` ② `{ hanger.down: true }` 바닥 상자, `hanger_down` | `hanger` → `ダクトのハンガー` / `hanger_down` → `三角ハンガー` / `hanger_flat` → `つぶれたハンガー` | `stomp` |
-| `soap_vending` | 세제 자판기 | 436,148 40×88 (v2 그대로) | — | ① `{ coin.down: true }` 이름만 `soap_vending_empty` | `soap_vending` → `おつりが残った自販機` / `soap_vending_empty` → `洗剤の自販機` | `stomp` |
+| `soap_vending` | 세제 자판기 | 436,148 40×88 (v2 그대로) | — | ① `{ coin.down: true }` 이름만 `soap_vending_empty` | `soap_vending` → `おつり忘れの自販機` / `soap_vending_empty` → `洗剤の自販機` | `stomp` |
 | `coin` | 100엔 (들 물건) | 386,229 24×24 (v2 그대로) | `{ coin.down: true, magpie.coin: false }` | — | `coin` → `100円玉` | 없음 |
 | `key` | 가게 열쇠 (들 물건) | `R4_keep` 자리: 벽 밑 바닥 (x ≥ 160, Luna 그림 PR) | `{ key.floor: true, shutter.open: false }` | ① `{ key.stolen: true }` 바구니 밑 바닥 (x 약 226~256, 이야기 글 7-2 R6) | `key` → `店のカギ` | 없음 |
 | `dryer_3` | 3번 건조기 (장난감) | 344,164 48×72 (v2 그대로) | — | — | `dryer_3` → `壊れた乾燥機` | 없음 |
@@ -24,7 +24,7 @@
 - **열쇠 바닥 상자 두 자리**: 도둑질 순서(정답 길)는 R6에서 바구니 밑에, 선제 순서는 `R4_keep`에서 벽 밑에 떨어진다. `key.stolen`이 자리를 가른다(한 번 켜지면 안 꺼짐). 쓰러진 납작 옷걸이 장식(`hanger_used`)과 벽 밑 열쇠 x는 Luna가 그림 PR에서 가른다(이야기 글 7-2).
 - **장식 물건** `hanger_used`(`ids: []`, 형식 15절): R4 뒤 벽에 기댄 옷걸이 → 쓰러진 납작 옷걸이. 핫스팟 아님. anim 키는 `gap.lean` / `gap.lean_glint` / `gap.lean_fall`(결정 82501dad).
 - **세탁기 줄은 핫스팟을 두지 않는다**(배경, 이야기 글 0절). v2 `washer`·`towel` 핫스팟과 규칙은 지운다.
-- 이름 글자 수: 든 물건(`hanger*`·`coin`·`key`)은 전부 8자 이하, 대상은 10자 이하(`おつりが残った自販機` 10자가 최장). 라벨 폭 테스트가 실제로 잰다(결정 ea707a33).
+- 이름 글자 수: 든 물건(`hanger*`·`coin`·`key`)은 전부 8자 이하, 대상은 10자 이하(`おつり忘れの自販機` 9자. 처음 쓴 `おつりが残った自販機` 10자는 든 물건 라벨이 480px를 넘어 #1233에서 9자로 줄였고, #1243에서 지금 글로 고름). 라벨 폭 테스트가 실제로 잰다(결정 ea707a33).
 - `gap`은 열쇠가 들어오면(`key.in`) 없어진다. 그 뒤 틈 자리를 누르면 `shutter`가 받는다(겹침 z는 v2와 같음).
 
 ## 2. 플래그
@@ -206,7 +206,7 @@
 | `laundromat.clear_key` | ノビー | `開いたで！\n安い買い物やったな` | 5 / 9 | 클리어 허세 |
 | `laundromat.clear_card` | 카드 | `お客さんの100円で\n店のカギを買い戻した！` | 10 / 11 | 펀치라인, 카드가 허세를 꺾음 |
 
-**이름 (1절)**: `寝てるカササギ`(v2 그대로) · `起きたカササギ` · `泥棒カササギ` · `ごきげんカササギ` · `ダクトのハンガー` · `三角ハンガー` · `つぶれたハンガー` · `おつりが残った自販機` · `洗剤の自販機`(v2 `soap_vending` 글을 `soap_vending_empty`로 옮김) · `100円玉` · `店のカギ` · `すき間` · `シャッター` · `壊れた乾燥機`.
+**이름 (1절)**: `寝てるカササギ`(v2 그대로) · `起きたカササギ` · `泥棒カササギ` · `ごきげんカササギ` · `ダクトのハンガー` · `三角ハンガー` · `つぶれたハンガー` · `おつり忘れの自販機` · `洗剤の自販機`(v2 `soap_vending` 글을 `soap_vending_empty`로 옮김) · `100円玉` · `店のカギ` · `すき間` · `シャッター` · `壊れた乾燥機`.
 
 **지울 v2 키(JSON PR)**: `towel*`·`washer*`·`nest_*`·`magpie_startle`·`reach_again`(글 바꿈)·`towel_*` 이름·`washer*` 이름·`nest` 이름·`clear_card`(글 바꿈)·`hands_full*`(화면 키, 엔진 폴백으로 대체)·`dryer_*`는 남김. 정확한 목록은 JSON PR에서 `validate` `ref-text` + 안 쓰는 키 grep으로 확정한다.
 
