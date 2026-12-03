@@ -96,6 +96,31 @@ describe('놓인 자리 (ADR-1031 4절)', () => {
     expect(old.kind === 'act' ? old.action.target : old.kind).not.toBe('basket');
   });
 
+  it('클릭: 놓인 물건이 겹친 다른 핫스팟(id가 앞이어도)을 이긴다. 그림 순서(liftPlaced)와 같다', () => {
+    // 빨래방 놓인 `hanger` 왼쪽이 `gap`에 지던 모양(#1264 Luna 리뷰): id가 `basket`보다 앞인 바닥 핫스팟을 놓인 자리 밑에 깐다.
+    const screen = pickScreen();
+    const moved = placedBox(BASKET, { x: FRONT_X, y: 244 });
+    screen.hotspots.a_mat = { box: [moved.left - 20, moved.top, 30, moved.height] };
+    const d: SceneData = { screen, characters, art, sprites: { jjuk: jjuk() } };
+    const s = createScene(d);
+    settle(d, s);
+    s.ui.active = 'mukjik';
+    const overlap = { x: moved.left + 4, y: moved.top + moved.height - 2 };
+    const before = resolveTap(tapContext(d, s), s.ui, overlap, 0);
+    expect(before.kind === 'act' ? before.action.target : before.kind).toBe('a_mat');
+    s.ui.active = 'jjuk';
+    putAt300(d, s);
+    settle(d, s);
+    expect(s.placed.basket).toEqual({ x: FRONT_X, y: s.walkers.jjuk.y });
+    s.ui.active = 'mukjik';
+    const ctx = tapContext(d, s);
+    const hit = resolveTap(ctx, s.ui, overlap, 0);
+    expect(hit.kind === 'act' ? hit.action.target : hit.kind).toBe('basket');
+    // 겹치지 않는 깔개 왼쪽은 그대로 깔개다.
+    const mat = resolveTap(ctx, s.ui, { x: moved.left - 16, y: overlap.y }, 0);
+    expect(mat.kind === 'act' ? mat.action.target : mat.kind).toBe('a_mat');
+  });
+
   it('그림: 멈춘 모습 칸이 놓인 점에 아래 가운데로 옮겨진다', () => {
     const { d, s } = setup();
     putAt300(d, s);
