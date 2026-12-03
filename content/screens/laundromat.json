@@ -308,10 +308,11 @@
         { "anim": ["mukjik", "common.stomp"] },
         { "fx": ["stomp_text", "mukjik"] },
         { "fx": ["rattle", "dryer_3"] },
+        { "anim": ["dryer_3", "duct_shake"] },
         { "anim": ["hanger", "drop"] },
         { "say": ["mukjik", "laundromat.hanger_shake"] }
       ],
-      "note": "K1(설계 10-2). R2의 다른 길: 덕트에 옷걸이가 걸린 동안 건조기 쿵이 덕트를 흔들어 떨어뜨린다. 그 밖(R1 전·R2 뒤)은 dryer_3 폴백 양말 그대로. 문 벌컥·양말은 안 넣는다(Luna #1251)"
+      "note": "K1(설계 10-2). R2의 다른 길: 덕트에 옷걸이가 걸린 동안 건조기 쿵이 덕트를 흔들어 떨어뜨린다(duct_shake, Luna #1253). 그 밖(R1 전·R2 뒤)은 dryer_3 폴백 양말 그대로. 문 벌컥·양말은 안 넣는다(Luna #1251)"
     },
     {
       "id": "hanger_flatten",
