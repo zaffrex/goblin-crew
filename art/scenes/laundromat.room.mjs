@@ -55,7 +55,7 @@ export const BOARD = { x: 150, y: 76, w: 36, h: 28 };
 const LIGHT = { x: LAMP_ON.x + LAMP_ON.w / 2, y: CEIL_Y + 6 };
 
 /** 방 껍데기 전부를 그린다(뒤 → 앞, 세탁기 줄 전까지. docs/design/art/laundromat-room.md 1절). */
-export function room(img) {
+export function room(img, { duct: withDuct = true } = {}) {
   ceiling(img);
   wall(img);
   wainscot(img);
@@ -64,7 +64,7 @@ export function room(img) {
   lamp(img, LAMP_ON.x, LAMP_ON.w, true);
   lamp(img, LAMP_OFF.x, LAMP_OFF.w, false);
   transom(img);
-  duct(img);
+  if (withDuct) duct(img);
   shelf(img);
   clock(img);
   keyHook(img);
@@ -267,9 +267,10 @@ function hood(img) {
 //    세로: 3번 건조기 뒤에서 runY까지. 가로: runY에서 왼쪽으로 위쪽 벽을 가로질러 들창 판자까지(약 270px).
 //    가로 구간은 천장에서 내린 걸이 셋으로 매달았다. 왼쪽 끝은 판자를 뚫고 나가며 둘레에 뜯긴 구멍(plum)과 은색 테이프.
 //    덕트 lint(Y178)는 벽 cotton(222)과 44, 천장 dusk(87)와 91 차(docs/design/art/laundromat-room.md 1절 "명도 차 30").
-function duct(img) {
-  const { x, w, bottom, runY, runH, endX } = DUCT;
-  const x1 = x + w; // 세로 구간 오른쪽 끝(제외)
+//    흔들림(`shake`, R2 `dryer_3.duct_shake`, laundromat.duct-shake.mjs): 걸이·구멍·테이프는 벽에 고정이라 그대로 두고,
+//    주름관 몸만 옮겨 찍는다. `vx` = 세로 구간(꺾이는 이음 띠부터 아래) 가로 옮김, `runDy(x)` = 가로 구간·모서리 세로 옮김.
+export function duct(img, { vx = 0, runDy = null } = {}) {
+  const { runY, runH, endX } = DUCT;
   // 걸이(가로 구간 위)
   for (const hx of [150, 236, 316]) {
     fill(img, hx, CEIL_Y, 1, runY - CEIL_Y, C.lav);
@@ -280,6 +281,26 @@ function duct(img) {
     const edge = py < runY || py >= runY + runH || px < endX;
     if (edge && hash(px, py, 39) < 0.75) img.set(px, py, C.plum);
   }
+  if (!vx && !runDy) ductBody(img);
+  else {
+    const body = new Map();
+    ductBody({ set: (px, py, c) => body.set(py * W + px, c) });
+    for (const [k, c] of body) {
+      const px = k % W, py = (k - px) / W;
+      const lower = py >= runY + runH; // 이음 띠부터 아래 = 세로 구간
+      const nx = px + (lower ? vx : 0), ny = py + (lower ? 0 : runDy ? runDy(px) : 0);
+      if (nx >= 0 && nx < W && ny >= 0 && ny < H) img.set(nx, ny, c);
+    }
+  }
+  // 판자 앞 은색 테이프 두 조각(구멍을 급히 막은 자국). 판자에 붙어 있어 흔들려도 그대로다
+  fill(img, endX - 3, runY - 2, 6, 2, (px, py) => (py === runY - 2 ? C.cotton : C.lint));
+  fill(img, endX - 2, runY + runH, 5, 2, (px, py) => (py === runY + runH ? C.lint : C.lav));
+}
+
+/** 주름관 몸(가로 구간 + 세로 구간 + 이음 띠·고정 밴드). `img`는 `set(x, y, c)`만 있으면 된다 */
+function ductBody(img) {
+  const { x, w, bottom, runY, runH, endX } = DUCT;
+  const x1 = x + w; // 세로 구간 오른쪽 끝(제외)
   // 가로 구간
   fill(img, endX, runY, x1 - endX, runH, (px, py) => {
     const dy = py - runY;
@@ -301,9 +322,6 @@ function duct(img) {
   // 꺾이는 곳 이음 띠(dusk) + 세로 구간 고정 밴드 둘
   fill(img, x - 1, runY + runH, w + 2, 2, (px, py) => (py === runY + runH ? C.lint : C.dusk));
   for (const by of [100, 132]) fill(img, x - 1, by, w + 2, 2, (px, py) => (py === by ? C.lint : C.dusk));
-  // 판자 앞 은색 테이프 두 조각(구멍을 급히 막은 자국)
-  fill(img, endX - 3, runY - 2, 6, 2, (px, py) => (py === runY - 2 ? C.cotton : C.lint));
-  fill(img, endX - 2, runY + runH, 5, 2, (px, py) => (py === runY + runH ? C.lint : C.lav));
 }
 
 // ── 선반: 세탁기 줄 위. 판(lav 윗면 + dusk 앞면) + 받침 두 개 + 물건(세제 상자, 빈 바구니, 병, 접힌 수건 더미).

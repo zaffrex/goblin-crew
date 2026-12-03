@@ -84,7 +84,8 @@ const LEDGER: Record<string, { cells: number; base: number }> = {
   // v3 시트 PR 3/3(진입 + 날기 길): 76 → 89(> 48 경고). +13: key_slip 11(든 칸 떨어짐 3 + O1 바닥 미끄러짐 7 + 셔터 밑 1, 끝 칸은 gap 멈춘 모습),
   //   intro_carry 장대 끝 든 칸 1, fly_shelf 시계 비켜 가는 날기 +1(9 → 10자리, Luna #1241 리뷰). intro_open(올라감 그림)·roll_down(roll_up 칸
   //   거꾸로 + 잠김)은 있는 칸과 같아 0. 손그림 0칸.
-  laundromat: { cells: 89, base: 31 },
+  // R2 덕트 흔들림(#1181 10-2 K1 그림 조건): 89 → 93(> 48 경고). +4 = dryer_3.duct_shake 4(배경 덕트를 옮겨 찍은 칸, 손그림 0칸).
+  laundromat: { cells: 93, base: 31 },
 };
 
 /** 캐릭터 시트에서 반응 비용이 아닌 anim(가만히·걷기·올라서기·들기·공용). */
