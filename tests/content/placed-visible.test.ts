@@ -1,0 +1,188 @@
+// 내려놓은 물건이 화면에서 0px로 숨는 자리가 없는지 본다(회고 #3 Theo 액션 후보, #1265).
+// #1259(Mia 묶음 2-1 r11·다시 #22)는 정답 밖 `おろす`가 동료 몸 뒤·셔터 그림 뒤에 물건을 놓아 0px가 된 버그였다. `checkScreen`·정답 replay는
+// 정답 길에서 놓는 자리만 지나서 못 잡았다. 여기서는 배포 순서 화면마다
+//   쭉이가 물건을 든 채 닿는 퍼즐 상태 전부(BFS) × 걷기 영역 x 8px 간격 × 오른쪽/왼쪽
+// 으로 엔진 `runAction` 내려놓기를 돌리고, 그 물건이 그리는 칸의 불투명 픽셀 중 위에 그리는 것(사람 그림 칸, `back`의 뒤 칸, `front`, 앞판)에 안 덮인 수를 센다.
+// 동료 자리는 그 상태까지 엔진으로 걸어간 끝 자리다. 쭉이가 동료 몸(+`APPROACH_GAP`)과 겹치는 x는 비켜 서기로 못 서니 뺀다.
+// 머리 위 칸(형식 16절)·다른 놓인 물건끼리 덮기는 안 센다. 걷기 영역 안 바닥은 말풍선·HUD가 안 덮는다(결정 172c8490).
+// 전체 화면 검사라 `tests/content`에서 `node:fs`로 읽는다(결정 8501c1d2).
+
+import { existsSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import type { AlphaMask } from '../../src/core/alpha';
+import { characterDef, characterHitBox, CHARACTERS, type CharacterId } from '../../src/core/characters';
+import type { HitBox } from '../../src/core/hit';
+import { stateKey } from '../../src/core/puzzle/bfs';
+import { screenHost } from '../../src/core/puzzle/check';
+import type { Action, CharactersData, PuzzleState, ScreenData } from '../../src/core/puzzle/types';
+import { charFacing, charPose, createScene, isBusy, runAction, sceneArtView, sceneTick, shownFlags, type SceneData, type SceneState } from '../../src/core/scene';
+import { frameOpaqueAt, liftPlaced, parseSceneArt, placedShifts, sceneDraws, type SceneArtMeta } from '../../src/core/sceneArt';
+import { parseSpriteMeta, spriteFrame, spriteOpaqueAt, type SpriteMeta } from '../../src/core/sprite';
+import { walkAreaOf } from '../../src/core/config';
+import { pngAlpha } from '../art/png';
+
+const ROOT = join(import.meta.dirname, '..', '..');
+const load = <T>(...p: string[]): T => JSON.parse(readFileSync(join(ROOT, ...p), 'utf8')) as T;
+const ORDER = load<string[]>('content', 'screens', 'order.json');
+const characters = load<CharactersData>('content', 'characters.json');
+const sprites = Object.fromEntries(CHARACTERS.map((c) => [c.id, parseSpriteMeta(load('public', 'sprites', `${c.id}-base.json`))])) as Record<
+  CharacterId,
+  SpriteMeta
+>;
+const masks = Object.fromEntries(CHARACTERS.map((c) => [c.id, pngAlpha(join(ROOT, 'public', 'sprites', sprites[c.id].image))])) as Record<
+  CharacterId,
+  AlphaMask
+>;
+
+/** 걷기 영역 x 간격(px). 놓인 상자 폭(빨래방 동전 24·옷걸이 20)보다 좁아야 0px 자리를 건너뛰지 않는다. */
+const STEP_X = 8;
+/** 동료 몸과 쭉이 몸 사이 틈(`scene.ts` `APPROACH_GAP`). 이보다 가까이는 비켜 서기 때문에 못 선다. */
+const GAP = 2;
+
+interface Setup {
+  d: SceneData;
+  objects: AlphaMask;
+  art: SceneArtMeta;
+}
+
+function setupOf(id: string): Setup | null {
+  const sheet = join(ROOT, 'public', 'scenes', `${id}-objects.json`);
+  if (!existsSync(sheet)) return null; // 그림 전 화면은 놓인 그림이 없다
+  const screen = load<ScreenData>('content', 'screens', `${id}.json`);
+  const art = parseSceneArt(load('public', 'scenes', `${id}-objects.json`));
+  const objects = pngAlpha(join(ROOT, 'public', 'scenes', art.image));
+  const d: SceneData = { screen, characters, art, sprites, alpha: { sprite: (c) => masks[c as CharacterId] ?? null, objects: () => objects } };
+  return { d, objects, art };
+}
+
+const drain = (d: SceneData, s: SceneState): void => {
+  for (let k = 0; isBusy(s) && k < 20_000; k++) sceneTick(d, s);
+  expect(isBusy(s)).toBe(false);
+};
+
+/** 쭉이가 물건을 든 채 닿는 클리어 전 퍼즐 상태마다 처음부터 가는 행동 목록(BFS 최단). 같은 (든 물건, 플래그)는 하나만. */
+function holdingPaths(screen: ScreenData): { hands: string; path: Action[] }[] {
+  const host = screenHost(screen, characters);
+  const parent = new Map<string, { from: string; a: Action } | null>([[stateKey(host.initial), null]]);
+  const queue: PuzzleState[] = [host.initial];
+  const out: { hands: string; path: Action[] }[] = [];
+  const seenLook = new Set<string>();
+  while (queue.length) {
+    const s = queue.shift()!;
+    const k = stateKey(s);
+    if (host.isClear(s)) continue;
+    if (s.hands !== undefined) {
+      const look = `${s.hands}|${JSON.stringify(s.flags)}`;
+      if (!seenLook.has(look)) {
+        seenLook.add(look);
+        const path: Action[] = [];
+        for (let p = parent.get(k); p; p = parent.get(p.from)) path.unshift(p.a);
+        out.push({ hands: s.hands, path });
+      }
+    }
+    for (const a of host.actions(s)) {
+      const r = host.step(s, a);
+      if (r.source === 'invalid') continue;
+      const nk = stateKey(r.state);
+      if (parent.has(nk)) continue;
+      parent.set(nk, { from: k, a });
+      queue.push(r.state);
+    }
+  }
+  return out;
+}
+
+const overlaps = (a: HitBox, b: HitBox): boolean =>
+  a.left < b.left + b.width && b.left < a.left + a.width && a.top < b.top + b.height && b.top < a.top + a.height;
+
+/** 쭉이를 x·방향에 세우고 내려놓는다. 동료와 너무 가까워 못 서는 자리면 null. 아니면 놓인 물건의 보이는/전체 불투명 픽셀. */
+function putAndCount(u: Setup, base: SceneState, item: string, x: number, facing: 1 | -1): { shown: number; total: number; at: number } | null {
+  const { d, art, objects } = u;
+  const s = structuredClone(base);
+  const w = s.walkers.jjuk;
+  const me = characterHitBox(characterDef('jjuk'), x, w.y, facing);
+  for (const c of CHARACTERS) {
+    if (c.id === 'jjuk') continue;
+    const o = s.walkers[c.id];
+    const b = characterHitBox(characterDef(c.id), o.x, o.y, o.facing);
+    if (overlaps(me, { left: b.left - GAP, top: b.top, width: b.width + GAP * 2, height: b.height })) return null;
+  }
+  w.x = x;
+  w.facing = facing;
+  runAction(d, s, { char: 'jjuk', verb: 'item', target: item, item }, null);
+  drain(d, s);
+  const at = s.placed[item];
+  expect(at, `${item} 놓인 자리`).toBeDefined();
+  const flagsOf = (k: string) => shownFlags(s, k);
+  const draws = liftPlaced(art, sceneDraws(art, sceneArtView(d, s)), Object.keys(s.placed));
+  const key = art.objects.find((o) => o.ids.includes(item))!.key;
+  const mine = draws.byObject[key] ?? [];
+  const shift = placedShifts(art, s.placed, flagsOf)[item] ?? { dx: 0, dy: 0 };
+  // 위에 그리는 것: `back`에서 이 물건 칸보다 뒤(`liftPlaced`가 맞으면 없음), `front`, 앞판. 사람은 따로 본다.
+  const backNums = draws.back.filter((f): f is number => typeof f === 'number');
+  const lastMine = Math.max(...mine.map((f) => backNums.indexOf(f)));
+  const over = [...backNums.slice(lastMine + 1), ...draws.front, ...draws.overlays.map((o) => o.frame)].filter((f) => !mine.includes(f));
+  const people = CHARACTERS.map((c) => {
+    const frame = spriteFrame(sprites[c.id], charPose(d, s, c.id));
+    const p = s.walkers[c.id];
+    return frame === null ? null : { id: c.id, frame, x: p.x, y: p.y, facing: charFacing(d, s, c.id) };
+  }).filter((p) => p !== null);
+  let shown = 0;
+  let total = 0;
+  for (const f of mine) {
+    const fr = art.frames[f]!;
+    const [, , fw, fh] = fr.src;
+    for (let j = 0; j < fh; j++) {
+      for (let i = 0; i < fw; i++) {
+        if (!frameOpaqueAt(art, objects, f, fr.at[0] + i, fr.at[1] + j)) continue;
+        total++;
+        const px = fr.at[0] + i + shift.dx;
+        const py = fr.at[1] + j + shift.dy;
+        if (people.some((p) => spriteOpaqueAt(sprites[p.id], masks[p.id], p.frame, p.x, p.y, p.facing, px, py))) continue;
+        if (over.some((o) => frameOpaqueAt(art, objects, o, px, py))) continue;
+        shown++;
+      }
+    }
+  }
+  return { shown, total, at: at!.x };
+}
+
+describe('내려놓은 물건은 어느 자리에서도 0px로 숨지 않는다 (#1259 후속)', () => {
+  it('배포 순서가 비어 있지 않다', () => {
+    expect(ORDER.length).toBeGreaterThan(0);
+  });
+
+  it.each(ORDER)('%s: 든 상태 × 걷기 영역 x × 방향마다 놓인 물건의 보이는 픽셀이 1 이상', (id) => {
+    const u = setupOf(id);
+    if (!u) return;
+    const holds = holdingPaths(u.d.screen);
+    if (holds.length === 0) return; // 들 물건이 없는 화면(튜토리얼·공원)
+    const area = walkAreaOf(u.d.screen);
+    const hidden: string[] = [];
+    let tried = 0;
+    let minRatio = 1;
+    for (const { hands, path } of holds) {
+      const base = createScene(u.d);
+      drain(u.d, base);
+      for (const a of path) {
+        runAction(u.d, base, a, null);
+        drain(u.d, base);
+      }
+      expect(base.puzzle.hands).toBe(hands);
+      for (let x = area.left; x <= area.right; x += STEP_X) {
+        for (const facing of [1, -1] as const) {
+          const r = putAndCount(u, base, hands, x, facing);
+          if (!r) continue;
+          tried++;
+          minRatio = Math.min(minRatio, r.total ? r.shown / r.total : 1);
+          if (r.shown === 0) hidden.push(`${hands} 쭉이 x ${x} ${facing === 1 ? '→' : '←'} → 놓인 x ${r.at}, 0/${r.total}px (앞 행동 ${path.length}개)`);
+        }
+      }
+    }
+    expect(tried).toBeGreaterThan(0);
+    // 재는 값: 놓은 횟수와 가장 덜 보인 비율. 0px가 아니어도 줄면 여기서 보인다.
+    console.info(`[placed-visible] ${id}: 든 상태 ${holds.length} · 놓기 ${tried}회 · 최소 ${(minRatio * 100).toFixed(0)}%`);
+    expect(hidden).toEqual([]);
+  });
+});

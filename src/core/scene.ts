@@ -2137,8 +2137,8 @@ const STAND_POSE: Pose = { walkedPx: null, holding: false, event: null, clockMs:
  * 넘으면 등 뒤에 같은 거리로, 둘 다 넘으면 발 x. y는 발 y. 물건 크기는 놓은 뒤 상자(`variants` 반영)다.
  *
  * 동료 몸 피하기(#1259, Mia 묶음 2-1 r11: 100엔이 プピ 몸 뒤에 놓여 0px): 앞·등 뒤 후보는 서 있는 동료 몸(걷는 중이면 목표 자리)과
- * `APPROACH_GAP` 넘게 떨어져야 한다. 둘 다 막히면 동료 몸 양옆 후보 중 걷기 영역 안·안 겹치는 것 가운데 발 x에 가장 가까운 것
- * (같으면 왼쪽). 그것도 없으면 예전 규칙(앞 → 등 뒤 → 발 x) 그대로다.
+ * `APPROACH_GAP` 넘게 떨어져야 한다. 둘 다 막히면 동료 몸 양옆 후보 중 걷기 영역 안·동료와도 쭉이 자기 몸과도 안 겹치는 것 가운데
+ * 발 x에 가장 가까운 것(같으면 왼쪽). 그것도 없으면 예전 규칙(앞 → 등 뒤 → 발 x) 그대로다.
  */
 function putPoint(data: SceneData, s: SceneState, id: string, w: Walker): Point {
   const puzzle = s.puzzle;
@@ -2159,11 +2159,14 @@ function putPoint(data: SceneData, s: SceneState, id: string, w: Walker): Point 
   const clear = (x: number): boolean => !mates.some((m) => boxesOverlap(placedBox(box, { x, y: w.y }), m));
   const ordered = w.facing === 1 ? [right, left] : [left, right];
   for (const x of ordered) if (inArea(x) && clear(x)) return { x, y: w.y };
+  // 동료 옆 후보는 쭉이 자기 몸(틈 포함)도 피한다. 앞뒤가 둘 다 동료로 막히면 가장 가까운 동료 옆이 쭉이 발밑이라
+  // 동전이 쭉이 다리 뒤 0px가 됐다(tests/content/placed-visible.test.ts, 빨래방 동전 8자리).
+  const self = { left: body.left - APPROACH_GAP, top: body.top, width: body.width + APPROACH_GAP * 2, height: body.height };
   let best: number | null = null;
   for (const m of mates) {
     // 놓인 상자 왼쪽 = round(x − 폭/2). 동료 상자(틈 포함) 바로 왼쪽·오른쪽에 붙는 x.
     for (const x of [m.left - half - 1, m.left + m.width + half]) {
-      if (!inArea(x) || !clear(x)) continue;
+      if (!inArea(x) || !clear(x) || boxesOverlap(placedBox(box, { x, y: w.y }), self)) continue;
       if (best === null || Math.abs(x - foot.x) < Math.abs(best - foot.x) || (Math.abs(x - foot.x) === Math.abs(best - foot.x) && x < best)) best = x;
     }
   }

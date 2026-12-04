@@ -269,6 +269,22 @@ describe('동료 몸 피하기 (#1259)', () => {
     expect(Math.abs(at.x - 300)).toBeLessThanOrEqual(72);
   });
 
+  it('앞뒤가 둘 다 동료로 막혀도 쭉이 자기 몸 밑에는 안 놓는다 (tests/content/placed-visible.test.ts 빨래방 동전 0px)', () => {
+    const { d, s } = setup();
+    runAction(d, s, { char: 'jjuk', verb: 'stretch', target: 'basket' }, null);
+    settle(d, s);
+    // 앞·등 뒤 후보를 둘 다 막되 조금 떨어져 서면, 가장 가까운 동료 옆 후보가 쭉이 발밑(몸 287~315와 겹침)이 된다.
+    standAt(s, 'ppik', FRONT_X + 16);
+    standAt(s, 'mukjik', 269 - 16);
+    s.walkers.jjuk.x = 300;
+    s.walkers.jjuk.facing = 1;
+    runAction(d, s, { char: 'jjuk', verb: 'item', target: 'basket', item: 'basket' }, null);
+    const box = hotspotBox(d.screen, s.puzzle, 'basket', s.placed)!;
+    const me = characterHitBox(characterDef('jjuk'), 300, s.walkers.jjuk.y, 1);
+    expect(overlaps(box, me)).toBe(false);
+    for (const id of ['mukjik', 'ppik'] as const) expect(overlaps(box, mateBox(s, id))).toBe(false);
+  });
+
   it('동료가 걷는 중이면 목표 자리를 피한다', () => {
     const { d, s } = setup();
     runAction(d, s, { char: 'jjuk', verb: 'stretch', target: 'basket' }, null);
