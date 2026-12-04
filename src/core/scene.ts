@@ -1130,12 +1130,30 @@ function stepOffPoint(
   // 도착하면 처음 대상 쪽으로 돌아선다(#865 Luna): 등지고 서면 "포기하고 간다"로 읽힌다.
   const land = (x: number): { to: Point; face: Facing } => ({ to: { x, y: ap.y }, face: tb.left + tb.width / 2 < x ? -1 : 1 });
   const inArea = (x: number): boolean => x >= area.left && x <= area.right;
+  // 다 비킨 곳이 없을 때(빨래방 바닥은 대상이 촘촘하다, #1289): 설 곳 몸이 놓인 물건을 폭의 반 넘게 덮으면, 동료 몸과 안 겹치고
+  // 놓인 물건은 반까지만 덮는 가장 가까운 x(같으면 온 쪽, `STEP_OFF_LOW_MAX` 안)로 비킨다. 바닥 걷기 `standAside`(#1283)와 같은 기준이다.
+  // 놓인 물건이 없거나 반 이하로 덮으면 예전처럼 안 비킨다.
+  const items = placedNow(data, s);
+  const itemsOk = (x: number, f: Facing): boolean => {
+    const body = characterHitBox(def, x, ap.y, f);
+    return items.every((b) => coverWidth(body, b) * 2 <= b.width);
+  };
+  const halfOff = (): { to: Point; face: Facing } | null => {
+    if (itemsOk(ap.x, face)) return null;
+    for (let d = 1; d <= STEP_OFF_LOW_MAX; d++) {
+      for (const dir of [first, -first as Facing]) {
+        const x = ap.x + dir * d;
+        if (inArea(x) && itemsOk(x, dir) && !mates.some((b) => boxesOverlap(characterHitBox(def, x, ap.y, dir), b))) return land(x);
+      }
+    }
+    return null;
+  };
   if (high && !dropped) {
     // 높은 대상: 온 쪽을 끝까지 먼저 본다(#862).
     for (const dir of [first, -first as Facing]) {
       for (let x = ap.x + dir; inArea(x); x += dir) if (clear(x, dir)) return land(x);
     }
-    return null;
+    return halfOff();
   }
   // 낮은 대상(과 바닥으로 내려온 높은 대상): 가장 가까운 x, 같으면 온 쪽, `STEP_OFF_LOW_MAX` 안(#1093 ⓔ). 빨래방 바닥은 대상이 촘촘해서 온 쪽만 끝까지 보면 120px씩 걸었다.
   // R2도 온 쪽(오른쪽)은 동료 둘 너머 x 355.5(126px)였고 반대쪽 x 180은 49.5px다.
@@ -1145,7 +1163,7 @@ function stepOffPoint(
       if (inArea(x) && clear(x, dir)) return land(x);
     }
   }
-  return null;
+  return halfOff();
 }
 
 /**
@@ -1216,7 +1234,8 @@ function lowPuzzleTargets(data: SceneData, puzzle: PuzzleState, placed: Placemen
  * 자리 비켜 주기(#968, `ui-interaction.md` 5-2-7절). 행동하는 캐릭터가 대상 앞까지 걸어갈 때(5-1절) 설 곳(`ap`)의 서 있기 몸 상자가
  * **가만히 서 있는 동료**(바닥 자리, 걷기·깡충 없음, 이번 행동 이벤트에 안 나옴)의 몸과 겹치면, 그 동료가 엔진 걷기로 비켜 선다.
  * 설 곳: 지금 x에서 가장 가까운 x 중 걷기 영역 안이고 행동하는 몸(설 곳 기준)·다른 동료와 안 겹치며 낮은 퍼즐 대상·이번 행동 대상(낮을 때)과
- * `APPROACH_GAP` 넘게 떨어진 곳(같으면 왼쪽). 대상을 피하는 x가 없으면 몸만 피하는 x, 그것도 없으면 그대로 둔다. y는 그대로.
+ * `APPROACH_GAP` 넘게 떨어진 곳(같으면 왼쪽). 놓인 물건(`placedNow`)은 폭의 반 넘게 안 덮는다(#1293). 순서는 몸·대상·물건 → 몸·대상 → 몸·물건 → 몸만,
+ * 다 없으면 그대로 둔다. y는 그대로.
  * 도착하면 행동하는 쪽을 본다(`stepOff` 착지 돌아서기를 같이 쓴다). 걷기는 탭한 틱에 시작해 행동하는 쪽 걷기와 나란히 간다.
  * 퍼즐 상태·BFS·세이브·`approachPoint`는 그대로다. 화면 3: ズッシー × 3번 건조기 설 곳(몸 x 303~342)이 プピ 시작 자리(x 301~334)를 덮었다.
  */
@@ -1235,6 +1254,7 @@ function makeRoom(data: SceneData, s: SceneState, action: Action, events: readon
   // 빨래방 v3: R3 뒤 ズッシー(x 186, 몸 164~203)가 R4 기댄 옷걸이(172~197) 자리에 서 있어서 끌어올 때 옷걸이·까치를 다 가렸다.
   const held = heldLowBoxes(data, s.puzzle, events);
   low.push(...held);
+  const items = placedNow(data, s);
   const placed: Partial<Record<CharacterId, HitBox>> = {};
   for (const c of CHARACTERS) {
     if (c.id === char) continue;
@@ -1263,7 +1283,14 @@ function makeRoom(data: SceneData, s: SceneState, action: Action, events: readon
       }
       return null;
     };
-    const x = nearest((x) => freeOfMates(x) && freeOfTargets(x)) ?? nearest(freeOfMates);
+    // 놓인 물건(#1293 Luna): 비켜 선 몸도 놓인 물건을 폭의 반 넘게 덮지 않는다(`standAside`·`stepOffPoint`와 같은 기준).
+    // 빨래방 쭉이 × 까치 `stretch` 때 ズッシー가 262 → 208로 비켜 서며 바닥 열쇠를 29·32px(폭 38) 덮었다. 그런 곳이 없으면 예전 순서 그대로다.
+    const itemsOk = (x: number): boolean => bodiesAt(x).every((b) => items.every((t) => coverWidth(b, t) * 2 <= t.width));
+    const x =
+      nearest((x) => freeOfMates(x) && freeOfTargets(x) && itemsOk(x)) ??
+      nearest((x) => freeOfMates(x) && freeOfTargets(x)) ??
+      nearest((x) => freeOfMates(x) && itemsOk(x)) ??
+      nearest(freeOfMates);
     if (x === null) continue;
     const to = { x, y: o.y };
     walkTo(o, to, area);
