@@ -1234,7 +1234,8 @@ function lowPuzzleTargets(data: SceneData, puzzle: PuzzleState, placed: Placemen
  * 자리 비켜 주기(#968, `ui-interaction.md` 5-2-7절). 행동하는 캐릭터가 대상 앞까지 걸어갈 때(5-1절) 설 곳(`ap`)의 서 있기 몸 상자가
  * **가만히 서 있는 동료**(바닥 자리, 걷기·깡충 없음, 이번 행동 이벤트에 안 나옴)의 몸과 겹치면, 그 동료가 엔진 걷기로 비켜 선다.
  * 설 곳: 지금 x에서 가장 가까운 x 중 걷기 영역 안이고 행동하는 몸(설 곳 기준)·다른 동료와 안 겹치며 낮은 퍼즐 대상·이번 행동 대상(낮을 때)과
- * `APPROACH_GAP` 넘게 떨어진 곳(같으면 왼쪽). 대상을 피하는 x가 없으면 몸만 피하는 x, 그것도 없으면 그대로 둔다. y는 그대로.
+ * `APPROACH_GAP` 넘게 떨어진 곳(같으면 왼쪽). 놓인 물건(`placedNow`)은 폭의 반 넘게 안 덮는다(#1293). 순서는 몸·대상·물건 → 몸·대상 → 몸·물건 → 몸만,
+ * 다 없으면 그대로 둔다. y는 그대로.
  * 도착하면 행동하는 쪽을 본다(`stepOff` 착지 돌아서기를 같이 쓴다). 걷기는 탭한 틱에 시작해 행동하는 쪽 걷기와 나란히 간다.
  * 퍼즐 상태·BFS·세이브·`approachPoint`는 그대로다. 화면 3: ズッシー × 3번 건조기 설 곳(몸 x 303~342)이 プピ 시작 자리(x 301~334)를 덮었다.
  */
@@ -1253,6 +1254,7 @@ function makeRoom(data: SceneData, s: SceneState, action: Action, events: readon
   // 빨래방 v3: R3 뒤 ズッシー(x 186, 몸 164~203)가 R4 기댄 옷걸이(172~197) 자리에 서 있어서 끌어올 때 옷걸이·까치를 다 가렸다.
   const held = heldLowBoxes(data, s.puzzle, events);
   low.push(...held);
+  const items = placedNow(data, s);
   const placed: Partial<Record<CharacterId, HitBox>> = {};
   for (const c of CHARACTERS) {
     if (c.id === char) continue;
@@ -1281,7 +1283,14 @@ function makeRoom(data: SceneData, s: SceneState, action: Action, events: readon
       }
       return null;
     };
-    const x = nearest((x) => freeOfMates(x) && freeOfTargets(x)) ?? nearest(freeOfMates);
+    // 놓인 물건(#1293 Luna): 비켜 선 몸도 놓인 물건을 폭의 반 넘게 덮지 않는다(`standAside`·`stepOffPoint`와 같은 기준).
+    // 빨래방 쭉이 × 까치 `stretch` 때 ズッシー가 262 → 208로 비켜 서며 바닥 열쇠를 29·32px(폭 38) 덮었다. 그런 곳이 없으면 예전 순서 그대로다.
+    const itemsOk = (x: number): boolean => bodiesAt(x).every((b) => items.every((t) => coverWidth(b, t) * 2 <= t.width));
+    const x =
+      nearest((x) => freeOfMates(x) && freeOfTargets(x) && itemsOk(x)) ??
+      nearest((x) => freeOfMates(x) && freeOfTargets(x)) ??
+      nearest((x) => freeOfMates(x) && itemsOk(x)) ??
+      nearest(freeOfMates);
     if (x === null) continue;
     const to = { x, y: o.y };
     walkTo(o, to, area);

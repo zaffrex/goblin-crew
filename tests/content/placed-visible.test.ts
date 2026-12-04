@@ -13,7 +13,6 @@ import { describe, expect, it } from 'vitest';
 import type { AlphaMask } from '../../src/core/alpha';
 import { characterDef, characterHitBox, CHARACTERS, type CharacterId } from '../../src/core/characters';
 import type { HitBox } from '../../src/core/hit';
-import { hotspotBox } from '../../src/core/interact';
 import { stateKey } from '../../src/core/puzzle/bfs';
 import { screenHost } from '../../src/core/puzzle/check';
 import type { Action, CharactersData, PuzzleState, ScreenData } from '../../src/core/puzzle/types';
@@ -269,7 +268,7 @@ describe('내려놓은 물건은 어느 자리에서도 0px로 숨지 않는다 
   // #1289: 놓은 뒤 누가 *다른 대상에 행동*하러 걸어가면 설 곳(`approachPoint`)이 놓인 물건 위일 수 있다. 빨래방 바닥은 대상이 촘촘해서
   // `stepOffPoint`가 다 비킨 곳을 못 찾고 그대로 섰다(main 9,444회 중 50% 미만 185회, 0px 41회: 건조기 3·비누 자판기·틈 옆 100엔).
   // 놓기 자리 16px·쭉이 오른쪽/왼쪽마다 그 상태의 유효한 행동(놓인 물건 자신을 대상·든 물건으로 쓰는 것, 클리어는 뺌)을 엔진으로 끝까지 돌린다.
-  // 기준은 걸어오기와 같은 반. 단 엔진 기준인 몸 상자가 반 이하로 덮는데 그림(장대 자세)이 더 넓어서 덮은 것은 따로 센다(지금 쭉이 × 까치 2회).
+  // 기준은 걸어오기와 같은 반. 덮는 쪽은 행동한 사람만이 아니다: `makeRoom`이 비켜 세운 동료도 센다(#1293 Luna, 쭉이 × 까치 때 ズッシー가 열쇠 위로 비켜 섬).
   it.each(ORDER)(
     '%s: 놓은 뒤 누가 다른 대상에 행동해도 놓인 물건이 반 이상 보인다',
     (id) => {
@@ -281,7 +280,6 @@ describe('내려놓은 물건은 어느 자리에서도 0px로 숨지 않는다 
       const host = screenHost(u.d.screen, characters);
       const bad: string[] = [];
       let tried = 0;
-      let wide = 0;
       let minRatio = 1;
       for (const { hands, base } of holds) {
         for (let x = area.left; x <= area.right; x += ACT_PUT_STEP) {
@@ -300,21 +298,14 @@ describe('내려놓은 물건은 어느 자리에서도 0px로 숨지 않는다 
               const ratio = r.total ? r.shown / r.total : 1;
               minRatio = Math.min(minRatio, ratio);
               if (ratio >= WALK_UP_MIN_RATIO) continue;
-              const item = hotspotBox(u.d.screen, s.puzzle, hands, s.placed)!;
-              const w = s.walkers[a.char];
-              const body = characterHitBox(characterDef(a.char), w.x, w.y, charFacing(u.d, s, a.char));
-              const cover = overlaps(body, item) ? Math.min(body.left + body.width, item.left + item.width) - Math.max(body.left, item.left) : 0;
-              if (r.shown > 0 && cover * 2 <= item.width) {
-                wide++;
-                continue;
-              }
-              bad.push(`${hands} 놓인 x ${s.placed[hands]!.x} · ${a.char} ${a.verb} ${a.target} → 선 x ${w.x}, ${r.shown}/${r.total}px`);
+              const at = CHARACTERS.map((c) => `${c.id} ${s.walkers[c.id].x}`).join(' · ');
+              bad.push(`${hands} 놓인 x ${s.placed[hands]!.x} · ${a.char} ${a.verb} ${a.target} → ${at}, ${r.shown}/${r.total}px`);
             }
           }
         }
       }
       expect(tried).toBeGreaterThan(0);
-      console.info(`[placed-act] ${id}: 행동 ${tried}회 · 최소 ${(minRatio * 100).toFixed(0)}% · 몸 상자 밖 그림 덮기 ${wide}회`);
+      console.info(`[placed-act] ${id}: 행동 ${tried}회 · 최소 ${(minRatio * 100).toFixed(0)}%`);
       expect(bad.slice(0, 10), `${bad.length}건`).toEqual([]);
     },
     ACT_TIMEOUT_MS,
