@@ -19,7 +19,7 @@ import type { Action, CharactersData, PuzzleState, ScreenData } from '../../src/
 import { charFacing, charPose, createScene, isBusy, runAction, sceneArtView, sceneTick, shownFlags, standAside, type SceneData, type SceneState } from '../../src/core/scene';
 import { frameOpaqueAt, liftPlaced, parseSceneArt, placedShifts, sceneDraws, type SceneArtMeta } from '../../src/core/sceneArt';
 import { parseSpriteMeta, spriteFrame, spriteOpaqueAt, type SpriteMeta } from '../../src/core/sprite';
-import { walkAreaOf } from '../../src/core/config';
+import { HIGH_TARGET_LINE, walkAreaOf } from '../../src/core/config';
 import { clampToArea } from '../../src/core/walk';
 import { pngAlpha } from '../art/png';
 
@@ -55,6 +55,16 @@ const ACT_PUT_STEP = 16;
 const ACT_TIMEOUT_MS = 60_000;
 /** 동료 몸과 쭉이 몸 사이 틈(`scene.ts` `APPROACH_GAP`). 이보다 가까이는 비켜 서기 때문에 못 선다. */
 const GAP = 2;
+/**
+ * 놓인 물건이 바닥 퍼즐 대상 그림을 이 비율 넘게 덮으면 센다(#1243 묶음 3-1 r26: 옷걸이가 틈 너머 길바닥 열쇠를 반쯤 덮음).
+ * 고치기 전 main `b73660c` 빨래방: 놓기 1,181회 중 150회(옷걸이 → 틈 최대 64%, 옷걸이 → 100엔 최대 96%). 고친 뒤 63회, 전부 옷걸이 → 틈.
+ */
+const FLOOR_COVER_RATIO = 0.2;
+/**
+ * 위 비율을 넘는 놓기 횟수 상한(화면별). 남은 건 빨래방 왼쪽 구석뿐이다: 쭉이가 벽과 틈 사이(x 40~80)에 서고 ズッシー가 틈 바로 오른쪽(x 180~186)이라
+ * 틈 양옆이 다 막히고, 그 너머는 `PUT_SHIFT_MAX`(96px) 밖이다. 늘면 실패, 줄면 이 값을 고친다.
+ */
+const FLOOR_COVER_KNOWN: Record<string, number> = { laundromat: 63 };
 
 interface Setup {
   d: SceneData;
@@ -310,4 +320,58 @@ describe('내려놓은 물건은 어느 자리에서도 0px로 숨지 않는다 
     },
     ACT_TIMEOUT_MS,
   );
+
+  // #1243 묶음 3-1 r26(Luna): 놓인 옷걸이가 틈 너머 길바닥 열쇠를 반쯤 덮었다. `putPoint`는 동료 몸만 피하고 바닥 대상은 안 봤다.
+  // 바닥 퍼즐 대상 = 낮은 퍼즐 대상 중 상자 위 끝까지 바닥 띠인 것(scene.ts `floorTargets`와 같은 뜻). 그림 픽셀로 잰다.
+  it.each(ORDER)('%s: 놓인 물건이 바닥 퍼즐 대상 그림을 덮는 놓기는 알려진 구석뿐이다', (id) => {
+    const u = setupOf(id);
+    if (!u) return;
+    const holds = holdingScenes(u);
+    if (holds.length === 0) return;
+    const { d, art, objects } = u;
+    const area = walkAreaOf(d.screen);
+    const floorIds = Object.entries(d.screen.hotspots)
+      .filter(([hid, h]) => h.box[1] >= HIGH_TARGET_LINE && d.screen.rules.some((r) => r.target === hid && (r.chain !== undefined || r.do?.pick === true)))
+      .map(([hid]) => hid);
+    const bad: string[] = [];
+    let tried = 0;
+    for (const { hands, base } of holds) {
+      for (let x = area.left; x <= area.right; x += STEP_X) {
+        for (const facing of [1, -1] as const) {
+          const s = putAt(u, base, hands, x, facing);
+          if (!s) continue;
+          tried++;
+          const draws = liftPlaced(art, sceneDraws(art, sceneArtView(d, s)), Object.keys(s.placed));
+          const mine = draws.byObject[art.objects.find((o) => o.ids.includes(hands))!.key] ?? [];
+          const shift = placedShifts(art, s.placed, (k) => shownFlags(s, k))[hands] ?? { dx: 0, dy: 0 };
+          for (const t of floorIds) {
+            if (t === hands) continue;
+            const obj = art.objects.find((o) => o.ids.includes(t));
+            if (!obj) continue;
+            let total = 0;
+            let covered = 0;
+            for (const f of (draws.byObject[obj.key] ?? []).filter((f) => !mine.includes(f))) {
+              const fr = art.frames[f]!;
+              const [, , fw, fh] = fr.src;
+              for (let j = 0; j < fh; j++) {
+                for (let i = 0; i < fw; i++) {
+                  const px = fr.at[0] + i;
+                  const py = fr.at[1] + j;
+                  if (!frameOpaqueAt(art, objects, f, px, py)) continue;
+                  total++;
+                  if (mine.some((m) => frameOpaqueAt(art, objects, m, px - shift.dx, py - shift.dy))) covered++;
+                }
+              }
+            }
+            if (total && covered / total > FLOOR_COVER_RATIO) bad.push(`${hands} 쭉이 x ${x} ${facing === 1 ? '→' : '←'} → 놓인 x ${s.placed[hands]!.x}, ${t} ${covered}/${total}px`);
+          }
+        }
+      }
+    }
+    expect(tried).toBeGreaterThan(0);
+    console.info(`[placed-floor] ${id}: 놓기 ${tried}회 · 바닥 대상 ${FLOOR_COVER_RATIO * 100}% 넘게 덮음 ${bad.length}회`);
+    const known = FLOOR_COVER_KNOWN[id] ?? 0;
+    expect(bad.length, bad.slice(0, 10).join('\n')).toBeLessThanOrEqual(known);
+    expect(bad.length, `${id} 줄었으면 FLOOR_COVER_KNOWN을 ${bad.length}로 고친다`).toBe(known);
+  });
 });
