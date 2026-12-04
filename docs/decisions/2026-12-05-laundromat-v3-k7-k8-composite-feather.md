@@ -16,7 +16,7 @@
 - 건조기 길(K1)에서 떨어진 옷걸이 위에 선 ノビー: `hanger.drop` `hold: true`로 비킴 / 바닥 자리 옮김 / 그대로
 
 ## 결정
-1. **K7-1**: 깬 빈 부리 까치의 멈춘 모습(`magpie.awake` 줄)의 `draw`를 `smug` → `gya_basket` 칸으로. 줄 순서·조건 그대로. `magpie.fly_shelf` 마지막 칸도 `gya_basket`으로(착지 순간 smug 80ms 깜빡임 막기). `peek` 첫 칸 smug 80ms는 그대로. 멈춘 ギャッ 줄에 말풍선 `keep: [[246, 134, 5, 7]]`(부리·입속).
+1. **K7-1**: 깬 빈 부리 까치의 멈춘 모습(`magpie.awake` 줄)의 `draw`를 `smug` → `gya_basket` 칸으로. 줄 순서·조건 그대로. `magpie.fly_shelf` 마지막 칸도 `gya_basket`으로(착지 순간 smug 80ms 깜빡임 막기). `peek` 첫 칸 smug 80ms는 그대로. 멈춘 ギャッ 줄에 말풍선 `keep: [[246, 134, 5, 7]]`(부리·입속). → 폭 5는 칸 상자(19폭) 밖이라 실제 값은 `[246, 134, 4, 7]`이다(보충 기록 `2026-12-05-laundromat-v3-k7-k8-feather-composite.md`, #1312).
 2. **K7-2·K8-1 깃털 = ② 합성.** `HEAD_FEATHER` 5×10을 옷걸이 그림 함수(`hookedHanger`·`triHangerFloor`·`flatHangerFloor`)에 그려, 걸림 3칸·`fall_hook` 반쯤 떨어진 칸·`hanger.drop` 칸·바닥 세모·납작 칸 10개를 다시 칠한다. 자리는 목 꼬임(229, 64~66) 바로 밑, 깃대 끝 (230,63). 바닥 세모·납작도 옷걸이에 대한 같은 상대 자리. `fall_hook` 첫 칸부터 붙어 있고, 따로 나는 4×4는 없다. 새 손그림 0, 새 시트 칸 0, JSON·엔진 0, R1·R2 틱 변화 0.
 3. **집은 뒤 = ⓑ.** 깃털은 옷걸이와 같이 들려 간다. 든 칸(`carry`)·배지 칸·R4 `gap.lean*`·`gap.hook_drag` 칸에는 안 그린다. 납작(R3) 바닥 칸에는 그린다.
 4. **흔들림 자국은 뺀다.** 0칸이 아니고(장식 물건 + 멈춘 모습 1칸), 바닥 먼지 점은 "주울 것"으로 보인다.
