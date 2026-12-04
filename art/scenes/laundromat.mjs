@@ -259,7 +259,12 @@ const triAt = (y) => (img) => triHangerFloor(img, HANGER_FLOOR.tri.x, y, FEATHER
 //   마지막 칸 = 멈춘 모습 `hanger.down` 칸이라 픽셀 변화 0, 대기열이 비면 놓는다.
 const HANGER_DROP = { ms: [60, 40, 40, 40, 40, 110], frames: [hooked(1), triAt(80), triAt(118), triAt(165), triAt(212), triFloor], hold: true };
 // R3 `hanger.flatten`: 쿵 → 세모가 한 박자 버티다 납작(H3). 두 칸 다 멈춘 모습 칸이라 새 칸 0.
-const HANGER_FLATTEN = { ms: [60, 120], frames: [triFloor, flatFloor] };
+// 집었다 내려놓은 세모(`hanger.picked`)를 밟으면 깃털 없는 두 칸으로 납작해진다. 이 갈래가 없으면 183ms 동안 깃털이 다시 나타났다 사라진다(Theo #1312 리뷰). 새 칸 0.
+const HANGER_FLATTEN = {
+  ms: [60, 120],
+  frames: [triFloor, flatFloor],
+  variants: [{ when: { flags: { 'hanger.picked': true } }, ms: [60, 120], frames: [triFloorPicked, flatFloorPicked] }],
+};
 // R2 `dryer_3.duct_shake`(object duct): 건조기 덜컹 → 세로 덕트 → 가로 덕트 혹이 걸린 옷걸이 밑까지(laundromat.duct-shake.mjs).
 //   `hanger.drop` 바로 앞. 손그림 0칸(배경 덕트 옮겨 찍기 + 공용 puff 색 바꿈 먼지), 5칸 370ms. 끝나면 `duct`가 다시 안 그려져 배경 덕트 그대로다.
 const bgNoDuct = (img) => drawBg(img, { duct: false });

@@ -1893,7 +1893,25 @@
         60,
         120
       ],
-      "layer": "back"
+      "layer": "back",
+      "variants": [
+        {
+          "when": {
+            "flags": {
+              "hanger.picked": true
+            }
+          },
+          "frames": [
+            11,
+            8
+          ],
+          "ms": [
+            60,
+            120
+          ],
+          "layer": "back"
+        }
+      ]
     },
     "gap.hook_drag": {
       "object": "gap",

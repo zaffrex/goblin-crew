@@ -579,6 +579,40 @@ describe('laundromat v3 K7·K8 정지 화면 깃털·비켜 서기 (#1243)', () 
     }
   });
 
+  // 집은 뒤 바닥 칸은 깃털이 없다(`hanger.picked`). 내려놓은 세모를 밟는 `hanger.flatten`도 그 칸을 써야 깃털이 다시 안 생긴다.
+  it.skipIf(!has('hanger.flatten') || pickedFloor === undefined)('집었다 내려놓은 세모를 밟아도 납작해지는 동안 깃털이 다시 안 나타난다', () => {
+    const o = objectOf(sheet, 'hanger')!;
+    const hangerFrames = new Set<number>(
+      [
+        ...Object.entries(sheet.anims).filter(([k, a]) => a.object === 'hanger' || k.startsWith('hanger.')).flatMap(([, a]) => [...a.frames, ...(a.variants ?? []).flatMap((v) => v.frames)]),
+        o.default.frame, ...(o.default.loop?.frames ?? []), ...(o.states ?? []).map((st) => st.frame),
+      ].filter((f): f is number => typeof f === 'number'),
+    );
+    const s = createScene(sceneData);
+    while (stillBusy(s)) sceneTick(sceneData, s);
+    const [coin, wake, stomp] = sceneData.screen.solution!;
+    const pick: Action = { char: 'jjuk', verb: 'stretch', target: 'hanger' };
+    const put: Action = { char: 'jjuk', verb: 'item', target: 'hanger', item: 'hanger' };
+    for (const a of [coin!, wake!, stomp!, pick, put]) tapAndWait(s, a, 'mouse');
+    expect(s.puzzle.flags['hanger.picked'] && !s.puzzle.flags['hanger.flat'] && s.puzzle.hands === undefined, '내려놓은 세모').toBe(true);
+    const plan = planAction(sceneData.screen, sceneLayout(sceneData, s), stomp!, 'mouse', {});
+    let flattenTicks = 0;
+    for (const t of plan.taps) {
+      expect(sceneTap(sceneData, s, t.at, 0, false).kind).toBe('intent');
+      while (stillBusy(s)) {
+        sceneTick(sceneData, s);
+        const ev = s.current?.ev;
+        if (ev?.type === 'anim' && `${ev.target}.${ev.name}` === 'hanger.flatten') flattenTicks++;
+        const dr = sceneDraws(sheet, sceneArtView(sceneData, s));
+        const drawn = [...dr.back.filter((f): f is number => typeof f === 'number'), ...dr.front, ...dr.overlays.map((x) => x.frame)].filter((f) => hangerFrames.has(f));
+        const n = drawn.flatMap(framePx).filter((p) => !WIRE_RGB.has(p.rgb)).length;
+        expect(n, `${s.tick}틱 ${ev?.type ?? 'idle'} 옷걸이 깃털 픽셀`).toBe(0);
+      }
+    }
+    expect(s.puzzle.flags['hanger.flat'], '납작해짐').toBe(true);
+    expect(flattenTicks, 'hanger.flatten이 안 돎').toBeGreaterThan(0);
+  });
+
   for (const caseId of ['aha-3-shake', 'aha-3-shake-dryer']) {
     it.skipIf(!has('hanger.drop') || pickedFloor === undefined)(`R2 끝(${caseId}): 깃털이 바닥 세모와 같이 있고, 세 사람 누구도 세모를 반 넘게 덮거나 깃털을 덮지 않는다(K8, hold)`, () => {
       expect(sheet.anims['hanger.drop']!.hold, 'hanger.drop hold(K7·K8 결정 5)').toBe(true);
