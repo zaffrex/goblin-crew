@@ -131,7 +131,7 @@ jobs:
             --max-turns ${{ inputs.mode == 'chat' && 12 || inputs.role == 'qa' && 100 || inputs.mode == 'meeting' && 200 || 120 }}
             ${{ inputs.role == 'qa' && inputs.mode == 'chat' && '--permission-mode dontAsk --tools "Read,Bash" --allowedTools "Read,Bash(scripts/slack.sh:*)"' || inputs.role == 'qa' && '--permission-mode dontAsk --tools "Read,Write,Bash" --allowedTools "Read,Write(qa-work/**),Edit(./qa-work/**),Bash(scripts/slack.sh:*),Bash(node scripts/qa/browse.ts:*),Bash(gh issue comment:*),Bash(gh issue create:*)"' || '--permission-mode auto' }}
             --append-system-prompt-file .claude/agents/${{ inputs.role }}.md
-            ${{ vars.BEAKET_ENABLED == 'true' && inputs.role != 'qa' && '--plugin-dir .github/beaket/plugin' || '' }}
+            ${{ vars.BEAKET_ENABLED == 'true' && inputs.role != 'qa' && '--plugin-dir .github/beaket/plugin --settings .claude/beaket-pre-write.settings.json' || '' }}
           bot_id: "209825114"
           # QA 실행이 2턴 만에 끝난 원인(거부된 명령)이 로그에 안 남는다(#601, #603). QA 실행에서만 전체 출력을 켠다.
           # 비밀값은 GitHub이 로그에서 가린다. QA 실행에는 QA·infra 토큰 외에 아무것도 없다.
