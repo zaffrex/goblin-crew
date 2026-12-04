@@ -1880,7 +1880,8 @@
         40,
         110
       ],
-      "layer": "back"
+      "layer": "back",
+      "hold": true
     },
     "hanger.flatten": {
       "object": "hanger",

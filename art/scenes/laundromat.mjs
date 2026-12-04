@@ -255,7 +255,9 @@ const FLY_SHELF = {
 //   떨어지는 칸은 바닥 세모(H1) 그대로 옮겨 찍는다(빨라지게 칸 사이 33~47px. 21px 넘는 칸 사이는 떨어짐뿐이다).
 //   깃털도 같은 함수로 같이 떨어진다(K8). 덕트 자리는 옷걸이도 깃털도 없이 빈다.
 const triAt = (y) => (img) => triHangerFloor(img, HANGER_FLOOR.tri.x, y, FEATHER);
-const HANGER_DROP = { ms: [60, 40, 40, 40, 40, 110], frames: [hooked(1), triAt(80), triAt(118), triAt(165), triAt(212), triFloor] };
+//   `hold`(K8, 결정 fda406f4): 마지막 칸 상자가 `heldLowBoxes`에 들어가 건조기 길(K1)에서 떨어진 옷걸이 위에 선 동료가 비킨다.
+//   마지막 칸 = 멈춘 모습 `hanger.down` 칸이라 픽셀 변화 0, 대기열이 비면 놓는다.
+const HANGER_DROP = { ms: [60, 40, 40, 40, 40, 110], frames: [hooked(1), triAt(80), triAt(118), triAt(165), triAt(212), triFloor], hold: true };
 // R3 `hanger.flatten`: 쿵 → 세모가 한 박자 버티다 납작(H3). 두 칸 다 멈춘 모습 칸이라 새 칸 0.
 const HANGER_FLATTEN = { ms: [60, 120], frames: [triFloor, flatFloor] };
 // R2 `dryer_3.duct_shake`(object duct): 건조기 덜컹 → 세로 덕트 → 가로 덕트 혹이 걸린 옷걸이 밑까지(laundromat.duct-shake.mjs).
