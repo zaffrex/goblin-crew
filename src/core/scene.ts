@@ -1068,6 +1068,11 @@ export function approachPoint(
  * 133px(건조기·동료 너머)였다. 앞은 비키고 뒤는 안 비킨다: 행동 직후 130px 넘게 걸으면 "자리를 뜬다"로 읽힌다.
  */
 export const STEP_OFF_LOW_MAX = 96;
+/**
+ * 내려놓기가 바닥 대상을 피해 옮겨 놓는 가장 먼 거리(발 x에서 놓인 x, px, #1243). 장대 끝이 닿는 척하는 거리라 비켜 서기 한도와 같게 둔다.
+ * 이 안에 빈 곳이 없으면 바닥 대상을 안 보는 예전 자리다.
+ */
+const PUT_SHIFT_MAX = STEP_OFF_LOW_MAX;
 
 /**
  * 행동 뒤 비켜 설 점(#862, #1093 ⓔ, `ui-interaction.md` 5-1-1절). 바닥에서 대상으로 걸어가 행동했고 행동 뒤에도 바닥에 있는데,
@@ -2209,6 +2214,12 @@ const STAND_POSE: Pose = { walkedPx: null, holding: false, event: null, clockMs:
  * 동료 몸 피하기(#1259, Mia 묶음 2-1 r11: 100엔이 プピ 몸 뒤에 놓여 0px): 앞·등 뒤 후보는 서 있는 동료 몸(걷는 중이면 목표 자리)과
  * `APPROACH_GAP` 넘게 떨어져야 한다. 둘 다 막히면 동료 몸 양옆 후보 중 걷기 영역 안·동료와도 쭉이 자기 몸과도 안 겹치는 것 가운데
  * 발 x에 가장 가까운 것(같으면 왼쪽). 그것도 없으면 예전 규칙(앞 → 등 뒤 → 발 x) 그대로다.
+ *
+ * 바닥 대상 피하기(#1243 묶음 3-1 r26, Luna: 내려놓은 옷걸이가 틈 너머 길바닥 열쇠를 반쯤 덮음): 위 두 단계는 먼저 바닥 퍼즐 대상
+ * (`floorTargets`: 낮은 퍼즐 대상 중 상자 위 끝까지 `HIGH_TARGET_LINE` 아래인 것, 다른 놓인 물건 포함, 자기 빼고)과도 안 겹치는 자리를 찾는다.
+ * 앞·등 뒤 → 동료·바닥 대상 양옆 중 발 x에 가장 가까운 곳(`PUT_SHIFT_MAX` 안). 처음엔 대상 옆 설 곳(쭉이 몸 폭 + 틈)까지 비우고, 없으면 상자만,
+ * 그것도 없으면 바닥 대상을 안 보는 위 규칙 그대로다.
+ * 셔터·건조기·자판기처럼 키 큰 대상은 발치에 물건이 놓여도 몸이 보여서 안 피한다.
  */
 function putPoint(data: SceneData, s: SceneState, id: string, w: Walker): Point {
   const puzzle = s.puzzle;
@@ -2221,28 +2232,53 @@ function putPoint(data: SceneData, s: SceneState, id: string, w: Walker): Point 
   const right = body.left + body.width + APPROACH_GAP + half;
   const left = body.left - APPROACH_GAP - half;
   const area = walkAreaOf(data.screen);
+  const at = (x: number): HitBox => placedBox(box, { x, y: w.y });
   const inArea = (x: number): boolean => {
-    const b = placedBox(box, { x, y: w.y });
+    const b = at(x);
     return b.left >= area.left && b.left + b.width - 1 <= area.right;
   };
   const mates = mateBodies(data, s, PICKER).map((b) => ({ left: b.left - APPROACH_GAP, top: b.top, width: b.width + APPROACH_GAP * 2, height: b.height }));
-  const clear = (x: number): boolean => !mates.some((m) => boxesOverlap(placedBox(box, { x, y: w.y }), m));
+  const clear = (x: number): boolean => !mates.some((m) => boxesOverlap(at(x), m));
+  // 바닥 대상 옆은 그 대상에 행동하러 온 사람이 서는 곳이다(`approachPoint` 가장자리 옆). 거기까지 비워야 행동 뒤 놓인 물건이 몸 뒤로 안 숨는다.
+  const reach = body.width + APPROACH_GAP;
+  const floor = floorTargets(data, s, id);
+  const roomy = floor.map((t) => ({ left: t.left - reach, top: t.top, width: t.width + reach * 2, height: t.height }));
   const ordered = w.facing === 1 ? [right, left] : [left, right];
-  for (const x of ordered) if (inArea(x) && clear(x)) return { x, y: w.y };
   // 동료 옆 후보는 쭉이 자기 몸(틈 포함)도 피한다. 앞뒤가 둘 다 동료로 막히면 가장 가까운 동료 옆이 쭉이 발밑이라
   // 동전이 쭉이 다리 뒤 0px가 됐다(tests/content/placed-visible.test.ts, 빨래방 동전 8자리).
   const self = { left: body.left - APPROACH_GAP, top: body.top, width: body.width + APPROACH_GAP * 2, height: body.height };
-  let best: number | null = null;
-  for (const m of mates) {
-    // 놓인 상자 왼쪽 = round(x − 폭/2). 동료 상자(틈 포함) 바로 왼쪽·오른쪽에 붙는 x.
-    for (const x of [m.left - half - 1, m.left + m.width + half]) {
-      if (!inArea(x) || !clear(x) || boxesOverlap(placedBox(box, { x, y: w.y }), self)) continue;
-      if (best === null || Math.abs(x - foot.x) < Math.abs(best - foot.x) || (Math.abs(x - foot.x) === Math.abs(best - foot.x) && x < best)) best = x;
+  /** `walls` 양옆에 붙는 x 중 걷기 영역 안·동료와 쭉이 몸과 안 겹침·`ok`인 것 가운데 발 x에 가장 가까운 것(같으면 왼쪽). */
+  const beside = (walls: readonly HitBox[], ok: (x: number) => boolean, max: number): number | null => {
+    let best: number | null = null;
+    for (const m of walls) {
+      // 놓인 상자 왼쪽 = round(x − 폭/2). 상자 바로 왼쪽·오른쪽에 붙는 x.
+      for (const x of [m.left - half - 1, m.left + m.width + half]) {
+        if (Math.abs(x - foot.x) > max || !inArea(x) || !clear(x) || !ok(x) || boxesOverlap(at(x), self)) continue;
+        if (best === null || Math.abs(x - foot.x) < Math.abs(best - foot.x) || (Math.abs(x - foot.x) === Math.abs(best - foot.x) && x < best)) best = x;
+      }
     }
+    return best;
+  };
+  // 바닥 대상과 그 옆 설 곳까지 비움 → 바닥 대상만 비움 → 예전 규칙.
+  for (const walls of floor.length > 0 ? [roomy, floor] : []) {
+    const off = (x: number): boolean => !walls.some((t) => boxesOverlap(at(x), t));
+    for (const x of ordered) if (inArea(x) && clear(x) && off(x)) return { x, y: w.y };
+    const x = beside([...mates, ...walls], off, PUT_SHIFT_MAX);
+    if (x !== null) return { x, y: w.y };
   }
+  for (const x of ordered) if (inArea(x) && clear(x)) return { x, y: w.y };
+  const best = beside(mates, () => true, Infinity);
   if (best !== null) return { x: best, y: w.y };
   for (const x of ordered) if (inArea(x)) return { x, y: w.y };
   return foot;
+}
+
+/**
+ * 내려놓은 물건이 덮으면 안 되는 바닥 퍼즐 대상(#1243 3-1): 낮은 퍼즐 대상(`lowPuzzleTargets`, 놓인 물건은 놓인 자리) 중
+ * 상자 위 끝이 `HIGH_TARGET_LINE` 아래인 것. 빨래방이면 틈(길바닥 열쇠)·100엔·바닥 열쇠와 다른 놓인 물건이다. `id`(지금 놓는 물건)는 뺀다.
+ */
+function floorTargets(data: SceneData, s: SceneState, id: string): HitBox[] {
+  return lowPuzzleTargets(data, s.puzzle, s.placed, id).filter((b) => b.top >= HIGH_TARGET_LINE);
 }
 
 /** `char`를 뺀 동료 몸(걷는 중이면 목표 자리의 서 있기 상자, 아니면 지금 판정 몸). `standAside`와 같은 규칙이다. */
