@@ -2,7 +2,7 @@
 schema: 1
 id: 58832d3a-ff5e-4ddd-b942-f9586b9fbc64
 title: 빨래방 v3 덕트 옷걸이는 둥지(x 196~224) 오른쪽 x 229에 말린 갈고리로 걸고, 깬 까치는 옷걸이 오른쪽 밖으로 돌아 바구니에 내려앉는다
-status: accepted
+status: superseded
 accepted_via: pr-merge
 decided_at: 2026-12-02
 owner: "@zaffrex"
