@@ -2,7 +2,7 @@
 schema: 1
 id: 45437cc6-db16-4e8d-bc38-53bb05ace7e5
 title: 빨래방 v3 묶음 2 뒤 gap_blame은 `…踏んだけど、置いたのは、ノビー。`, hanger_shake는 `…踏んだら、ハンガーだ。`로 고친다
-status: accepted
+status: superseded
 accepted_via: pr-merge
 decided_at: 2026-12-03
 owner: "@zaffrex"
