@@ -8,7 +8,7 @@ decided_at: 2026-12-04
 owner: "@zaffrex"
 topic: adr-0007-art-style
 scope: [art/scenes/**, art/sprites/**, art/ui/**, art/lib/**, art/scene-build.mjs, docs/design/screens/**, content/screens/**, tests/art/scenes.test.ts, tests/art/prop-fx.test.ts]
-related: [fac85337-9fb2-4d67-8972-1c96dda314eb]
+related: [fac85337-9fb2-4d67-8972-1c96dda314eb, 682a4a40-c2ff-4c3a-9498-39993b155926]
 revisit_when: ADR-0007 3·11절이 개정되면 같은 PR에서 이 기록도 고친다. 둘이 다르면 ADR이 이긴다. 원근 크기 변화나 위·아래 방향 걷기가 필요해지면 ADR-0007을 다시 본다.
 origin:
   kind: agent-session
@@ -18,7 +18,7 @@ links:
   - issue: zaffrex/goblin-crew#89
 ---
 ## 결정
-**정식 = `docs/adr/0007-art-style-palette-resolution.md` 3·11절. 이 기록과 다르면 ADR이 이긴다.** 아래는 ADR 문장을 옮긴 것이고 새 해석은 없다.
+**정식 = `docs/adr/0007-art-style-palette-resolution.md` 3·11절. 이 기록과 다르면 ADR이 이긴다.** 아래는 ADR 문장을 옮긴 것이고 새 해석은 없다. 연출 효과 외곽선 줄은 원문 + 기존 결정 682a4a40(`prop-fx`)을 적용한 것이다.
 
 - **3-1 외곽선.** 바깥 1px ink 외곽선은 만질 수 있는 것(캐릭터·상호작용 오브젝트·주울 아이템)에만. 배경과 연출 효과(`art/lib/fx.mjs`, `art/ui/prop-fx.mjs`)에는 외곽선도 0번 색도 없다. "검은 테두리 = 눌러 볼 수 있다". 물건 ink는 화면 가장자리 1px 줄에 닿지 않는다(형식 기록 8절 개정 10, 빌드 실패: `art/scene-build.mjs`).
 - **3-2 대비·디더.** 배경은 낮은 대비(4×4 Bayer 디더, 중간 명도), 오브젝트·캐릭터는 단색 면 + 2~3단 명암. 캐릭터·오브젝트에는 명암 단 경계의 2×2 체크무늬 디더만, 넓은 디더 면은 배경에만.

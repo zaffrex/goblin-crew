@@ -12,13 +12,14 @@ revisit_when: ADR-0007 1·2절이 개정되면 같은 PR에서 이 기록도 고
 origin:
   kind: agent-session
   agent: claude-code
+related: [682a4a40-c2ff-4c3a-9498-39993b155926]
 links:
   - issue: zaffrex/goblin-crew#1290
   - issue: zaffrex/goblin-crew#89
   - pr: zaffrex/goblin-crew#42
 ---
 ## 결정
-**정식 = `docs/adr/0007-art-style-palette-resolution.md` 1·2절. 이 기록과 다르면 ADR이 이긴다.** 아래는 ADR 문장을 옮긴 것이고 새 해석은 없다.
+**정식 = `docs/adr/0007-art-style-palette-resolution.md` 1·2절. 이 기록과 다르면 ADR이 이긴다.** 아래는 ADR 문장을 옮긴 것이고 새 해석은 없다. "효과 입자"는 원문 "모든 에셋"을 기존 결정 682a4a40(`prop-fx`)과 효과 코드 주석(`art/lib/fx.mjs`)대로 적용한 것이다.
 
 - **해상도 (1절).** 내부 해상도 480×270(`src/core/config.ts`). 배율은 ADR-0004대로(2배 이상 정수, 미만 비정수 nearest-neighbor). 레터박스는 팔레트 0번 `#1b1720`(테스트: `tests/index-html.test.ts`).
 - **32색 (2절).** 캔버스에 그리는 모든 에셋(배경·스프라이트·UI·효과 입자)은 `docs/design/art/bosong-32.hex`의 32색만 쓴다. DOM 오버레이는 같은 HEX를 쓴다. 색을 더하거나 바꾸는 것은 L1(디자이너 + FE 합의, 결정 기록), 32색을 넘기면 ADR을 다시 본다.
