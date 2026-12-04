@@ -7,7 +7,7 @@ accepted_via: pr-merge
 decided_at: 2026-12-04
 owner: "@zaffrex"
 topic: adr-1031-item-chain
-scope: [src/core/save/**, src/core/puzzle/bfs.ts, src/core/puzzle/check.ts, content/screens/**, docs/design/screens/**]
+scope: [src/core/save/**, src/core/progress.ts, src/core/puzzle/bfs.ts, src/core/puzzle/check.ts, content/screens/**, docs/design/screens/**]
 related: [042fb914-74fd-4b79-8f2d-40dc15f5ddcc, 0b1c0b8a-7743-4189-997b-28e0ad1ca8ac]
 revisit_when: ADR-1031 3절이 개정되거나, 화면 사이로 물건을 넘기거나 화면 안 상태를 저장하고 싶어지면(새 ADR + 세이브 v2). 둘이 다르면 ADR이 이긴다.
 origin:
@@ -24,7 +24,7 @@ links:
 - **노드 수를 화면 리포트에 늘 적는다.** 화면 JSON PR 본문에 노드 수를 적고, **5만**(`maxStates` 100,000의 절반)을 넘으면 설계를 줄일지 Theo와 본다. 한도에 걸리면 S3 판정 불가 = 실패(ADR-0096 7).
 - **화면 안 사슬 상태, 쭉이 손, 내려놓은 물건 위치는 저장하지 않는다.** 이어 하면 그 화면 입구에서 다시 시작한다. 세이브 스키마(`src/core/save/schema.ts`)는 바꾸지 않는다.
 - 새로고침 게이지 환불(입구 `checkpoint.gauge`)은 지금 의도로 허용한다.
-- **`checkpoint.carriedItems`는 늘 `[]`.** v1 필드라 지우지 않고(지우면 v2), 쭉이 손(`hands`)을 쓰지 않는다. 로드 때 비어 있지 않은 값이 오면 무시하고 `[]`. `hands`와 `items`를 섞지 않는다.
+- **`checkpoint.carriedItems`는 늘 `[]`.** v1 필드라 지우지 않고(지우면 v2), 쭉이 손(`hands`)을 쓰지 않는다. 로드 때 비어 있지 않은 값이 오면 무시하고 `[]`(코어 구현 전: 지금 `validateSave`는 그대로 통과시킨다. 손 1칸 코어 PR 몫). `hands`와 `items`를 섞지 않는다.
 - **화면 사이로 물건을 넘기지 않는다**(한 화면 완결). 앞 화면 물건이 다음 화면 재료가 되는 설계는 금지. 넣고 싶어지면 새 ADR + 세이브 v2.
 
 ## 이유
