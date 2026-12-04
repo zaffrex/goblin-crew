@@ -661,7 +661,7 @@ export function coin(img, x, y, pose = 'flat') {
 //   깃대(tealM)가 털모자에 박히고, 깃(white)이 뒤쪽(−x)으로 젖혀 선다. 모자에 꽂은 장식 깃털 실루엣이라 1배에서 "꽂혔다"로 읽힌다.
 //   깃 끝 두 칸은 ink 대신 tealD로 까치 꼬리 끝(magpie_nest 까치 꼬리 t/T)과 색을 잇는다. "까치 깃털"이 색으로 이어진다.
 // 5×10, 외곽선 포함 7×12. (x, y) = 몸 왼쪽 위. 깃대 끝(아래 오른쪽 열 3, y + 9)이 꽂히는 점이다.
-const HEAD_FEATHER_ROWS = [
+export const HEAD_FEATHER_ROWS = [
   'tt...',
   'twt..',
   'wwwt.',
@@ -675,7 +675,9 @@ const HEAD_FEATHER_ROWS = [
 ];
 /** 꽂힌 깃털 몸(외곽선 안) 크기와 깃대 끝(몸 기준) */
 export const HEAD_FEATHER = { w: 5, h: 10, quill: { x: 3, y: 9 } };
+/** 꽂힌 깃털 색(빨래방 v3 옷걸이 깃털 K7·K8도 같이 쓴다, laundromat.hanger.mjs) */
+export const HEAD_FEATHER_LEGEND = { t: C.tealD, w: C.white, m: C.tealM };
 /** O8 털모자에 꽂힌 깃털. (x, y) = 몸 왼쪽 위 */
 export function headFeather(img, x, y) {
-  stampOutlined(img, x, y, HEAD_FEATHER_ROWS, { t: C.tealD, w: C.white, m: C.tealM }, false);
+  stampOutlined(img, x, y, HEAD_FEATHER_ROWS, HEAD_FEATHER_LEGEND, false);
 }

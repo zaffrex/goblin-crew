@@ -21,7 +21,7 @@ const toy = (): ScreenData => {
 describe('reactionReport', () => {
   it('counts decoy actions taken at reached states', () => {
     const r = reactionReport(base(), characters);
-    expect(r.wrong.states).toBe(30); // v3(#1181): 퍼즐 상태 30(laundromat.check.test.ts와 같은 셈)
+    expect(r.wrong.states).toBe(38); // v3(#1181): 퍼즐 상태 30 → K7·K8 그림 플래그 `hanger.picked`로 38(laundromat.check.test.ts와 같은 셈)
     expect(r.wrong.reactions).toBeGreaterThan(0);
   });
 
