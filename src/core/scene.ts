@@ -1130,12 +1130,30 @@ function stepOffPoint(
   // 도착하면 처음 대상 쪽으로 돌아선다(#865 Luna): 등지고 서면 "포기하고 간다"로 읽힌다.
   const land = (x: number): { to: Point; face: Facing } => ({ to: { x, y: ap.y }, face: tb.left + tb.width / 2 < x ? -1 : 1 });
   const inArea = (x: number): boolean => x >= area.left && x <= area.right;
+  // 다 비킨 곳이 없을 때(빨래방 바닥은 대상이 촘촘하다, #1289): 설 곳 몸이 놓인 물건을 폭의 반 넘게 덮으면, 동료 몸과 안 겹치고
+  // 놓인 물건은 반까지만 덮는 가장 가까운 x(같으면 온 쪽, `STEP_OFF_LOW_MAX` 안)로 비킨다. 바닥 걷기 `standAside`(#1283)와 같은 기준이다.
+  // 놓인 물건이 없거나 반 이하로 덮으면 예전처럼 안 비킨다.
+  const items = placedNow(data, s);
+  const itemsOk = (x: number, f: Facing): boolean => {
+    const body = characterHitBox(def, x, ap.y, f);
+    return items.every((b) => coverWidth(body, b) * 2 <= b.width);
+  };
+  const halfOff = (): { to: Point; face: Facing } | null => {
+    if (itemsOk(ap.x, face)) return null;
+    for (let d = 1; d <= STEP_OFF_LOW_MAX; d++) {
+      for (const dir of [first, -first as Facing]) {
+        const x = ap.x + dir * d;
+        if (inArea(x) && itemsOk(x, dir) && !mates.some((b) => boxesOverlap(characterHitBox(def, x, ap.y, dir), b))) return land(x);
+      }
+    }
+    return null;
+  };
   if (high && !dropped) {
     // 높은 대상: 온 쪽을 끝까지 먼저 본다(#862).
     for (const dir of [first, -first as Facing]) {
       for (let x = ap.x + dir; inArea(x); x += dir) if (clear(x, dir)) return land(x);
     }
-    return null;
+    return halfOff();
   }
   // 낮은 대상(과 바닥으로 내려온 높은 대상): 가장 가까운 x, 같으면 온 쪽, `STEP_OFF_LOW_MAX` 안(#1093 ⓔ). 빨래방 바닥은 대상이 촘촘해서 온 쪽만 끝까지 보면 120px씩 걸었다.
   // R2도 온 쪽(오른쪽)은 동료 둘 너머 x 355.5(126px)였고 반대쪽 x 180은 49.5px다.
@@ -1145,7 +1163,7 @@ function stepOffPoint(
       if (inArea(x) && clear(x, dir)) return land(x);
     }
   }
-  return null;
+  return halfOff();
 }
 
 /**

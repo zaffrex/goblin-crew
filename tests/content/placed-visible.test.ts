@@ -13,6 +13,7 @@ import { describe, expect, it } from 'vitest';
 import type { AlphaMask } from '../../src/core/alpha';
 import { characterDef, characterHitBox, CHARACTERS, type CharacterId } from '../../src/core/characters';
 import type { HitBox } from '../../src/core/hit';
+import { hotspotBox } from '../../src/core/interact';
 import { stateKey } from '../../src/core/puzzle/bfs';
 import { screenHost } from '../../src/core/puzzle/check';
 import type { Action, CharactersData, PuzzleState, ScreenData } from '../../src/core/puzzle/types';
@@ -49,6 +50,10 @@ const WALK_UP_MIN_RATIO = 0.5;
  * 동료만 피하던 때 이 검사의 최대가 66px, 반만 안 덮게 한 지금 81px다. "누른 데로 안 간다"(Luna #1283 우려)가 다시 커지면 여기서 막는다.
  */
 const WALK_UP_MAX_SHIFT = 96;
+/** 다른 행동 검사의 놓기 자리 간격(px). 놓기마다 그 상태의 행동을 다 돈다. */
+const ACT_PUT_STEP = 16;
+/** 다른 행동 검사 한도(ms). 혼자 돌면 약 2.7초인데 `npm test` 전체 병렬에서 기본 5초를 넘었다. */
+const ACT_TIMEOUT_MS = 60_000;
 /** 동료 몸과 쭉이 몸 사이 틈(`scene.ts` `APPROACH_GAP`). 이보다 가까이는 비켜 서기 때문에 못 선다. */
 const GAP = 2;
 
@@ -260,4 +265,58 @@ describe('내려놓은 물건은 어느 자리에서도 0px로 숨지 않는다 
     expect(bad.slice(0, 10), `${bad.length}건`).toEqual([]);
     expect(maxShift).toBeLessThanOrEqual(WALK_UP_MAX_SHIFT);
   });
+
+  // #1289: 놓은 뒤 누가 *다른 대상에 행동*하러 걸어가면 설 곳(`approachPoint`)이 놓인 물건 위일 수 있다. 빨래방 바닥은 대상이 촘촘해서
+  // `stepOffPoint`가 다 비킨 곳을 못 찾고 그대로 섰다(main 9,444회 중 50% 미만 185회, 0px 41회: 건조기 3·비누 자판기·틈 옆 100엔).
+  // 놓기 자리 16px·쭉이 오른쪽/왼쪽마다 그 상태의 유효한 행동(놓인 물건 자신을 대상·든 물건으로 쓰는 것, 클리어는 뺌)을 엔진으로 끝까지 돌린다.
+  // 기준은 걸어오기와 같은 반. 단 엔진 기준인 몸 상자가 반 이하로 덮는데 그림(장대 자세)이 더 넓어서 덮은 것은 따로 센다(지금 쭉이 × 까치 2회).
+  it.each(ORDER)(
+    '%s: 놓은 뒤 누가 다른 대상에 행동해도 놓인 물건이 반 이상 보인다',
+    (id) => {
+      const u = setupOf(id);
+      if (!u) return;
+      const holds = holdingScenes(u);
+      if (holds.length === 0) return;
+      const area = walkAreaOf(u.d.screen);
+      const host = screenHost(u.d.screen, characters);
+      const bad: string[] = [];
+      let tried = 0;
+      let wide = 0;
+      let minRatio = 1;
+      for (const { hands, base } of holds) {
+        for (let x = area.left; x <= area.right; x += ACT_PUT_STEP) {
+          for (const facing of [1, -1] as const) {
+            const put = putAt(u, base, hands, x, facing);
+            if (!put) continue;
+            for (const a of host.actions(put.puzzle)) {
+              if (a.target === hands || a.item === hands) continue;
+              if (host.step(put.puzzle, a).source === 'invalid') continue;
+              const s = structuredClone(put);
+              runAction(u.d, s, a, null);
+              drain(u.d, s);
+              if (!s.placed[hands] || s.puzzle.hands === hands || host.isClear(s.puzzle)) continue;
+              const r = countShown(u, s, hands);
+              tried++;
+              const ratio = r.total ? r.shown / r.total : 1;
+              minRatio = Math.min(minRatio, ratio);
+              if (ratio >= WALK_UP_MIN_RATIO) continue;
+              const item = hotspotBox(u.d.screen, s.puzzle, hands, s.placed)!;
+              const w = s.walkers[a.char];
+              const body = characterHitBox(characterDef(a.char), w.x, w.y, charFacing(u.d, s, a.char));
+              const cover = overlaps(body, item) ? Math.min(body.left + body.width, item.left + item.width) - Math.max(body.left, item.left) : 0;
+              if (r.shown > 0 && cover * 2 <= item.width) {
+                wide++;
+                continue;
+              }
+              bad.push(`${hands} 놓인 x ${s.placed[hands]!.x} · ${a.char} ${a.verb} ${a.target} → 선 x ${w.x}, ${r.shown}/${r.total}px`);
+            }
+          }
+        }
+      }
+      expect(tried).toBeGreaterThan(0);
+      console.info(`[placed-act] ${id}: 행동 ${tried}회 · 최소 ${(minRatio * 100).toFixed(0)}% · 몸 상자 밖 그림 덮기 ${wide}회`);
+      expect(bad.slice(0, 10), `${bad.length}건`).toEqual([]);
+    },
+    ACT_TIMEOUT_MS,
+  );
 });
