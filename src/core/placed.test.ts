@@ -9,7 +9,7 @@ import { hotspotBox, placedBox, resolveTap } from './interact';
 import { characterDef, characterHitBox } from './characters';
 import type { HitBox } from './hit';
 import type { CharactersData, ScreenData } from './puzzle/types';
-import { carried, createScene, isBusy, runAction, sceneArtView, sceneLayout, sceneTick, shownFlags, tapContext, type SceneData, type SceneState } from './scene';
+import { carried, createScene, isBusy, runAction, sceneArtView, sceneLayout, sceneTick, shownFlags, standAside, tapContext, type SceneData, type SceneState } from './scene';
 import { carriedPlace, liftPlaced, parseSceneArt, placedShifts, sceneDraws, type SceneArtMeta, type SceneDraws } from './sceneArt';
 import { parseSpriteMeta, type SpriteMeta } from './sprite';
 import { stillBusy } from './testkit';
@@ -304,6 +304,48 @@ describe('동료 몸 피하기 (#1259)', () => {
     standAt(s, 'ppik', 420);
     putAt300(d, s);
     expect(s.placed.basket).toEqual({ x: FRONT_X, y: s.walkers.jjuk.y });
+  });
+});
+
+describe('바닥 걷기 비켜 서기가 놓인 물건을 반 넘게 안 덮는다 (#1283)', () => {
+  /** 놓은 바구니 상자 317~349(FRONT_X 333). 쭉이 몸 287~315. プピ는 x 420에서 왼쪽으로 걸어온다: 몸 = x − 19 ~ x + 14. */
+  const ready = (): { d: SceneData; s: SceneState } => {
+    const { d, s } = setup();
+    s.walkers.mukjik.x = 100;
+    s.walkers.mukjik.target = null;
+    s.walkers.ppik.x = 420;
+    s.walkers.ppik.y = s.walkers.jjuk.y;
+    s.walkers.ppik.target = null;
+    putAt300(d, s);
+    settle(d, s);
+    expect(s.placed.basket).toEqual({ x: FRONT_X, y: s.walkers.jjuk.y });
+    return { d, s };
+  };
+
+  it('바구니 한가운데 바닥을 누르면 오른쪽 반까지만 덮는 x 352에 선다(왼쪽은 쭉이가 막음)', () => {
+    const { d, s } = ready();
+    const y = s.walkers.jjuk.y;
+    // 몸 333~366이 바구니 317~349 중 오른쪽 16px(= 폭 32의 반)만 덮는다.
+    expect(standAside(d, s, 'ppik', { x: FRONT_X, y })).toEqual({ x: 352, y });
+  });
+
+  it('반 넘게 안 덮는 곳을 누르면 그대로 선다', () => {
+    const { d, s } = ready();
+    const y = s.walkers.jjuk.y;
+    expect(standAside(d, s, 'ppik', { x: 360, y })).toEqual({ x: 360, y });
+  });
+
+  it('놓인 물건이 없으면 예전 그대로(동료만 피함). 같은 탭이 놓인 바구니가 있으면 352로 간다', () => {
+    const { d, s } = setup();
+    s.walkers.ppik.x = 420;
+    s.walkers.ppik.y = s.walkers.jjuk.y;
+    s.walkers.ppik.target = null;
+    s.walkers.jjuk.x = 300;
+    const y = s.walkers.jjuk.y;
+    // 몸 321~354는 쭉이 몸(287~315)과 안 겹친다.
+    expect(standAside(d, s, 'ppik', { x: 340, y })).toEqual({ x: 340, y });
+    const r = ready();
+    expect(standAside(r.d, r.s, 'ppik', { x: 340, y })).toEqual({ x: 352, y });
   });
 });
 

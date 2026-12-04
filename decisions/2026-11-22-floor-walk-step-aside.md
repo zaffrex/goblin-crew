@@ -2,7 +2,7 @@
 schema: 1
 id: 2fe7d080-f6b6-4336-a8a4-08b51926246f
 title: 바닥 걷기 도착점이 동료 몸과 겹치면 가장 가까운 안 겹치는 x로 비켜 선다(y는 그대로)
-status: accepted
+status: superseded
 accepted_via: pr-merge
 decided_at: 2026-11-22
 owner: "@zaffrex"

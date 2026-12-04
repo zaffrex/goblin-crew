@@ -16,10 +16,11 @@ import type { HitBox } from '../../src/core/hit';
 import { stateKey } from '../../src/core/puzzle/bfs';
 import { screenHost } from '../../src/core/puzzle/check';
 import type { Action, CharactersData, PuzzleState, ScreenData } from '../../src/core/puzzle/types';
-import { charFacing, charPose, createScene, isBusy, runAction, sceneArtView, sceneTick, shownFlags, type SceneData, type SceneState } from '../../src/core/scene';
+import { charFacing, charPose, createScene, isBusy, runAction, sceneArtView, sceneTick, shownFlags, standAside, type SceneData, type SceneState } from '../../src/core/scene';
 import { frameOpaqueAt, liftPlaced, parseSceneArt, placedShifts, sceneDraws, type SceneArtMeta } from '../../src/core/sceneArt';
 import { parseSpriteMeta, spriteFrame, spriteOpaqueAt, type SpriteMeta } from '../../src/core/sprite';
 import { walkAreaOf } from '../../src/core/config';
+import { clampToArea } from '../../src/core/walk';
 import { pngAlpha } from '../art/png';
 
 const ROOT = join(import.meta.dirname, '..', '..');
@@ -37,6 +38,17 @@ const masks = Object.fromEntries(CHARACTERS.map((c) => [c.id, pngAlpha(join(ROOT
 
 /** 걷기 영역 x 간격(px). 놓인 상자 폭(빨래방 동전 24·옷걸이 20)보다 좁아야 0px 자리를 건너뛰지 않는다. */
 const STEP_X = 8;
+/** 걸어오기 검사의 놓기 자리 간격(px). 걷는 쪽 x를 5개 더 도니 놓기는 성기게 본다. */
+const WALK_UP_PUT_STEP = 16;
+/** 걸어오기 검사에서 누르는 바닥 x(놓인 x 기준). Luna #1283 측정과 같다. */
+const WALK_UP_OFFSETS = [-16, -8, 0, 8, 16];
+/** 걸어온 뒤 놓인 물건이 보여야 하는 비율. */
+const WALK_UP_MIN_RATIO = 0.5;
+/**
+ * 누른 x에서 비켜 선 x까지 가장 먼 거리(px). 물건을 아예 안 덮게 하면 화면 끝 100엔 옆을 누른 プピ가 쭉이 너머로 122~159px 돌아갔다.
+ * 동료만 피하던 때 이 검사의 최대가 66px, 반만 안 덮게 한 지금 81px다. "누른 데로 안 간다"(Luna #1283 우려)가 다시 커지면 여기서 막는다.
+ */
+const WALK_UP_MAX_SHIFT = 96;
 /** 동료 몸과 쭉이 몸 사이 틈(`scene.ts` `APPROACH_GAP`). 이보다 가까이는 비켜 서기 때문에 못 선다. */
 const GAP = 2;
 
@@ -96,9 +108,9 @@ function holdingPaths(screen: ScreenData): { hands: string; path: Action[] }[] {
 const overlaps = (a: HitBox, b: HitBox): boolean =>
   a.left < b.left + b.width && b.left < a.left + a.width && a.top < b.top + b.height && b.top < a.top + a.height;
 
-/** 쭉이를 x·방향에 세우고 내려놓는다. 동료와 너무 가까워 못 서는 자리면 null. 아니면 놓인 물건의 보이는/전체 불투명 픽셀. */
-function putAndCount(u: Setup, base: SceneState, item: string, x: number, facing: 1 | -1): { shown: number; total: number; at: number } | null {
-  const { d, art, objects } = u;
+/** 쭉이를 x·방향에 세우고 내려놓은 판. 동료와 너무 가까워 못 서는 자리면 null. */
+function putAt(u: Setup, base: SceneState, item: string, x: number, facing: 1 | -1): SceneState | null {
+  const { d } = u;
   const s = structuredClone(base);
   const w = s.walkers.jjuk;
   const me = characterHitBox(characterDef('jjuk'), x, w.y, facing);
@@ -112,8 +124,13 @@ function putAndCount(u: Setup, base: SceneState, item: string, x: number, facing
   w.facing = facing;
   runAction(d, s, { char: 'jjuk', verb: 'item', target: item, item }, null);
   drain(d, s);
-  const at = s.placed[item];
-  expect(at, `${item} 놓인 자리`).toBeDefined();
+  expect(s.placed[item], `${item} 놓인 자리`).toBeDefined();
+  return s;
+}
+
+/** 놓인 물건이 그리는 칸의 보이는/전체 불투명 픽셀. */
+function countShown(u: Setup, s: SceneState, item: string): { shown: number; total: number } {
+  const { d, art, objects } = u;
   const flagsOf = (k: string) => shownFlags(s, k);
   const draws = liftPlaced(art, sceneDraws(art, sceneArtView(d, s)), Object.keys(s.placed));
   const key = art.objects.find((o) => o.ids.includes(item))!.key;
@@ -145,7 +162,21 @@ function putAndCount(u: Setup, base: SceneState, item: string, x: number, facing
       }
     }
   }
-  return { shown, total, at: at!.x };
+  return { shown, total };
+}
+
+/** 든 상태마다 그 상태까지 엔진으로 재생한 판. */
+function holdingScenes(u: Setup): { hands: string; path: Action[]; base: SceneState }[] {
+  return holdingPaths(u.d.screen).map(({ hands, path }) => {
+    const base = createScene(u.d);
+    drain(u.d, base);
+    for (const a of path) {
+      runAction(u.d, base, a, null);
+      drain(u.d, base);
+    }
+    expect(base.puzzle.hands).toBe(hands);
+    return { hands, path, base };
+  });
 }
 
 describe('내려놓은 물건은 어느 자리에서도 0px로 숨지 않는다 (#1259 후속)', () => {
@@ -156,27 +187,21 @@ describe('내려놓은 물건은 어느 자리에서도 0px로 숨지 않는다 
   it.each(ORDER)('%s: 든 상태 × 걷기 영역 x × 방향마다 놓인 물건의 보이는 픽셀이 1 이상', (id) => {
     const u = setupOf(id);
     if (!u) return;
-    const holds = holdingPaths(u.d.screen);
+    const holds = holdingScenes(u);
     if (holds.length === 0) return; // 들 물건이 없는 화면(튜토리얼·공원)
     const area = walkAreaOf(u.d.screen);
     const hidden: string[] = [];
     let tried = 0;
     let minRatio = 1;
-    for (const { hands, path } of holds) {
-      const base = createScene(u.d);
-      drain(u.d, base);
-      for (const a of path) {
-        runAction(u.d, base, a, null);
-        drain(u.d, base);
-      }
-      expect(base.puzzle.hands).toBe(hands);
+    for (const { hands, path, base } of holds) {
       for (let x = area.left; x <= area.right; x += STEP_X) {
         for (const facing of [1, -1] as const) {
-          const r = putAndCount(u, base, hands, x, facing);
-          if (!r) continue;
+          const s = putAt(u, base, hands, x, facing);
+          if (!s) continue;
+          const r = countShown(u, s, hands);
           tried++;
           minRatio = Math.min(minRatio, r.total ? r.shown / r.total : 1);
-          if (r.shown === 0) hidden.push(`${hands} 쭉이 x ${x} ${facing === 1 ? '→' : '←'} → 놓인 x ${r.at}, 0/${r.total}px (앞 행동 ${path.length}개)`);
+          if (r.shown === 0) hidden.push(`${hands} 쭉이 x ${x} ${facing === 1 ? '→' : '←'} → 놓인 x ${s.placed[hands]!.x}, 0/${r.total}px (앞 행동 ${path.length}개)`);
         }
       }
     }
@@ -184,5 +209,55 @@ describe('내려놓은 물건은 어느 자리에서도 0px로 숨지 않는다 
     // 재는 값: 놓은 횟수와 가장 덜 보인 비율. 0px가 아니어도 줄면 여기서 보인다.
     console.info(`[placed-visible] ${id}: 든 상태 ${holds.length} · 놓기 ${tried}회 · 최소 ${(minRatio * 100).toFixed(0)}%`);
     expect(hidden).toEqual([]);
+  });
+
+  // #1283(회고 #3 A3', Luna): 놓은 *뒤* 누가 그 옆 바닥을 눌러 걸어오면 `standAside` 도착점이 물건 위라 몸 뒤로 숨었다(빨래방 100엔 0px 59회).
+  // 놓기 자리는 16px 간격·쭉이 오른쪽/왼쪽, 그 판에서 세 사람이 놓인 x −16~+16(8px)·걷기 영역 위/아래 끝 바닥을 누른 도착점에 선다.
+  // 기준은 반(Luna #1283: 반 넘게 가리면 눈이 그 물건을 못 찾는다). 0px 기준으론 옷걸이·열쇠(11~44%)를 못 잡는다.
+  it.each(ORDER)('%s: 놓은 뒤 누가 옆 바닥을 눌러 걸어와도 놓인 물건이 반 이상 보인다', (id) => {
+    const u = setupOf(id);
+    if (!u) return;
+    const holds = holdingScenes(u);
+    if (holds.length === 0) return;
+    const area = walkAreaOf(u.d.screen);
+    const bad: string[] = [];
+    let tried = 0;
+    let minRatio = 1;
+    let maxShift = 0;
+    for (const { hands, base } of holds) {
+      for (let x = area.left; x <= area.right; x += WALK_UP_PUT_STEP) {
+        for (const facing of [1, -1] as const) {
+          const put = putAt(u, base, hands, x, facing);
+          if (!put) continue;
+          const at = put.placed[hands]!;
+          for (const c of CHARACTERS) {
+            for (const off of WALK_UP_OFFSETS) {
+              for (const y of [area.top, area.bottom]) {
+                const tap = clampToArea({ x: at.x + off, y }, area);
+                const w = put.walkers[c.id];
+                const keep = { x: w.x, y: w.y, facing: w.facing };
+                const to = standAside(u.d, put, c.id, tap);
+                maxShift = Math.max(maxShift, Math.abs(to.x - tap.x));
+                w.facing = to.x > w.x ? 1 : to.x < w.x ? -1 : w.facing;
+                w.x = to.x;
+                w.y = to.y;
+                const r = countShown(u, put, hands);
+                Object.assign(w, keep);
+                tried++;
+                const ratio = r.total ? r.shown / r.total : 1;
+                minRatio = Math.min(minRatio, ratio);
+                if (ratio < WALK_UP_MIN_RATIO) {
+                  bad.push(`${hands} 놓인 x ${at.x} · ${c.id} 누른 (${tap.x},${tap.y}) → 선 x ${to.x}, ${r.shown}/${r.total}px`);
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+    expect(tried).toBeGreaterThan(0);
+    console.info(`[placed-walk-up] ${id}: 걸어오기 ${tried}회 · 최소 ${(minRatio * 100).toFixed(0)}% · 가장 크게 비킴 ${maxShift}px`);
+    expect(bad.slice(0, 10), `${bad.length}건`).toEqual([]);
+    expect(maxShift).toBeLessThanOrEqual(WALK_UP_MAX_SHIFT);
   });
 });

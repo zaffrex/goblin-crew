@@ -429,6 +429,7 @@ const boxesOverlap = (a: HitBox, b: HitBox): boolean =>
  * `to`는 걷기 영역 안 점이다. 몸은 서 있기 `characterHitBox`, 방향은 `walkTo`가 정할 방향이다. 동료는 걷는 중이면 목표 자리,
  * 아니면 지금 판정 몸(`bodies`). 후보는 겹치는 동료 상자 양옆(`APPROACH_GAP` 틈)이고, 걷기 영역 안·누구와도 안 겹치는 것 중
  * 누른 x에 가장 가까운 것(같으면 왼쪽). 겹치지 않은 동료 옆도 후보다(셋이 붙어 있을 때). 후보가 없으면 `to` 그대로. y는 안 바꾼다. 퍼즐 상태와 무관한 연출 계산이다.
+ * 놓인 물건(#1283)은 폭의 반 넘게 덮지 않는 곳에 선다. 동료·물건을 둘 다 만족하는 곳이 없으면 동료만 피한다(설계 5-2-5절 개정 2026-12-04).
  */
 export function standAside(data: SceneData, s: SceneState, char: CharacterId, to: Point): Point {
   const w = s.walkers[char];
@@ -441,25 +442,67 @@ export function standAside(data: SceneData, s: SceneState, char: CharacterId, to
     others.push(o.target ? characterHitBox(characterDef(c.id), o.target.x, o.target.y, o.facing) : now[c.id]);
   }
   const bodyAt = (x: number): HitBox => characterHitBox(def, x, to.y, x > w.x ? 1 : x < w.x ? -1 : w.facing);
-  const clear = (x: number): boolean => !others.some((b) => boxesOverlap(bodyAt(x), b));
+  const clearOf =
+    (boxes: HitBox[]) =>
+    (x: number): boolean =>
+      !boxes.some((b) => boxesOverlap(bodyAt(x), b));
+  const clearMates = clearOf(others);
+  // 놓인 물건(#1283): 사람이 물건 뒤층보다 위에 그려져서 그 위에 서면 덮는다(빨래방 100엔 0px 59회).
+  // 물건 폭의 반 넘게는 안 덮는 곳에 선다. 다 비키게 하면 화면 끝 물건 옆을 누를 때 122px 넘게 돌아갔다.
+  const items = placedNow(data, s);
+  const itemsOk = (x: number): boolean => items.every((b) => coverWidth(bodyAt(x), b) * 2 <= b.width);
+  const clear = (x: number): boolean => clearMates(x) && itemsOk(x);
   if (clear(to.x)) return to;
+  const area = walkAreaOf(data.screen);
+  const pick = (cands: number[], ok: (x: number) => boolean): number | null => {
+    let best: number | null = null;
+    for (const x of cands) {
+      if (x < area.left || x > area.right || !ok(x)) continue;
+      const d = Math.abs(x - to.x);
+      if (best === null || d < Math.abs(best - to.x) || (d === Math.abs(best - to.x) && x < best)) best = x;
+    }
+    return best;
+  };
   const { dx, width } = def.hit;
-  const cands: number[] = [];
+  // 오른쪽을 보면 몸 왼쪽 = x + dx, 왼쪽을 보면 몸 왼쪽 = x - (dx + width). 두 방향 다 후보로 두고 `clear`가 거른다.
+  const offs = [dx, -(dx + width)];
+  const mateSides: number[] = [];
   for (const b of others) {
-    // 오른쪽을 보면 몸 왼쪽 = x + dx, 왼쪽을 보면 몸 왼쪽 = x - (dx + width). 두 방향 다 후보로 두고 `clear`가 거른다.
-    for (const off of [dx, -(dx + width)]) {
-      cands.push(Math.floor(b.left - APPROACH_GAP - width - off));
-      cands.push(Math.ceil(b.left + b.width + APPROACH_GAP - off));
+    for (const off of offs) {
+      mateSides.push(Math.floor(b.left - APPROACH_GAP - width - off));
+      mateSides.push(Math.ceil(b.left + b.width + APPROACH_GAP - off));
     }
   }
-  const area = walkAreaOf(data.screen);
-  let best: number | null = null;
-  for (const x of cands) {
-    if (x < area.left || x > area.right || !clear(x)) continue;
-    const d = Math.abs(x - to.x);
-    if (best === null || d < Math.abs(best - to.x) || (d === Math.abs(best - to.x) && x < best)) best = x;
+  const itemSides: number[] = [];
+  for (const b of items) {
+    const half = Math.floor(b.width / 2);
+    for (const off of offs) {
+      itemSides.push(b.left + half - width - off); // 몸이 왼쪽에서 물건 왼쪽 반까지만
+      itemSides.push(b.left + b.width - half - off); // 몸이 오른쪽에서 물건 오른쪽 반까지만
+    }
   }
-  return best === null ? to : { x: best, y: to.y };
+  const both = pick([...mateSides, ...itemSides], clear);
+  if (both !== null) return { x: both, y: to.y };
+  // 물건까지 피할 곳이 없으면 예전 규칙(동료만 피함) 그대로다.
+  if (clearMates(to.x)) return to;
+  const mates = pick(mateSides, clearMates);
+  return mates === null ? to : { x: mates, y: to.y };
+}
+
+/** 몸 상자가 물건 상자를 가로로 덮는 폭. 세로로 안 겹치면 0. */
+function coverWidth(body: HitBox, item: HitBox): number {
+  if (body.top >= item.top + item.height || item.top >= body.top + body.height) return 0;
+  return Math.max(0, Math.min(body.left + body.width, item.left + item.width) - Math.max(body.left, item.left));
+}
+
+/** 지금 놓여 있는 물건 상자(화면에 있고 손에 없는 것). 바닥 걷기 비켜 서기가 반 넘게 덮지 않는다(#1283). */
+function placedNow(data: SceneData, s: SceneState): HitBox[] {
+  const out: HitBox[] = [];
+  for (const id of Object.keys(s.placed)) {
+    const b = hotspotBox(data.screen, s.puzzle, id, s.placed);
+    if (b) out.push(b);
+  }
+  return out;
 }
 
 /** 처음 배치. 바닥 자리에 선 캐릭터는 자리 좌표를 중심으로 40px씩 벌려 세운다. */
