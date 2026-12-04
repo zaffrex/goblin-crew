@@ -18,8 +18,8 @@ function relativeLinks(markdown: string): string[] {
   const out: string[] = [];
   for (const m of markdown.matchAll(/\]\(([^)\s]+)\)/g)) {
     const target = m[1];
-    if (/^[a-z]+:/i.test(target) || target.startsWith('#')) continue;
-    out.push(target.split('#')[0]);
+    if (!target || /^[a-z]+:/i.test(target) || target.startsWith('#')) continue;
+    out.push(target.split('#', 1)[0] ?? target);
   }
   return out;
 }
