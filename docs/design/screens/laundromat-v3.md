@@ -431,7 +431,7 @@
 
 | 할 일 | 확정 | 손그림 / 새 시트 칸 | 누가 |
 |---|---|---|---|
-| K7-1 멈춘 모습 | `magpie.awake` 줄 `draw`만 `gya_basket` 칸으로(순서·조건 그대로). `fly_shelf` 마지막 칸도 `gya_basket`. `peek` 첫 칸 smug 80ms 그대로. 멈춘 ギャッ 줄에 `keep: [[246, 134, 5, 7]]`(부리·입속, 결정 2a6853af) | 0 / 0 | Luna 그림 PR |
+| K7-1 멈춘 모습 | `magpie.awake` 줄 `draw`만 `gya_basket` 칸으로(순서·조건 그대로). `fly_shelf` 마지막 칸도 `gya_basket`. `peek` 첫 칸 smug 80ms 그대로. 멈춘 ギャッ 줄에 `keep: [[246, 134, 4, 7]]`(부리·입속, 결정 2a6853af. 폭 5는 칸 상자 밖이라 4로, 보충 기록 `2026-12-05-laundromat-v3-k7-k8-feather-composite.md`) | 0 / 0 | Luna 그림 PR |
 | K7-2 깃털 | 옷걸이 그림 함수(`hookedHanger`·`triHangerFloor`·`flatHangerFloor`)에 `HEAD_FEATHER` 5×10 합성. 자리는 목 꼬임(229, 64~66) 바로 밑, 깃대 끝 (230,63), 깃은 세모 안쪽으로. 바닥 세모·납작도 같은 상대 자리. 있는 칸 10개를 다시 칠함 | 0 / 0 | Luna |
 | K7-2 R1 움직임 | `fall_hook` 첫 칸부터 깃털이 옷걸이에 붙어 있음. 따로 나는 4×4 없음. 틱 변화 0 | 0 / 0 | Luna |
 | K8-1 R2 움직임 | `hanger.drop` 칸이 같은 함수라 저절로 따라감. 덕트 자리는 빔. 틱 변화 0 | 0 / 0 | Luna |

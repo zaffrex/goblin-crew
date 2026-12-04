@@ -15,7 +15,7 @@ import { join } from 'node:path';
 import { TICK_MS } from '../../src/core/config';
 import { CHARACTERS } from '../../src/core/characters';
 import type { Action, CharactersData, ScreenData } from '../../src/core/puzzle/types';
-import { activeFx, boardDrop, charFacing, charPose, createScene, isBusy, sceneArtView, sceneLayout, sceneTap, sceneTick, shownFlags, type SceneData, type SceneState } from '../../src/core/scene';
+import { activeFx, boardDrop, bodies, charFacing, charPose, createScene, isBusy, sceneArtView, sceneLayout, sceneTap, sceneTick, shownFlags, type SceneData, type SceneState } from '../../src/core/scene';
 import { animFrameBox, animTicks, objectOf, parseSceneArt, sceneDraws } from '../../src/core/sceneArt';
 import { parseSpriteMeta, spriteBeak, spriteCarry, spriteFacing } from '../../src/core/sprite';
 import { parsePropFxMeta, sourcePlace } from '../../src/core/propFx';
@@ -525,4 +525,109 @@ describe('laundromat v3 진입: 장대 끝 열쇠가 쿵에 튀어 틈 밖으로
     const ts = introTicks();
     expect(ts.at(-1)!.tick).toBeLessThanOrEqual(600);
   });
+});
+
+// K7·K8(#1243, 팀 기록 docs/decisions/2026-12-05-laundromat-v3-k7-k8-composite-feather.md 5): R1·R2 결과 뒤 정지 화면에 원인이 남는지.
+// 깃털 = 옷걸이 칸 안에서 집은 뒤 바닥 세모 칸(`hanger.picked`, 깃털 없음)에 없는 색 픽셀(깃 tealD·깃대 tealM. 철사 white·lint·lav와 ink는 그 칸에 다 있다).
+describe('laundromat v3 K7·K8 정지 화면 깃털·비켜 서기 (#1243)', () => {
+  const png = decodeIndexed(readFileSync(join(ROOT, 'public', 'scenes', sheet.image)));
+  const rgbAt = (i: number): string | null => (png.rgba[i * 4 + 3] === 0 ? null : `${png.rgba[i * 4]},${png.rgba[i * 4 + 1]},${png.rgba[i * 4 + 2]}`);
+  const framePx = (frame: number): { x: number; y: number; rgb: string }[] => {
+    const f = sheet.frames[frame]!;
+    const [sx, sy, w, h] = f.src;
+    const out: { x: number; y: number; rgb: string }[] = [];
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const rgb = rgbAt((sy + y) * png.width + sx + x);
+      if (rgb) out.push({ x: f.at[0] + x, y: f.at[1] + y, rgb });
+    }
+    return out;
+  };
+  const pickedFloor = objectOf(sheet, 'hanger')?.states?.find((st) => st.when.flags?.['hanger.picked'] === true && st.when.flags?.['hanger.flat'] === undefined)?.frame;
+  const WIRE_RGB = new Set(typeof pickedFloor === 'number' ? framePx(pickedFloor).map((p) => p.rgb) : []);
+  type Box = { left: number; top: number; width: number; height: number };
+  /** 사례 끝(대기열 빔)까지 가서 옷걸이 그림 칸 상자·화면 깃털 픽셀·세 사람 몸 상자. */
+  function endOf(caseId: string): { hanger: Box | null; feather: [number, number][]; bodies: Record<string, Box> } {
+    const c = CASES_BY_SCREEN.laundromat!.find((x) => x.id === caseId)!;
+    const s = createScene(sceneData);
+    while (stillBusy(s)) sceneTick(sceneData, s);
+    for (const a of [...(c.pre ?? []), c.action!]) tapAndWait(s, a, 'mouse');
+    const view = sceneArtView(sceneData, s);
+    const o = objectOf(sheet, 'hanger')!;
+    const d = sceneDraws(sheet, view);
+    const drawn = [...d.back.filter((f): f is number => typeof f === 'number'), ...d.front, ...d.overlays.map((x) => x.frame)];
+    const restOf = new Set<number>([o.default.frame, ...(o.default.loop?.frames ?? []), ...(o.states ?? []).map((st) => st.frame)].filter((f): f is number => typeof f === 'number'));
+    const frame = drawn.find((f) => restOf.has(f));
+    if (frame === undefined) return { hanger: null, feather: [], bodies: bodies(sceneData, s) };
+    const f = sheet.frames[frame]!;
+    const feather = framePx(frame).filter((p) => !WIRE_RGB.has(p.rgb)).map((p): [number, number] => [p.x, p.y]);
+    return { hanger: { left: f.at[0], top: f.at[1], width: f.src[2], height: f.src[3] }, feather, bodies: bodies(sceneData, s) };
+  }
+  const overlapX = (a: Box, b: Box): number => Math.max(0, Math.min(a.left + a.width, b.left + b.width) - Math.max(a.left, b.left));
+  const overlapY = (a: Box, b: Box): boolean => a.top < b.top + b.height && b.top < a.top + a.height;
+  const inBox = ([x, y]: [number, number], b: Box): boolean => x >= b.left && x < b.left + b.width && y >= b.top && y < b.top + b.height;
+  /** 걸린 옷걸이 목 꼬임 x(결정 58832d3a 갈고리 x 229). 깃털은 꼭짓점 밑 이 줄 둘레에 매달린다. */
+  const NECK_X = 229;
+
+  it.skipIf(!has('magpie.fall_hook', 'hanger.drop') || pickedFloor === undefined)('R1 끝: 덕트에 걸린 옷걸이 꼭짓점 밑에 깃털이 남는다(K7-2)', () => {
+    const e = endOf('aha-2-wake');
+    expect(e.hanger, 'R1 뒤 옷걸이 칸 없음').not.toBeNull();
+    expect(e.hanger!.top + e.hanger!.height, '덕트 자리(바닥 아님)').toBeLessThan(120);
+    expect(e.feather.length, '깃털 픽셀').toBeGreaterThanOrEqual(10);
+    for (const [x, y] of e.feather) {
+      expect(Math.abs(x - NECK_X), `깃털 (${x},${y})가 목 줄에서 멂`).toBeLessThanOrEqual(4);
+      expect(y, `깃털 (${x},${y})가 꼭짓점 위`).toBeGreaterThanOrEqual(66);
+    }
+  });
+
+  // 집은 뒤 바닥 칸은 깃털이 없다(`hanger.picked`). 내려놓은 세모를 밟는 `hanger.flatten`도 그 칸을 써야 깃털이 다시 안 생긴다.
+  it.skipIf(!has('hanger.flatten') || pickedFloor === undefined)('집었다 내려놓은 세모를 밟아도 납작해지는 동안 깃털이 다시 안 나타난다', () => {
+    const o = objectOf(sheet, 'hanger')!;
+    const hangerFrames = new Set<number>(
+      [
+        ...Object.entries(sheet.anims).filter(([k, a]) => a.object === 'hanger' || k.startsWith('hanger.')).flatMap(([, a]) => [...a.frames, ...(a.variants ?? []).flatMap((v) => v.frames)]),
+        o.default.frame, ...(o.default.loop?.frames ?? []), ...(o.states ?? []).map((st) => st.frame),
+      ].filter((f): f is number => typeof f === 'number'),
+    );
+    const s = createScene(sceneData);
+    while (stillBusy(s)) sceneTick(sceneData, s);
+    const [coin, wake, stomp] = sceneData.screen.solution!;
+    const pick: Action = { char: 'jjuk', verb: 'stretch', target: 'hanger' };
+    const put: Action = { char: 'jjuk', verb: 'item', target: 'hanger', item: 'hanger' };
+    for (const a of [coin!, wake!, stomp!, pick, put]) tapAndWait(s, a, 'mouse');
+    expect(s.puzzle.flags['hanger.picked'] && !s.puzzle.flags['hanger.flat'] && s.puzzle.hands === undefined, '내려놓은 세모').toBe(true);
+    const plan = planAction(sceneData.screen, sceneLayout(sceneData, s), stomp!, 'mouse', {});
+    let flattenTicks = 0;
+    for (const t of plan.taps) {
+      expect(sceneTap(sceneData, s, t.at, 0, false).kind).toBe('intent');
+      while (stillBusy(s)) {
+        sceneTick(sceneData, s);
+        const ev = s.current?.ev;
+        if (ev?.type === 'anim' && `${ev.target}.${ev.name}` === 'hanger.flatten') flattenTicks++;
+        const dr = sceneDraws(sheet, sceneArtView(sceneData, s));
+        const drawn = [...dr.back.filter((f): f is number => typeof f === 'number'), ...dr.front, ...dr.overlays.map((x) => x.frame)].filter((f) => hangerFrames.has(f));
+        const n = drawn.flatMap(framePx).filter((p) => !WIRE_RGB.has(p.rgb)).length;
+        expect(n, `${s.tick}틱 ${ev?.type ?? 'idle'} 옷걸이 깃털 픽셀`).toBe(0);
+      }
+    }
+    expect(s.puzzle.flags['hanger.flat'], '납작해짐').toBe(true);
+    expect(flattenTicks, 'hanger.flatten이 안 돎').toBeGreaterThan(0);
+  });
+
+  for (const caseId of ['aha-3-shake', 'aha-3-shake-dryer']) {
+    it.skipIf(!has('hanger.drop') || pickedFloor === undefined)(`R2 끝(${caseId}): 깃털이 바닥 세모와 같이 있고, 세 사람 누구도 세모를 반 넘게 덮거나 깃털을 덮지 않는다(K8, hold)`, () => {
+      expect(sheet.anims['hanger.drop']!.hold, 'hanger.drop hold(K7·K8 결정 5)').toBe(true);
+      const r1 = endOf('aha-2-wake');
+      const e = endOf(caseId);
+      expect(e.hanger, 'R2 뒤 옷걸이 칸 없음').not.toBeNull();
+      const h = e.hanger!;
+      expect(h.top, '바닥 자리').toBeGreaterThanOrEqual(200);
+      expect(e.feather.length, '덕트에서와 같은 깃털').toBe(r1.feather.length);
+      expect(e.feather.map(([x]) => x - h.left).sort(), '옷걸이에 대한 자리가 덕트와 같음').toEqual(r1.feather.map(([x]) => x - r1.hanger!.left).sort());
+      for (const [id, b] of Object.entries(e.bodies)) {
+        if (!overlapY(b, h)) continue;
+        expect(overlapX(b, h), `${id}가 세모 폭 ${h.width}px 중 덮은 px`).toBeLessThanOrEqual(Math.floor(h.width / 2));
+        expect(e.feather.filter((p) => inBox(p, b)).length, `${id} 몸 상자 안 깃털 픽셀`).toBe(0);
+      }
+    });
+  }
 });

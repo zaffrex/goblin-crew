@@ -17,8 +17,36 @@
 
 import { C, Image } from '../lib/pixel.mjs';
 import { stamp, outlined } from '../lib/texture.mjs';
+import { HEAD_FEATHER_ROWS, HEAD_FEATHER_LEGEND } from './laundromat.objects.mjs';
 
 const WIRE = { W: C.white, l: C.lint, v: C.lav };
+
+// ═════════════ 옷걸이에 걸린 까치 깃털 (K7·K8, 설계 laundromat-v3.md 13-2·13-3, #1310 Luna 리뷰) ═════════════
+// R1 ギャッ에 놀란 까치 깃털 한 장이 옷걸이 목 꼬임에 걸려 R1 뒤 정지 화면에 "까치가 물던 옷걸이 · 놀랐다"를 남기고,
+//   R2에 옷걸이와 같이 바닥으로 떨어져 "덕트의 그 옷걸이"를 잇는다. 장식 물건이 아니라 옷걸이 칸에 합성한다(새 칸 0, 엔진 0):
+//   따로 물건이면 다른 물건 anim이 차례로만 돌아 옷걸이와 같이 못 떨어지고, 까딱 반복에서 목과 어긋나 떠 보인다.
+// 그림은 O8 꽂힌 깃털(5×10, 깃 끝 tealD = 까치 꼬리 색)을 위아래로 뒤집어 깃대를 위로 걸고 깃을 세모 안쪽으로 늘어뜨린다.
+//   깃털 심을 철사 심과 같은 판에 찍고 한 번에 외곽선을 둘러, 깃대와 목 사이에 ink 줄이 안 생긴다(걸려 있다로 읽힘).
+// 자리: 깃대 끝 = 목 꼬임 첫 줄 오른쪽 옆. 덕트에 걸렸을 때와 바닥 세모에서 "옷걸이에 대한 자리"가 같다(사진 두 장이 같은 물건으로 겹침).
+// 납작(R3)은 깃털도 같이 밟혀 눕는다(대각선 뒤집기, 손그림 0). 장대 끝·배지 칸과 R4 뒤 칸(기댐·끌어오기)에는 안 그린다.
+// 자는 까치가 문 옷걸이(R1 전)에도 안 그린다. 기본값이 `feather: false`라 그 그림은 바뀌지 않는다.
+// 깃대를 1줄 늘려(3 → 4) 깃이 세모 꼭짓점 밑 빈 곳에 떨어져 걸리게 한다. 꼭짓점에 붙이면 1배에서 "철사 매듭 혹"으로 읽혔다(첫 시안).
+const FEATHER_HANG = ['...m.', ...[...HEAD_FEATHER_ROWS].reverse()];
+/** 깃대 열(뒤집어도 같은 열) */
+const FEATHER_QUILL_COL = 3;
+/** 거꾸로 매단 깃털 심을 찍는다. (qx, qy) = 깃대 맨 윗점 */
+function featherHang(t, qx, qy) {
+  stamp(t, qx - FEATHER_QUILL_COL, qy, FEATHER_HANG, HEAD_FEATHER_LEGEND);
+}
+// 밟혀 누운 깃털: 꽂힌 깃털을 대각선으로 뒤집고(x↔y) 좌우를 뒤집어 깃대가 왼쪽(갈고리 쪽)을 본다. 10×5.
+const FEATHER_LIE = Array.from({ length: HEAD_FEATHER_ROWS[0].length }, (_, i) =>
+  HEAD_FEATHER_ROWS.map((row) => row[i]).reverse().join(''));
+/** 누운 깃털 심. (x, y) = 몸 왼쪽 위(깃대 끝이 왼쪽) */
+function featherLie(t, x, y) {
+  stamp(t, x, y, FEATHER_LIE, HEAD_FEATHER_LEGEND);
+}
+/** 검사용: 깃털 심 줄 */
+export const FEATHER_ROWS = { hang: FEATHER_HANG, lie: FEATHER_LIE };
 
 // ═════════════ H1 세모 옷걸이(바닥) ═════════════
 // 심 38×24 + 외곽선 = 40×26. 갈고리는 위 가운데, 끝이 오른쪽으로 말려 아래를 본다(열린 곳 3px).
@@ -57,12 +85,14 @@ const TRI_FLOOR_HOOK = [
   '...................l..................',
   '...................v..................',
 ];
-const TRI_FLOOR_ROWS = triangleCore(38, 24, TRI_FLOOR_HOOK, 19);
+const TRI_FLOOR_NECK = 19;
+const TRI_FLOOR_ROWS = triangleCore(38, 24, TRI_FLOOR_HOOK, TRI_FLOOR_NECK);
 
 /** H1 세모 옷걸이(바닥). (x, y) = 그림 상자(외곽선 포함 40×26) 왼쪽 위. 밑변 외곽선이 y + 25다. */
-export function triHangerFloor(img, x, y) {
+export function triHangerFloor(img, x, y, { feather = false } = {}) {
   const t = new Image(img.w, img.h);
   stamp(t, x + 1, y + 1, TRI_FLOOR_ROWS, WIRE);
+  if (feather) featherHang(t, x + 1 + TRI_FLOOR_NECK, y + 1 + TRI_FLOOR_HOOK.length + 1);
   img.blit(outlined(t), 0, 0);
 }
 
@@ -92,6 +122,8 @@ export function triHangerCarry(img, x, y) {
 // 왼쪽 끝 갈고리도 밟혀 옆으로 누운 작은 고리(구멍 1px)가 됐다. 밑변이 접힌 오른쪽 끝은 둥글게 1px 처진다.
 // 위 4줄이 세모 장대 끝 칸(= 세모 배지)과 다르다(세모는 갈고리가 서 있고, 이건 누워 있다. #1181 그림 조건).
 export const FLAT_FLOOR = { w: 40, h: 6 };
+/** 누운 깃털 자리(심 기준): 누운 갈고리 바로 오른쪽, 철사 윗줄 위에 얹힘(깃 아래 끝 줄이 철사 윗줄에 닿음) */
+const FLAT_FEATHER = { dx: 4, dy: -4 };
 const FLAT_FLOOR_ROWS = [
   '.WWl..................................',
   'l..vWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW.',
@@ -100,8 +132,9 @@ const FLAT_FLOOR_ROWS = [
 ];
 
 /** H3 납작 옷걸이(바닥). (x, y) = 그림 상자(외곽선 포함 40×6) 왼쪽 위. R4 뒤 쓰러진 옷걸이도 이 칸이다(7-1). */
-export function flatHangerFloor(img, x, y) {
+export function flatHangerFloor(img, x, y, { feather = false } = {}) {
   const t = new Image(img.w, img.h);
+  if (feather) featherLie(t, x + 1 + FLAT_FEATHER.dx, y + 1 + FLAT_FEATHER.dy);
   stamp(t, x + 1, y + 1, FLAT_FLOOR_ROWS, WIRE);
   img.blit(outlined(t), 0, 0);
 }
@@ -223,11 +256,17 @@ function hookedBody(t, px, py, deg) {
 /**
  * H5·H6 덕트에 걸린 세모 옷걸이. (x, y) = 상자(HOOKED 51×41) 왼쪽 위, 화면에서는 HOOKED_AT.
  * tilt: 0 똑바름(H5), 1 아래가 오른쪽으로 기움(H6), -1 반대로 기움(H6 몸 뒤집기, 0칸).
+ * feather: R1 뒤 목 꼬임에 걸린 까치 깃털(K7). 자는 까치가 문 칸은 안 켠다.
  */
-export function hookedHanger(img, x, y, tilt = 0) {
+export function hookedHanger(img, x, y, tilt = 0, { feather = false } = {}) {
   const px = x + HOOKED.pivot.dx, py = y + HOOKED.pivot.dy;
   const body = new Image(img.w, img.h);
-  hookedBody(body, px, py, tilt === 0 ? 0 : HOOK_TILT_DEG);
+  const deg = tilt === 0 ? 0 : HOOK_TILT_DEG;
+  hookedBody(body, px, py, deg);
+  if (feather) { // 깃대 끝 = 꼭짓점 바로 밑. 자리만 몸과 같이 돌리고 깃털은 안 돌린다(반대 기움은 몸째 뒤집힘)
+    const [fx, fy] = turn(0, HOOK_BONES.apex + 1, deg);
+    featherHang(body, px + fx, py + fy);
+  }
   const t = new Image(img.w, img.h);
   t.blit(body, 0, 0, tilt === -1 ? { flipAx: px + 0.5 } : {}); // 2·px − x
   stamp(t, px, py - 1, HOOK_HEAD, WIRE);

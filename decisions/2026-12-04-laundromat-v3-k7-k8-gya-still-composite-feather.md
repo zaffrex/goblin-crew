@@ -2,7 +2,7 @@
 schema: 1
 id: d59ca7d5-186e-45a3-8133-7c5ce7d207c9
 title: 빨래방 v3 깬 빈 부리 까치는 바구니 위에 ギャッ 칸으로 멈추고, 놀란 깃털은 옷걸이 칸에 합성해 같이 떨어지게 한다(K7·K8)
-status: accepted
+status: superseded
 accepted_via: pr-merge
 decided_at: 2026-12-04
 owner: "@zaffrex"

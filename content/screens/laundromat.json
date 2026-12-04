@@ -9,6 +9,7 @@
     "hanger.down": false,
     "hanger.flat": false,
     "hanger.used": false,
+    "hanger.picked": false,
     "key.in": false,
     "key.stolen": false,
     "key.floor": false,
@@ -361,7 +362,7 @@
       "target": "hanger",
       "verb": "stretch",
       "when": { "flags": { "hanger.down": true } },
-      "do": { "pick": true },
+      "do": { "pick": true, "set": { "hanger.picked": true } },
       "show": [{ "anim": ["jjuk", "common.pick"] }]
     },
     {

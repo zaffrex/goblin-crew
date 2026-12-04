@@ -20,8 +20,9 @@ describe('laundromat BFS check', () => {
   });
   it('matches the expected size and shortest path', () => {
     // v3 (#1181): 30 puzzle states (flags × hands; Theo PR #1228 review counted the same 30) × gauge 5..1 = 150. One free spot, no hold.
+    // K7·K8 (#1243): `hanger.picked` (art-only flag: floor hanger drawn without the feather after the first pick) splits 8 of them → 38 × 5 = 190.
     // Shortest = the 10-click solution (design 3절, decision 273fa50d); no damage needed, so the safe path is also 10.
-    expect(r.explore.stateCount).toBe(150);
+    expect(r.explore.stateCount).toBe(190);
     expect(r.explore.shortestLength).toBe(10);
     expect(r.explore.safeShortestLength).toBe(10);
   });

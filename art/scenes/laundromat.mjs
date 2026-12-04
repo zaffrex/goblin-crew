@@ -23,7 +23,7 @@ import { washer } from './laundromat.washer.mjs';
 import { shutter, SHUTTER, gapLift } from './laundromat.shutter.mjs';
 import { dryer, DRYER_DOOR_SWING, DRUM_STEP } from './laundromat.dryer.mjs';
 import { vending, soapBox, VEND_BUTTON_Y, VEND_BOX as SOAP_BOX, VEND_CHUTE, VEND_COIN_RETURN } from './laundromat.vending.mjs';
-import { keyTag, keyCarry, KEY_CARRY, KEY_ON_STREET, magpieSitKey, magpieSitHolding, flySock, bottleCap, sparkStar, coin } from './laundromat.objects.mjs';
+import { keyTag, keyCarry, KEY_CARRY, KEY_ON_STREET, magpieSitKey, flySock, bottleCap, sparkStar, coin } from './laundromat.objects.mjs';
 import { drumTowel, slotCoin, flyLint, FLY_LINT_STEPS, WASHER_OPEN_SPAN } from './laundromat.towel.mjs';
 import { hookedHanger, HOOKED_AT, HOOKED_LOOP_MS, triHangerFloor, flatHangerFloor, triHangerCarry, flatHangerCarry } from './laundromat.hanger.mjs';
 import { magpieDozeHanger, DOZE_HANGER_LOOP_MS, DOZE_ON_NEST, HELD_LIFT } from './laundromat.magpie-doze-hanger.mjs';
@@ -185,7 +185,11 @@ const KEY_SLIP = {
 const DOZE_HANGER_LOOP = { ms: DOZE_HANGER_LOOP_MS, frames: [0, 1, 2, 3].map((zLift) => (img) => magpieDozeHanger(img, { zLift })) };
 /** 선반 빈 바구니 위 앉은 까치 상자 왼쪽 위(결정 584e8abb·58832d3a) */
 const SHELF_SIT = { x: 231, y: 134 };
-const sitShelfEmpty = (img) => magpieSitHolding(img, () => {}, SHELF_SIT);
+// 빈 부리로 깨어 있는 동안은 ギャッ(놀라서 벌린 부리) 그대로 멈춘다(K7-1, 설계 13-2). R1 원인(놀람·부리를 벌림)이 정지 화면에 남는다.
+//   "벌린 부리 = 빈 부리"가 화면 전체 규칙: 열쇠를 물면 열쇠 칸, 100엔이면 100엔 칸(부리 닫음). 결정 584e8abb의 딴청 smug 멈춤을 바꾼다.
+const gyaShelf = (img) => magpieGya(img, SHELF_SIT.x, SHELF_SIT.y);
+// 벌린 부리·입속(MAGPIE_GYA 머리 열 15~18 = x 246~249, 칸 상자 오른쪽 끝까지)을 말풍선이 단서 무게로 피한다(결정 2a6853af). T5 둘째 줄 M3에서 히트 박스 끝 6%였던 자리.
+const KEEP_SHELF_GYA = [246, 134, 4, 7];
 const sitShelfKey = (img) => magpieSitKey(img, SHELF_SIT);
 const sitShelfCoin = (img) => magpieSitCoin(img, SHELF_SIT.x, SHELF_SIT.y);
 // keep 상자(결정 2a6853af): 부리 + 문 물건. 바구니 위 까치가 사람 말풍선 높이(y 128~186)라 R6 대사가 동전·열쇠를 덮지 않게.
@@ -195,12 +199,18 @@ const KEEP_SHELF_KEY = [248, 134, 7, 12];
 const KEEP_SHELF_COIN = [247, 130, 11, 9];
 
 // 덕트에 걸린 세모 옷걸이(H5·H6, 결정 58832d3a): 대부분 멈춤 + 짧게 까딱(이야기 글 7-2, PM #1216).
-const hooked = (tilt) => (img) => hookedHanger(img, HOOKED_AT.x, HOOKED_AT.y, tilt);
+// R1 뒤 옷걸이 칸에는 다 놀란 까치 깃털이 걸려 있다(K7·K8, laundromat.hanger.mjs). 장대 끝·배지 칸과 자는 까치가 문 칸은 없음.
+const FEATHER = { feather: true };
+const hooked = (tilt) => (img) => hookedHanger(img, HOOKED_AT.x, HOOKED_AT.y, tilt, FEATHER);
 const HOOKED_LOOP = { ms: HOOKED_LOOP_MS, frames: [hooked(0), hooked(-1), hooked(0), hooked(1)] };
 /** R2로 떨어진 바닥 자리(걸린 그림 x 209~249에서 곧장 떨어짐, 아래 끝 246, Luna PR #1228 리뷰 4) */
 const HANGER_FLOOR = { tri: { x: 209, y: 220 }, flat: { x: 209, y: 240 } };
-const triFloor = (img) => triHangerFloor(img, HANGER_FLOOR.tri.x, HANGER_FLOOR.tri.y);
-const flatFloor = (img) => flatHangerFloor(img, HANGER_FLOOR.flat.x, HANGER_FLOOR.flat.y);
+const triFloor = (img) => triHangerFloor(img, HANGER_FLOOR.tri.x, HANGER_FLOOR.tri.y, FEATHER);
+const flatFloor = (img) => flatHangerFloor(img, HANGER_FLOOR.flat.x, HANGER_FLOOR.flat.y, FEATHER);
+// 쭉이가 한 번 집은 뒤(`hanger.picked`)는 깃털 없는 바닥 칸. 장대 끝·배지 칸에 깃털이 없으니 내려놓아도 없다.
+//   단서 일(R1·R2 정지 사진)은 집기 전에 끝난다. 깃털이 있으면 놓인 옷걸이 가운데 픽셀이 늘어 동료가 서면 반 넘게 덮인다(placed-visible 50%).
+const triFloorPicked = (img) => triHangerFloor(img, HANGER_FLOOR.tri.x, HANGER_FLOOR.tri.y);
+const flatFloorPicked = (img) => flatHangerFloor(img, HANGER_FLOOR.flat.x, HANGER_FLOOR.flat.y);
 const triCarry = (img) => triHangerCarry(img, 1, 1);
 const flatCarry = (img) => flatHangerCarry(img, 1, 1);
 
@@ -215,14 +225,15 @@ const keyCarryPic = (img) => keyCarry(img, 1, 1);
 const GYA_ON_NEST = { ms: [16], frames: [(img) => magpieGya(img, DOZE_ON_NEST.x, DOZE_ON_NEST.y)], hold: true };
 // R1 `magpie.fall_hook`(object hanger): 부리 밑(HELD_LIFT 12px 위)에서 같은 x로 곧장 떨어져 갈고리가 덕트 윗면에 걸림 →
 //   크게 까딱 두 번 잦아들고 똑바름(= `hanger` 멈춘 모습·반복 첫 칸이라 끝나도 안 튐). 첫 칸이 반쯤 떨어진 자리라 부리와 한 틱 두 개로 안 보인다.
-const hookedAt = (dy, tilt) => (img) => hookedHanger(img, HOOKED_AT.x, HOOKED_AT.y + dy, tilt);
+//   깃털은 첫 칸(반쯤 떨어짐)부터 붙어 있다: ギャッ과 옷걸이가 빠지는 같은 틱에 생겨 "놀라서 같이 빠졌다"로 읽힌다(따로 안 날림, 틱 0).
+const hookedAt = (dy, tilt) => (img) => hookedHanger(img, HOOKED_AT.x, HOOKED_AT.y + dy, tilt, FEATHER);
 const FALL_HOOK = {
   ms: [40, 120, 140, 120, 80],
   frames: [hookedAt(-HELD_LIFT / 2, 0), hookedAt(0, 1), hookedAt(0, -1), hookedAt(0, 1), hookedAt(0, 0)],
 };
 // R1 `magpie.fly_shelf`: 멍한 ギャッ 한 박자 → 둥지에서 오른쪽으로 옷걸이 밖(x ≥ 256)까지 → 옷걸이 아래 끝(y 87)보다 낮게 내려와 →
 //   왼쪽 아래 바구니(231,134)로(결정 58832d3a 3). 날기 두 포즈(화면 1 `MAGPIE_FLY`)를 번갈아, 왼쪽으로 갈 땐 뒤집어 찍는다(결정 7eddc391).
-//   칸 사이 이동 ≤ 21px(R3). 마지막 칸 = 빈 바구니 위 앉은 까치(멈춘 모습).
+//   칸 사이 이동 ≤ 21px(R3). 마지막 칸 = 빈 바구니 위 ギャッ 까치(= 멈춘 모습 gyaShelf, K7-1. smug면 착지 때 한 칸 튐).
 const FLY_W = 24;
 const flyAt = (pose, x, y, flip = false) => (img) => {
   const t = new Image(FLY_W, 13);
@@ -238,14 +249,22 @@ export const FLY_SHELF_PATH = [
 ];
 const FLY_SHELF = {
   ms: [200, ...FLY_SHELF_PATH.map(() => 60), 80],
-  frames: [GYA_ON_NEST.frames[0], ...FLY_SHELF_PATH.map(([pose, x, y, flip]) => flyAt(pose, x, y, flip)), sitShelfEmpty],
+  frames: [GYA_ON_NEST.frames[0], ...FLY_SHELF_PATH.map(([pose, x, y, flip]) => flyAt(pose, x, y, flip)), gyaShelf],
 };
 // R2 `hanger.drop`: 쿵에 덕트가 흔들려 기운 칸 한 번 → 갈고리가 빠져 같은 x로 바닥 세모 자리까지 곧장(코드 이동, 설계 330ms).
 //   떨어지는 칸은 바닥 세모(H1) 그대로 옮겨 찍는다(빨라지게 칸 사이 33~47px. 21px 넘는 칸 사이는 떨어짐뿐이다).
-const triAt = (y) => (img) => triHangerFloor(img, HANGER_FLOOR.tri.x, y);
-const HANGER_DROP = { ms: [60, 40, 40, 40, 40, 110], frames: [hooked(1), triAt(80), triAt(118), triAt(165), triAt(212), triFloor] };
+//   깃털도 같은 함수로 같이 떨어진다(K8). 덕트 자리는 옷걸이도 깃털도 없이 빈다.
+const triAt = (y) => (img) => triHangerFloor(img, HANGER_FLOOR.tri.x, y, FEATHER);
+//   `hold`(K8, 결정 fda406f4): 마지막 칸 상자가 `heldLowBoxes`에 들어가 건조기 길(K1)에서 떨어진 옷걸이 위에 선 동료가 비킨다.
+//   마지막 칸 = 멈춘 모습 `hanger.down` 칸이라 픽셀 변화 0, 대기열이 비면 놓는다.
+const HANGER_DROP = { ms: [60, 40, 40, 40, 40, 110], frames: [hooked(1), triAt(80), triAt(118), triAt(165), triAt(212), triFloor], hold: true };
 // R3 `hanger.flatten`: 쿵 → 세모가 한 박자 버티다 납작(H3). 두 칸 다 멈춘 모습 칸이라 새 칸 0.
-const HANGER_FLATTEN = { ms: [60, 120], frames: [triFloor, flatFloor] };
+// 집었다 내려놓은 세모(`hanger.picked`)를 밟으면 깃털 없는 두 칸으로 납작해진다. 이 갈래가 없으면 183ms 동안 깃털이 다시 나타났다 사라진다(Theo #1312 리뷰). 새 칸 0.
+const HANGER_FLATTEN = {
+  ms: [60, 120],
+  frames: [triFloor, flatFloor],
+  variants: [{ when: { flags: { 'hanger.picked': true } }, ms: [60, 120], frames: [triFloorPicked, flatFloorPicked] }],
+};
 // R2 `dryer_3.duct_shake`(object duct): 건조기 덜컹 → 세로 덕트 → 가로 덕트 혹이 걸린 옷걸이 밑까지(laundromat.duct-shake.mjs).
 //   `hanger.drop` 바로 앞. 손그림 0칸(배경 덕트 옮겨 찍기 + 공용 puff 색 바꿈 먼지), 5칸 370ms. 끝나면 `duct`가 다시 안 그려져 배경 덕트 그대로다.
 const bgNoDuct = (img) => drawBg(img, { duct: false });
@@ -276,7 +295,8 @@ const KEY_FALL = {
   frames: [(img) => leanKeyOnly(img, 2, 6), (img) => leanKeyOnly(img, 6, 13), (img) => keyTag(img, KEY_FLOOR.keep.x, KEY_FLOOR.keep.y)],
 };
 // R6 `magpie.gya_basket`: 바구니 자리 ギャッ 빈 부리 1틱 hold(결정 efe78680). R1 칸을 옮겨 찍기(0칸).
-const GYA_BASKET = { ms: [16], frames: [(img) => magpieGya(img, SHELF_SIT.x, SHELF_SIT.y)], hold: true };
+//   K7-1 뒤로는 빈 부리 멈춘 모습과 같은 칸이라 눈에 안 보이지만, bite_coin hold를 받치는 자리라 둔다(Theo #1310 리뷰).
+const GYA_BASKET = { ms: [16], frames: [gyaShelf], hold: true };
 // R6 `magpie.key_drop`(object key): 부리 열쇠(BEAK_KEY 5×10, 외곽선째)가 바구니 밑으로 곧장 → 바구니 밑 바닥 열쇠(멈춘 모습 226,237).
 //   부리 열쇠 자리 = 앉은 까치 상자 + (18, 1) = 249,135. 떨어짐이라 칸 사이 21px를 넘는다(R3 예외, `hanger.drop`과 같음).
 //   ①+② ≤ 39틱(결정 efe78680): 1 + 14 = 15틱.
@@ -454,13 +474,15 @@ const OBJECTS = {
   // R4 뒤 옷걸이(장식, 형식 15절, 결정 ea3021a6). 그 전에는 안 그린다. 기댐·반짝·쓰러짐은 `gap.lean*`(object hanger_used)이 그린다.
   //   멈춘 모습 = `gap.lean_fall` 칸(leanFallen, 158,240)이라 쓰러짐 1틱 뒤 안 튄다.
   hanger_used: { ids: [], draw: null, states: [{ when: { flags: { 'hanger.used': true } }, draw: leanFallen }] },
-  // 들 물건 옷걸이: R1 뒤 덕트에 걸림(present가 magpie.awake부터) → 바닥 세모 → 납작. 첫 일치라 납작 줄이 앞.
+  // 들 물건 옷걸이: R1 뒤 덕트에 걸림(present가 magpie.awake부터) → 바닥 세모 → 납작. 첫 일치라 납작 줄이 앞, 집은 뒤 줄이 그 앞.
   hanger: {
     draw: HOOKED_LOOP.frames[0],
     loop: HOOKED_LOOP,
     carry: triCarry,
     states: [
+      { when: { flags: { 'hanger.flat': true, 'hanger.picked': true } }, draw: flatFloorPicked, carry: flatCarry },
       { when: { flags: { 'hanger.flat': true } }, draw: flatFloor, carry: flatCarry },
+      { when: { flags: { 'hanger.down': true, 'hanger.picked': true } }, draw: triFloorPicked, carry: triCarry },
       { when: { flags: { 'hanger.down': true } }, draw: triFloor, carry: triCarry },
     ],
   },
@@ -471,7 +493,7 @@ const OBJECTS = {
     states: [
       { when: { flags: { 'magpie.coin': true } }, draw: sitShelfCoin, keep: [KEEP_SHELF_COIN] },
       { when: { flags: { 'key.stolen': true, 'key.floor': false } }, draw: sitShelfKey, keep: [KEEP_SHELF_KEY] },
-      { when: { flags: { 'magpie.awake': true } }, draw: sitShelfEmpty },
+      { when: { flags: { 'magpie.awake': true } }, draw: gyaShelf, keep: [KEEP_SHELF_GYA] },
     ],
   },
   shutter: {
