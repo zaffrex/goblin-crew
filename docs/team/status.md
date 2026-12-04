@@ -1,12 +1,12 @@
 # 현재 상태 (PM Noah가 관리)
 
-마지막 갱신: 2026-12-05 01:0x KST (빨래방 진마씨 A)
+마지막 갱신: 2026-12-05 01:5x KST (묶음 3-1 claim)
 
 이 문서는 **지금 상태 요약**이다. 150줄·16KB를 넘으면 테스트(`tests/status-size.test.ts`)가 막는다. 점검 기록은 여기 쌓지 않고, 마일스톤이 끝나거나 상한에 가까워지면 [status-log/](status-log/)로 옮긴다. 이슈·PR 상태의 진실은 GitHub다. 진행은 시각 마감이 아니라 **조건**으로 한다(운영 매뉴얼 "진행은 조건으로").
 
 ## 한눈에
 - **M1**: 11/22 통과, 닫음([#257](https://github.com/zaffrex/goblin-crew/issues/257)). 후속 #736 닫힘. 진마씨 우려 "웃긴 순간 별로 없었다" → M2 플래닝 안건 1 → **ADR-0761 머지**(#784 #787, 정답 길 웃긴 박자, 클리어 연출 8초 안·`park_fountain` 12초 예외).
-- **빨래방 v3 = #1181 (p0)**: v2는 진마씨 12/1 "깼는데 왜 깼는지 모르겠어" → 고전 20편 조사 #1183 → 이야기 글 → 진마씨 12/2 사슬은 "말이 된다", 글은 다듬을 것([기록](../decisions/2026-12-02-laundromat-v3-story-ceo-verdict.md)). 12/3 설계 #1228·JSON #1233·그림 다 머지 → **Mia 묶음 1·2 불통과**(R2 덕트 옷걸이 앞, 처음 넘은 1회는 R3 조작·가려짐에서 막힘) → **진마씨 12/4 20:16 A**(R2 단서 + R3 조작 구멍, [기록](../decisions/2026-12-04-laundromat-v3-ceo-a.md)): 빠르면 12/5, 늦으면 12/6. #1268 Kai 리뷰 ∥ K3 PR → 묶음 3 claim. B #1276 닫음. A·B 공통 4개 머지(#1264 #1267 #1269 #1271). 말풍선 가림 전수(Luna): 단서 가림 0, 100엔 쿵 얼굴 가림은 묶음 3 뒤([#1181](https://github.com/zaffrex/goblin-crew/issues/1181#issuecomment-7401973879)). 묶음 3 claim 조건 [#1243](https://github.com/zaffrex/goblin-crew/issues/1243#issuecomment-7392608085)(클릭 뒤 사진 3장은 뺌) + #1283. 경과: [v3 log](status-log/2026-12-01_laundromat-v3.md), [v2 log](status-log/2026-11-28_laundromat-v2.md).
+- **빨래방 v3 = #1181 (p0)**: v2는 진마씨 12/1 "깼는데 왜 깼는지 모르겠어" → 고전 20편 조사 #1183 → 이야기 글 → 진마씨 12/2 사슬은 "말이 된다", 글은 다듬을 것([기록](../decisions/2026-12-02-laundromat-v3-story-ceo-verdict.md)). 12/3 설계 #1228·JSON #1233·그림 다 머지 → **Mia 묶음 1·2 불통과**(R2 덕트 옷걸이 앞, 처음 넘은 1회는 R3 조작·가려짐에서 막힘) → **진마씨 12/4 20:16 A**(R2 단서 + R3 조작 구멍, [기록](../decisions/2026-12-04-laundromat-v3-ceo-a.md)): 빠르면 12/5, 늦으면 12/6. #1268·K3 #1304 머지 → 배포 `9b9e55d` → **묶음 3-1 claim(12/5 01:5x, Mia 실행 중)**. B #1276 닫음. A·B 공통 4개 머지(#1264 #1267 #1269 #1271). 말풍선 가림 전수(Luna): 단서 가림 0, 100엔 쿵 얼굴 가림은 묶음 3 뒤([#1181](https://github.com/zaffrex/goblin-crew/issues/1181#issuecomment-7401973879)). 묶음 3 claim 조건 [#1243](https://github.com/zaffrex/goblin-crew/issues/1243#issuecomment-7392608085)(클릭 뒤 사진 3장은 뺌) + #1283. 경과: [v3 log](status-log/2026-12-01_laundromat-v3.md), [v2 log](status-log/2026-11-28_laundromat-v2.md).
 - **M2** ([milestone/3](https://github.com/zaffrex/goblin-crew/milestone/3), 회의록 [m2-planning](../meetings/2026-11-22-m2-planning.md)): 기본 링크가 **늘 최신 main**이고([기록](../decisions/2026-11-22-default-link-always-latest.md)) 쿼리 없이 화면 1 → 2 → 3(회색 `laundromat`)으로 이어진다(#789, 배포 `7298410`). 임시 순서는 #764 그림 뒤 회의록 순서로 되돌림([기록](../decisions/2026-11-22-default-link-interim-order.md), Luna 한 줄 PR).
 - **화면 2 `park_fountain`**: 진마씨 11/24 **뻔함, 웃긴 곳 0** → 멈춤. 진마씨 A "스테이지 3은 획기적 아이디어로"([기록](../decisions/2026-11-24-stage2-stop-stage3-breakthrough.md)) → **B「거꾸로 도는 건조기」**([기록](../decisions/2026-11-24-stage3-candidate-b.md)) → 설계 #900. 경과: [status-log](status-log/2026-11-21_park_fountain.md), 기준 [기록](../decisions/2026-11-22-puzzle-unexpected-but-obvious.md). Mia는 이슈 **본문만** 본다 → 회차 지시는 본문 "이번 회차" 절에만.
 - **Kai** 정기 실행(#965, KST 3·9·15·21시). 지난 경과·닫힌 줄: [status-log](status-log/2026-11-24_laundromat.md).
@@ -38,7 +38,7 @@
 | **#1031 퍼즐 몸통 = 물건 사슬 (p0)** | Kai (그림 Luna, 엔진 Theo, 코어 Ben) | v2까지 다 머지. 남은 완료 조건: Mia "적당" 묶음 + 진마씨 재플레이 | v3 #1181을 따라감. 경과: [status-log](status-log/2026-11-28_laundromat-v2.md) |
 | #802 퍼즐 다시 보기(새 기준) | Kai (그림 비용 Luna, 엔진 Theo) | 표 #843·대사 #851 #870, `laundromat` 설계 #900, 후속 (a)~(d) #966 #981 머지(11/26), 화자 대사 #1007 머지 | 진마씨 3화면 답 → 웃김/짜증 자리 반영. `park_fountain`은 스테이지 3이 통한 뒤 |
 | #792 메인화면 + 깬 판 맵 | Luna 설계 → Theo (세이브 읽기 Ben), 글 Kai | 설계·타이틀·맵·찍는 도구 머지, 완료 조건 6개 중 4개 ✅([표](https://github.com/zaffrex/goblin-crew/issues/792#issuecomment-7140581667)). 11/27 3화면 요청 → 11/28 답(판정 B, 글대로 #1031) | 남은 일·휴대폰 줄은 그대로. 메인·맵 한 줄은 퍼즐 판 바뀐 뒤 재플레이 때 |
-| #1243 빨래방 v3 Mia (p0) | PM → Mia | 묶음 1·2 불통과(12/3), `role:qa` 뗌. A·B 공통 4개 머지, 묶음 3 초안·A/B 대기안(#1268 #1276) 다 올림 | A(12/4): #1268 + K3 머지 → 배포 → 묶음 3 claim. #1093은 v3 판정 뒤 닫음 |
+| #1243 빨래방 v3 Mia (p0) | PM → Mia | 묶음 1·2 불통과(12/3). 진마씨 A 범위 다 머지(#1268 #1304, R3 #1286 #1293) → `9b9e55d` **묶음 3-1 claim**, `role:qa` 붙임 | 3-1 보고서 → 상태 검사 → 같은 빌드로 3-2. 불통과면 이 판 1번째(125ab986). #1093은 v3 판정 뒤 닫음 |
 | **#1196** 든 물건 안 맞음 폴백 + 배지 깜빡임 (p1) | Theo (글 Kai, 깜빡임 Luna, 코어 Ben) | 다 머지(12/2, #1197~#1204) | v3 Mia 첫 회차 반응 뒤: 3클릭 안에 배지·얼굴 칸 누르면 통과, 초과 → 화살표, 5클릭 초과 → `おろす` 다시 봄 |
 | #67 반응 수 검사 (코어 PR) | Ben | 리포트 #822 머지, ADR-0761 5절과 다른 점 기록 #830 | 최단 길 비교 경고는 다음 화면 JSON PR 때(p2) |
 | #11 Slack 리스너 운영 | Sam | 오래된 스레드 답글 읽기, 리스너 교대(#758 닫힘). 6시간 역할 감시 #982(PM ✅, 교대 직후 슬롯 놓침 우려 1개) | 15 KST 슬롯: puzzle tick 06:20Z 깨어남 확인(PM). Sam 로그 확인 → 점검 마감 보고 후 닫기. #536 `qa` 토큰은 QA 시범 판정 때까지 보류(PM) |
