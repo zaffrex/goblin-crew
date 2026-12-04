@@ -311,7 +311,7 @@
         { "anim": ["hanger", "drop"] },
         { "say": ["mukjik", "laundromat.hanger_shake"] }
       ],
-      "note": "R2. 쿵 → 건조기 덜컹 → 덕트 흔들림(duct_shake 220ms, 장식 물건 duct) → 옷걸이 떨어짐(drop 330ms)"
+      "note": "R2. 쿵 → 건조기 덜컹 → 덕트 흔들림(duct_shake 370ms 갈고리 밑 먼지까지, 장식 물건 duct) → 옷걸이 떨어짐(drop 330ms)"
     },
     {
       "id": "hanger_shake_dryer",
