@@ -1,12 +1,12 @@
 # 현재 상태 (PM Noah가 관리)
 
-마지막 갱신: 2026-12-05 09:0x KST (묶음 4-2 판정: 관문 불통과 → 묶음 4 불통과, 진마씨 선택지 준비)
+마지막 갱신: 2026-12-05 09:2x KST (묶음 4 불통과 → 진마씨 선택지 Ⓐ/Ⓑ/Ⓒ 올림, 답 대기)
 
 이 문서는 **지금 상태 요약**이다. 150줄·16KB를 넘으면 테스트(`tests/status-size.test.ts`)가 막는다. 점검 기록은 여기 쌓지 않고, 마일스톤이 끝나거나 상한에 가까워지면 [status-log/](status-log/)로 옮긴다. 이슈·PR 상태의 진실은 GitHub다. 진행은 시각 마감이 아니라 **조건**으로 한다(운영 매뉴얼 "진행은 조건으로").
 
 ## 한눈에
 - **M1**: 11/22 통과, 닫음([#257](https://github.com/zaffrex/goblin-crew/issues/257)). 후속 #736 닫힘. 진마씨 우려 "웃긴 순간 별로 없었다" → M2 플래닝 안건 1 → **ADR-0761 머지**(#784 #787, 정답 길 웃긴 박자, 클리어 연출 8초 안·`park_fountain` 12초 예외).
-- **빨래방 v3 = #1181 (p0)**: v2 진마씨 12/1 "왜 깼는지 모르겠어" → 조사 #1183 → 이야기 글(진마씨 12/2 "말이 된다") → 설계·JSON·그림 12/3 → 묶음 1·2 불통과 → **진마씨 12/4 A**([기록](../decisions/2026-12-04-laundromat-v3-ceo-a.md)) → 묶음 3 불통과(같은 판 1번째) → K7·K8 등 → 배포 `77072f3` → **묶음 4: 4-1 선제 길 29클릭 · 4-2 거래 길 39클릭, 둘 다 클리어·적당·p0/p1 0, 관문 둘 다 불통과**(두 번 다 R1 ×: 옷걸이가 부리에서 빠진 걸 못 봄, [4-2 판정](https://github.com/zaffrex/goblin-crew/issues/1243#issuecomment-7427573863)) → **같은 판 2번째 → 진마씨 선택지**(Ⓐ 지금 판 요청 / Ⓑ R1 그림만 고쳐 묶음 하나 → 12/6 요청, PM 안 / Ⓒ R1 동작 다시). Luna·Kai 의견 받는 중 → `#goblin-ceo` 빨래방 스레드. 경과: [v3 log](status-log/2026-12-01_laundromat-v3.md), [v2 log](status-log/2026-11-28_laundromat-v2.md).
+- **빨래방 v3 = #1181 (p0)**: v2 진마씨 12/1 "왜 깼는지 모르겠어" → 조사 #1183 → 이야기 글(진마씨 12/2 "말이 된다") → 설계·JSON·그림 12/3 → 묶음 1·2 불통과 → **진마씨 12/4 A**([기록](../decisions/2026-12-04-laundromat-v3-ceo-a.md)) → 묶음 3 불통과(같은 판 1번째) → K7·K8 등 → 배포 `77072f3` → **묶음 4: 4-1 선제 길 29클릭 · 4-2 거래 길 39클릭, 둘 다 클리어·적당·p0/p1 0, 관문 둘 다 불통과**(두 번 다 R1 ×: 옷걸이가 부리에서 빠진 걸 못 봄, [4-2 판정](https://github.com/zaffrex/goblin-crew/issues/1243#issuecomment-7427573863)) → **같은 판 2번째 → 진마씨 선택지**(Ⓐ 지금 판 요청 / Ⓑ R1 그림만 고쳐 묶음 하나 → 12/6 요청, PM 안 / Ⓒ R1 동작 다시). **12/5 09:2x `#goblin-ceo` 빨래방 스레드에 올림(진마씨 #1243 요청), 팀 추천 Ⓑ, Luna·Kai 의견 대기 표시**. 답 전 배포본 안 건드림. 경과: [v3 log](status-log/2026-12-01_laundromat-v3.md), [v2 log](status-log/2026-11-28_laundromat-v2.md).
 - **M2** ([milestone/3](https://github.com/zaffrex/goblin-crew/milestone/3), 회의록 [m2-planning](../meetings/2026-11-22-m2-planning.md)): 기본 링크가 **늘 최신 main**이고([기록](../decisions/2026-11-22-default-link-always-latest.md)) 쿼리 없이 화면 1 → 2 → 3(회색 `laundromat`)으로 이어진다(#789, 배포 `7298410`). 임시 순서는 #764 그림 뒤 회의록 순서로 되돌림([기록](../decisions/2026-11-22-default-link-interim-order.md), Luna 한 줄 PR).
 - **화면 2 `park_fountain`**: 진마씨 11/24 **뻔함, 웃긴 곳 0** → 멈춤. 진마씨 A "스테이지 3은 획기적 아이디어로"([기록](../decisions/2026-11-24-stage2-stop-stage3-breakthrough.md)) → **B「거꾸로 도는 건조기」**([기록](../decisions/2026-11-24-stage3-candidate-b.md)) → 설계 #900. 경과: [status-log](status-log/2026-11-21_park_fountain.md), 기준 [기록](../decisions/2026-11-22-puzzle-unexpected-but-obvious.md). Mia는 이슈 **본문만** 본다 → 회차 지시는 본문 "이번 회차" 절에만.
 - **Kai** 정기 실행(#965, KST 3·9·15·21시). 지난 경과·닫힌 줄: [status-log](status-log/2026-11-24_laundromat.md).
