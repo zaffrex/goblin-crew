@@ -222,7 +222,10 @@ const keyCarryPic = (img) => keyCarry(img, 1, 1);
 // ── R1~R3 anim (#1181 시트 PR 1/3, 이야기 글 7-2 R1·R2, 결정 5be7be0e·58832d3a). 손그림 0칸(전부 #1212~#1226 칸 옮겨 찍기).
 // R1 `magpie.gya`: 둥지 자리(자는 까치 상자 210,26)에 ギャッ 빈 부리 1칸, hold. 같은 대상(magpie)의 다음 anim `fly_shelf`가 시작될 때 풀린다.
 //   그래서 옷걸이가 떨어지고 까딱이는 동안(`fall_hook`, object hanger) 까치는 입 벌린 채 둥지에 남는다. 16ms = 1틱(결정 efe78680와 같은 셈).
-const GYA_ON_NEST = { ms: [16], frames: [(img) => magpieGya(img, DOZE_ON_NEST.x, DOZE_ON_NEST.y)], hold: true };
+//   새 R1 ②(#1323, 설계 15-4 ⓒ): 까치가 깔고 자던 옷걸이 위로 펄쩍 떠오른다. 칸 자리만 y 26 → 18(새 칸 0, 틱 0).
+//   펄쩍 칸 까치 픽셀 y 18~35 · `fall_hook` ② 칸 맨 위 y 41 → 빈 줄 5. 이 칸은 `fly_shelf` 칸 0으로도 쓰여 같이 따라온다.
+export const GYA_JUMP_DY = 8;
+const GYA_ON_NEST = { ms: [16], frames: [(img) => magpieGya(img, DOZE_ON_NEST.x, DOZE_ON_NEST.y - GYA_JUMP_DY)], hold: true };
 // R1 `magpie.fall_hook`(object hanger, 새 R1 설계 14-4, 결정 ab81d66f): 부리에서 빠진 거꾸로 옷걸이 → 옆으로 누움(90°) → 갈고리가 덕트 윗면에 걸림 →
 //   크게 까딱 두 번 잦아들고 똑바름(= `hanger` 멈춘 모습·반복 첫 칸이라 끝나도 안 튐). 첫 칸이 부리 밑에서 5px 빠진 자리라 부리와 한 틱 두 개로 안 보인다.
 //   ③ 옆 칸은 몸이 오른쪽(+90°): 왼쪽(−90°)은 둥지 상자(196,41 29×12)와 ギャッ 까치를 덮는다. 오른쪽은 둥지 0, 걸이 줄(x 236, 덕트 윗면 위) 앞 0(x 236을 지나는 건 덕트 앞 목 철사). 걸이 줄 앞을 지나는 건 ① 문 칸(7px)이다.
