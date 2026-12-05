@@ -18,7 +18,7 @@
 
 import { Image, EMPTY, C } from '../lib/pixel.mjs';
 import { outlined } from '../lib/texture.mjs';
-import { room, W, H } from './laundromat.room.mjs';
+import { room, W, H, DUCT } from './laundromat.room.mjs';
 import { washer } from './laundromat.washer.mjs';
 import { shutter, SHUTTER, gapLift } from './laundromat.shutter.mjs';
 import { dryer, DRYER_DOOR_SWING, DRUM_STEP } from './laundromat.dryer.mjs';
@@ -222,7 +222,10 @@ const keyCarryPic = (img) => keyCarry(img, 1, 1);
 // ── R1~R3 anim (#1181 시트 PR 1/3, 이야기 글 7-2 R1·R2, 결정 5be7be0e·58832d3a). 손그림 0칸(전부 #1212~#1226 칸 옮겨 찍기).
 // R1 `magpie.gya`: 둥지 자리(자는 까치 상자 210,26)에 ギャッ 빈 부리 1칸, hold. 같은 대상(magpie)의 다음 anim `fly_shelf`가 시작될 때 풀린다.
 //   그래서 옷걸이가 떨어지고 까딱이는 동안(`fall_hook`, object hanger) 까치는 입 벌린 채 둥지에 남는다. 16ms = 1틱(결정 efe78680와 같은 셈).
-const GYA_ON_NEST = { ms: [16], frames: [(img) => magpieGya(img, DOZE_ON_NEST.x, DOZE_ON_NEST.y)], hold: true };
+//   새 R1 ②(#1323, 설계 15-4 ⓒ): 까치가 깔고 자던 옷걸이 위로 펄쩍 떠오른다. 칸 자리만 y 26 → 18(새 칸 0, 틱 0).
+//   펄쩍 칸 까치 픽셀 y 18~35 · `fall_hook` ② 칸 맨 위 y 41 → 빈 줄 5. 이 칸은 `fly_shelf` 칸 0으로도 쓰여 같이 따라온다.
+export const GYA_JUMP_DY = 8;
+const GYA_ON_NEST = { ms: [16], frames: [(img) => magpieGya(img, DOZE_ON_NEST.x, DOZE_ON_NEST.y - GYA_JUMP_DY)], hold: true };
 // R1 `magpie.fall_hook`(object hanger, 새 R1 설계 14-4, 결정 ab81d66f): 부리에서 빠진 거꾸로 옷걸이 → 옆으로 누움(90°) → 갈고리가 덕트 윗면에 걸림 →
 //   크게 까딱 두 번 잦아들고 똑바름(= `hanger` 멈춘 모습·반복 첫 칸이라 끝나도 안 튐). 첫 칸이 부리 밑에서 5px 빠진 자리라 부리와 한 틱 두 개로 안 보인다.
 //   ③ 옆 칸은 몸이 오른쪽(+90°): 왼쪽(−90°)은 둥지 상자(196,41 29×12)와 ギャッ 까치를 덮는다. 오른쪽은 둥지 0, 걸이 줄(x 236, 덕트 윗면 위) 앞 0(x 236을 지나는 건 덕트 앞 목 철사). 걸이 줄 앞을 지나는 건 ① 문 칸(7px)이다.
@@ -277,6 +280,21 @@ const HANGER_FLATTEN = {
 // R2 `dryer_3.duct_shake`(object duct): 건조기 덜컹 → 세로 덕트 → 가로 덕트 혹이 걸린 옷걸이 밑까지(laundromat.duct-shake.mjs).
 //   `hanger.drop` 바로 앞. 손그림 0칸(배경 덕트 옮겨 찍기 + 공용 puff 색 바꿈 먼지), 5칸 370ms. 끝나면 `duct`가 다시 안 그려져 배경 덕트 그대로다.
 const bgNoDuct = (img) => drawBg(img, { duct: false });
+// 세로 덕트 멈춘 모습(#1323 설계 15-5·15-8 ①, 시트 +1칸, 손그림 0칸): 핫스팟 `duct`는 `draw: null`을 못 쓴다(90a1246f).
+//   배경(덕트 있음)과 덕트 뺀 배경이 다른 픽셀 중 세로 구간(이음 띠·밴드 포함 x 359~374, 모서리 y 52 ~ 건조기 윗면 164)만 그대로 옮겨 찍는다.
+//   그래서 화면 변화 0이고, 가리킴 테두리는 세로 덕트 모양만 두른다. 가로 덕트·걸이는 배경 그대로다.
+export const DUCT_STILL_BOX = [DUCT.x - 1, DUCT.runY, DUCT.w + 2, DUCT.bottom - DUCT.runY];
+const ductStill = (img) => {
+  const withDuct = new Image(W, H), noDuct = new Image(W, H);
+  drawBg(withDuct);
+  bgNoDuct(noDuct);
+  const [bx, by, bw, bh] = DUCT_STILL_BOX;
+  for (let y = by; y < by + bh; y++)
+    for (let x = bx; x < bx + bw; x++) {
+      const c = withDuct.get(x, y);
+      if (c !== noDuct.get(x, y)) img.set(x, y, c);
+    }
+};
 const DUCT_SHAKE = { ms: DUCT_SHAKE_MS, frames: DUCT_SHAKE_POSES.map((p) => ductShakeFrame(bgNoDuct, p)) };
 
 // ── R4·R4'·R6·T7 anim (#1181 시트 PR 2/3, 이야기 글 7-2). 손그림 0칸: #1230 끌어오기·#1235 벽에 기댐·#1240 낚아채기 칸을 그대로 쓰고,
@@ -476,8 +494,9 @@ export const SPILL_BOX_PATHS = BOX_PATHS;
 
 // ═════════════ 물건 ═════════════
 const OBJECTS = {
-  // 덕트 흔들림 칸만 그리는 장식(형식 15·16절). 덕트는 배경에 있어 평소 안 그린다. 둥지·옷걸이·까치보다 먼저(뒤) 그린다.
-  duct: { ids: [], draw: null },
+  // 세로 덕트(#1323 15-8 ①). 멈춘 모습 = 배경 세로 덕트를 같은 픽셀로 옮겨 찍은 칸이라 화면 변화 0. 흔들림은 `dryer_3.duct_shake`(object duct).
+  //   핫스팟 `duct`가 화면 JSON에 들어올 때까지는 장식(`ids: []`)이다. JSON PR이 `ids: []`만 지운다. 둥지·옷걸이·까치보다 먼저(뒤) 그린다.
+  duct: { ids: [], draw: ductStill },
   // 장식 둥지(대상 없음): 옷걸이로 엮은 v3 둥지 + 병뚜껑 별 반복(결정 c34b360b). 덕트 윗면 y 52에 얹힌다.
   nest: { ids: [], draw: NEST_V3_LOOP.frames[0], loop: NEST_V3_LOOP },
   // R4 뒤 옷걸이(장식, 형식 15절, 결정 ea3021a6). 그 전에는 안 그린다. 기댐·반짝·쓰러짐은 `gap.lean*`(object hanger_used)이 그린다.
