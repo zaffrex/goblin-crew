@@ -2,7 +2,7 @@
 schema: 1
 id: bbefaf3c-e3b3-4167-940e-eff82828bae4
 title: 빨래방 v3 새 R1(거꾸로 문 옷걸이) 읽기는 85a437cc를 그대로 쓰고, "잠든 채 놓쳤다"만은 ×, "잠결에·寝ぼけて 놓쳤다"만은 "깨서"와 같은 △로 판정한다
-status: accepted
+status: superseded
 accepted_via: pr-merge
 decided_at: 2026-12-05
 owner: "@zaffrex"
