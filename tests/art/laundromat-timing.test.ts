@@ -345,7 +345,9 @@ describe('laundromat v3 R1 까치 깸: ギャッ → 옷걸이 걸림 → 바구
   });
 
   it.skipIf(!has('magpie.fall_hook', 'magpie.fly_shelf'))('날기 칸은 걸린 옷걸이(까딱 칸 포함)와 안 겹치고, 칸 사이 가운데 이동 ≤ 21px(R3)', () => {
-    const hooked = sheet.anims['magpie.fall_hook']!.frames.slice(1).map(frameBox);
+    // 걸린 칸 넷만(새 R1, 설계 14-4): 칸 0 빠진 거꾸로·칸 1 옆으로 누움은 둥지 ギャッ(날기 칸 0 = gya hold) 옆을 지나고,
+    //   fly_shelf는 fall_hook이 끝나야 시작해서 실제로 겹치는 틱은 0이다(Theo #1326 리뷰 1). 그 두 칸의 둥지·까치 겹침은 미리보기 검사가 본다.
+    const hooked = sheet.anims['magpie.fall_hook']!.frames.slice(2).map(frameBox);
     const fly = sheet.anims['magpie.fly_shelf']!.frames.map(frameBox);
     for (const [i, b] of fly.entries()) for (const h of hooked) expect(overlaps(b, h), `fly_shelf 칸 ${i}`).toBe(false);
     for (let i = 1; i < fly.length; i++) {
