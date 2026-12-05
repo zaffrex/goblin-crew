@@ -9,7 +9,7 @@ owner: "@zaffrex"
 topic: laundromat-v3-art
 scope: [art/scenes/laundromat.gap-hook.mjs, docs/design/screens/laundromat-v3-hook-drag-preview.mjs]
 related: [b9a9270b-6b6f-450d-9e54-eee9ec141d9b, 701711be-2aaf-49b4-aae8-99bad427dac2, 57978517-f9a2-45ed-b5f0-5a51da84d413]
-revisit_when: 묶음 7 이후 Mia R4 "왜" 줄이 또 ×(결과만·막대로 밀었다)로 나올 때. 그때는 머리 폭이 아니라 G1 걸림 칸이 보이는 시간이나 머리 높이를 본다. G1은 `hook_drag` 합 900ms 안에서 G2 칸 시간을 G1로 옮긴다(예: 350·150·200·200, R4 틱 0). G1만 늘리면 R4 +20틱·열쇠 두 개 보임
+revisit_when: '묶음 7 이후 Mia R4 "왜" 줄이 또 ×(결과만·막대로 밀었다)로 나올 때. 그때는 머리 폭이 아니라 G1 걸림 칸이 보이는 시간이나 머리 높이를 본다. G1은 `hook_drag` 합 900ms 안에서 G2 칸 시간을 G1로 옮긴다(예: 350·150·200·200, R4 틱 0). G1만 늘리면 R4 +20틱·열쇠 두 개 보임'
 origin:
   kind: agent-session
   agent: claude-code
