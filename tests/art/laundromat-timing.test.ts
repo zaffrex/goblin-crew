@@ -15,7 +15,7 @@ import { join } from 'node:path';
 import { TICK_MS } from '../../src/core/config';
 import { CHARACTERS } from '../../src/core/characters';
 import type { Action, CharactersData, ScreenData } from '../../src/core/puzzle/types';
-import { activeFx, boardDrop, bodies, charFacing, charPose, createScene, isBusy, sceneArtView, sceneLayout, sceneTap, sceneTick, shownFlags, type SceneData, type SceneState } from '../../src/core/scene';
+import { activeFx, boardDrop, bodies, carried, charFacing, charPose, createScene, isBusy, sceneArtView, sceneLayout, sceneTap, sceneTick, shownFlags, type SceneData, type SceneState } from '../../src/core/scene';
 import { animFrameBox, animTicks, objectOf, parseSceneArt, sceneDraws } from '../../src/core/sceneArt';
 import { parseSpriteMeta, spriteBeak, spriteCarry, spriteFacing } from '../../src/core/sprite';
 import { parsePropFxMeta, sourcePlace } from '../../src/core/propFx';
@@ -672,4 +672,95 @@ describe('laundromat v3 K7·K8 정지 화면 깃털·비켜 서기 (#1243)', () 
       }
     });
   }
+});
+
+// R3 T4 세모 걸림(#1243 묶음 6 고칠 안 ②, 설계 v3 16-7, 결정 b0b51aff): ノビー 든 세모 × 틈 → 장대 연출 칸 신호에 `gap.triangle_jam`(J2, hold)이 겹쳐
+// 세모가 틈 입구에 걸려 서고, 그동안 장대 끝 세모는 안 그린다(결정 b3b552df). 순서 (가) stretch → jam → rattle → 대사, pull_back 없음.
+// 대기열 빔 상한은 PR #1344 시트로 잰 값이다(jam 없는 판 342 / 295틱 + 30틱). 늘리려면 이 줄을 고치는 PR에서 다시 재서 적는다.
+describe('laundromat v3 T4 세모 걸림: 매 틱 세모 하나, 걸림 → 덜컹 (#1243)', () => {
+  const T4_MAX_TICKS = [372, 325] as const;
+  const jamFrame = (): number => sheet.anims['gap.triangle_jam']!.frames[0]!;
+  type T = { tick: number; ev: string; hand: 'drawn' | 'hidden' | 'none'; jam: boolean; rattle: boolean; bodies: Record<string, { left: number; top: number; width: number; height: number }> };
+  /** `try-t4-triangle` 앞 행동 뒤 T4를 두 번 누르고, 탭마다 틱별 기록. */
+  function t4Runs(): T[][] {
+    const c = CASES_BY_SCREEN.laundromat!.find((x) => x.id === 'try-t4-triangle')!;
+    const s = createScene(sceneData);
+    while (stillBusy(s)) sceneTick(sceneData, s);
+    for (const a of c.pre ?? []) tapAndWait(s, a, 'mouse');
+    const runs: T[][] = [];
+    for (let n = 0; n < 2; n++) {
+      const plan = planAction(sceneData.screen, sceneLayout(sceneData, s), c.action!, 'mouse', {});
+      expect(plan.warnings).toEqual([]);
+      const out: T[] = [];
+      for (const t of plan.taps) {
+        expect(sceneTap(sceneData, s, t.at, 0, false).kind).toBe('intent');
+        out.length = 0;
+        let tick = 0;
+        while (stillBusy(s)) {
+          sceneTick(sceneData, s);
+          tick++;
+          const ev = s.current?.ev;
+          const d = sceneDraws(sheet, sceneArtView(sceneData, s));
+          const drawn = [...d.back.filter((f): f is number => typeof f === 'number'), ...d.front, ...d.overlays.map((o) => o.frame)];
+          const cr = carried(sceneData, s);
+          out.push({
+            tick,
+            ev: !ev ? 'idle' : ev.type === 'anim' ? `${ev.target}.${ev.name}` : ev.type,
+            hand: !cr ? 'none' : cr.at ? 'drawn' : 'hidden',
+            jam: drawn.includes(jamFrame()),
+            rattle: activeFx(s).some((f) => f.effect === 'rattle' && f.target === 'shutter'),
+            bodies: bodies(sceneData, s),
+          });
+        }
+      }
+      runs.push([...out]);
+    }
+    return runs;
+  }
+
+  it.skipIf(!has('gap.triangle_jam'))('J2 칸: 1칸 hold, gap 물건, 밑변 = 셔터 아래 끝 줄(걷기 영역 위 끝), x는 G1 자리를 덮는다', () => {
+    const a = sheet.anims['gap.triangle_jam']!;
+    expect(a.frames.length).toBe(1);
+    expect(a.hold).toBe(true);
+    expect(a.object ?? 'gap').toBe('gap');
+    const f = sheet.frames[jamFrame()]!;
+    const [x, y] = f.at;
+    const [, , w, h] = f.src;
+    expect(y + h - 1, '밑변 외곽선 줄 = walkArea.top(셔터 아래 끝 SHUTTER.y + h, 가게 바닥 첫 줄)').toBe(sceneData.screen.walkArea!.top);
+    expect(x, 'R4 G1 자리 왼쪽 88을 덮음').toBeLessThanOrEqual(88);
+    expect(x + w - 1, 'R4 G1 자리 오른쪽 121을 덮음, 오른쪽 발 쭉이 몸 122와 안 겹침').toBe(121);
+  });
+
+  it.skipIf(!has('gap.triangle_jam'))('두 번 다: 매 틱 세모 하나(장대 끝 아니면 J2), 걸림이 덜컹보다 먼저, 대기열 빔 상한 안', () => {
+    t4Runs().forEach((ts, i) => {
+      const label = i === 0 ? '첫 T4' : '두 번째 T4';
+      expect(ts.filter((t) => (t.hand === 'drawn' ? 1 : 0) + (t.jam ? 1 : 0) !== 1).map((t) => `${t.tick}:${t.ev}:${t.hand}:${t.jam}`), label).toEqual([]);
+      expect(ts.every((t) => t.hand !== 'none'), `${label}: 손은 계속 세모`).toBe(true);
+      const jam0 = ts.findIndex((t) => t.jam);
+      const rattle0 = ts.findIndex((t) => t.rattle);
+      expect(jam0, `${label}: J2가 안 그려짐`).toBeGreaterThan(0);
+      expect(ts[jam0]!.ev, `${label}: 걸림은 장대 연출 칸 신호에 겹쳐 시작`).toBe('jjuk.common.stretch');
+      expect(rattle0, `${label}: 덜컹은 걸림 뒤`).toBeGreaterThan(jam0);
+      // J2는 대사가 끝날 때까지 붙든다
+      const say = ts.filter((t) => t.ev === 'say');
+      expect(say.length).toBeGreaterThan(0);
+      expect(say.every((t) => t.jam), `${label}: 대사 동안 J2`).toBe(true);
+      expect(ts.at(-1)!.hand, `${label}: 대기열이 비면 장대 끝으로`).toBe('drawn');
+      expect(ts.at(-1)!.tick, label).toBeLessThanOrEqual(T4_MAX_TICKS[i]!);
+    });
+  });
+
+  it.skipIf(!has('gap.triangle_jam'))('J2가 보이는 동안 세 사람 몸 상자가 세모 칸과 x로 안 겹친다(Luna #1340 조건 4, x 82)', () => {
+    const f = sheet.frames[jamFrame()]!;
+    const box = { left: f.at[0], right: f.at[0] + f.src[2] - 1, top: f.at[1], bottom: f.at[1] + f.src[3] - 1 };
+    for (const ts of t4Runs()) {
+      for (const t of ts.filter((x) => x.jam)) {
+        for (const [id, b] of Object.entries(t.bodies)) {
+          const yHit = b.top <= box.bottom && b.top + b.height - 1 >= box.top;
+          const xHit = b.left <= box.right && b.left + b.width - 1 >= box.left;
+          expect(yHit && xHit, `${t.tick}틱 ${t.ev}: ${id} 몸 ${b.left}~${b.left + b.width - 1}이 J2 ${box.left}~${box.right}와 겹침`).toBe(false);
+        }
+      }
+    }
+  });
 });

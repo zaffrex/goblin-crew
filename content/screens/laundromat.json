@@ -429,6 +429,7 @@
       "putHint": true,
       "show": [
         { "anim": ["jjuk", "common.stretch"] },
+        { "anim": ["gap", "triangle_jam"] },
         { "fx": ["rattle", "shutter"] },
         { "say": ["jjuk", ["laundromat.gap_hook_triangle", "laundromat.gap_hook_triangle_again"]] }
       ],
