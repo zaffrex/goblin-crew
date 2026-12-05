@@ -18,7 +18,7 @@
 
 import { Image, EMPTY, C } from '../lib/pixel.mjs';
 import { outlined } from '../lib/texture.mjs';
-import { room, W, H } from './laundromat.room.mjs';
+import { room, W, H, duct as ductPic, DUCT } from './laundromat.room.mjs';
 import { washer } from './laundromat.washer.mjs';
 import { shutter, SHUTTER, gapLift } from './laundromat.shutter.mjs';
 import { dryer, DRYER_DOOR_SWING, DRUM_STEP } from './laundromat.dryer.mjs';
@@ -281,6 +281,20 @@ const HANGER_FLATTEN = {
 //   `hanger.drop` 바로 앞. 손그림 0칸(배경 덕트 옮겨 찍기 + 공용 puff 색 바꿈 먼지), 5칸 370ms. 끝나면 `duct`가 다시 안 그려져 배경 덕트 그대로다.
 const bgNoDuct = (img) => drawBg(img, { duct: false });
 const DUCT_SHAKE = { ms: DUCT_SHAKE_MS, frames: DUCT_SHAKE_POSES.map((p) => ductShakeFrame(bgNoDuct, p)) };
+// 세로 덕트 멈춘 모습(`duct` 핫스팟, 설계 v3 15-5·15-8 ①, #1323). 손그림 0칸: 배경(drawBg) 덕트 픽셀 중 핫스팟 상자 안만 그대로
+//   옮겨 찍어 화면 변화 0이다. 핫스팟이 붙은 물건은 `draw: null`을 못 써서(1184dab2, 90a1246f) 이 칸이 든다. 칸은 화면 JSON `duct.box` 안이다.
+//   가로 구간(꺾임 왼쪽, x < DUCT.x 이고 y < runY + runH)은 뺀다. 넣으면 호버 외곽선이 가로 덕트를 x 355에서 자른 꼭지로 튀어나온다(Luna #1335 리뷰).
+//   그래서 칸은 세로 구간 + 고정 밴드만, 16×112 @ (359,52). 클릭 상자 24px은 그대로(ADR-0007).
+export const DUCT_STILL_BOX = [355, 52, 24, 112];
+const inVerticalRun = (x, y) => x >= DUCT.x || y >= DUCT.runY + DUCT.runH;
+const ductStill = (img) => {
+  const bg = new Image(W, H);
+  drawBg(bg);
+  const mask = new Image(W, H);
+  ductPic(mask);
+  const [bx, by, bw, bh] = DUCT_STILL_BOX;
+  for (let y = by; y < by + bh; y++) for (let x = bx; x < bx + bw; x++) if (mask.get(x, y) !== EMPTY && inVerticalRun(x, y)) img.set(x, y, bg.get(x, y));
+};
 
 // ── R4·R4'·R6·T7 anim (#1181 시트 PR 2/3, 이야기 글 7-2). 손그림 0칸: #1230 끌어오기·#1235 벽에 기댐·#1240 낚아채기 칸을 그대로 쓰고,
 //   떨어지는 열쇠 두 줄만 있는 칸(세운 열쇠·부리 열쇠·O1)을 옮겨 찍는다.
@@ -479,8 +493,9 @@ export const SPILL_BOX_PATHS = BOX_PATHS;
 
 // ═════════════ 물건 ═════════════
 const OBJECTS = {
-  // 덕트 흔들림 칸만 그리는 장식(형식 15·16절). 덕트는 배경에 있어 평소 안 그린다. 둥지·옷걸이·까치보다 먼저(뒤) 그린다.
-  duct: { ids: [], draw: null },
+  // 세로 덕트(`duct` 핫스팟, v3 15-8 ①). 멈춘 모습은 배경과 같은 픽셀(ductStill)이고, 흔들림 칸은 `dryer_3.duct_shake`가 그린다.
+  //   둥지·옷걸이·까치보다 먼저(뒤) 그린다.
+  duct: { draw: ductStill },
   // 장식 둥지(대상 없음): 옷걸이로 엮은 v3 둥지 + 병뚜껑 별 반복(결정 c34b360b). 덕트 윗면 y 52에 얹힌다.
   nest: { ids: [], draw: NEST_V3_LOOP.frames[0], loop: NEST_V3_LOOP },
   // R4 뒤 옷걸이(장식, 형식 15절, 결정 ea3021a6). 그 전에는 안 그린다. 기댐·반짝·쓰러짐은 `gap.lean*`(object hanger_used)이 그린다.
