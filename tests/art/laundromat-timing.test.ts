@@ -553,10 +553,16 @@ describe('laundromat v3 K7·K8 정지 화면 깃털·비켜 서기 (#1243)', () 
     const s = createScene(sceneData);
     while (stillBusy(s)) sceneTick(sceneData, s);
     for (const a of [...(c.pre ?? []), c.action!]) tapAndWait(s, a, 'mouse');
-    const view = sceneArtView(sceneData, s);
     const o = objectOf(sheet, 'hanger')!;
-    const d = sceneDraws(sheet, view);
-    const drawn = [...d.back.filter((f): f is number => typeof f === 'number'), ...d.front, ...d.overlays.map((x) => x.frame)];
+    const drawnNow = (): number[] => {
+      const dr = sceneDraws(sheet, sceneArtView(sceneData, s));
+      return [...dr.back.filter((f): f is number => typeof f === 'number'), ...dr.front, ...dr.overlays.map((x) => x.frame)];
+    };
+    // 덕트에 걸린 옷걸이는 멈춘 모습 loop(H5 → 흔들림 칸들)로 돈다. 대사 길이에 따라 끝 틱이 흔들림 칸에 걸리면
+    // 칸 상자 왼쪽이 달라 깃털 상대 x가 어긋나므로, loop가 H5(`default.frame`)로 돌아올 때까지 빈 틱을 더 돌린다(#1323).
+    const loopFrames = new Set(o.default.loop?.frames ?? []);
+    for (let i = 0; i < 240 && drawnNow().some((f) => loopFrames.has(f) && f !== o.default.frame); i++) sceneTick(sceneData, s);
+    const drawn = drawnNow();
     const restOf = new Set<number>([o.default.frame, ...(o.default.loop?.frames ?? []), ...(o.states ?? []).map((st) => st.frame)].filter((f): f is number => typeof f === 'number'));
     const frame = drawn.find((f) => restOf.has(f));
     if (frame === undefined) return { hanger: null, feather: [], bodies: bodies(sceneData, s) };
