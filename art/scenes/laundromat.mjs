@@ -312,6 +312,19 @@ const openBottom = (draw) => (img) => {
   img.blit(t, 0, 0);
 };
 const HOOK_DRAG = { ...GAP_HOOK_DRAG, frames: GAP_HOOK_DRAG.frames.map(openBottom) };
+// R3 T4 `gap.triangle_jam`(설계 v3 16-7 ②, Luna #1340 리뷰): 든 세모를 틈에 밀어 넣으면 밑변은 틈 입구(셔터 아래 끝 줄)까지 가는데
+//   세모 몸·갈고리가 셔터 아래 끝보다 위로 솟아 판 앞에 걸려 선다 = "틈보다 높아서 안 들어간다"가 한 칸에 보인다.
+//   J2 한 칸만(손그림 0, 시트 +1): 바닥 세모(`hanger.picked`와 같은 깃털 없는 칸 12)를 틈 자리 82,219(밑변 외곽선 y 244)에 + 길바닥 열쇠.
+//   J1(4px 밀어 넣기)은 장대 끝에서 틈 앞으로 넘어오는 순간에 묻혀서 뺐다(Luna #1340 리뷰). x 82는 오른쪽 발 137에 선 쭉이 몸(≥ 122)을 피한다.
+//   `inGap`으로 자르지 않는다: 셔터 뒤로 들어간 게 아니라 판 앞에 걸린 것이고, 시트 순서상 `gap`이 `shutter` 뒤에 그려져 앞에 선다.
+//   hold: 대사 끝까지 붙들고, 대기열이 비면 세모는 장대 끝 carry로 돌아간다(그동안 손 세모는 안 그림, 결정 b3b552df).
+/** J2 세모 그림 상자(외곽선 포함 40×26) 왼쪽 위. 미리보기 검사가 읽는다. */
+export const TRI_JAM_AT = { x: 82, y: 219 };
+const TRIANGLE_JAM = {
+  ms: [60],
+  frames: [(img) => { keyStreet(0)(img); triHangerFloor(img, TRI_JAM_AT.x, TRI_JAM_AT.y); }],
+  hold: true,
+};
 // R4 `gap.lean`·`gap.lean_glint`·`gap.lean_fall`(object hanger_used): 결정 82501dad 그대로(챔질 330 hold · 반짝 316 hold · 쓰러짐 1틱).
 // R4' `magpie.peek`·`snatch`·`fly_basket`: 결정 74ccae8b 그대로(980 · 226 hold · 310).
 // R4_keep `gap.key_fall`(object key): 갈고리에서 빠진 세운 열쇠가 바로 밑으로 떨어져 눕는다 → 벽 밑 바닥 열쇠(멈춘 모습 204,237).
@@ -554,6 +567,7 @@ const ANIMS = {
   'hanger.drop': HANGER_DROP,
   'hanger.flatten': HANGER_FLATTEN,
   'gap.hook_drag': HOOK_DRAG,
+  'gap.triangle_jam': TRIANGLE_JAM,
   'gap.lean': { object: 'hanger_used', ...LEAN_ANIM.lean },
   'gap.lean_glint': { object: 'hanger_used', ...LEAN_ANIM.lean_glint },
   'gap.lean_fall': { object: 'hanger_used', ...LEAN_ANIM.lean_fall },
