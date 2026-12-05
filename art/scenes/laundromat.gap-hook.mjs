@@ -31,6 +31,7 @@ const WIRE = { W: C.white, l: C.lint, v: C.lav };
 function wire({ x, top, shank, body, every }) {
   // 갈고리 머리: 외줄이 구멍을 지나 고리 윗테 위로 올라와(top − 3) 왼쪽으로 말리고, 끝이 고리 왼쪽 윗테로 내려와 문다("?" 모양).
   //   첫 시안(곧은 외줄 끝을 구멍에 꽂기)은 4배에서 "고리에 꽂힌 막대"로 읽혀 갈고리가 안 보였다.
+  //   머리 폭 4px(입 2px)를 줄이지 않는다: 2px 좁히면 입이 0이라 다시 막대, 1px는 외곽선이 입을 메운다(묶음 6 고칠 안 ④ 안 함, #1243).
   const px = [[x, top - 3, 'W'], [x - 1, top - 3, 'W'], [x - 2, top - 3, 'W'], [x - 3, top - 2, 'l'], [x - 3, top - 1, 'l']];
   for (let i = -2; i < shank; i++) px.push([x, top + i, 'W']);
   const twist = top + shank; // 꼬인 목: 외줄이 두 겹 몸으로 갈라지는 줄
