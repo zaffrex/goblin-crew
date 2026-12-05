@@ -403,6 +403,31 @@ describe('scene build (format v1)', () => {
       })).toEqual([expect.stringContaining('기울기 물건 anim은 붙들 수 없다')]);
     });
   });
+  describe('붙든 칸 keep(19절 개정 18, #1353)', () => {
+    // `magpie.fly_down` 마지막 칸 = box(100, 150, 16, 16).
+    it('정상: hold anim의 마지막 칸 안 상자는 메타 anim에 keep으로 옮긴다', () => {
+      const s = goodScene();
+      Object.assign(s.anims!['magpie.fly_down']!, { hold: true, keep: [[104, 152, 6, 6]] });
+      const r = buildScene(s, screen);
+      expect(r.problems).toEqual([]);
+      expect(r.meta!.anims['magpie.fly_down']!.keep).toEqual([[104, 152, 6, 6]]);
+      expect('keep' in r.meta!.anims['seesaw_right.plank_bounce']!).toBe(false);
+    });
+    it('hold 없음, 마지막 칸 밖(첫 칸 안이어도), 상자 모양, 갈래에 keep', () => {
+      expect(problemsOf((s) => Object.assign(s.anims!['magpie.fly_down']!, { keep: [[104, 152, 6, 6]] }))).toEqual([expect.stringContaining('hold: true')]);
+      expect(problemsOf((s) => Object.assign(s.anims!['magpie.fly_down']!, { hold: true, keep: [[122, 62, 6, 6]] }))).toEqual([expect.stringContaining('마지막 칸 상자')]);
+      expect(problemsOf((s) => Object.assign(s.anims!['magpie.fly_down']!, { hold: true, keep: [[104, 152, 0, 6]] }))).toEqual([expect.stringContaining('폭·높이 > 0')]);
+      expect(problemsOf((s) => (s.anims!['magpie.fly_down']!.variants = [{ when: { flags: { 'magpie.on_ground': true } }, ms: 100, frames: [box(100, 150, 16, 16)], keep: [[104, 152, 6, 6]] } as never]))).toEqual([
+        expect.stringContaining("모르는 필드 'keep'"),
+      ]);
+    });
+    it('갈래 마지막 칸 밖이면 막는다', () => {
+      expect(problemsOf((s) => {
+        Object.assign(s.anims!['magpie.fly_down']!, { hold: true, keep: [[104, 152, 6, 6]] });
+        s.anims!['magpie.fly_down']!.variants = [{ when: { flags: { 'magpie.on_ground': true } }, ms: 100, frames: [box(10, 10, 8, 8)] }];
+      })).toEqual([expect.stringContaining('마지막 칸 상자 [10,10,8,8]')]);
+    });
+  });
   describe('anim 갈래(4-1절, 개정 1)·배경 이름', () => {
     const withVariant = (s: SceneSrc) => {
       s.anims!['magpie.ruffle'] = {

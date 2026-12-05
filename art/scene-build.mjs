@@ -23,7 +23,7 @@ const TILT_KEYS = ['rest', 'weight', 'pivot', 'run', 'draw'];
 const NO_FLOOR_KEYS = ['box', 'y'];
 const STATE_KEYS = ['when', 'draw', 'carry', 'prop', 'keep', 'loop', 'layer'];
 const OVERLAY_KEYS = ['sortY', 'draw'];
-const ANIM_KEYS = ['ms', 'frames', 'layer', 'tilt', 'variants', 'hold', 'object', 'anchor'];
+const ANIM_KEYS = ['ms', 'frames', 'layer', 'tilt', 'variants', 'hold', 'object', 'anchor', 'keep'];
 const VARIANT_KEYS = ['when', 'ms', 'frames', 'layer', 'tilt'];
 const LOOP_KEYS = ['ms', 'frames'];
 // 11절(개정 4): 효과 자리와 효과 anim
@@ -478,6 +478,27 @@ export function buildScene(SCENE, screen, { bgMaxBytes = BG_MAX_BYTES } = {}) {
       }
       if (!Array.isArray(a.variants) || variants.length === 0) problems.push(`${w}: variants는 비어 있지 않은 배열이어야 한다`);
       else out.variants = variants;
+    }
+    // 19절 개정 18(#1353): 붙든 마지막 칸에서 말풍선이 단서로 피할 상자. hold 그림 anim만, 머리 위 anim은 안 된다.
+    // 마지막 칸 상자(갈래마다) 안이어야 한다. 갈래는 anim 것을 물려받는다(VARIANT_KEYS에 없음).
+    if (a.keep !== undefined) {
+      const kw = `${w}.keep`;
+      const lasts = [out, ...(out.variants ?? [])].map((x) => pics[x.frames[x.frames.length - 1]]).filter(Boolean);
+      if (!hold) problems.push(`${kw}: 붙드는 anim(hold: true)만 keep을 둔다(19절 개정 18)`);
+      else if (anchor) problems.push(`${kw}: 머리 위 anim(anchor)은 keep을 못 둔다(머리 위 칸은 이미 keep 상자다)`);
+      else if (!Array.isArray(a.keep) || a.keep.length === 0) problems.push(`${kw}: keep은 [x, y, w, h] 상자 목록이다(19절)`);
+      else {
+        for (const [i, b] of a.keep.entries()) {
+          if (!Array.isArray(b) || b.length !== 4 || !b.every(Number.isInteger) || b[2] <= 0 || b[3] <= 0) {
+            problems.push(`${kw}[${i}]: [x, y, w, h] 정수, 폭·높이 > 0`);
+            continue;
+          }
+          for (const p of lasts)
+            if (b[0] < p.at[0] || b[1] < p.at[1] || b[0] + b[2] > p.at[0] + p.img.w || b[1] + b[3] > p.at[1] + p.img.h)
+              problems.push(`${kw}[${i}]: [${b}]이 마지막 칸 상자 [${p.at},${p.img.w},${p.img.h}] 밖으로 나간다(19절 개정 18)`);
+        }
+        out.keep = a.keep.map((b) => [...b]);
+      }
     }
     anims[name] = out;
   }

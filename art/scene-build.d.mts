@@ -39,7 +39,7 @@ export interface SceneMeta {
   frames: Frame[];
   objects: { key: string; ids: string[]; effect?: string; area?: number[]; colors?: number[]; default: PicMeta; states?: (PicMeta & { when: { flags: Record<string, boolean> } })[]; overlay?: { sortY: number; frame: number }; tilt?: { rest: number; weight: Record<string, number>; pivot: number; run: number; frames: Record<string, number> }; noFloor?: { box: [number, number, number, number]; y: number } }[];
   bg: string | null;
-  anims: Record<string, { object: string | null; frames: number[]; ms: number[]; layer: 'back' | 'front'; tilt?: number[]; mode?: string; hold?: true; anchor?: { char: string; point: 'head' }; variants?: { when: { flags: Record<string, boolean> }; frames: number[]; ms: number[]; layer: 'back' | 'front'; tilt?: number[] }[] }>;
+  anims: Record<string, { object: string | null; frames: number[]; ms: number[]; layer: 'back' | 'front'; tilt?: number[]; mode?: string; hold?: true; anchor?: { char: string; point: 'head' }; keep?: [number, number, number, number][]; variants?: { when: { flags: Record<string, boolean> }; frames: number[]; ms: number[]; layer: 'back' | 'front'; tilt?: number[] }[] }>;
 }
 export const SCREEN_W: number;
 export const SCREEN_H: number;

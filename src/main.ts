@@ -29,7 +29,7 @@ import type { SaveData } from './core/save/schema';
 import orderJson from '../content/screens/order.json';
 import { activeFx, activeMarkerVisible, boardDrop, carried, charPose, headAnchor, charWalking, createScene, currentBubble, dismissFaintCut, drawOrder, speakerFaceBox, stepOffBubbleBox, gaugeDrop, introHoverScene, isBusy, isHanging, sceneArtView, shownFlags, sceneLayout, mouseHoverThroughSay, sceneTap, sceneTick, selectsDuringSay, takeHeldTap, takeWalkStart, tapContext, type SceneData, type SceneState } from './core/scene';
 import { spentTable } from './core/hintSpent';
-import { animFrameBox, carriedFrame, carriedPlace, carriedProp, coveredIds, placedShifts, liftPlaced, headKeepBoxes, headPlaces, litFrames, loopStarts, pictureKeepBoxes, sceneDraws, type HeadPlaced, type LoopStarts, type SceneDraws, type SceneView } from './core/sceneArt';
+import { animFrameBox, carriedFrame, carriedKeepBox, carriedPlace, carriedProp, coveredIds, placedShifts, liftPlaced, headKeepBoxes, headPlaces, litFrames, loopStarts, pictureKeepBoxes, sceneDraws, type HeadPlaced, type LoopStarts, type SceneDraws, type SceneView } from './core/sceneArt';
 import { internalToScreen, screenToInternal, type Point, type Rect } from './core/viewport';
 import { isTapKey } from './core/keys';
 import { createRestartButton, loadingDone, RESTART_BOX, restartArmed, restartPress } from './core/restart';
@@ -966,7 +966,12 @@ function render(): void {
   // 머리 위 칸(형식 기록 16절, #901): 그 캐릭터 얼굴 상자 위 가운데 기준, 왼쪽을 보면 뒤집는다. 사람·front 위.
   // 같은 자리를 말풍선 keep 상자로도 쓴다(#947).
   const heads = draws ? headPlaces(art!.meta, draws.heads, (id) => headAnchor(data, scene, id)) : [];
-  if (PLAYTEST) pictureKeepsShown = (draws?.keeps ?? []).flatMap((k) => pictureKeepBoxes([k], '', (f) => nudged.get(f)).map((box) => ({ key: k.key, ids: k.ids, box })));
+  // 든 물건 그림(형식 19절 개정 18, #1353): 화자가 쭉이여도 말풍선이 단서로 피한다.
+  const handKeep = art ? carriedKeepBox(art.meta, handAt) : null;
+  if (PLAYTEST) {
+    pictureKeepsShown = (draws?.keeps ?? []).flatMap((k) => pictureKeepBoxes([k], '', (f) => nudged.get(f)).map((box) => ({ key: k.key, ids: k.ids, box })));
+    if (handKeep) pictureKeepsShown.push({ key: `${hand!.item}:carried`, ids: [], box: handKeep });
+  }
   for (const h of heads) drawHeadFrame(ctx, art!, h.frame, h.at);
   const fxArt: NonNullable<FrameArt['fx']>[number][] = [];
   for (const f of fxNow) {
@@ -1107,7 +1112,7 @@ function render(): void {
     const at = stepBox ? { ...layout, chars: { ...layout.chars, [b.speaker]: stepBox } } : layout;
     // 화자 얼굴(#967·#970)은 말풍선이 가장 나중에 덮는다. 물건 화자는 얼굴이 없다.
     const face = !frameBox && b.speaker in layout.chars ? speakerFaceBox(data, scene, b.speaker as CharacterId) : null;
-    placeBubbleDom(sayText(TEXT, b.text, b.speaker), speakerBox(b.speaker, at, frameBox), bubbleKeepBoxes(b.speaker, layout, heads, pictureKeepBoxes(draws?.keeps, b.speaker, (f) => nudged.get(f))), bubbleBodyBoxes(b.speaker, layout), face);
+    placeBubbleDom(sayText(TEXT, b.text, b.speaker), speakerBox(b.speaker, at, frameBox), bubbleKeepBoxes(b.speaker, layout, heads, [...pictureKeepBoxes(draws?.keeps, b.speaker, (f) => nudged.get(f)), ...(handKeep ? [handKeep] : [])]), bubbleBodyBoxes(b.speaker, layout), face);
   }
 }
 
