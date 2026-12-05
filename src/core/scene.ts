@@ -1153,14 +1153,15 @@ function stepOffPoint(
     }
     return null;
   };
-  if (high && !dropped) {
-    // 높은 대상: 온 쪽을 끝까지 먼저 본다(#862).
+  if (high && !dropped && made.length === 0) {
+    // 높은 대상: 온 쪽을 끝까지 먼저 본다(#862). 행동이 바닥에 낮은 그림을 만들었으면(`made`) 아래 가까운 곳 갈래로 간다:
+    // 빨래방 ズッシー × 세로 덕트 쿵(옷걸이 `hanger.drop`)이 온 쪽 끝까지 찾아 동료 둘·옷걸이 너머 186px를 걸었다(Mia 6-1 #5).
     for (const dir of [first, -first as Facing]) {
       for (let x = ap.x + dir; inArea(x); x += dir) if (clear(x, dir)) return land(x);
     }
     return halfOff();
   }
-  // 낮은 대상(과 바닥으로 내려온 높은 대상): 가장 가까운 x, 같으면 온 쪽, `STEP_OFF_LOW_MAX` 안(#1093 ⓔ). 빨래방 바닥은 대상이 촘촘해서 온 쪽만 끝까지 보면 120px씩 걸었다.
+  // 낮은 대상(과 바닥으로 내려왔거나 바닥에 낮은 그림을 만든 높은 대상): 가장 가까운 x, 같으면 온 쪽, `STEP_OFF_LOW_MAX` 안(#1093 ⓔ). 빨래방 바닥은 대상이 촘촘해서 온 쪽만 끝까지 보면 120px씩 걸었다.
   // R2도 온 쪽(오른쪽)은 동료 둘 너머 x 355.5(126px)였고 반대쪽 x 180은 49.5px다.
   for (let d = 1; d <= STEP_OFF_LOW_MAX; d++) {
     for (const dir of [first, -first as Facing]) {

@@ -111,6 +111,8 @@ describe('낮은 대상 뒤 비켜 서기 (#1093 ⓔ)', () => {
     return { left: f.at[0], top: f.at[1], width: f.src[2], height: f.src[3] };
   };
   const solution = (laundromatJson as unknown as { solution: Action[] }).solution;
+  const WAKE_MAGPIE: Action = { char: 'ppik', verb: 'squeak', target: 'magpie' };
+  const VEND_STOMP: Action = { char: 'mukjik', verb: 'stomp', target: 'soap_vending' };
 
   it('빨래방 v3 R2: 떨어진 세모 옷걸이(행동 뒤 바닥 상자)를 ズッシー가 깔고 서지 않는다, 가까운 쪽으로 96px 안 (#1181 Luna 실측 ①)', () => {
     const s = ready(laundromat);
@@ -125,6 +127,29 @@ describe('낮은 대상 뒤 비켜 서기 (#1093 ⓔ)', () => {
     expect(Math.abs(s.walkers.mukjik.x - 229.5)).toBeLessThanOrEqual(STEP_OFF_LOW_MAX);
     expect(s.walkers.mukjik.facing).toBe(1); // 옷걸이 쪽
     expect(fromX).toBe(417);
+  });
+
+  // Mia 6-1 #5(실행 7): ズッシー × 세로 덕트(높은 대상) 쿵으로 옷걸이가 떨어진 뒤, 비켜 서기가 "온 쪽 끝까지"(#862)를 따라
+  // 동료 둘과 옷걸이 너머 1번 세탁기 앞까지 186px를 걸었다. Mia는 "덕트 옆이 아니라 스위치 밑에 서서 ドスン"으로 읽었다.
+  // 행동이 바닥에 낮은 그림(`hold` 물건 anim 마지막 칸, 여기선 `hanger.drop`)을 만들었으면 대상이 내려온 R2처럼 가까운 곳 96px 안이다.
+  it.each([
+    ['처음 판(왼쪽에서 옴)', [WAKE_MAGPIE], 416],
+    ['100엔 뒤(자판기에서 옴)', [VEND_STOMP, WAKE_MAGPIE], 367],
+  ] as const)(`빨래방 v3 덕트 쿵 R2, %s: 비켜 서도 설 곳에서 ${STEP_OFF_LOW_MAX}px 안 (Mia 6-1 #5)`, (_label, pre, endX) => {
+    const s = ready(laundromat);
+    for (const a of pre) act(laundromat, s, a);
+    const duct: Action = { char: 'mukjik', verb: 'stomp', target: 'duct' };
+    s.ui = { active: 'mukjik', selected: null };
+    runAction(laundromat, s, duct, null);
+    const standX = 367; // 덕트 상자 가운데(높은 대상 설 곳)
+    let far = 0;
+    for (let i = 0; i < 5000 && (isBusy(s) || walking(s)); i++) {
+      sceneTick(laundromat, s);
+      if (s.puzzle.flags['hanger.down']) far = Math.max(far, Math.abs(s.walkers.mukjik.x - standX));
+    }
+    expect(s.puzzle.flags['hanger.down']).toBe(true);
+    expect(far, '쿵 뒤 설 곳에서 가장 멀리 간 거리').toBeLessThanOrEqual(STEP_OFF_LOW_MAX);
+    expect(s.walkers.mukjik.x).toBe(endX);
   });
 
   it('빨래방 v3 R4: 기댄 옷걸이(`gap.lean`)·열쇠 채는 까치(`magpie.snatch`) 칸이 떠 있는 동안 아무 몸도 그 상자와 안 겹친다 (#1181 Luna 실측 ②)', () => {
