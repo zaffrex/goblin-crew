@@ -7,7 +7,7 @@ accepted_via: pr-merge
 decided_at: 2026-12-05
 owner: "@zaffrex"
 topic: mia-bundle-qa
-scope: [content/screens/**, public/scenes/**, src/core/**, art/scenes/laundromat*]
+scope: [content/**, public/**, src/**, art/**]
 related: [57978517-f9a2-45ed-b5f0-5a51da84d413, de9429d1-0c64-41d2-9035-250b40b61520, 902de2e3-7ae0-49cf-81f6-ac6ac7829951, 2a6853af-8d8f-43d6-80c9-e4601fc48ba4]
 revisit_when: Mia 회차가 고정 해시 빌드(최신 main이 아닌 주소)로 돌게 되거나, 빨래방 v3 묶음 6 판정이 나서 덮임 고칠 안 A/B를 정할 때
 origin:
@@ -19,7 +19,7 @@ links:
   - pr: zaffrex/goblin-crew#1338
 ---
 ## 결정
-- Mia 묶음(claim부터 그 묶음 PM 판정까지)이 도는 동안 **화면을 바꾸는 머지(화면 JSON·물건 시트·엔진)는 하지 않는다.** 문서·테스트만 바꾸는 PR은 그대로 머지한다. 첫 적용: 빨래방 v3 묶음 6(`48c1600`, 12/5 18시대 claim).
+- Mia 묶음(claim부터 그 묶음 PM 판정까지)이 도는 동안 **화면을 바꾸는 머지(화면 JSON·대사·시트·엔진)는 하지 않는다.** 문서·테스트만 바꾸는 PR은 그대로 머지한다(`scope`가 넓어 `src/**` 테스트 파일에도 이 기록이 뜨지만, 화면 변화 0이면 읽고 넘어간다). 첫 적용: 빨래방 v3 묶음 6(`48c1600`, 12/5 18시대 claim).
 - 휴대폰(M3)에서 도둑질 줄 `あっ、カギ！` 말풍선이 1.8초 동안 까치 머리를 덮는 문제(Luna, #1323)는 묶음 6을 막지 않는다. 고칠 안 A(붙든 anim 칸에도 `keep` 상자, 형식 19절 개정)와 B(줄을 `fly_basket` 뒤로)는 **묶음 6 판정 때 PM이 고른다.** 그때까지는 status p2 "알고 있는 것"에 둔다.
 
 ## 이유
