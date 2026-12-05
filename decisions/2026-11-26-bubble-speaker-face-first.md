@@ -2,7 +2,7 @@
 schema: 1
 id: da8df8c3-9ecf-48ae-aeef-404708ddb733
 title: 말풍선 자리 비용 순서는 [화자 얼굴, 단서, 동료 몸, 장난감]이고, 처음 자리가 화자 얼굴을 덮어도 옆·후보 비교로 간다
-status: accepted
+status: superseded
 accepted_via: pr-merge
 decided_at: 2026-11-26
 owner: "@zaffrex"

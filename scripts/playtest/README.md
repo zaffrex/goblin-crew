@@ -55,7 +55,7 @@ node --import ./scripts/playtest/register.mjs scripts/playtest/solve.ts --deploy
 
 **C-7 말풍선 가림(#356)**: 새 말풍선이 뜰 때마다 `#bubble` DOM 상자를 `__gcLayout().hotspots`(화자 자신은 `#bubble[data-speaker]`로 뺌)와 교차한다. 둥지·까치를 1px이라도 덮으면 그 행동이 ❌, 장난감(바구니·내복)은 ⚠️만. 게임은 위·아래 자리가 물건을 덮으면 화자 옆으로 옮기므로(`core/bubble.ts` `placeBubble`) 정상이면 ❌가 없다. 화자 표시가 없는 옛 빌드는 화자 자신도 세어서 더 엄격하게 나온다.
 
-화면별 사례를 화면 크기 4개(D1·D4·M3·M1, #330)로 돌려 가림만 보려면 `cover.ts`(#598). 사례마다 핫스팟별 최대 가림 비율을 적고, 가장 많이 가린 순간을 찍는다. 다 막혔을 때 게임은 단서 → 다른 사람 몸 → 장난감 순으로 가장 덜 덮는 자리를 고른다(`placeBubble` `coverCost`).
+화면별 사례를 화면 크기 4개(D1·D4·M3·M1, #330)로 돌려 가림만 보려면 `cover.ts`(#598). 사례마다 핫스팟별 최대 가림 비율을 적고, 가장 많이 가린 순간을 찍는다. 다 막혔을 때 게임은 화자 얼굴 → 단서(+동료 얼굴 반 무게, #1318) → 다른 사람 몸 → 장난감 순으로 가장 덜 덮는 자리를 고른다(`placeBubble` `coverCost`).
 
 ```bash
 node --import ./scripts/playtest/register.mjs scripts/playtest/cover.ts --screen park_fountain --url http://localhost:4173/ --no-sandbox --only=aux
