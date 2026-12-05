@@ -25,8 +25,8 @@ import { dryer, DRYER_DOOR_SWING, DRUM_STEP } from './laundromat.dryer.mjs';
 import { vending, soapBox, VEND_BUTTON_Y, VEND_BOX as SOAP_BOX, VEND_CHUTE, VEND_COIN_RETURN } from './laundromat.vending.mjs';
 import { keyTag, keyCarry, KEY_CARRY, KEY_ON_STREET, magpieSitKey, flySock, bottleCap, sparkStar, coin } from './laundromat.objects.mjs';
 import { drumTowel, slotCoin, flyLint, FLY_LINT_STEPS, WASHER_OPEN_SPAN } from './laundromat.towel.mjs';
-import { hookedHanger, HOOKED_AT, HOOKED_LOOP_MS, triHangerFloor, flatHangerFloor, triHangerCarry, flatHangerCarry } from './laundromat.hanger.mjs';
-import { magpieDozeHanger, DOZE_HANGER_LOOP_MS, DOZE_ON_NEST, HELD_LIFT } from './laundromat.magpie-doze-hanger.mjs';
+import { hookedHanger, turnedHanger, HELD_TURN_DEG, SIDE_TURN_DEG, HOOKED_AT, HOOKED_LOOP_MS, triHangerFloor, flatHangerFloor, triHangerCarry, flatHangerCarry } from './laundromat.hanger.mjs';
+import { magpieDozeHanger, DOZE_HANGER_LOOP_MS, DOZE_ON_NEST, HELD_PIVOT } from './laundromat.magpie-doze-hanger.mjs';
 import { magpieGya } from './laundromat.magpie-gya.mjs';
 import { MAGPIE_FLY, MAGPIE_LEGEND } from './magpie_nest.objects.mjs';
 import { stamp } from '../lib/texture.mjs';
@@ -181,7 +181,7 @@ const KEY_SLIP = {
 
 // ═════════════ v3 까치·옷걸이·열쇠 (#1181, 설계 laundromat-v3.md, 그림 #1212~#1226) ═════════════
 // 정적 모습은 화면 JSON PR, R1~R3 anim은 시트 PR 1/3, R4·R4'·R6·T7은 2/3, 진입(intro_open·intro_carry·roll_down·key_slip)은 3/3.
-// 자는 까치 + 문 세모 옷걸이(결정 5be7be0e): z만 떠오르는 대기 반복(v2 `DOZE_LOOP`와 같은 ms).
+// 자는 까치 + 거꾸로 문 세모 옷걸이(새 R1, 결정 ab81d66f): z만 떠오르는 대기 반복(v2 `DOZE_LOOP`와 같은 ms).
 const DOZE_HANGER_LOOP = { ms: DOZE_HANGER_LOOP_MS, frames: [0, 1, 2, 3].map((zLift) => (img) => magpieDozeHanger(img, { zLift })) };
 /** 선반 빈 바구니 위 앉은 까치 상자 왼쪽 위(결정 584e8abb·58832d3a) */
 const SHELF_SIT = { x: 231, y: 134 };
@@ -223,13 +223,22 @@ const keyCarryPic = (img) => keyCarry(img, 1, 1);
 // R1 `magpie.gya`: 둥지 자리(자는 까치 상자 210,26)에 ギャッ 빈 부리 1칸, hold. 같은 대상(magpie)의 다음 anim `fly_shelf`가 시작될 때 풀린다.
 //   그래서 옷걸이가 떨어지고 까딱이는 동안(`fall_hook`, object hanger) 까치는 입 벌린 채 둥지에 남는다. 16ms = 1틱(결정 efe78680와 같은 셈).
 const GYA_ON_NEST = { ms: [16], frames: [(img) => magpieGya(img, DOZE_ON_NEST.x, DOZE_ON_NEST.y)], hold: true };
-// R1 `magpie.fall_hook`(object hanger): 부리 밑(HELD_LIFT 12px 위)에서 같은 x로 곧장 떨어져 갈고리가 덕트 윗면에 걸림 →
-//   크게 까딱 두 번 잦아들고 똑바름(= `hanger` 멈춘 모습·반복 첫 칸이라 끝나도 안 튐). 첫 칸이 반쯤 떨어진 자리라 부리와 한 틱 두 개로 안 보인다.
-//   깃털은 첫 칸(반쯤 떨어짐)부터 붙어 있다: ギャッ과 옷걸이가 빠지는 같은 틱에 생겨 "놀라서 같이 빠졌다"로 읽힌다(따로 안 날림, 틱 0).
+// R1 `magpie.fall_hook`(object hanger, 새 R1 설계 14-4, 결정 ab81d66f): 부리에서 빠진 거꾸로 옷걸이 → 옆으로 누움(90°) → 갈고리가 덕트 윗면에 걸림 →
+//   크게 까딱 두 번 잦아들고 똑바름(= `hanger` 멈춘 모습·반복 첫 칸이라 끝나도 안 튐). 첫 칸이 부리 밑에서 5px 빠진 자리라 부리와 한 틱 두 개로 안 보인다.
+//   ③ 옆 칸은 몸이 오른쪽(+90°): 왼쪽(−90°)은 둥지 상자(196,41 29×12)와 ギャッ 까치를 덮는다. 오른쪽은 둥지 0, 걸이 줄(x 236, 덕트 윗면 위) 앞 0(x 236을 지나는 건 덕트 앞 목 철사). 걸이 줄 앞을 지나는 건 ① 문 칸(7px)이다.
+//   까딱 칸 순서는 코드 그대로 H6 → H6' → H6 → H5(마지막이 똑바름이어야 멈춘 모습과 같음), 첫 까딱만 120 → 60ms. 합 500ms 그대로라 R1 틱 변화 0(Theo #1326).
+//   깃털은 첫 칸(빠짐)부터 붙어 있다: ギャッ과 옷걸이가 빠지는 같은 틱에 생겨 "놀라서 같이 빠졌다"로 읽힌다(따로 안 날림, 틱 0). 자리만 돌고 늘 아래로 처진다.
 const hookedAt = (dy, tilt) => (img) => hookedHanger(img, HOOKED_AT.x, HOOKED_AT.y + dy, tilt, FEATHER);
+/** ② 빠진 거꾸로 칸이 문 칸보다 내려간 px, ③ 옆으로 누운 칸의 축 */
+const SLIP_DY = 5;
+const SIDE_PIVOT = { x: HELD_PIVOT.x, y: 62 };
 const FALL_HOOK = {
-  ms: [40, 120, 140, 120, 80],
-  frames: [hookedAt(-HELD_LIFT / 2, 0), hookedAt(0, 1), hookedAt(0, -1), hookedAt(0, 1), hookedAt(0, 0)],
+  ms: [40, 60, 60, 140, 120, 80],
+  frames: [
+    (img) => turnedHanger(img, HELD_PIVOT.x, HELD_PIVOT.y + SLIP_DY, HELD_TURN_DEG, FEATHER),
+    (img) => turnedHanger(img, SIDE_PIVOT.x, SIDE_PIVOT.y, SIDE_TURN_DEG, FEATHER),
+    hookedAt(0, 1), hookedAt(0, -1), hookedAt(0, 1), hookedAt(0, 0),
+  ],
 };
 // R1 `magpie.fly_shelf`: 멍한 ギャッ 한 박자 → 둥지에서 오른쪽으로 옷걸이 밖(x ≥ 256)까지 → 옷걸이 아래 끝(y 87)보다 낮게 내려와 →
 //   왼쪽 아래 바구니(231,134)로(결정 58832d3a 3). 날기 두 포즈(화면 1 `MAGPIE_FLY`)를 번갈아, 왼쪽으로 갈 땐 뒤집어 찍는다(결정 7eddc391).

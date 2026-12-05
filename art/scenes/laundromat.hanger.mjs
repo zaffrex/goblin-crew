@@ -246,7 +246,7 @@ function hookedBody(t, px, py, deg) {
     t.set(px + x, py + y, i === 1 ? C.lint : C.lav);
   }
   const L = [-half, base], R = [half, base], A = [0, apex];
-  // 변도 덕트 앞이면 white. 걸린 칸(H5·H6)은 꼭짓점이 y 67이라 해당 없고, 자는 까치가 문 칸(12px 위)만 덕트 앞을 지난다
+  // 변도 덕트 앞이면 white. 걸린 칸(H5·H6)은 꼭짓점이 y 67이라 해당 없고, 새 R1 돌린 칸(`turnedHanger` 문·빠짐·옆)이 덕트 앞을 지난다
   seg(A, L, (y) => (duct(y) ? C.white : C.lint));
   seg(A, R, (y) => (duct(y) ? C.white : C.lint));
   // 밑변은 거의 가로라 8연결(계단 한 칸씩). 4연결로 메우면 기운 칸에서 계단마다 2px 덩어리가 져 두 줄로 보였다(첫 시안).
@@ -270,5 +270,30 @@ export function hookedHanger(img, x, y, tilt = 0, { feather = false } = {}) {
   const t = new Image(img.w, img.h);
   t.blit(body, 0, 0, tilt === -1 ? { flipAx: px + 0.5 } : {}); // 2·px − x
   stamp(t, px, py - 1, HOOK_HEAD, WIRE);
+  img.blit(outlined(t), 0, 0);
+}
+
+/** 새 R1(설계 laundromat-v3.md 14절, 결정 ab81d66f)에서 몸째 돌리는 각도: 거꾸로 문 칸·빠진 칸 180°, 옆으로 누운 칸 90°. */
+export const HELD_TURN_DEG = 180;
+export const SIDE_TURN_DEG = 90;
+
+/**
+ * 몸과 갈고리 머리를 같이 돌린 세모 옷걸이(새 R1 문 칸 ①·빠진 칸 ②·옆으로 누운 칸 ③). (px, py) = 목 맨 윗점(축)의 화면 자리.
+ * `hookedHanger`의 기운 칸(9°)은 몸만 돌리고 머리는 덕트에 걸린 채 두지만, 여기서는 아무 데도 안 걸려 있어 머리도 `turn()`으로 같이 돌린다.
+ * 180°·90°는 딱 떨어지는 각도라 계단이 안 생긴다(손그림 0칸). 색은 칸의 화면 y로 고르니 덕트 앞 심만 white가 된다.
+ * 깃털은 자리만 몸과 같이 돌리고 늘 아래로 처진다(결정 3ffe0448). 문 칸 ①은 아직 깃털이 없다.
+ */
+export function turnedHanger(img, px, py, deg, { feather = false } = {}) {
+  const t = new Image(img.w, img.h);
+  hookedBody(t, px, py, deg);
+  if (feather) {
+    const [fx, fy] = turn(0, HOOK_BONES.apex + 1, deg);
+    featherHang(t, px + fx, py + fy);
+  }
+  HOOK_HEAD.forEach((row, r) => [...row].forEach((ch, c) => {
+    if (ch === '.') return;
+    const [x, y] = turn(c, r - 1, deg);
+    t.set(px + x, py + y, WIRE[ch]);
+  }));
   img.blit(outlined(t), 0, 0);
 }
