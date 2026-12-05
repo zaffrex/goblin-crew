@@ -453,9 +453,10 @@
         { "anim": ["magpie", "snatch"] },
         { "anim": ["gap", "lean_fall"] },
         { "fx": ["clatter_text", "gap"] },
+        { "say": ["jjuk", "laundromat.gap_hook_steal"] },
         { "anim": ["magpie", "fly_basket"] }
       ],
-      "note": "R4 + R4'(R4_steal, 이야기 글 7-2). 끌어오기 → 벽에 기댐(hold) → 釣れた → 반짝(hold) → 까치 peek → 채 감(hold) → 옷걸이 쓰러짐 → 바구니로"
+      "note": "R4 + R4'(R4_steal, 이야기 글 7-2). 끌어오기 → 벽에 기댐(hold) → 釣れた → 반짝(hold) → 까치 peek → 채 감(hold) → 옷걸이 쓰러짐 → あっ、カギ！(15-8 ②, 열쇠 문 까치 앞) → 바구니로"
     },
     {
       "id": "gap_hook_keep",

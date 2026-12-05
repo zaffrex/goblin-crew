@@ -99,7 +99,7 @@
 | `hanger_pick` | j stretch `hanger` | `hanger.down: true` | `pick` | — | `common.pick` | — |
 | `hanger_put` | j item `hanger` → `hanger` | — | `put` | — | `common.put` | — |
 | `gap_hook_triangle` | j item `hanger` → `gap` | `hanger.flat: false` | — | — | `common.stretch` → 세모가 셔터에 걸려 `rattle` `shutter` (T4). **`putHint: true`** | `laundromat.gap_hook_triangle` / `_again` |
-| `gap_hook` | j item `hanger` → `gap` | `hanger.flat: true`, `magpie.coin: false` | `set` `key.in`·`key.stolen`·`hanger.used`, `take: ["hanger"]` | combine | 이야기 글 7-2 `R4_steal` 순서 그대로: `gap` 끌어오기 → `gap.lean`(hold) + `snap_text` → 말 → `gap.lean_glint`(hold) → 까치 `peek` → `snatch`(hold) → `gap.lean_fall` + `clatter_text` → 까치 바구니로 | `laundromat.gap_hook` |
+| `gap_hook` | j item `hanger` → `gap` | `hanger.flat: true`, `magpie.coin: false` | `set` `key.in`·`key.stolen`·`hanger.used`, `take: ["hanger"]` | combine | 이야기 글 7-2 `R4_steal` 순서 그대로: `gap` 끌어오기 → `gap.lean`(hold) + `snap_text` → 말 → `gap.lean_glint`(hold) → 까치 `peek` → `snatch`(hold) → `gap.lean_fall` + `clatter_text` → 말 `あっ、カギ！`(15-8 ②) → 까치 바구니로 | `laundromat.gap_hook`, `laundromat.gap_hook_steal` |
 | `gap_hook_keep` | j item `hanger` → `gap` | `hanger.flat: true`, `magpie.coin: true` | `set` `key.in`·`key.floor`·`hanger.used`, `take: ["hanger"]` | combine | 7-2 `R4_keep`: `gap` 끌어오기 → `gap.lean`(hold) + `snap_text` → 말 → `gap.lean_fall` + `clatter_text` → 열쇠 자기 떨어짐 anim | `laundromat.gap_hook` (같은 줄) |
 
 - `hanger_put`이 없으면 덜 편 옷걸이를 든 채 막다른 상태가 생긴다(이야기 글 5절). `put`은 `free` 자리에서만 맞는다(결정 042fb914).
@@ -701,7 +701,7 @@ PM 판정 4절 목록 그대로다. 규칙·플래그·그림 칸 변화 0.
 | 샌 곳 | 5-1 클릭 | 고침 | 그림 |
 |---|---|---|---|
 | ① 말 없는 클릭: ズッシー × **세로 덕트** | #5 (그 뒤 #6 세탁기 3, #7 자기 자신 → #8 건조기 성공) | 세로 덕트를 핫스팟 `duct`로 두고 ズッシー stomp를 **R2로 받는다**. K3 `ダクトの根元はどこや？`가 가리키는 곳이 거기인데 지금은 `あるく`만 된다. 맞는 생각을 막지 않는다(회고 #3 "정답 동작을 하나만 받아 줬다") | 0 (배경 그대로) |
-| ② 채 가는 순간 말이 없음 (R4') | #19~#24 중 무언 5 | `gap_hook` show의 `magpie.snatch`(hold) 바로 뒤에 `say` ノビー `laundromat.gap_hook_steal` = `あっ、カギ！`. `gap_hook_keep`(선제 길)에는 안 넣는다 | 0 |
+| ② 채 가는 순간 말이 없음 (R4') | #19~#24 중 무언 5 | `gap_hook` show의 `gap.lean_fall` + `clatter_text` 뒤, 까치 `fly_basket` 앞에 `say` ノビー `laundromat.gap_hook_steal` = `あっ、カギ！`(Theo #1336: `snatch` 바로 뒤면 줄 동안 열쇠가 둘 보임). `gap_hook_keep`(선제 길)에는 안 넣는다 | 0 |
 | ③ 내려놓기 3클릭, 든 채 다른 얼굴 | #11~#15 | **이 절 밖.** #1196(Theo) 판정 줄 그대로 | — |
 | ④ ズッシー × 자기 자신 | #7 | **이 절 밖.** 엔진 폴백 거리라 Theo가 #1196과 같이 볼지 정함 | — |
 | ⑤ 세탁기 3 | #6 | 안 고친다. 세탁기 줄은 배경이고 핫스팟을 안 둔다(v3 1절, 1c2a84b9와 같은 생각). ①이 들어가면 #5에서 끝난다 | — |
