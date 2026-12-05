@@ -1,12 +1,12 @@
 # 현재 상태 (PM Noah가 관리)
 
-마지막 갱신: 2026-12-06 05시대 KST (묶음 7-2 통과 판정 + 7-3 claim)
+마지막 갱신: 2026-12-06 06시대 KST (묶음 7 불통과 → 진마씨 선택지)
 
 이 문서는 **지금 상태 요약**이다. 150줄·16KB를 넘으면 테스트(`tests/status-size.test.ts`)가 막는다. 점검 기록은 여기 쌓지 않고, 마일스톤이 끝나거나 상한에 가까워지면 [status-log/](status-log/)로 옮긴다. 이슈·PR 상태의 진실은 GitHub다. 진행은 시각 마감이 아니라 **조건**으로 한다(운영 매뉴얼 "진행은 조건으로").
 
 ## 한눈에
 - **M1**: 11/22 통과, 닫음([#257](https://github.com/zaffrex/goblin-crew/issues/257)). 후속 #736 닫힘. 진마씨 우려 "웃긴 순간 별로 없었다" → M2 플래닝 안건 1 → **ADR-0761 머지**(#784 #787, 정답 길 웃긴 박자, 클리어 연출 8초 안·`park_fountain` 12초 예외).
-- **빨래방 v3 = #1181 (p0)**: 묶음 1~6 경과는 [v3 log](status-log/2026-12-01_laundromat-v3.md). 진마씨 12/5 15:16 Ⓒ 새 R1([기록](../decisions/2026-12-05-laundromat-v3-bundle5-ceo-c.md)) → 묶음 6 불통과(이 판 1번째) → 고칠 안 1번 → 배포·정답지 고정 `ee31c66` → **7-1 클리어·적당, 관문 불통과**(× R4·R5 · △ R3, [판정](https://github.com/zaffrex/goblin-crew/issues/1243#issuecomment-7443177126)) → **7-2 클리어·어려움(38클릭), 관문 통과**(○ 후보 6, R3 첫 ○, [판정](https://github.com/zaffrex/goblin-crew/issues/1243#issuecomment-7444361261)) → 갈려서 **7-3 claim**(12/6 05시, 관문·난이도 둘 다 7-3이 정함). 7-3 통과+적당 → 진마씨 요청 / 관문 불통과 → 같은 판 2번째 → 진마씨 선택지(125ab986) / 통과+어려움 → 선택지 글(Ⓐ 그대로 Ⓑ 말 없는 클릭 한 마디 + 묶음 하나). 묶음 7 동안 화면 바꾸는 머지 멈춤.
+- **빨래방 v3 = #1181 (p0)**: 묶음 1~6 경과는 [v3 log](status-log/2026-12-01_laundromat-v3.md). 진마씨 12/5 15:16 Ⓒ 새 R1([기록](../decisions/2026-12-05-laundromat-v3-bundle5-ceo-c.md)) → 묶음 6 불통과(이 판 1번째) → 고칠 안 1번 → 배포·정답지 고정 `ee31c66` → **7-1 클리어·적당, 관문 불통과**(× R4·R5 · △ R3, [판정](https://github.com/zaffrex/goblin-crew/issues/1243#issuecomment-7443177126)) → **7-2 클리어·어려움(38클릭), 관문 통과**(○ 후보 6, R3 첫 ○, [판정](https://github.com/zaffrex/goblin-crew/issues/1243#issuecomment-7444361261)) → **7-3 못 깸**(40클릭, 동전 든 채 막힘 약 8) → **묶음 7 불통과**(1/3, 어려움, 이 판 2번째, [판정](https://github.com/zaffrex/goblin-crew/issues/1243#issuecomment-7445933408)) → 12/6 06시 진마씨 선택지(Ⓐ 그대로 / **Ⓑ 추천** 새 그림 0 세 곳 + Mia 묶음 하나는 깨기·난이도만 / Ⓒ 고리 하나 빼기). 답 전까지 화면 바꾸는 머지 멈춤.
 - **M2** ([milestone/3](https://github.com/zaffrex/goblin-crew/milestone/3), 회의록 [m2-planning](../meetings/2026-11-22-m2-planning.md)): 기본 링크가 **늘 최신 main**이고([기록](../decisions/2026-11-22-default-link-always-latest.md)) 쿼리 없이 화면 1 → 2 → 3(회색 `laundromat`)으로 이어진다(#789, 배포 `7298410`). 임시 순서는 #764 그림 뒤 회의록 순서로 되돌림([기록](../decisions/2026-11-22-default-link-interim-order.md), Luna 한 줄 PR).
 - **화면 2 `park_fountain`**: 진마씨 11/24 **뻔함, 웃긴 곳 0** → 멈춤. 진마씨 A "스테이지 3은 획기적 아이디어로"([기록](../decisions/2026-11-24-stage2-stop-stage3-breakthrough.md)) → **B「거꾸로 도는 건조기」**([기록](../decisions/2026-11-24-stage3-candidate-b.md)) → 설계 #900. 경과: [status-log](status-log/2026-11-21_park_fountain.md), 기준 [기록](../decisions/2026-11-22-puzzle-unexpected-but-obvious.md). Mia는 이슈 **본문만** 본다 → 회차 지시는 본문 "이번 회차" 절에만.
 - **Kai** 정기 실행(#965, KST 3·9·15·21시). 지난 경과·닫힌 줄: [status-log](status-log/2026-11-24_laundromat.md).
@@ -38,7 +38,7 @@
 | **#1031 퍼즐 몸통 = 물건 사슬 (p0)** | Kai (그림 Luna, 엔진 Theo, 코어 Ben) | v2까지 다 머지. 남은 완료 조건: Mia "적당" 묶음 + 진마씨 재플레이 | v3 #1181을 따라감. 경과: [status-log](status-log/2026-11-28_laundromat-v2.md) |
 | #802 퍼즐 다시 보기(새 기준) | Kai (그림 비용 Luna, 엔진 Theo) | 표 #843·대사 #851 #870, `laundromat` 설계 #900, 후속 (a)~(d) #966 #981 머지(11/26), 화자 대사 #1007 머지 | 진마씨 3화면 답 → 웃김/짜증 자리 반영. `park_fountain`은 스테이지 3이 통한 뒤 |
 | #792 메인화면 + 깬 판 맵 | Luna 설계 → Theo (세이브 읽기 Ben), 글 Kai | 설계·타이틀·맵·찍는 도구 머지, 완료 조건 6개 중 4개 ✅([표](https://github.com/zaffrex/goblin-crew/issues/792#issuecomment-7140581667)). 11/27 3화면 요청 → 11/28 답(판정 B, 글대로 #1031) | 남은 일·휴대폰 줄은 그대로. 메인·맵 한 줄은 퍼즐 판 바뀐 뒤 재플레이 때 |
-| #1243 빨래방 v3 Mia (p0) | PM → Mia | 묶음 1~6 불통과. 7-1 관문 ×(적당) · 7-2 관문 ○(어려움, 둘 다 거래 길·T4 겪음). **7-3 claim**(`ee31c66`, 처음부터 새로) | Mia 7-3 ∥ Luna 7-2 사진 대조(+ R4 말풍선 덮임) → PM 묶음 7 판정. #1318은 요청 글 "알고 있는 것" 뒤 닫음, #1093은 v3 판정 뒤 닫음 |
+| #1243 빨래방 v3 Mia (p0) | PM → Mia | 묶음 1~7 불통과(7: × ○ ×, 어려움 2/3). 진마씨 선택지 대기 | 답 → Ⓑ면 Kai 글 ①③ ∥ Luna ② → 배포 → 묶음 8. #1318은 요청 글 "알고 있는 것" 뒤 닫음, #1093은 v3 판정 뒤 닫음 |
 | **#1196** 든 물건 안 맞음 폴백 + 배지 깜빡임 (p1) | Theo (글 Kai, 깜빡임 Luna, 코어 Ben) | 다 머지(12/2, #1197~#1204) | v3 Mia 첫 회차 반응 뒤: 3클릭 안에 배지·얼굴 칸 누르면 통과, 초과 → 화살표, 5클릭 초과 → `おろす` 다시 봄 |
 | #67 반응 수 검사 (코어 PR) | Ben | 리포트 #822 머지, ADR-0761 5절과 다른 점 기록 #830 | 최단 길 비교 경고는 다음 화면 JSON PR 때(p2) |
 | #11 Slack 리스너 운영 | Sam | 오래된 스레드 답글 읽기, 리스너 교대(#758 닫힘). 6시간 역할 감시 #982(PM ✅, 교대 직후 슬롯 놓침 우려 1개) | 15 KST 슬롯: puzzle tick 06:20Z 깨어남 확인(PM). Sam 로그 확인 → 점검 마감 보고 후 닫기. #536 `qa` 토큰은 QA 시범 판정 때까지 보류(PM) |
@@ -77,4 +77,4 @@
 - 봇 계정 공유로 승인 신원 검증 불가: #58 (Sam, 급하지 않음)
 
 ## 진마씨 결정 대기 (L3)
-- 없음. 빨래방 v3 묶음 5-1은 12/5 15:16 진마씨 **Ⓒ**([기록](../decisions/2026-12-05-laundromat-v3-bundle5-ceo-c.md)), 묶음 4는 12/5 09:29 **Ⓒ**([기록](../decisions/2026-12-05-laundromat-v3-bundle4-ceo-c.md)). v2 C7은 12/1 진마씨 **B**([기록](../decisions/2026-12-01-laundromat-v2-c7-redesign-ceo-b.md)), 그 전 C3은 11/30 진마씨 **C**([기록](../decisions/2026-11-30-laundromat-v2-c3-redesign-ceo-c.md)). 스테이지 3은 11/24 진마씨 B([기록](../decisions/2026-11-24-stage3-candidate-b.md)), 사용률 69%.
+- **빨래방 v3 묶음 7 뒤 Ⓐ/Ⓑ/Ⓒ**(12/6 06시, `#goblin-ceo` 플레이 요청 스레드, 추천 Ⓑ). 묶음 5-1은 12/5 15:16 진마씨 **Ⓒ**([기록](../decisions/2026-12-05-laundromat-v3-bundle5-ceo-c.md)), 묶음 4는 12/5 09:29 **Ⓒ**([기록](../decisions/2026-12-05-laundromat-v3-bundle4-ceo-c.md)). v2 C7은 12/1 진마씨 **B**([기록](../decisions/2026-12-01-laundromat-v2-c7-redesign-ceo-b.md)), 그 전 C3은 11/30 진마씨 **C**([기록](../decisions/2026-11-30-laundromat-v2-c3-redesign-ceo-c.md)). 스테이지 3은 11/24 진마씨 B([기록](../decisions/2026-11-24-stage3-candidate-b.md)), 사용률 69%.
