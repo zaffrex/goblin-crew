@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { MAX_SHOTS, MAX_WAIT_MS, midShotPath, parseSteps } from './steps.ts';
+import { MAX_SHOTS, MAX_WAIT_MS, midShotPath, parseSteps, SETTLE_MS } from './steps.ts';
 
 describe('parseSteps (#603)', () => {
   it('reads a file body and an inline --steps string the same way', () => {
@@ -71,5 +71,14 @@ describe('parseSteps (#603)', () => {
     expect(() => parseSteps('speed')).toThrow('모르는 동작');
     expect(() => parseSteps('speed 4; click 1 2')).toThrow('`speed 1`로 끝내세요');
     expect(() => parseSteps('speed 4; speed 1; speed 2')).toThrow('`speed 1`로 끝내세요');
+  });
+});
+
+describe('SETTLE_MS (#1243 6-2 다시 #26)', () => {
+  it('covers the longest cutscene and stays cheap at 4x', () => {
+    // ADR-0761: 클리어 연출 8초 안, `park_fountain`만 12초 예외. 빨래방 도둑질 연출은 10.2초였다.
+    expect(SETTLE_MS).toBeGreaterThanOrEqual(12000);
+    // 실행마다 실제 SETTLE_MS / 4가 는다. 40클릭 회차에서 22번 실행이면 20초 상한일 때 약 110초.
+    expect(SETTLE_MS).toBeLessThanOrEqual(20000);
   });
 });
