@@ -87,6 +87,10 @@
     "dryer_3": {
       "box": [344, 164, 48, 72],
       "note": "장난감(설계 9-3, O5 재사용). X자 테이프가 이유라 '왜'가 필요 없다. 규칙 없이 폴백만 있고 hintAbility가 없다. soap_vending과 44px 띄움"
+    },
+    "duct": {
+      "box": [355, 52, 24, 112],
+      "note": "세로 덕트(그림 x 359~374, y 52~163, 설계 v3 15-8 ①). ズッシー 쿵을 R2로 받는다(K3 「ダクトの根元はどこや？」가 가리키는 곳). 그림 폭 16px이라 상자는 ADR-0007 최소 24px로 넓힘. 아래 끝 164 = dryer_3 위 끝(안 겹침). hintAbility 없음(힌트 ② 안 띄움), ノビー·プピ는 폴백"
     }
   },
   "onEnter": [
@@ -284,6 +288,49 @@
         { "say": ["mukjik", "laundromat.magpie_stomp_awake"] }
       ],
       "note": "깬 까치는 쿵에 안 내려온다. 선반은 배경이라 까치만 덜컹(Luna PR #1228 리뷰 6)"
+    },
+    {
+      "id": "duct_stomp_doze",
+      "target": "duct",
+      "verb": "stomp",
+      "when": { "flags": { "magpie.awake": false } },
+      "show": [
+        { "anim": ["mukjik", "common.stomp"] },
+        { "fx": ["stomp_text", "mukjik"] },
+        { "anim": ["dryer_3", "duct_shake"] },
+        { "fx": ["rattle", "magpie"] },
+        { "say": ["mukjik", ["laundromat.magpie_stomp", "laundromat.magpie_stomp_again"]] }
+      ],
+      "note": "설계 v3 15-8 ①. R1 전 세로 덕트 쿵: 덕트가 흔들려도 까치가 깔고 있어 옷걸이가 안 떨어진다(T3와 같은 실패, 같은 줄)"
+    },
+    {
+      "id": "duct_shake",
+      "target": "duct",
+      "verb": "stomp",
+      "chain": "change",
+      "when": { "flags": { "magpie.awake": true, "hanger.down": false } },
+      "do": { "set": { "hanger.down": true } },
+      "show": [
+        { "anim": ["mukjik", "common.stomp"] },
+        { "fx": ["stomp_text", "mukjik"] },
+        { "fx": ["rattle", "dryer_3"] },
+        { "anim": ["dryer_3", "duct_shake"] },
+        { "anim": ["hanger", "drop"] },
+        { "say": ["mukjik", "laundromat.hanger_shake"] }
+      ],
+      "note": "설계 v3 15-8 ①. R2의 셋째 길(옷걸이·건조기·세로 덕트). 연출·대사는 hanger_shake_dryer와 같다"
+    },
+    {
+      "id": "duct_stomp",
+      "target": "duct",
+      "verb": "stomp",
+      "show": [
+        { "anim": ["mukjik", "common.stomp"] },
+        { "fx": ["stomp_text", "mukjik"] },
+        { "anim": ["dryer_3", "duct_shake"] },
+        { "say": ["mukjik", "laundromat.duct_stomp"] }
+      ],
+      "note": "설계 v3 15-8 ①. R2 뒤 세로 덕트 쿵: 흔들리기만 하고 더 떨어질 게 없다"
     },
     {
       "id": "hanger_reach",
