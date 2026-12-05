@@ -2,7 +2,7 @@
 schema: 1
 id: ffe1b4c0-42e8-4007-98d8-92edcb57e335
 title: 빨래방 v3 R4' 도둑질 순간 ノビー `あっ、カギ！` 한 줄은 R4' 결과를 알리는 가장 짧은 줄이라 H5 담백한 판에 넣고 1.5초 셈 밖으로 둔다
-status: accepted
+status: superseded
 accepted_via: pr-merge
 decided_at: 2026-12-05
 owner: "@zaffrex"
