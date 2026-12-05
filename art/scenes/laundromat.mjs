@@ -18,7 +18,7 @@
 
 import { Image, EMPTY, C } from '../lib/pixel.mjs';
 import { outlined } from '../lib/texture.mjs';
-import { room, W, H, duct as ductPic } from './laundromat.room.mjs';
+import { room, W, H, duct as ductPic, DUCT } from './laundromat.room.mjs';
 import { washer } from './laundromat.washer.mjs';
 import { shutter, SHUTTER, gapLift } from './laundromat.shutter.mjs';
 import { dryer, DRYER_DOOR_SWING, DRUM_STEP } from './laundromat.dryer.mjs';
@@ -282,15 +282,18 @@ const HANGER_FLATTEN = {
 const bgNoDuct = (img) => drawBg(img, { duct: false });
 const DUCT_SHAKE = { ms: DUCT_SHAKE_MS, frames: DUCT_SHAKE_POSES.map((p) => ductShakeFrame(bgNoDuct, p)) };
 // 세로 덕트 멈춘 모습(`duct` 핫스팟, 설계 v3 15-5·15-8 ①, #1323). 손그림 0칸: 배경(drawBg) 덕트 픽셀 중 핫스팟 상자 안만 그대로
-//   옮겨 찍어 화면 변화 0이다. 핫스팟이 붙은 물건은 `draw: null`을 못 써서(1184dab2, 90a1246f) 이 칸이 든다. 상자는 화면 JSON `duct.box`와 같다.
+//   옮겨 찍어 화면 변화 0이다. 핫스팟이 붙은 물건은 `draw: null`을 못 써서(1184dab2, 90a1246f) 이 칸이 든다. 칸은 화면 JSON `duct.box` 안이다.
+//   가로 구간(꺾임 왼쪽, x < DUCT.x 이고 y < runY + runH)은 뺀다. 넣으면 호버 외곽선이 가로 덕트를 x 355에서 자른 꼭지로 튀어나온다(Luna #1335 리뷰).
+//   그래서 칸은 세로 구간 + 고정 밴드만, 16×112 @ (359,52). 클릭 상자 24px은 그대로(ADR-0007).
 export const DUCT_STILL_BOX = [355, 52, 24, 112];
+const inVerticalRun = (x, y) => x >= DUCT.x || y >= DUCT.runY + DUCT.runH;
 const ductStill = (img) => {
   const bg = new Image(W, H);
   drawBg(bg);
   const mask = new Image(W, H);
   ductPic(mask);
   const [bx, by, bw, bh] = DUCT_STILL_BOX;
-  for (let y = by; y < by + bh; y++) for (let x = bx; x < bx + bw; x++) if (mask.get(x, y) !== EMPTY) img.set(x, y, bg.get(x, y));
+  for (let y = by; y < by + bh; y++) for (let x = bx; x < bx + bw; x++) if (mask.get(x, y) !== EMPTY && inVerticalRun(x, y)) img.set(x, y, bg.get(x, y));
 };
 
 // ── R4·R4'·R6·T7 anim (#1181 시트 PR 2/3, 이야기 글 7-2). 손그림 0칸: #1230 끌어오기·#1235 벽에 기댐·#1240 낚아채기 칸을 그대로 쓰고,
