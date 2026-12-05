@@ -134,14 +134,6 @@ const H5_PLAIN: Record<string, string[] | { skip: string }> = {
     "anim:hanger.drop",
     "say:laundromat.hanger_shake#2",
   ],
-  "laundromat/duct_shake": [
-    "anim:mukjik.common.stomp",
-    "fx:stomp_text@mukjik",
-    "fx:rattle@dryer_3",
-    "anim:dryer_3.duct_shake",
-    "anim:hanger.drop",
-    "say:laundromat.hanger_shake#2",
-  ],
   // R2 셋째 길(세로 덕트, #1335). show가 hanger_shake_dryer와 같다.
   "laundromat/duct_shake": [
     "anim:mukjik.common.stomp",
