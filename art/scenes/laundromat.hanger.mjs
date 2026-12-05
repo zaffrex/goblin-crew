@@ -257,8 +257,9 @@ function hookedBody(t, px, py, deg) {
  * H5·H6 덕트에 걸린 세모 옷걸이. (x, y) = 상자(HOOKED 51×41) 왼쪽 위, 화면에서는 HOOKED_AT.
  * tilt: 0 똑바름(H5), 1 아래가 오른쪽으로 기움(H6), -1 반대로 기움(H6 몸 뒤집기, 0칸).
  * feather: R1 뒤 목 꼬임에 걸린 까치 깃털(K7). 자는 까치가 문 칸은 안 켠다.
+ * head: 갈고리 머리(말림)를 그릴지. 자는 까치가 문 칸만 끈다(말림을 부리 속에 문 것으로, 묶음 4 R1 × 두 번, #1243).
  */
-export function hookedHanger(img, x, y, tilt = 0, { feather = false } = {}) {
+export function hookedHanger(img, x, y, tilt = 0, { feather = false, head = true } = {}) {
   const px = x + HOOKED.pivot.dx, py = y + HOOKED.pivot.dy;
   const body = new Image(img.w, img.h);
   const deg = tilt === 0 ? 0 : HOOK_TILT_DEG;
@@ -269,6 +270,6 @@ export function hookedHanger(img, x, y, tilt = 0, { feather = false } = {}) {
   }
   const t = new Image(img.w, img.h);
   t.blit(body, 0, 0, tilt === -1 ? { flipAx: px + 0.5 } : {}); // 2·px − x
-  stamp(t, px, py - 1, HOOK_HEAD, WIRE);
+  if (head) stamp(t, px, py - 1, HOOK_HEAD, WIRE);
   img.blit(outlined(t), 0, 0);
 }

@@ -8,7 +8,8 @@
 //   laundromat-v3-doze-hanger-1x.png       진짜 배경 한 화면 1배
 //   laundromat-v3-doze-hanger-gray-4x.png  4배의 명도(흑백) (ADR-0007 결정 3-6)
 // 검사(어기면 종료 코드 1):
-//   - 재사용: 까치 픽셀이 조는 까치 `magpieDoze`와 하나까지 같고, 옷걸이 모양(빈칸/찬칸)이 H5를 HELD_LIFT 위로 옮긴 것과 같다(새 손그림 0)
+//   - 재사용: 까치 픽셀이 조는 까치 `magpieDoze`와 하나까지 같고, 옷걸이 모양(빈칸/찬칸)이 H5(갈고리 머리 뺌)를 HELD_LIFT 위로 옮긴 것과 같다(새 손그림 0)
+//   - 갈고리 말림 숨김(#1243 묶음 4 뒤): 옷걸이 픽셀이 부리 끝 줄보다 위에 0px (말림이 솟으면 "갈고리에 앉은 새"로 읽힌다)
 //   - 부리와 갈고리: 부리 끝(ink) 바로 밑 픽셀이 목 철사 심이고, 목 x = H5 목 x(곧장 떨어져 같은 자리에 걸림). 떨어지는 거리 HELD_LIFT
 //   - 둥지: 배 아래 끝이 둥지 계획 윗줄 안(푹 앉음), 머리는 둥지 오른쪽 밖으로 나온다(까치 픽셀 x > 224 ≥ 10). 옷걸이는 둥지 상자 픽셀 0
 //   - 피하는 것(픽셀로 셈): 덕트 걸이 줄(x 236, 덕트 위)·게시판·시계·목표 칸·HUD·배지 자리(+ 터치 여유 8)와 겹침 0, z가 형광등 관(y ≤ 15) 아래
@@ -72,8 +73,8 @@ const bg = readIndexedPng(join(ROOT, 'public/scenes/laundromat-bg.png'));
 const dozeArgs = (zLift = 0, z = true) => ({ dx: DOZE_ON_NEST.x - MAGPIE_DOZE_AT.x, dy: DOZE_ON_NEST.y - MAGPIE_DOZE_AT.y, zLift, z, zColor: DOZE_Z_COLOR });
 const comp = (zLift = 0) => { const i = blank(); magpieDozeHanger(i, { zLift }); return i; };
 const birdOnly = (zLift = 0, z = true) => { const i = blank(); magpieDoze(i, dozeArgs(zLift, z)); return i; };
-const heldOnly = () => { const i = blank(); hookedHanger(i, HELD_AT.x, HELD_AT.y, 0); return i; };
-const hookedOnly = () => { const i = blank(); hookedHanger(i, HOOKED_AT.x, HOOKED_AT.y, 0); return i; };
+const heldOnly = () => { const i = blank(); hookedHanger(i, HELD_AT.x, HELD_AT.y, 0, { head: false }); return i; };
+const hookedOnly = () => { const i = blank(); hookedHanger(i, HOOKED_AT.x, HOOKED_AT.y, 0, { head: false }); return i; };
 const placed = (draw) => { const s = blank(); s.blit(bg, 0, 0); draw(s); return s; };
 
 // ── 검사
@@ -91,7 +92,10 @@ each(held, (x, y, c) => {
   if ((c === EMPTY) !== (h5 === EMPTY)) shapeDiff++;
   else if (c !== h5) recolor++;
 });
-check(shapeDiff === 0, `옷걸이 모양 = H5를 ${HELD_LIFT}px 위로 옮김: 다른 칸 ${shapeDiff} (덕트 앞이라 색만 바뀐 심 ${recolor}px)`);
+check(shapeDiff === 0, `옷걸이 모양 = H5(갈고리 머리 뺌)를 ${HELD_LIFT}px 위로 옮김: 다른 칸 ${shapeDiff} (덕트 앞이라 색만 바뀐 심 ${recolor}px)`);
+// 갈고리 말림 숨김: 까치에 안 가려진 옷걸이 픽셀(외곽선 포함)이 부리 끝 줄 높이와 그 위에 없다. 목 외곽선 윗점은 부리 ink가 덮는다
+let aboveBeak = 0; each(held, (x, y, c) => { if (c !== EMPTY && y <= DOZE_BEAK_TIP.y && birdNoZ.get(x, y) === EMPTY) aboveBeak++; });
+check(aboveBeak === 0, `보이는 옷걸이 픽셀이 부리 끝 줄(y ${DOZE_BEAK_TIP.y}) 위로 솟음: ${aboveBeak}px (말림은 부리 속)`);
 // 합성에서 옷걸이가 보이는 픽셀(까치에 안 가려진)
 let heldShown = 0, heldHidden = 0; each(held, (x, y, c) => { if (c === EMPTY) return; if (birdNoZ.get(x, y) !== EMPTY) heldHidden++; else heldShown++; });
 console.log(`참고: 옷걸이 ${heldShown + heldHidden}px 중 까치에 가려진 ${heldHidden}px (부리·가슴이 목 철사 외곽선을 덮음)`);

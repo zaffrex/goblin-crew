@@ -2,7 +2,7 @@
 schema: 1
 id: 5be7be0e-f23f-4829-aae3-c3f6865d20ed
 title: 빨래방 v3 자는 까치는 둥지 위 210,26에 앉히고, 문 세모 옷걸이는 걸린 H5를 12px 위로 옮겨 찍으며, z는 dusk로 칠한다
-status: accepted
+status: superseded
 accepted_via: pr-merge
 decided_at: 2026-12-02
 owner: "@zaffrex"
