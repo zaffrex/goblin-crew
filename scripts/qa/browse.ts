@@ -5,6 +5,7 @@
 // 사용: node scripts/qa/browse.ts --url <URL> --viewport desktop|mobile|portrait (--actions <파일> | --steps "<동작>; <동작>") --shot <png> [--no-sandbox]
 // 동작 하나: `click <x> <y>` (스크린샷 픽셀 좌표) | `wait <ms>` | `shot <이름>` (그 순간을 `<shot>-<이름>.png`로 한 장 더, #643)
 //   | `speed <1|2|4>` (그 뒤 동작을 그 배수로 빨리 감기, `wait`·클릭 뒤 쉼도 게임 시간 기준, #1093).
+//   빨리 감다가 `speed 1`로 돌아올 때는 그 전에 게임 시간 `SETTLE_MS`(15초)를 자동으로 더 기다린다(#1243).
 // 파일은 한 줄에 하나, `--steps`는 `;`로 구분. `#`로 시작하면 메모.
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
@@ -12,7 +13,7 @@ import { parseArgs } from 'node:util';
 import { Browser, sleep } from '../playtest/cdp.ts';
 import { QA_CLOCK } from './clock.ts';
 import { formatSeen, SEEN_RECORDER, type Seen } from './seen.ts';
-import { midShotPath, parseSteps } from './steps.ts';
+import { midShotPath, parseSteps, SETTLE_MS } from './steps.ts';
 import { assertPlayableUrl } from './url-guard.ts';
 
 const { values: args } = parseArgs({
@@ -48,7 +49,7 @@ const stepsFile = args.shot.replace(/\.png$/i, '') + '.steps.txt';
 let sent = 0; // 실제로 보낸 클릭·탭 수
 let done = 0; // 끝낸 동작 수
 const writeStepsLog = () => {
-  const head = `# parsed ${steps.length} actions (${steps.filter((s) => s.cmd === 'click').length} clicks), done ${done}, clicks sent ${sent}`;
+  const head = `# parsed ${steps.length} actions (${steps.filter((s) => s.cmd === 'click').length} clicks), done ${done}, clicks sent ${sent}, settle ${SETTLE_MS}ms before fast→speed 1`;
   const body = steps.map((s, i) => `${i + 1}${i < done ? '' : ' (안 함)'}: ${s.cmd === 'click' ? `click ${s.x} ${s.y}` : s.cmd === 'wait' ? `wait ${s.ms}` : s.cmd === 'shot' ? `shot ${s.name}` : `speed ${s.rate}`}`);
   writeFileSync(stepsFile, [head, ...body].join('\n') + '\n');
 };
@@ -70,6 +71,8 @@ try {
   let fastClicks = 0;
   for (const s of steps) {
     if (s.cmd === 'speed') {
+      // 빨리 감은 마지막 클릭의 연출이 다 끝난 뒤에 새 클릭을 받는다(사람이 앞 실행에서 본 상태와 같게, #1243).
+      if (s.rate === 1 && rate > 1) await sleep(SETTLE_MS / rate);
       await page.evaluate(`window.__qaSpeed(${s.rate})`);
       if (s.rate === 1 && rate > 1) {
         fastUntil = await page.evaluate<number>('performance.now()');
