@@ -558,10 +558,13 @@ describe('laundromat v3 K7·K8 정지 화면 깃털·비켜 서기 (#1243)', () 
       const dr = sceneDraws(sheet, sceneArtView(sceneData, s));
       return [...dr.back.filter((f): f is number => typeof f === 'number'), ...dr.front, ...dr.overlays.map((x) => x.frame)];
     };
-    // 덕트에 걸린 옷걸이는 멈춘 모습 loop(H5 → 흔들림 칸들)로 돈다. 대사 길이에 따라 끝 틱이 흔들림 칸에 걸리면
-    // 칸 상자 왼쪽이 달라 깃털 상대 x가 어긋나므로, loop가 H5(`default.frame`)로 돌아올 때까지 빈 틱을 더 돌린다(#1323).
+    // 덕트에 걸린 옷걸이는 멈춘 모습 loop(걸림 칸 `default.frame` → 흔들림 칸들)로 돈다. 대사 길이에 따라 끝 틱이 흔들림 칸에
+    // 걸리면 칸 상자 왼쪽이 달라 깃털 상대 x가 어긋나므로, loop가 걸림 칸으로 돌아올 때까지 빈 틱을 더 돌린다(#1323).
+    // 흔들림 칸의 깃털 자리는 아래 'R1 걸림 loop 칸 전부' 검사가 따로 본다.
     const loopFrames = new Set(o.default.loop?.frames ?? []);
-    for (let i = 0; i < 240 && drawnNow().some((f) => loopFrames.has(f) && f !== o.default.frame); i++) sceneTick(sceneData, s);
+    const swinging = (): boolean => drawnNow().some((f) => loopFrames.has(f) && f !== o.default.frame);
+    for (let i = 0; i < 240 && swinging(); i++) sceneTick(sceneData, s);
+    expect(swinging(), `${caseId}: 240틱 안에 옷걸이 loop가 걸림 칸(default.frame)으로 안 돌아옴`).toBe(false);
     const drawn = drawnNow();
     const restOf = new Set<number>([o.default.frame, ...(o.default.loop?.frames ?? []), ...(o.states ?? []).map((st) => st.frame)].filter((f): f is number => typeof f === 'number'));
     const frame = drawn.find((f) => restOf.has(f));
@@ -584,6 +587,25 @@ describe('laundromat v3 K7·K8 정지 화면 깃털·비켜 서기 (#1243)', () 
     for (const [x, y] of e.feather) {
       expect(Math.abs(x - NECK_X), `깃털 (${x},${y})가 목 줄에서 멂`).toBeLessThanOrEqual(4);
       expect(y, `깃털 (${x},${y})가 꼭짓점 위`).toBeGreaterThanOrEqual(66);
+    }
+  });
+
+  // 정지 화면은 걸림 칸에 멈춰 있지 않고 loop로 흔들린다. 플레이어가 보는 칸이 흔들림 칸이어도 깃털이 목 줄 밑에 있어야 한다
+  // (K7·K8 결정 2 "걸림 3칸"). endOf는 걸림 칸만 재므로 흔들림 칸은 여기서 칸마다 본다(#1323, #1330 리뷰).
+  it.skipIf(!has('magpie.fall_hook', 'hanger.drop') || pickedFloor === undefined)('R1 걸림 loop 칸 전부: 흔들려도 깃털이 목 줄 밑에 있다(K7-2)', () => {
+    const o = objectOf(sheet, 'hanger')!;
+    const loop = [...new Set([o.default.frame, ...(o.default.loop?.frames ?? [])].filter((f): f is number => typeof f === 'number'))];
+    expect(loop.length, '걸림 칸 수(결정 2: 걸림 3칸)').toBeGreaterThanOrEqual(2);
+    const restCount = framePx(o.default.frame as number).filter((p) => !WIRE_RGB.has(p.rgb)).length;
+    for (const frame of loop) {
+      const f = sheet.frames[frame]!;
+      expect(f.at[1] + f.src[3], `칸 ${frame} 덕트 자리(바닥 아님)`).toBeLessThan(120);
+      const feather = framePx(frame).filter((p) => !WIRE_RGB.has(p.rgb));
+      expect(feather.length, `칸 ${frame} 깃털 픽셀이 걸림 칸과 같은 수`).toBe(restCount);
+      for (const { x, y } of feather) {
+        expect(Math.abs(x - NECK_X), `칸 ${frame} 깃털 (${x},${y})가 목 줄에서 멂`).toBeLessThanOrEqual(4);
+        expect(y, `칸 ${frame} 깃털 (${x},${y})가 꼭짓점 위`).toBeGreaterThanOrEqual(66);
+      }
     }
   });
 
