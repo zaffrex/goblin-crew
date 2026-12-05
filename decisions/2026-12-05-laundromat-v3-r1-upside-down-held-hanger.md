@@ -2,7 +2,7 @@
 schema: 1
 id: ab81d66f-964d-41fa-a06f-d832b0bff2e0
 title: "빨래방 v3 새 R1: 자는 까치는 옷걸이 아랫변을 물어 거꾸로 들고, ギャッ에 옷걸이가 반 바퀴 돌며 떨어져 덕트에 걸린다 (진마씨 Ⓒ)"
-status: accepted
+status: superseded
 accepted_via: pr-merge
 decided_at: 2026-12-05
 owner: "@zaffrex"
