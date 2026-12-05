@@ -134,6 +134,23 @@ const H5_PLAIN: Record<string, string[] | { skip: string }> = {
     "anim:hanger.drop",
     "say:laundromat.hanger_shake#2",
   ],
+  "laundromat/duct_shake": [
+    "anim:mukjik.common.stomp",
+    "fx:stomp_text@mukjik",
+    "fx:rattle@dryer_3",
+    "anim:dryer_3.duct_shake",
+    "anim:hanger.drop",
+    "say:laundromat.hanger_shake#2",
+  ],
+  // R2 셋째 길(세로 덕트, #1335). show가 hanger_shake_dryer와 같다.
+  "laundromat/duct_shake": [
+    "anim:mukjik.common.stomp",
+    "fx:stomp_text@mukjik",
+    "fx:rattle@dryer_3",
+    "anim:dryer_3.duct_shake",
+    "anim:hanger.drop",
+    "say:laundromat.hanger_shake#2",
+  ],
   "laundromat/hanger_shake_dryer": [
     "anim:mukjik.common.stomp",
     "fx:stomp_text@mukjik",
@@ -149,6 +166,7 @@ const H5_PLAIN: Record<string, string[] | { skip: string }> = {
     "say:laundromat.hanger_flatten#2",
   ],
   // R4 + R4': 꼬리(peek~fly_basket)와 カシャン은 R6의 원인이라 담백한 판(Kai, 이야기 글 7-2 조건 3).
+  // 도둑질 줄 `gap_hook_steal`은 R4' 결과를 알리는 가장 짧은 줄이라 담백한 판, 1.5초 셈 밖(결정 f817dacd).
   "laundromat/gap_hook": [
     "anim:jjuk.common.stretch",
     "anim:jjuk.pull_back",
@@ -160,6 +178,7 @@ const H5_PLAIN: Record<string, string[] | { skip: string }> = {
     "anim:magpie.snatch",
     "anim:gap.lean_fall",
     "fx:clatter_text@gap",
+    "say:laundromat.gap_hook_steal",
     "anim:magpie.fly_basket",
   ],
   "laundromat/gap_hook_keep": [
