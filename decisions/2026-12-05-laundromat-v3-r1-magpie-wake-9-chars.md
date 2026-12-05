@@ -2,7 +2,7 @@
 schema: 1
 id: 56b9b717-b31a-42b5-8f9a-ff15d5a1b3ff
 title: 빨래방 v3 새 R1은 결정 ab81d66f 그대로 가고, magpie_wake 대사만 휴대폰 단서 가림 때문에 9자 `ひゃっ！\nご、ごめんなさい！`로 줄인다
-status: accepted
+status: superseded
 accepted_via: pr-merge
 decided_at: 2026-12-05
 owner: "@zaffrex"
