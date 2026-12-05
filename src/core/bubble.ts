@@ -148,14 +148,22 @@ function coveredRatio(box: Rect, k: Rect): number {
 }
 
 /**
- * 자리의 값(#598, #967). [화자 얼굴, 단서 물건, 다른 사람 몸, 장난감] 순으로 가려진 비율의 합. 앞 칸부터 비교한다.
- * 화자 얼굴을 조금이라도 덜 덮는 자리가 이기고(#967·#970 Luna: 화자 얼굴 > 단서 > 동료 몸 > 장난감), 같으면 단서,
- * 그다음 동료 얼굴, 그다음 장난감이다. 얼굴 상자가 없는 화자(물건)는 첫 칸이 늘 0이라 예전 순서 그대로다.
+ * 동료 얼굴 하나를 통째로 덮는 값 = 단서 반을 덮는 값(#1318 Luna D). 단서를 조금 덮는 것보다 얼굴 하나가 통째로 사라지는 게
+ * 더 나쁘지만, 단서를 반 넘게 덮을 바에는 얼굴을 덮는 게 낫다. 순서(사전식)로는 이 "조금 대 통째"를 못 나타내서 무게로 둔다.
+ * 동료 머리 위 칸(#947)은 퍼즐 신호를 날라 keep에 1.0 그대로다.
  */
-function coverCost(p: BubblePlacement, size: Size, keep: readonly KeepBox[], bodies: readonly Rect[], face: Rect | undefined): [number, number, number, number] {
+export const MATE_FACE_WEIGHT = 0.5;
+
+/**
+ * 자리의 값(#598, #967, #1318). [화자 얼굴, 단서 물건 + 동료 얼굴 × `MATE_FACE_WEIGHT`, 다른 사람 몸, 장난감] 순으로
+ * 가려진 비율의 합. 앞 칸부터 비교한다. 화자 얼굴을 조금이라도 덜 덮는 자리가 이기고(#967·#970 Luna), 같으면 단서(동료 얼굴은
+ * 반 무게로 같은 칸), 그다음 동료 몸, 그다음 장난감이다. 얼굴 상자가 없는 화자(물건)는 첫 칸이 늘 0이고, 동료 얼굴을 안 넘기면
+ * 둘째 칸이 예전과 같다.
+ */
+function coverCost(p: BubblePlacement, size: Size, keep: readonly KeepBox[], bodies: readonly Rect[], face: Rect | undefined, mateFaces: readonly Rect[]): [number, number, number, number] {
   const box = { left: p.left, top: p.top, width: size.width, height: size.height };
   const sum = (list: readonly Rect[]): number => list.reduce((acc, k) => acc + coveredRatio(box, k), 0);
-  return [face ? coveredRatio(box, face) : 0, sum(keep.filter((k) => !k.toy)), sum(bodies), sum(keep.filter((k) => k.toy))];
+  return [face ? coveredRatio(box, face) : 0, sum(keep.filter((k) => !k.toy)) + MATE_FACE_WEIGHT * sum(mateFaces), sum(bodies), sum(keep.filter((k) => k.toy))];
 }
 
 /**
@@ -182,12 +190,14 @@ function cheaper(a: readonly number[], b: readonly number[]): boolean {
  * 옆 자리는 물건에 더해 다른 사람 몸(`bodies`)과도 겹치면 안 된다. 바닥에서는 옆에 동료가 서 있어서, 물건 대신 동료 얼굴을
  * 가리게 된다.
  * 옆에도 빈자리가 없고 처음 자리가 단서 물건(`toy`가 아닌 것)을 덮으면(#598) 처음 자리·오른쪽 옆·왼쪽 옆·위아래 뒤집은
- * 자리 가운데 **가장 덜 덮는 자리**를 고른다(`coverCost`: 단서 → 동료 몸 → 장난감 순, 같으면 앞 후보).
+ * 자리 가운데 **가장 덜 덮는 자리**를 고른다(`coverCost`: 단서(+동료 얼굴 반 무게, #1318) → 동료 몸 → 장난감 순, 같으면 앞 후보).
  * 예전에는 처음 자리로 돌아가서 휴대폰에서 아하 결과를 덮었다. 장난감만 덮으면 예전처럼 처음 자리다.
  * 처음 자리가 **화자 자기 얼굴**(`anchor.face`)을 덮어도(#967·#970) 같은 후보 비교로 간다. 바닥 화자는 발 아래 자리가
  * 라벨 줄 위로 끌려 올라와(`bubbleBounds`) 사실상 자기 몸·얼굴 위에 놓이기 때문이다.
+ * `mateFaces`(화자 아닌 사람의 얼굴 상자, #1318)는 비교 값에만 들어간다. 처음 자리가 동료 얼굴만 덮을 때 후보 비교를 여는 조건은
+ * 예전 그대로다(동료 몸과 같다).
  */
-export function placeBubble(anchor: BubbleAnchor, size: Size, bounds: Rect, opts: BubbleOptions, avoid: readonly Rect[] = [], keep: readonly KeepBox[] = [], bodies: readonly Rect[] = []): BubblePlacement {
+export function placeBubble(anchor: BubbleAnchor, size: Size, bounds: Rect, opts: BubbleOptions, avoid: readonly Rect[] = [], keep: readonly KeepBox[] = [], bodies: readonly Rect[] = [], mateFaces: readonly Rect[] = []): BubblePlacement {
   const base = placeAboveOrBelow(anchor, size, bounds, opts, avoid);
   const box = { left: base.left, top: base.top, width: size.width, height: size.height };
   const coversFace = anchor.face !== undefined && overlaps(box, anchor.face);
@@ -197,7 +207,7 @@ export function placeBubble(anchor: BubbleAnchor, size: Size, bounds: Rect, opts
   const coversClue = keep.some((k) => !k.toy && overlaps(box, k));
   const slid = base.below || !(coversFace || coversClue) ? null : slideAbove(base, anchor, size, bounds, opts, avoid, keep, bodies);
   // 처음 자리보다 확실히 덜 덮을 때만(`COST_EPS`) 민다. 큰 핫스팟 끝을 몇 % 스치는 자리는 예전처럼 가운데 그대로다.
-  if (slid && cheaper(coverCost(slid, size, keep, bodies, anchor.face), coverCost(base, size, keep, bodies, anchor.face))) return slid;
+  if (slid && cheaper(coverCost(slid, size, keep, bodies, anchor.face, mateFaces), coverCost(base, size, keep, bodies, anchor.face, mateFaces))) return slid;
   const blockers = [...keep, ...bodies];
   const side = sideBubble('right', anchor, size, bounds, opts, avoid, blockers) ?? sideBubble('left', anchor, size, bounds, opts, avoid, blockers);
   if (side) return side;
@@ -211,10 +221,10 @@ export function placeBubble(anchor: BubbleAnchor, size: Size, bounds: Rect, opts
     placeAboveOrBelow(anchor, size, bounds, opts, avoid, !base.below),
   ];
   let best = base;
-  let bestCost = coverCost(base, size, keep, bodies, anchor.face);
+  let bestCost = coverCost(base, size, keep, bodies, anchor.face, mateFaces);
   for (const c of candidates) {
     if (!c) continue;
-    const cost = coverCost(c, size, keep, bodies, anchor.face);
+    const cost = coverCost(c, size, keep, bodies, anchor.face, mateFaces);
     if (cheaper(cost, bestCost)) {
       best = c;
       bestCost = cost;

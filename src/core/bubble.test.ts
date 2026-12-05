@@ -440,3 +440,51 @@ describe('placeBubble slide above (#1145: 위 자리를 옆으로 밀어 작은 
     expect(placeBubble(high, size, PHONE, O, [], [under, g(220, 10, 12, 8)])).toEqual(old);
   });
 });
+
+describe('placeBubble teammate face half weight (#1318 Luna D: 단서 칸 + 동료 얼굴 × 0.5)', () => {
+  // 667×375 @2(CSS 1.0배), 라벨 14px. 빨래방 4-1 r7 꼴: ズッシー가 자판기 옆 바닥에서 말하고, 왼쪽에 プピ가 붙어 선다.
+  const area = bubbleBounds(PHONE, PHONE.top + 254, 14);
+  const O: BubbleOptions = { margin: 4, gap: 9, tailInset: 14, avoidGap: 4 };
+  const g = (left: number, top: number, width: number, height: number) => ({ left: PHONE.left + left, top: PHONE.top + top, width, height });
+  const boxOf = (p: { left: number; top: number }, s: { width: number; height: number }) => ({ left: p.left, top: p.top, width: s.width, height: s.height });
+  const hit = (a: { left: number; top: number; width: number; height: number }, b: typeof a) =>
+    a.left < b.left + b.width && b.left < a.left + a.width && a.top < b.top + b.height && b.top < a.top + a.height;
+  const size = { width: 120, height: 34 };
+  // 화자 몸 x 360–400, 머리 위끝 170, 발끝 252. 오른쪽 옆은 화면 밖(409 + 120 > 476)이라 후보가 아니다.
+  const zushi = { x: PHONE.left + 380, top: PHONE.top + 170, bottom: PHONE.top + 252, left: PHONE.left + 360, right: PHONE.left + 400, face: g(365, 172, 30, 20) };
+  // プピ: 몸 x 300–340. 왼쪽 옆 자리(x 231–351, y 170–204)가 얼굴(x 305–335, y 175–195)을 통째로 덮는다.
+  const PUPI_BODY = g(300, 170, 40, 82);
+  const PUPI_FACE = g(305, 175, 30, 20);
+  // 바닥 100엔: 발 아래로 뒤집은 자리(y 약 193.6–227.6)가 통째로 덮는다.
+  const COIN = g(385, 205, 20, 15);
+  // 위 자리(x 320–440, y 127–161)가 자판기 윗부분을 덮는다. 자판기가 화자 머리 양쪽에 걸쳐 있어 옆으로 밀어 비우지 못한다
+  // (왼쪽은 꼬리 tailInset, 오른쪽은 화면 끝).
+  const vending = (height: number) => g(380, 125, 80, height);
+
+  it('goes above onto a quarter of the vending machine instead of covering Pupi face (r7)', () => {
+    const v = vending(100); // 위 자리가 덮는 비율 60×34 / 80×100 = 0.255
+    const old = placeBubble(zushi, size, area, O, [], [v, COIN], [PUPI_BODY]);
+    expect(old.side).toBe('left');
+    expect(hit(boxOf(old, size), PUPI_FACE)).toBe(true);
+    const p = placeBubble(zushi, size, area, O, [], [v, COIN], [PUPI_BODY], [PUPI_FACE]);
+    expect(p.side).toBeUndefined();
+    expect(p.below).toBe(false);
+    expect(hit(boxOf(p, size), PUPI_FACE)).toBe(false);
+    expect(hit(boxOf(p, size), COIN)).toBe(false);
+  });
+
+  it('still covers one teammate face when every other place hides more of a clue (t7-snub)', () => {
+    const v = g(385, 125, 55, 30); // 위 자리가 덮는 비율 55×28 / 55×30 ≈ 0.93 > 0.84
+    const p = placeBubble(zushi, size, area, O, [], [v, COIN], [PUPI_BODY], [PUPI_FACE]);
+    expect(p.side).toBe('left');
+    expect(p).toEqual(placeBubble(zushi, size, area, O, [], [v, COIN], [PUPI_BODY]));
+  });
+
+  it('keeps the first place when a clue at about 0.45 and a whole face (0.5) differ by less than COST_EPS', () => {
+    const v = vending(56); // 위 자리가 덮는 비율 60×34 / 80×56 ≈ 0.455, 차이 0.045
+    const p = placeBubble(zushi, size, area, O, [], [v, COIN], [PUPI_BODY], [PUPI_FACE]);
+    expect(p.side).toBeUndefined();
+    expect(p.below).toBe(false);
+    expect(hit(boxOf(p, size), v)).toBe(true);
+  });
+});

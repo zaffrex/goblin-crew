@@ -705,12 +705,17 @@ function bubbleBodyBoxes(speaker: string, layout: ReturnType<typeof sceneLayout>
   return Object.entries(layout.chars).filter(([id]) => id !== speaker).map(([, box]) => box);
 }
 
+/** 화자 아닌 사람의 얼굴 상자(#1318, 머리 위 칸과 같은 `headAnchor` 서 있기 얼굴). 말풍선 자리 값에 단서 반 무게로 들어간다. 내부 좌표. */
+function bubbleMateFaces(speaker: string, layout: ReturnType<typeof sceneLayout>, data: SceneData, s: SceneState): HitBox[] {
+  return (Object.keys(layout.chars) as CharacterId[]).filter((id) => id !== speaker).map((id) => headAnchor(data, s, id).face);
+}
+
 /** 말풍선 틈(CSS px). gap 안에 꼬리(index.html `#bubble::after`, 아래로 7px)가 들어간다. tailInset은 글자 크기를 따른다. */
 const BUBBLE_OPTS: Omit<BubbleOptions, 'tailInset'> = { margin: 4, gap: 9, avoidGap: 4 };
 /** 글·최대 폭·글자 크기가 같으면 크기도 같다. 매 프레임 재면 레이아웃을 강제로 다시 하므로 바뀔 때만 잰다. */
 let bubbleMeasured = { key: '', width: 0, height: 0 };
 
-function placeBubbleDom(text: string, speaker: BubbleAnchor | null, keep: readonly KeepBox[] = [], bodies: readonly HitBox[] = [], face: HitBox | null = null): void {
+function placeBubbleDom(text: string, speaker: BubbleAnchor | null, keep: readonly KeepBox[] = [], bodies: readonly HitBox[] = [], face: HitBox | null = null, mateFaces: readonly HitBox[] = []): void {
   const r = display.rect();
   const fontPx = bubbleFontPx(r.width / INTERNAL_WIDTH);
   const fontSize = `${fontPx}px`;
@@ -737,7 +742,7 @@ function placeBubbleDom(text: string, speaker: BubbleAnchor | null, keep: readon
   if (face) anchor.face = boxToScreen(face);
   // 아래 라벨 줄·게이지 띠는 말풍선 자리가 아니다(#601 묶음 1-1). 최대 폭은 예전처럼 게임 화면 폭.
   const area = bubbleBounds(r, toScreen(0, LABEL_BOTTOM).y, labelFontPx(r.width / INTERNAL_WIDTH));
-  const p = placeBubble(anchor, bubbleMeasured, area, { ...BUBBLE_OPTS, tailInset: bubbleTailInset(fontPx) }, bubbleAvoidBoxes(), keep.map((k) => ({ ...boxToScreen(k), toy: k.toy })), bodies.map(boxToScreen));
+  const p = placeBubble(anchor, bubbleMeasured, area, { ...BUBBLE_OPTS, tailInset: bubbleTailInset(fontPx) }, bubbleAvoidBoxes(), keep.map((k) => ({ ...boxToScreen(k), toy: k.toy })), bodies.map(boxToScreen), mateFaces.map(boxToScreen));
   bubble.style.left = `${Math.round(p.left)}px`;
   bubble.style.top = `${Math.round(p.top)}px`;
   bubble.style.setProperty('--tail-x', `${Math.round(p.tailX)}px`);
@@ -1107,7 +1112,7 @@ function render(): void {
     const at = stepBox ? { ...layout, chars: { ...layout.chars, [b.speaker]: stepBox } } : layout;
     // 화자 얼굴(#967·#970)은 말풍선이 가장 나중에 덮는다. 물건 화자는 얼굴이 없다.
     const face = !frameBox && b.speaker in layout.chars ? speakerFaceBox(data, scene, b.speaker as CharacterId) : null;
-    placeBubbleDom(sayText(TEXT, b.text, b.speaker), speakerBox(b.speaker, at, frameBox), bubbleKeepBoxes(b.speaker, layout, heads, pictureKeepBoxes(draws?.keeps, b.speaker, (f) => nudged.get(f))), bubbleBodyBoxes(b.speaker, layout), face);
+    placeBubbleDom(sayText(TEXT, b.text, b.speaker), speakerBox(b.speaker, at, frameBox), bubbleKeepBoxes(b.speaker, layout, heads, pictureKeepBoxes(draws?.keeps, b.speaker, (f) => nudged.get(f))), bubbleBodyBoxes(b.speaker, layout), face, bubbleMateFaces(b.speaker, layout, data, scene));
   }
 }
 
