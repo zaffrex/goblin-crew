@@ -665,7 +665,7 @@ describe('쭉이 손 1칸 입력 (ADR-1031 4절 표)', () => {
     expect(resolveTap(ctxFor(p, hs), ui('mukjik'), center(CHAR_SLOTS.jjuk), 0)).toMatchObject({ kind: 'switch', char: 'jjuk' });
   });
 
-  it('든 물건 배지 자리 = 쭉이 얼굴 칸: 쭉이면 내려놓기, 다른 사람이면 쭉이로 전환(#1093 2-3 #52-53)', () => {
+  it('든 물건 배지 자리: 쭉이가 free 자리면 누가 골라져 있든 내려놓기(#1093 2-3 #52-53, #1196)', () => {
     const p = holding();
     const at = center(HELD_BADGE_ZONE);
     const r = resolveTap(ctxFor(p, hs), ui('jjuk'), at, 0);
@@ -673,18 +673,32 @@ describe('쭉이 손 1칸 입력 (ADR-1031 4절 표)', () => {
     expect(labelText(r.label!, hs.id, tx)).toBe('靴下をおろす');
     // 동전 배지(280,11 18×14)처럼 작은 그림도 자리 왼쪽 끝·위 끝까지 같다.
     expect(resolveTap(ctxFor(p, hs), ui('jjuk'), { x: HELD_BADGE_ZONE.left, y: HELD_BADGE_ZONE.top }, 0).kind).toBe('act');
-    expect(resolveTap(ctxFor(p, hs), ui('ppik'), at, 0)).toMatchObject({ kind: 'switch', char: 'jjuk' });
-    // free가 아닌 자리면 얼굴 칸과 같게 아무 일 없음(월드 걷기로 새지 않는다).
+    // 다른 사람이 골라져 있어도 쭉이 내려놓기(#1196 묶음 7-3 #16). 전환은 `tap`이 같이 한다(아래).
+    expect(resolveTap(ctxFor(p, hs), ui('ppik'), at, 0)).toMatchObject({ kind: 'act', action: { char: 'jjuk', verb: 'item', target: 'sock' } });
+    // free가 아닌 자리면 얼굴 칸과 같게 아무 일 없음(월드 걷기로 새지 않는다). 다른 사람이면 예전처럼 쭉이로 전환.
     expect(resolveTap(ctxFor(holding({ jjuk: 'stool' }), hs), ui('jjuk'), at, 0).kind).toBe('none');
+    expect(resolveTap(ctxFor(holding({ jjuk: 'stool' }), hs), ui('ppik'), at, 0)).toMatchObject({ kind: 'switch', char: 'jjuk' });
   });
 
-  it('배지 자리: heldReact에 있는 사람은 전환 대신 든 물건에 제 능력(#1181), 없는 사람은 그대로 전환', () => {
+  it('배지 자리 내려놓기는 고른 사람이 달라도 쭉이로 전환까지 같이 한다. 터치는 첫 탭에 전환 + 선택(#1196)', () => {
+    const ctx = ctxFor(holding(), hs);
+    const at = center(HELD_BADGE_ZONE);
+    const mouse = tap(ctx, ui('ppik'), at, 0, false);
+    expect(mouse.intent).toMatchObject({ kind: 'act', action: { char: 'jjuk', target: 'sock' } });
+    expect(mouse.ui).toEqual({ active: 'jjuk', selected: null });
+    const first = tap(ctx, ui('ppik'), at, 0, true);
+    expect(first.intent.kind).toBe('select');
+    expect(first.ui.active).toBe('jjuk');
+    expect(tap(ctx, first.ui, at, 0, true).intent).toMatchObject({ kind: 'act', action: { char: 'jjuk', target: 'sock' } });
+  });
+
+  it('배지 자리: heldReact에 있는 사람은 든 물건에 제 능력(#1181), 없는 사람은 쭉이 내려놓기(#1196)', () => {
     const ctx = { ...ctxFor(holding(), hs), heldReact: ['mukjik'] as const };
     const at = center(HELD_BADGE_ZONE);
     const r = resolveTap(ctx, ui('mukjik'), at, 0);
     expect(r).toMatchObject({ kind: 'act', action: { char: 'mukjik', verb: 'stomp', target: 'sock' }, to: null });
     expect(r.label).toEqual({ verb: 'stomp', target: 'sock' });
-    expect(resolveTap(ctx, ui('ppik'), at, 0)).toMatchObject({ kind: 'switch', char: 'jjuk' });
+    expect(resolveTap(ctx, ui('ppik'), at, 0)).toMatchObject({ kind: 'act', action: { char: 'jjuk', verb: 'item', target: 'sock' } });
     expect(resolveTap(ctx, ui('jjuk'), at, 0)).toMatchObject({ kind: 'act', action: { char: 'jjuk', verb: 'item', target: 'sock' } });
     // 빈손이면 지금처럼 월드.
     expect(resolveTap({ ...ctxFor(empty, hs), heldReact: ['mukjik'] }, ui('mukjik'), at, 0).kind).toBe('walk');

@@ -332,14 +332,16 @@ export function resolveTap(ctx: TapContext, ui: UiState, p: Point, slop: number)
   }
   if (inHudZone(p)) return { kind: 'none', label: null };
 
-  // 1-1. 든 물건 배지(6-4-6a절, #1093 묶음 2-3 #52-53): 쭉이가 들고 있는 동안만 쭉이 얼굴 칸과 같다.
-  // 쭉이면 내려놓기(free 자리), 다른 사람이면 쭉이로 전환. 상자는 배지 최대 자리라 그림 크기와 상관없이 같다.
-  // 단 `heldReact`에 있는 사람은 전환 대신 든 물건에 자기 능력(#1181 v3 2-1 다시 #21: ズッシー로 든 옷걸이 밟으려 함).
-  // 코어가 규칙 없이 폴백 ② `on_held`로만 반응한다(상태 변화 0).
+  // 1-1. 든 물건 배지(6-4-6a절, #1093 묶음 2-3 #52-53): 쭉이가 들고 있는 동안만 쓴다. 상자는 배지 최대 자리라 그림 크기와 상관없이 같다.
+  // 쭉이면 내려놓기(free 자리). `heldReact`에 있는 사람은 든 물건에 자기 능력(#1181 v3 2-1 다시 #21, 코어 폴백 ② `on_held`, 상태 변화 0).
+  // 그 밖의 사람(지금 プピ)도 쭉이가 free 자리면 쭉이 내려놓기다. 행동이 쭉이 것이라 `tap`이 쭉이로 전환도 같이 한다
+  // (#1196 묶음 7-3 #16: プピ 고른 채 배지 → 전환만 돼서 놓기까지 8클릭). free가 아니면 예전처럼 쭉이로 전환.
   // 빈손이면 지금처럼 월드로 간다(그 자리는 화면 대상이 없게 검사로 막는다, `tests/content/held-badge-zone.test.ts`).
   if (ctx.puzzle.hands !== undefined && hitTest([{ id: 'held', box: HELD_BADGE_ZONE, z: 0 }], p, slop)) {
     if (me === PICKER) return ownFaceIntent(ctx, me);
     if (ctx.heldReact?.includes(me)) return ability(me, ctx.puzzle.hands);
+    const put = ownFaceIntent(ctx, PICKER);
+    if (put.kind === 'act') return put;
     return { kind: 'switch', char: PICKER, label: { verb: null, target: PICKER } };
   }
 
@@ -373,11 +375,14 @@ export function tap(ctx: TapContext, ui: UiState, p: Point, slop: number, touch:
       return { ui: { active: intent.char, selected: null }, intent };
     case 'walk':
       return { ui: { ...ui, selected: null }, intent };
-    case 'act':
+    case 'act': {
+      // 행동하는 사람이 고른 사람과 다르면(배지 내려놓기, 1-1) 그 사람으로 전환도 같이 한다. 그 밖의 행동은 늘 같은 사람이다.
+      const active = intent.action.char;
       if (touch && ui.selected !== intent.key) {
-        return { ui: { ...ui, selected: intent.key }, intent: { kind: 'select', key: intent.key, label: intent.label } };
+        return { ui: { active, selected: intent.key }, intent: { kind: 'select', key: intent.key, label: intent.label } };
       }
-      return { ui: { ...ui, selected: null }, intent };
+      return { ui: { active, selected: null }, intent };
+    }
   }
 }
 

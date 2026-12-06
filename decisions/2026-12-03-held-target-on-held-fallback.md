@@ -2,7 +2,7 @@
 schema: 1
 id: 771d45fe-c393-4e2e-8932-75834935b8ad
 title: 쭉이가 든 물건에 남이 자기 능력을 쓰면 규칙 없이 폴백 ② on_held로 반응하고, 그 키가 있는 사람은 배지 탭이 전환 대신 그 행동이다
-status: accepted
+status: superseded
 accepted_via: pr-merge
 decided_at: 2026-12-03
 owner: "@zaffrex"
