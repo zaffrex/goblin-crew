@@ -59,7 +59,7 @@ interface Rec { id: string; title: string }
 
 /** 이 ref의 decisions/ 에서 id·제목을 읽는다(기대가 ref에 있는지 구분하려고). */
 export function recordsIn(dir: string): Rec[] {
-  let out = '';
+  let out: string;
   try {
     out = execFileSync('git', ['-C', dir, 'ls-files', '--others', '--exclude-standard', '-z', '--', 'decisions/*.md'], { encoding: 'utf8' });
   } catch { return []; }
