@@ -29,3 +29,7 @@
 
 - **빨래방 v3 = #1181 (p0)**: 묶음 1~5 경과는 [v3 log](2026-12-01_laundromat-v3.md). 진마씨 12/5 15:16 Ⓒ 새 R1(깔고 자다 놀라 펄쩍, [기록](../../decisions/2026-12-05-laundromat-v3-bundle5-ceo-c.md)) → **묶음 6 불통과**(R3·R4, [판정](https://github.com/zaffrex/goblin-crew/issues/1243#issuecomment-7438479851)), 이 판 1번째 → 고칠 안 1번 ① 재생 대기 #1342 ② R3 세모 걸림 칸 #1344 ③ 글 #1343 ④ 안 넣음 #1347 → 배포 `ee31c66` → 정답지 고정(`ee31c66`) → **7-1 클리어·적당이지만 관문 불통과**(× R4·R5 · △ R3, R3 ○ 0 여섯 번째. 처음으로 "틈" 원인을 T4 줄에 적음, [판정](https://github.com/zaffrex/goblin-crew/issues/1243#issuecomment-7443177126)) → **7-2 claim**(12/6 03시). 7-2·7-3 둘 다 통과면 진마씨 요청 / **7-2 불통과면 같은 판 2번째 → 진마씨 선택지**(125ab986). 묶음 7 동안 화면 바꾸는 머지 멈춤.
 | #1243 빨래방 v3 Mia (p0) | PM → Mia | 묶음 1~6 불통과. 7-1 불통과(거래 길, T4 겪음, J2 칸 찍힘). **7-2 claim**(`ee31c66`, 처음부터 새로) | Mia 7-2 ∥ Luna 7-1 사진 대조 → PM 7-2 판정. #1318은 요청 글 "알고 있는 것" 뒤 닫음, #1093은 v3 판정 뒤 닫음 |
+
+## 2026-12-06 15시 옮긴 줄 (묶음 7 회차별, 원문 그대로)
+
+→ **7-1 클리어·적당, 관문 불통과**(× R4·R5 · △ R3, [판정](https://github.com/zaffrex/goblin-crew/issues/1243#issuecomment-7443177126)) → **7-2 클리어·어려움(38클릭), 관문 통과**(○ 후보 6, R3 첫 ○, [판정](https://github.com/zaffrex/goblin-crew/issues/1243#issuecomment-7444361261)) → **7-3 못 깸**(40클릭, 동전 든 채 막힘 약 8) → **묶음 7 불통과**(1/3, 어려움, 이 판 2번째, [판정](https://github.com/zaffrex/goblin-crew/issues/1243#issuecomment-7445933408))
