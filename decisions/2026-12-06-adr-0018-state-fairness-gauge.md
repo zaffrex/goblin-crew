@@ -7,7 +7,7 @@ accepted_via: pr-merge
 decided_at: 2026-12-06
 owner: "@zaffrex"
 topic: adr-0018-puzzle-principles
-scope: [docs/design/screens/**, content/screens/**, src/core/puzzle/bfs.ts, src/core/puzzle/step.ts, src/core/puzzle/check.ts, src/core/scene.ts, docs/design/ui-interaction.md]
+scope: [docs/design/screens/**, content/screens/**, src/core/puzzle/bfs.ts, src/core/puzzle/step.ts, src/core/puzzle/check.ts, src/core/scene.ts, docs/design/ui-interaction.md, art/scenes/**, art/sprites/**]
 revisit_when: ADR-0018 2~4절이 개정되거나(새 ADR), 플레이에서 유지 상태를 잊고 헤매거나·게이지를 무시하거나·힌트 ②가 너무 일찍 정답을 알려 준다는 관찰이 나올 때(ADR-0018 "다시 검토할 조건"). 둘이 다르면 ADR이 이긴다.
 origin:
   kind: agent-session
@@ -26,11 +26,13 @@ links:
 - **S4** 화면 클리어는 출구 플래그 하나. "셋 다 건너가기"를 퍼즐 조건으로 쓰지 않는다
 - **F1** 필수 핫스팟은 눈에 띈다(호버·탭에 이름, 배경과 명도 대비) / **F2** 실패 반응은 왜 안 되는지 보여 준다
 - **F3** 힌트 2단계: ① 화면 들어가면 혼잣말(`onEnter`) ② 같은 핫스팟 폴백 실패 2번이면 다른 능력 암시 대사. 카운터는 UI 상태, 세이브·BFS에 안 넣는다
-- **G1** 5칸 시작, 능력 사용은 무료, 다치는 실패만 1칸 / **G3** 화면을 넘어가면 가득(이월 없음, 회복 아이템 없음)
-- **G2** 0이 되면 셋의 서는 자리만 시작 위치로. 유지 상태는 서는 자리로 모델링해 같이 풀린다. NPC·장치 상태, 진행 플래그, 얻은 아이템은 그대로. 리셋 뒤 상태도 S3 대상
+- **G1** 5칸 시작, 능력 사용은 무료, 다치는 실패만 1칸
+- **G2** 0이 되면 "퇴근 못 하겠다" 컷 뒤 게이지가 다시 가득 찬다. 리셋은 셋의 서는 자리만 시작 위치로. 유지 상태는 서는 자리로만 모델링하고 **따로 플래그로 두지 않는다**(그래서 같이 풀린다). NPC·장치 상태, 진행 플래그, 얻은 아이템은 그대로. 리셋 뒤 상태도 S3 대상
+- **G3** 화면을 넘어가면 가득(이월 없음, 회복 아이템 없음)
 
 ## 이유
 - 진마씨 12/4 제안 1(`#goblin-ceo` 2026-12-04), #1290 방법 A. 화면 설계 글·데이터·장면 코드를 고칠 때 이 규칙이 `check_paths`에 안 떴다.
+- 범위에 그림 소스를 넣는다: F1 "배경과 명도 대비"는 배경 그림 규칙이고(빨래방 명도 띠 fac85337이 F1 적용), S2 "늘 보인다"는 유지 자세(`hold`)가 계속 그려진다는 뜻이다(Luna #1383 리뷰).
 - 물건 소모·세이브 쪽 S3 보강(노드 5만, 화면 안 상태 저장 안 함)은 ADR-1031 3절 기록(0d995a4a, #1300)이 맡는다. 겹치는 문장은 ADR-0018 쪽 원칙만 남겼다.
 
 ## 당시 상황과 제약

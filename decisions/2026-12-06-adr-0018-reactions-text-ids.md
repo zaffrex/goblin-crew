@@ -7,7 +7,7 @@ accepted_via: pr-merge
 decided_at: 2026-12-06
 owner: "@zaffrex"
 topic: adr-0018-puzzle-principles
-scope: [docs/design/screens/**, content/screens/**, content/text/ja.json, src/core/puzzle/validate.ts, src/core/save/**, art/sprites/**, art/scenes/**, tests/art/r1-cells.test.ts]
+scope: [docs/design/screens/**, content/screens/**, content/text/ja.json, src/core/puzzle/validate.ts, src/core/save/**, art/sprites/**, art/scenes/**, public/sprites/*-base.json, public/scenes/*-objects.json, tests/art/r1-cells.test.ts, src/core/puzzle/check.ts]
 revisit_when: ADR-0018 5·6절이나 ADR-0422가 개정되면 같은 PR에서 이 기록도 고친다. 둘이 다르면 ADR이 이긴다.
 origin:
   kind: agent-session
@@ -21,7 +21,7 @@ links:
 ## 결정
 **정식 = `docs/adr/0018-puzzle-design-principles.md` 5·6절, R1 상한은 `docs/adr/0422-r1-reaction-budget-in-cells.md`. 이 기록과 다르면 ADR이 이긴다.** ADR 문장을 줄여 옮긴 것이고 새 해석은 없다.
 
-- **R1** (ADR-0422가 대체) 화면당 반응 그림 **새 칸 48개 이하**(경고), 고유 반응 이름 **4개 이상**(경고). 이름 12개 상한은 없어졌다. 검사 `tests/art/r1-cells.test.ts`
+- **R1** (ADR-0422가 대체) 화면당 반응 그림 **새 칸 48개 이하**(경고), 고유 반응 이름 **4개 이상**(경고). 이름 12개 상한은 없어졌다. 검사: 새 칸 `tests/art/r1-cells.test.ts`(빌드된 시트 `public/sprites/*-base.json`·`public/scenes/*-objects.json`을 읽는다), 이름 하한 `src/core/puzzle/check.ts` `uniqueReactions`. `reuse` 이름도 하한에 센다
 - **R2** 나머지 반응은 공용 실패 리액션(캐릭터당 넘어짐·납작·젖음·찌릿) + 엔진 효과 레이어 + 대사 조합으로 만든다
 - **R3** 대사는 말풍선 1개에 최대 2줄, 줄당 14자 이하(`validate.ts` `textFits`)
 - **R4** 정답 단계의 반응은 반드시 고유 애니메이션이다. 실패엔 공용 리액션을 써도 된다
@@ -31,6 +31,7 @@ links:
 
 ## 이유
 - 진마씨 12/4 제안 1(`#goblin-ceo` 2026-12-04), #1290 방법 A. 화면 JSON·글·그림·세이브를 고칠 때 이 규칙이 `check_paths`에 안 떴다.
+- 범위에 빌드된 시트를 넣는다: R1 새 칸은 소스가 아니라 빌드된 시트에서 세므로(ADR-0422 1절 2번), 시트 메타만 고치는 PR(`reuse`, `variants`)도 칸 수를 바꾼다(Luna #1383 리뷰).
 - R1은 대체된 문장(이름 12개)을 옮기면 틀린 규칙이 뜨므로, 지금 유효한 ADR-0422 숫자로 적었다. 0761 길이 규칙(H5·H6)은 기록 #1296이 맡는다.
 
 ## 당시 상황과 제약
