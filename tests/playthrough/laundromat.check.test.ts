@@ -32,6 +32,12 @@ describe('laundromat BFS check', () => {
   it('has no damage dependence or shortcut', () => {
     expect(r.damageWarnings).toEqual([]);
   });
+  it('matches the design shape with no shape warnings (design 3절 C6·C4(a), #1361)', () => {
+    // Design laundromat-v3.md 3절: 10 clicks, depth 6 (R1 → R2 → R3 → R4 → R6 → R7), first layer R1·R5, ノビー 6/10 = 60%.
+    // Depth needs the `present` reads: `coin_pick`·`key_pick` have empty `when`; without them depth is 4.
+    expect(r.shape).toEqual({ clicks: 10, pickerClicks: 6, depth: 6, width: 2, depths: [1, 1, 2, 3, 2, 4, 1, 5, 5, 6] });
+    expect(r.chainWarnings).toEqual([]);
+  });
   it('replays the solution', () => {
     expect(r.solutionProblems).toEqual([]);
   });

@@ -1,6 +1,9 @@
 // 물건 사슬 검사(ADR-1031 2절 C1·C2·C4(b)·C7). 실패 검사라 reportErrors에 들어간다.
 import { describe, expect, it } from 'vitest';
-import { CHAIN_EXEMPT, CHAIN_TUTORIAL, PICK_MAX, chainErrors, chainSummary, checkScreen, reportErrors } from './check';
+import {
+  CHAIN_EXEMPT, CHAIN_TUTORIAL, NODE_WARN, PICK_MAX, chainErrors, chainShape, chainSummary, chainWarnings, checkScreen, formatReport, reportErrors,
+  type ChainShape,
+} from './check';
 import type { RuleDef, ScreenData } from './types';
 
 // 일반 화면 모형: 묵직이 쿵으로 양말 납작(변화) → 쭉이가 집어 건조기에 넣음(결합) → 삑삑이 소리로 물통이 뒤집혀 비누가 젖음(변화)
@@ -176,5 +179,74 @@ describe('chain checks (ADR-1031 C1·C2·C4(b)·C7)', () => {
     for (const id of CHAIN_EXEMPT) expect(['magpie_nest', 'park_fountain', 'laundromat']).toContain(id);
     expect(new Set(CHAIN_EXEMPT).size).toBe(CHAIN_EXEMPT.length);
     expect(CHAIN_TUTORIAL).toEqual(['magpie_nest']);
+  });
+});
+
+// 사슬 모양 경고(ADR-1031 2절 C6·C4(a), 3절 노드 수, #1361). 경고라 reportErrors에 안 들어간다.
+describe('chain shape warnings (ADR-1031 C6·C4(a)·nodes)', () => {
+  // 위 모형이 지키는 모양: 8클릭, 깊이 5, 폭 2, 쭉이 4/8 = 50%. 경고마다 한 숫자만 넘긴다.
+  const ok: ChainShape = { clicks: 8, pickerClicks: 4, depth: 5, width: 2, depths: [] };
+  const warn = (s: Partial<ChainShape>, nodes = 100, id = 'chain_fixture'): string[] =>
+    chainWarnings({ ...generalScreen(), id }, { ...ok, ...s }, nodes);
+
+  it('counts the fixture: clicks, picker share, depth through picks, width of the first layer', () => {
+    const s = generalScreen();
+    // 0 쿵(1) → 1 집기(통과, 0) → 2 양말 넣기(sock.flat·집은 sock → 2) / 3 소리(1) → 4 집기(0) → 5 비누 넣기(2) → 6 켜기(dryer.sock·dryer.soap → 3)
+    const shape = chainShape(s);
+    expect(shape).toEqual({ clicks: 7, pickerClicks: 4, depth: 3, width: 2, depths: [1, 0, 2, 1, 0, 2, 3] });
+    expect(chainWarnings(s, shape, 100)).toEqual(['C6 클릭 7: 일반 화면 8~12 밖', 'C6 의존 깊이 3 < 5']);
+    // 경고는 실패가 아니다. 리포트에는 숫자 줄과 경고 줄이 찍힌다.
+    const r = checkScreen(s);
+    expect(reportErrors(r)).toEqual([]);
+    expect(formatReport(s, r)).toContain('  모양 C6 클릭 7 깊이 3 폭 2, C4(a) 쭉이 4/7 = 57%');
+    expect(formatReport(s, r)).toContain('  경고(사슬 모양): C6 의존 깊이 3 < 5');
+  });
+
+  it('a shape inside every bound has no warnings', () => {
+    expect(warn({})).toEqual([]);
+    expect(warn({ clicks: 12, pickerClicks: 7 })).toEqual([]); // 7/12 = 58%
+    expect(warn({ clicks: 10, pickerClicks: 6 })).toEqual([]); // 60%는 경계 안(빨래방 v3, 결정 273fa50d)
+  });
+
+  it('C6 clicks: more than 12 warns', () => {
+    expect(warn({ clicks: 13 })).toEqual(['C6 클릭 13: 일반 화면 8~12 밖']);
+  });
+
+  it('C6 depth: below 5 warns', () => {
+    expect(warn({ depth: 4 })).toEqual(['C6 의존 깊이 4 < 5']);
+  });
+
+  it('C6 width: a straight line (width 1) warns', () => {
+    expect(warn({ width: 1 })).toEqual(['C6 한 층 폭 1 < 2']);
+  });
+
+  it('C4(a): picker clicks over 60% warn', () => {
+    expect(warn({ clicks: 10, pickerClicks: 7 })).toEqual(['C4(a) 쭉이 7/10 = 70% > 60%']);
+  });
+
+  it('nodes over half of maxStates warn on every screen, exempt ones too; C6·C4(a) skip exempt screens', () => {
+    const big = `노드 ${NODE_WARN + 1} > ${NODE_WARN}(maxStates 절반): 설계를 줄일지 Theo와 본다(ADR-1031 3절)`;
+    expect(warn({}, NODE_WARN)).toEqual([]);
+    expect(warn({}, NODE_WARN + 1)).toEqual([big]);
+    for (const id of CHAIN_EXEMPT) expect(warn({ clicks: 3, depth: 1, width: 1, pickerClicks: 3 }, NODE_WARN + 1, id)).toEqual([big]);
+  });
+
+  it('false conditions are not edges, and a free-spot walk is not a click', () => {
+    const s = generalScreen();
+    // 켜기가 false 조건을 하나 더 봐도 깊이는 그대로다(순서 제약이지 의존이 아님).
+    rule(s, 'start_dryer').when!.flags!['dryer.on'] = false;
+    s.spots.bench = { x: 60, y: 240, free: true };
+    s.solution!.unshift({ char: 'ppik', verb: 'move', target: 'bench' });
+    const shape = chainShape(s);
+    expect(shape.clicks).toBe(7);
+    expect(shape.depths).toEqual([0, 1, 0, 2, 1, 0, 2, 3]);
+  });
+
+  it('an item that appears by a present flag is an edge into its pick (the laundromat key on the floor)', () => {
+    const s = generalScreen();
+    // 비누가 물통이 뒤집혀야 나타나면, 비누 집기는 소리(3번)에 기대고 넣기·켜기가 한 층씩 내려간다.
+    s.hotspots.soap!.present = { flags: { 'soap.wet': true, 'soap.used': false } };
+    rule(s, 'load_soap').when = { item: 'soap' };
+    expect(chainShape(s).depths).toEqual([1, 0, 2, 1, 1, 2, 3]);
   });
 });

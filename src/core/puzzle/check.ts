@@ -56,6 +56,10 @@ export interface ScreenReport {
   chain: ChainSummary;
   /** ADR-1031 C1·C2·C4(b)·C7 failures. Empty = pass. Screens in `CHAIN_EXEMPT` only get C7. */
   chainErrors: string[];
+  /** ADR-1031 C6 clicks/depth/width and C4(a) picker share over `solution` (report line). */
+  shape: ChainShape;
+  /** C6·C4(a)·node-count warnings (not CI failures, #1361). */
+  chainWarnings: string[];
   /** Hotspot `variants` rows that are never the first match in any reached state (failures). Empty when truncated. */
   variantErrors: string[];
 }
@@ -237,6 +241,129 @@ export function chainErrors(screen: ScreenData, c: ChainSummary): string[] {
   return out;
 }
 
+// --- 사슬 모양 경고(ADR-1031 2절 C6·C4(a), 3절 노드 수, #1361. 실패 아님) ---
+
+/** C6 일반 화면 정답 길 클릭 범위(ADR-1031 2절). */
+export const CLICKS_GENERAL: readonly [number, number] = [8, 12];
+/** 튜토리얼 화면 정답 길 클릭 범위(ADR-0018 M6, ADR-1031이 그대로 둠). */
+export const CLICKS_TUTORIAL: readonly [number, number] = [2, 4];
+/** C6 의존 깊이 하한(상태가 바뀌는 고리만). */
+export const DEPTH_MIN = 5;
+/** C6 한 층 폭 하한. */
+export const WIDTH_MIN = 2;
+/** C4(a) 쭉이 클릭 비율 상한 = 분자/분모(60%). 소수 비교를 피하려고 정수로 둔다. */
+export const PICKER_SHARE_MAX: readonly [number, number] = [3, 5];
+/** ADR-1031 3절: 노드 수가 `maxStates`(100,000)의 절반을 넘으면 설계를 줄일지 본다. */
+export const NODE_WARN = 50_000;
+
+export interface ChainShape {
+  /** C6 클릭 = `solution`에서 `free` 자리로 가는 `move`를 뺀 수. */
+  clicks: number;
+  /** C4(a) 분자: 그 클릭 중 `char`가 쭉이인 수. */
+  pickerClicks: number;
+  /** C6 의존 깊이 = 아래 `depths`의 최댓값. */
+  depth: number;
+  /** C6 한 층 폭 = 같은 깊이에 있는 "상태가 바뀌는 고리" 수의 최댓값. */
+  width: number;
+  /** `solution` 행동별 깊이. 리플레이가 멈춘 곳 뒤는 없다. */
+  depths: number[];
+}
+
+/**
+ * i번 행동의 규칙이 읽는 플래그: `when.flags`의 true 값(ADR-1031 C6) + 대상과 재료 물건(`when.item`, 문자열 `when.holds`)의
+ * `present.flags` true 값. `present`는 ADR-1031 뒤에 생긴 필드라(결정 3652cc6f) ADR 문장에 없다. 안 넣으면 "j번이 떨어뜨린 열쇠를
+ * i번이 집음"처럼 물건이 나타나서 생기는 의존이 빠진다(빨래방 v3 `coin_pick`·`key_pick`은 `when`이 비어 있다). C2 `combineReads`와 같은 셈이다.
+ */
+function shapeReads(screen: ScreenData, r: RuleDef): Set<string> {
+  const out = new Set(Object.entries(r.when?.flags ?? {}).filter(([, v]) => v === true).map(([k]) => k));
+  const held = typeof r.when?.holds === 'string' ? r.when.holds : undefined;
+  for (const id of [r.target, r.when?.item, held]) {
+    if (id === undefined || !Object.hasOwn(screen.hotspots, id)) continue;
+    for (const [k, v] of Object.entries(screen.hotspots[id]!.present?.flags ?? {})) if (v === true) out.add(k);
+  }
+  return out;
+}
+
+/** 퍼즐 상태가 바뀌었나(게이지 제외). */
+const changed = (a: PuzzleState, b: PuzzleState): boolean =>
+  JSON.stringify([a.at, a.flags, a.items, a.hands ?? null]) !== JSON.stringify([b.at, b.flags, b.items, b.hands ?? null]);
+
+/**
+ * C6 셈(ADR-1031 2절 C6 칸). `solution`을 리플레이하며 i번 행동이 j번이 켠 플래그(`shapeReads`)·j번이 집거나 받은 물건(`when.item`,
+ * 문자열 `when.holds`)·j번이 사람을 놓은 자리(`when.at`)를 보면 j→i 간선. 깊이 = 앞 간선 깊이의 최댓값 + (상태가 바뀌는 고리면 1).
+ * 집기·내려놓기·걷기·규칙 없는 행동은 +0으로 통과한다. `false` 조건은 간선이 아니다(ADR 그대로). 막히면 거기서 멈춘다.
+ */
+export function chainShape(screen: ScreenData, characters?: CharactersData): ChainShape {
+  const byId = new Map(screen.rules.map((r) => [r.id, r]));
+  const solution = screen.solution ?? [];
+  const lastOn = new Map<string, number>();
+  const lastGot = new Map<string, number>();
+  const lastPlaced = new Map<string, number>();
+  const depths: number[] = [];
+  const weighted: boolean[] = [];
+  let s = initialState(screen);
+  for (const [i, a] of solution.entries()) {
+    let r;
+    try {
+      r = step(screen, s, a, characters);
+    } catch {
+      break;
+    }
+    if (r.source === 'invalid' || r.source === 'blocked') break;
+    const rule = r.source === 'rule' && r.ruleId !== undefined ? byId.get(r.ruleId) : undefined;
+    const deps: number[] = [];
+    if (rule) {
+      for (const k of shapeReads(screen, rule)) if (lastOn.has(k)) deps.push(lastOn.get(k)!);
+      const held = typeof rule.when?.holds === 'string' ? rule.when.holds : undefined;
+      for (const id of [rule.when?.item, held]) if (id !== undefined && lastGot.has(id)) deps.push(lastGot.get(id)!);
+      for (const spot of rule.when?.at ?? []) if (lastPlaced.has(spot)) deps.push(lastPlaced.get(spot)!);
+    }
+    const w = rule !== undefined && rule.do?.pick !== true && rule.do?.put !== true && changed(s, r.state);
+    depths.push(Math.max(0, ...deps.map((j) => depths[j]!)) + (w ? 1 : 0));
+    weighted.push(w);
+    for (const [k, v] of Object.entries(r.state.flags)) if (v === true && s.flags[k] !== true) lastOn.set(k, i);
+    if (r.state.hands !== undefined && r.state.hands !== s.hands) lastGot.set(r.state.hands, i);
+    for (const it of r.state.items) if (!s.items.includes(it)) lastGot.set(it, i);
+    for (const [ch, at] of Object.entries(r.state.at)) if (s.at[ch as CharacterId] !== at) lastPlaced.set(at, i);
+    s = r.state;
+  }
+  const layers = new Map<number, number>();
+  depths.forEach((d, i) => {
+    if (weighted[i]) layers.set(d, (layers.get(d) ?? 0) + 1);
+  });
+  const clickActs = solution.filter((a) => !(a.verb === 'move' && screen.spots[a.target]?.free === true));
+  return {
+    clicks: clickActs.length,
+    pickerClicks: clickActs.filter((a) => a.char === PICKER).length,
+    depth: Math.max(0, ...depths),
+    width: Math.max(0, ...layers.values()),
+    depths,
+  };
+}
+
+/** C6·C4(a)·노드 수 경고(CI 실패 아님, ADR-1031 2절 판정 칸). 노드 수는 모든 화면, C6·C4(a)는 `CHAIN_EXEMPT` 밖만 본다. */
+export function chainWarnings(screen: ScreenData, s: ChainShape, nodes: number): string[] {
+  const out: string[] = [];
+  if (nodes > NODE_WARN) out.push(`노드 ${nodes} > ${NODE_WARN}(maxStates 절반): 설계를 줄일지 Theo와 본다(ADR-1031 3절)`);
+  if (CHAIN_EXEMPT.includes(screen.id)) return out;
+  const tutorial = CHAIN_TUTORIAL.includes(screen.id);
+  const [lo, hi] = tutorial ? CLICKS_TUTORIAL : CLICKS_GENERAL;
+  if (s.clicks < lo || s.clicks > hi) out.push(`C6 클릭 ${s.clicks}: ${tutorial ? '튜토리얼' : '일반 화면'} ${lo}~${hi} 밖`);
+  if (tutorial) return out;
+  if (s.depth < DEPTH_MIN) out.push(`C6 의존 깊이 ${s.depth} < ${DEPTH_MIN}`);
+  if (s.width < WIDTH_MIN) out.push(`C6 한 층 폭 ${s.width} < ${WIDTH_MIN}`);
+  const [n, d] = PICKER_SHARE_MAX;
+  if (s.clicks > 0 && s.pickerClicks * d > s.clicks * n)
+    out.push(`C4(a) 쭉이 ${s.pickerClicks}/${s.clicks} = ${Math.round((100 * s.pickerClicks) / s.clicks)}% > ${Math.round((100 * n) / d)}%`);
+  return out;
+}
+
+export function formatShape(screen: ScreenData, s: ChainShape): string {
+  const pct = s.clicks > 0 ? Math.round((100 * s.pickerClicks) / s.clicks) : 0;
+  const exempt = CHAIN_EXEMPT.includes(screen.id) ? ' (CHAIN_EXEMPT: 경고 안 냄)' : '';
+  return `  모양 C6 클릭 ${s.clicks} 깊이 ${s.depth} 폭 ${s.width}, C4(a) 쭉이 ${s.pickerClicks}/${s.clicks} = ${pct}%${exempt}`;
+}
+
 export function formatChain(screen: ScreenData, c: ChainSummary): string {
   const who = Object.entries(c.stateChangers).map(([k, v]) => `${k}=${v}`).join(' ');
   const exempt = CHAIN_EXEMPT.includes(screen.id) ? ' (CHAIN_EXEMPT: C7만 검사)' : '';
@@ -302,6 +429,7 @@ export function checkScreen(screen: ScreenData, characters?: CharactersData, max
   );
   const req = requiredAbilitiesBoth(host, ['stretch', 'stomp', 'squeak'], maxStates);
   const chain = chainSummary(screen, characters);
+  const shape = chainShape(screen, characters);
   return {
     explore: full,
     damageWarnings: damageWarnings(full),
@@ -311,6 +439,8 @@ export function checkScreen(screen: ScreenData, characters?: CharactersData, max
     solutionProblems: replaySolution(screen, characters),
     chain,
     chainErrors: chainErrors(screen, chain),
+    shape,
+    chainWarnings: chainWarnings(screen, shape, full.stateCount),
     variantErrors: full.truncated ? [] : variantErrors(screen, flagSeen.values()),
   };
 }
@@ -332,6 +462,8 @@ export function formatReport(screen: ScreenData, r: ScreenReport): string {
   for (const p of r.solutionProblems) lines.push(`  solution: ${p}`);
   lines.push(formatChain(screen, r.chain));
   for (const p of r.chainErrors) lines.push(`  사슬: ${p}`);
+  lines.push(formatShape(screen, r.shape));
+  for (const w of r.chainWarnings) lines.push(`  경고(사슬 모양): ${w}`);
   for (const p of r.variantErrors) lines.push(`  변형: ${p}`);
   return lines.join('\n');
 }
