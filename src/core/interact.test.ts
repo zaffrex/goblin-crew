@@ -107,7 +107,7 @@ describe('기본 탭 동사 (설계 2절)', () => {
     const ctx = ctxFor(puzzleWith({}));
     const hook = { x: 162, y: 96 }; // 고리 box [150, 84, 24, 24] 중심
     const cases = [
-      ['jjuk', 'stretch', '柱のフックまでのばす'],
+      ['jjuk', 'stretch', '柱のフックにサオをのばす'],
       ['mukjik', 'stomp', '柱のフックをドスン'],
       ['ppik', 'squeak', '柱のフックにプピッ'],
     ] as const;
@@ -516,7 +516,7 @@ describe('라벨 문구 (설계 7절)', () => {
   const t = (id: string): string => (texts as Record<string, string>)[id] ?? id;
   it('동사: 대상 / 이름만 / 대상 없는 동사', () => {
     expect(labelText({ verb: 'climb', target: 'seesaw_right' }, 'magpie_nest', t)).toBe('シーソーの右端にのる');
-    expect(labelText({ verb: 'stretch', target: 'nest' }, 'magpie_nest', t)).toBe('カササギの巣までのばす');
+    expect(labelText({ verb: 'stretch', target: 'nest' }, 'magpie_nest', t)).toBe('カササギの巣にサオをのばす');
     expect(labelText({ verb: null, target: 'mukjik' }, 'magpie_nest', t)).toBe('ズッシー');
     expect(labelText({ verb: 'release', target: null }, 'magpie_nest', t)).toBe('手をはなす');
     expect(labelText({ verb: 'item', target: 'basket', item: 'item.shop_key' }, 'magpie_nest', t)).toBe('洗濯かごに店のカギを使う');
@@ -607,7 +607,7 @@ describe('쭉이 손 1칸 입력 (ADR-1031 4절 표)', () => {
     const p = holding();
     const at = mid(hs.hotspots.sock!.box);
     // 집기 전 같은 자리는 장대, 집은 뒤에는 그 자리가 바닥이 된다. 연출이 끝나면 엔진이 같은 커서 자리로 라벨을 다시 잰다(`main.ts`).
-    expect(labelText(resolveTap(ctxFor(empty, hs), ui('jjuk'), at, 0).label!, hs.id, tx)).toBe('靴下までのばす');
+    expect(labelText(resolveTap(ctxFor(empty, hs), ui('jjuk'), at, 0).label!, hs.id, tx)).toBe('靴下にサオをのばす');
     const r = resolveTap(ctxFor(p, hs), ui('jjuk'), at, 0);
     expect(r).toEqual({ kind: 'walk', to: at, label: { verb: 'walk', target: null, item: 'sock', held: true } });
     expect(labelText(r.label!, hs.id, tx)).toBe('靴下を持ってあるく');
