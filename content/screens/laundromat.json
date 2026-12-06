@@ -703,13 +703,6 @@
           { "fx": ["bee_text", "dryer_3"] },
           { "say": ["ppik", "laundromat.dryer_squeak"] }
         ]
-      },
-      "item": {
-        "show": [
-          { "anim": ["jjuk", "common.reach_wobble"] },
-          { "say": ["jjuk", ["laundromat.hands_full", "laundromat.hands_full_again"]] }
-        ],
-        "note": "ⓕ 물건을 든 채 건조기(2-3 #14·#40). 장난감(규칙 없음)으로 두려고 다른 대상과 달리 폴백이다. hintAbility가 없어 힌트 ② 셈도 없다"
       }
     },
     "soap_vending": {

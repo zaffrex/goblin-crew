@@ -2,7 +2,7 @@
 schema: 1
 id: 4c31dffc-1310-476b-b2d0-2144895c753c
 title: 쭉이가 든 물건이 안 맞으면 화면마다 규칙을 쓰지 않고 엔진 폴백 ② `item_held`(쭉이 전용 키)로 반응한다
-status: accepted
+status: superseded
 accepted_via: pr-merge
 decided_at: 2026-12-02
 owner: "@zaffrex"
