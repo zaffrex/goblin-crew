@@ -1,12 +1,14 @@
-# Checks the decision records a pull request adds or changes. It only reads, and it is informational: do not make it
-# a required check. The repository variable BEAKET_ENABLED turns it on; unset, or anything but "true", is off.
+# Two jobs, both read-only. `beaket-decisions` checks the form of the decision records a pull request changes and is
+# informational. `beaket-gate` is the required check on main (#1223, from 2026-12-07): it runs on every pull request so
+# that the check always exists, and it passes without doing anything when BEAKET_ENABLED is not "true".
+# The gate script is not the copy in .github/beaket/plugin/. It is fetched at a pinned commit of beaket/plugins
+# (tag v0.27.0) into $RUNNER_TEMP, outside the checkout, and its SHA-256 is checked before it runs.
 name: Beaket decisions
 on:
   pull_request:
-    paths: ["decisions/**"]
 permissions: {}
 jobs:
-  check:
+  beaket-decisions:
     if: vars.BEAKET_ENABLED == 'true'
     runs-on: ubuntu-latest
     permissions:
@@ -15,7 +17,48 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
+          fetch-depth: 0
       - uses: actions/setup-node@v7
         with:
           node-version: 22
-      - run: node .github/beaket/plugin/beaket.mjs check decisions
+      - name: Check changed decision records
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          if git diff --name-only "origin/${BASE_REF}...HEAD" | grep -q '^decisions/'; then
+            node .github/beaket/plugin/beaket.mjs check decisions
+          else
+            echo "No change under decisions/, nothing to check."
+          fi
+  beaket-gate:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    env:
+      BEAKET_ENABLED: ${{ vars.BEAKET_ENABLED }}
+      BEAKET_PLUGINS_COMMIT: b2df18316a0f0330e5d7af85099fcd5dd771bea7
+      BEAKET_MJS_SHA256: 0eec9efed2a53f6208f628db3205f3a8c968b4f419c57649a00d9b943c34d518
+    steps:
+      - name: Skipped (BEAKET_ENABLED is not true)
+        if: env.BEAKET_ENABLED != 'true'
+        run: echo "BEAKET_ENABLED is not true, so the gate does not run. Passing."
+      - uses: actions/checkout@v7
+        if: env.BEAKET_ENABLED == 'true'
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@v7
+        if: env.BEAKET_ENABLED == 'true'
+        with:
+          node-version: 22
+      - name: Fetch gate script at the pinned commit and verify it
+        if: env.BEAKET_ENABLED == 'true'
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/beaket.mjs" \
+            "https://raw.githubusercontent.com/beaket/plugins/${BEAKET_PLUGINS_COMMIT}/plugins/beaket/bin/beaket.mjs"
+          echo "${BEAKET_MJS_SHA256}  $RUNNER_TEMP/beaket.mjs" | sha256sum -c -
+      - name: Gate
+        if: env.BEAKET_ENABLED == 'true'
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: node "$RUNNER_TEMP/beaket.mjs" gate --base "origin/${BASE_REF}" | tee -a "$GITHUB_STEP_SUMMARY"; exit "${PIPESTATUS[0]}"
