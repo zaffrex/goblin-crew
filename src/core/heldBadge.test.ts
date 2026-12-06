@@ -6,9 +6,9 @@ import texts from '../../content/text/ja.json';
 import laundromatSheet from '../../public/scenes/laundromat-objects.json';
 import jjukJson from '../../public/sprites/jjuk-base.json';
 import { createFirstNotes, currentNote, noteHover, notePicked, SWITCH_NOTE_TICKS } from './firstNotes';
-import { createHeldWatch, heldBadgeLit, heldBadgeLook, putHintBlink, settledHands, watchHeld } from './heldBadge';
+import { createHeldWatch, heldBadgeLit, heldBadgeLook, putHintBlink, settledHands, watchHands, watchHeld } from './heldBadge';
 import type { HitBox } from './hit';
-import { CHAR_SLOTS, GOAL_ZONE, HELD_BADGE_LIT_TICKS, HELD_BADGE_ZONE, heldBadgeBox, HUD_AREA, pickedText, PUT_HINT_BLINK_TICKS } from './hud';
+import { CHAR_SLOTS, GOAL_ZONE, HELD_BADGE_LIT_TICKS, HELD_BADGE_ZONE, heldBadgeBox, HUD_AREA, pickedText, PUT_HINT_BLINK_TICKS, putDoneText } from './hud';
 import type { Action, CharactersData, ScreenData } from './puzzle/types';
 import { carried, createScene, isBusy, runAction, sceneTick, type SceneData, type SceneState } from './scene';
 import { carriedFrame, parseSceneArt, pictureOf, objectOf, type SceneArtMeta } from './sceneArt';
@@ -158,6 +158,63 @@ describe('watchHeld: 실제 빨래방 정답 길', () => {
     expect(all).toEqual(['hanger', 'coin', 'key']);
     expect(s.cleared).toBe(true);
     expect(w.badge).toBeNull();
+  });
+
+  /** `play`와 같되 `watchHands`로 내려놓기 알림(#1243 묶음 8)도 모은다. */
+  function playHands(s: SceneState, w: ReturnType<typeof createHeldWatch>, a: Action): { picked: string[]; put: { item: string; tick: number }[]; badgeGoneAt: number | null } {
+    runAction(data, s, a, null);
+    const picked: string[] = [];
+    const put: { item: string; tick: number }[] = [];
+    let badgeGoneAt: number | null = null;
+    const had = w.badge;
+    for (let n = 0; n < 5000 && (n === 0 || isBusy(s)); n++) {
+      sceneTick(data, s);
+      const c = watchHands(w, carried(data, s)?.item ?? null, settledHands(s), s.tick, s.placed);
+      if (had !== null && w.badge === null && badgeGoneAt === null) badgeGoneAt = s.tick;
+      if (c.picked) picked.push(c.picked);
+      if (c.put) put.push({ item: c.put, tick: s.tick });
+    }
+    expect(isBusy(s)).toBe(false);
+    return { picked, put, badgeGoneAt };
+  }
+
+  it('내려놓기 알림: 동전을 바닥에 놓으면 손이 비는 틱에 한 번, 다시 집으면 집기 알림. 까치에 주면(R6 take) 없음', () => {
+    const s = createScene(data);
+    const w = createHeldWatch(s);
+    const coinPick = solution.findIndex((a) => a.verb === 'stretch' && a.target === 'coin');
+    for (const a of solution.slice(0, coinPick + 1)) playHands(s, w, a);
+    expect(s.puzzle.hands).toBe('coin');
+
+    const down = playHands(s, w, { char: 'jjuk', verb: 'item', item: 'coin', target: 'coin' });
+    expect(s.puzzle.hands).toBeUndefined();
+    expect(down.picked).toEqual([]);
+    expect(down.put.map((p) => p.item)).toEqual(['coin']);
+    expect(down.badgeGoneAt).not.toBeNull();
+    // 배지가 사라지는 틱과 18틱 안(집기와 같은 결: 그림 먼저, 글은 손 확정 때).
+    expect(Math.abs(down.put[0]!.tick - down.badgeGoneAt!)).toBeLessThanOrEqual(18);
+
+    const again = playHands(s, w, solution[coinPick]!);
+    expect(again.picked).toEqual(['coin']);
+    expect(again.put).toEqual([]);
+
+    const give = playHands(s, w, solution[coinPick + 1]!);
+    expect(s.puzzle.hands).toBeUndefined();
+    expect(give.put).toEqual([]);
+    expect(give.picked).toEqual([]);
+  });
+
+  it('정답 길 끝까지 내려놓기 알림 0(정답 길은 놓지 않고 다 take로 쓴다)', () => {
+    const s = createScene(data);
+    const w = createHeldWatch(s);
+    const puts = solution.flatMap((a) => playHands(s, w, a).put.map((p) => p.item));
+    expect(puts).toEqual([]);
+    expect(s.cleared).toBe(true);
+  });
+
+  it('putDoneText: 글 키가 없으면 null(지금 ja.json에는 없음 → 화면 변화 0), 있으면 이름을 채운다', () => {
+    expect(putDoneText('100円', t)).toBeNull();
+    const withKey = (id: string): string => (id === 'ui.put_done' ? '{item}をおろした' : t(id));
+    expect(putDoneText('100円', withKey)).toBe('100円をおろした');
   });
 
   it('새 판은 시작 손을 적어 둬서 첫 틱에 알림이 안 뜬다', () => {

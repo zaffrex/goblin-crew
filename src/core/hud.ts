@@ -225,6 +225,15 @@ export function pickedText(name: string, t: Text): string | null {
   return s === 'ui.picked' ? null : fill(s, { item: name });
 }
 
+/**
+ * 내려놓기 알림 `{item}をおろした`(#1243 묶음 8: 놓였는데 조용해서 실패한 줄 앎). 집기 알림과 같은 자리·시간.
+ * 글 키(`ui.put_done`, 문구는 Kai)가 없으면 null(안 띄운다). 그래서 글이 들어오기 전에는 화면 변화 0이다.
+ */
+export function putDoneText(name: string, t: Text): string | null {
+  const s = t('ui.put_done');
+  return s === 'ui.put_done' ? null : fill(s, { item: name });
+}
+
 /** 데스크톱 호버 설명(대상 라벨 자리). 얼굴 칸 = 그 사람 특기 설명, `gauge` = 게이지 설명. */
 export function hudHoverText(id: HudId | 'gauge', t: Text): string {
   if (id === 'gauge') return t('ui.hud.gauge_hover');
