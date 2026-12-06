@@ -35,7 +35,9 @@ describe.each(['screens', 'characters'] as const)('세이브 ID 매니페스트:
     expect(
       gone,
       `세이브에 든 ${kind} ID가 콘텐츠에서 사라졌다: ${gone.join(', ')}. 이름을 되돌리거나, ` +
-        'SaveStore 마이그레이션 별칭을 같은 PR에 넣고 content/ids.json retired에 이유와 함께 옮긴다(ADR-0018 I2).',
+        'SaveStore 마이그레이션 별칭을 같은 PR에 넣고 content/ids.json retired에 이유와 함께 옮긴다(ADR-0018 I2). ' +
+        '단, order.json에 한 번도 안 들어간 초안 화면이면 매니페스트에서 빼기만 한다' +
+        '(?screen=·?playtest=1&order= 판은 세이브를 안 써서 그 ID를 담은 세이브가 없다, src/main.ts saveStore).',
     ).toEqual([]);
   });
 

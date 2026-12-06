@@ -30,6 +30,8 @@ links:
 ## 당시 상황과 제약
 - ADR-0065 8절은 `content/ids.json` 매니페스트와 비교를 정했지만 #67에서 구현되지 않았다(기록 1158166f 끝 줄).
 - `src/core/save/`는 이번에 바꾸지 않는다. 별칭 장치는 실제로 개명이 필요할 때 코어 PR로 만든다.
+- 그 코어 PR이 지킬 것(#1389 Ben 리뷰): 개명 별칭은 같은 버전 안 치환 장치가 아니라 **버전을 올리는 마이그레이션**(`schema.ts` `MIGRATIONS`, 예: v1→v2에서 `solvedScreens`·`checkpoint.screenId`·`checkpoint.activeCharacter`를 새 ID로 바꿈)으로 넣는다. 그래야 옛 세이브가 체인을 한 번만 탄다. `retired`의 옛 ID는 옛 세이브가 남아 있는 동안 지우지 않는다(테스트 "다시 생기면 실패"가 그 자리를 지킨다). 같은 PR에 "`retired` 키 → 치환 대상 새 ID가 매니페스트에 있음" 검사를 더한다.
+- 배포 순서(`order.json`)에 한 번도 안 들어간 초안 화면은 `?screen=`·`?playtest=1&order=`로만 열리고 그 판은 세이브를 안 쓴다(`src/main.ts` `saveStore`, `usesSave`). 그래서 초안을 지우거나 이름을 바꿀 때는 `retired` 없이 매니페스트에서 빼기만 한다. 실패 메시지가 이걸 알려 준다.
 
 ## 검토했지만 택하지 않은 안
 - I2 원문 목록 그대로(플래그·아이템·서는 자리 포함): 위 이유로 뺌.
