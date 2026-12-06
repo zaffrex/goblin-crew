@@ -2,7 +2,7 @@
 schema: 1
 id: ff3c61eb-a9bb-4c5a-80ee-e8f6aac10e13
 title: ADR-0761 H5 "담백한 판"은 결과를 알리는 가장 짧은 성공 줄을 포함하고, 덧붙인 농담 줄·글자 fx는 1.5초 안에 센다
-status: accepted
+status: superseded
 accepted_via: pr-merge
 decided_at: 2026-12-02
 owner: "@zaffrex"
