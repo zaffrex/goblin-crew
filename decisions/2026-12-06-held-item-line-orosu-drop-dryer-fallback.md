@@ -2,7 +2,7 @@
 schema: 1
 id: 426e72e9-d634-4410-bfd5-e6274a401cb1
 title: 쭉이 든 물건 안 맞음 글은 첫 줄에 `おろさな`를 넣고, 빨래방 고장 건조기의 화면 폴백 ①을 지워 엔진 폴백 ②로 모은다
-status: accepted
+status: superseded
 accepted_via: pr-merge
 decided_at: 2026-12-06
 owner: "@zaffrex"
