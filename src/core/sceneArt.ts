@@ -117,6 +117,12 @@ export interface SceneAnim extends Timed {
    * 늘 `front`(사람 위). 메타에는 anim에만 적고 갈래는 `animOf`가 물려받게 한다. 외곽선·덮개·말풍선 상자에서 빠진다.
    */
   anchor?: SceneAnchor;
+  /**
+   * 붙든 마지막 칸에서 말풍선이 단서로 피할 작은 상자들(19절 개정 18, #1353): 화면 좌표 [x, y, w, h]. `hold` anim만 둔다.
+   * 재생 중에는 안 쓰고, 끝나서 붙들고 있는 동안만 `SceneDraws.keeps`에 들어간다(대사는 anim이 끝난 뒤 뜬다).
+   * 메타에는 anim에만 적고 갈래는 `animOf`가 물려받게 한다. 빌드가 마지막 칸 상자(갈래 포함) 안인지 본다.
+   */
+  keep?: [number, number, number, number][];
 }
 
 export interface SceneAnchor {
@@ -242,6 +248,11 @@ export function parseSceneArt(raw: unknown): SceneArtMeta {
   const charIds: readonly string[] = CHARACTERS.map((c) => c.id);
   for (const [name, a] of Object.entries(m.anims)) {
     if (a.hold !== undefined && a.hold !== true) fail(`anims['${name}'].hold: true만 쓴다`);
+    if (a.keep !== undefined) {
+      const ok = a.hold === true && a.anchor === undefined && Array.isArray(a.keep) && a.keep.length > 0
+        && a.keep.every((b) => Array.isArray(b) && b.length === 4 && b.every(isInt) && b[2]! > 0 && b[3]! > 0);
+      if (!ok) fail(`anims['${name}'].keep: hold 그림 anim(머리 위 아님)의 [x, y, w, h] 정수 상자 목록`);
+    }
     if (a.anchor !== undefined) {
       const an = a.anchor as Partial<SceneAnchor> | undefined;
       if (!isObj(an) || !charIds.includes(an.char as string) || an.point !== 'head') fail(`anims['${name}'].anchor`);
@@ -253,6 +264,7 @@ export function parseSceneArt(raw: unknown): SceneArtMeta {
       const okMs = Array.isArray(a.ms) && a.ms.length === 1 && isInt(a.ms[0]) && a.ms[0] > 0;
       if (!okMs || !Array.isArray(a.frames) || a.frames.length !== 0 || a.variants !== undefined || a.tilt !== undefined) fail(`anims['${name}']: 효과 anim 모양`);
       if (typeof a.mode !== 'string' || !SCENE_FX[fxName]!.play.includes(a.mode)) fail(`anims['${name}'].mode`);
+      if (a.keep !== undefined) fail(`anims['${name}'].keep: 효과 anim은 keep을 못 둔다`);
       layer(a.layer, `anims['${name}']`);
       continue;
     }
@@ -264,6 +276,7 @@ export function parseSceneArt(raw: unknown): SceneArtMeta {
     for (const [j, v] of (a.variants ?? []).entries()) {
       timed(v, `anims['${name}'].variants[${j}]`);
       if (v.hold !== undefined) fail(`anims['${name}'].variants[${j}].hold: hold는 anim에만 적는다`);
+      if (v.keep !== undefined) fail(`anims['${name}'].variants[${j}].keep: keep은 anim에만 적는다`);
       if (v.anchor !== undefined) fail(`anims['${name}'].variants[${j}].anchor: anchor는 anim에만 적는다`);
       if (a.anchor !== undefined && v.layer !== 'front') fail(`anims['${name}'].variants[${j}]: 머리 위 anim 갈래는 front`);
       layer(v.layer, `anims['${name}'].variants[${j}]`);
@@ -306,13 +319,15 @@ export function pictureOf<P>(o: { default: P; states?: (P & { when: When })[] },
 
 /**
  * `[대상, 이름]` anim → 그 물건과 고른 갈래. 시트에 없으면 null. 갈래는 anim 직전 보이는 플래그로 고른다(4-1절).
- * 갈래는 anim의 `hold`를 물려받는다(13절).
+ * 갈래는 anim의 `hold`·`anchor`·`keep`을 물려받는다(13절·16절·19절).
  */
 export function animOf(meta: SceneArtMeta, target: string, name: string, flags: Flags): { object: string; anim: SceneAnim } | null {
   const a = meta.anims[`${target}.${name}`];
   if (!a || a.object === null) return null;
   const v = a.variants?.find((x) => matches(x.when, flags));
-  return { object: a.object, anim: v ? (a.hold || a.anchor ? { ...v, ...(a.hold ? { hold: true as const } : {}), ...(a.anchor ? { anchor: a.anchor } : {}) } : v) : a };
+  if (!v) return { object: a.object, anim: a };
+  const inherited = { ...(a.hold ? { hold: true as const } : {}), ...(a.anchor ? { anchor: a.anchor } : {}), ...(a.keep ? { keep: a.keep } : {}) };
+  return { object: a.object, anim: Object.keys(inherited).length ? { ...v, ...inherited } : v };
 }
 
 /** anim 하나의 busy 길이(60Hz 틱, ms 합을 올림). 5절: 시트에 있는 anim은 이 길이가 그 이벤트의 busy 길이다. */
@@ -358,7 +373,7 @@ export interface SceneDraws {
   props: { key: string; frame: number; prop: string; layer: Layer; ms: number }[];
   /**
    * 말풍선 keep 상자(19절, 개정 16): 멈춘 모습 줄에 `keep`이 있는 물건마다. `frame`은 그 물건이 그린 칸(옮김 기준)이다.
-   * `props`와 같은 조건(anim·붙듦·안 그림·`absent`이면 없음)이다.
+   * `props`와 같은 조건(anim·붙듦·안 그림·`absent`이면 없음)이다. 단 붙든 `hold` anim에 `keep`이 있으면 그 칸 상자를 낸다(개정 18).
    */
   keeps?: { key: string; ids: readonly string[]; frame: number; boxes: readonly [number, number, number, number][] }[];
 }
@@ -458,6 +473,8 @@ export function sceneDraws(meta: SceneArtMeta, view: SceneView): SceneDraws {
     if (p) {
       frame = timedFrame(p.anim, p.ms, false);
       out[p.anim.layer].push(frame);
+      // 19절 개정 18(#1353): 붙든 마지막 칸의 keep. 재생·겹침 중이면 `artNow`가 그쪽을 먼저 주므로 여기 안 온다.
+      if (p.anim.keep !== undefined && p === view.held?.[o.key]) out.keeps!.push({ key: o.key, ids: o.ids, frame, boxes: p.anim.keep });
     } else {
       const pic = pictureOf(o, view.flagsOf(o.key));
       if (pic.frame === null || view.absent?.(o.key)) {
@@ -553,6 +570,15 @@ export function carriedFrame(meta: SceneArtMeta, item: string, flagsOf: (objectK
   const o = objectOf(meta, item);
   const p = o ? pictureOf(o, flagsOf(o.key)) : null;
   return p ? (p.carry ?? p.frame ?? null) : null;
+}
+
+/**
+ * 든 물건 그림 상자(19절 개정 18, #1353): 장대 끝에 얹은 칸(`carriedPlace`) 그대로. 말풍선 keep 상자에 단서 무게로 넣는다.
+ * 화자가 쭉이 자신이어도 넣는다(`サオがふさがってる`가 장대 끝 100엔을 덮지 않게, 빨래방 v3 묶음 7-3). 칸이 시트에 없으면 null.
+ */
+export function carriedKeepBox(meta: SceneArtMeta, place: { frame: number; x: number; y: number } | null): HitBox | null {
+  const f = place ? meta.frames[place.frame] : undefined;
+  return place && f ? { left: place.x, top: place.y, width: f.src[2], height: f.src[3] } : null;
 }
 
 /** 든 물건 모습 줄의 성질 효과(18절, 개정 15). 장대 끝 칸(`carriedFrame`) 상자에 얹는다. 없으면 null. */
