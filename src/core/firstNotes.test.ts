@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import texts from '../../content/text/ja.json';
 import magpie from '../../content/screens/magpie_nest.json';
 import fountain from '../../content/screens/park_fountain.json';
-import { createFirstNotes, currentNote, GAUGE_NOTE_TICKS, labelKey, noteAction, noteGauge, noteHover, noteStood, noteSwitch, noteSwitched, noteTap, selectLabelText, standLabel, standSelect, SWITCH_NOTE_TICKS } from './firstNotes';
+import { createFirstNotes, currentNote, GAUGE_NOTE_TICKS, labelKey, noteAction, noteGauge, noteHover, notePicked, noteShowing, noteStood, noteSwitch, noteSwitched, noteTap, selectLabelText, standLabel, standSelect, SWITCH_NOTE_TICKS } from './firstNotes';
 import { labelText } from './interact';
 import { initialState, step } from './puzzle/step';
 import type { Action, PuzzleState, ScreenData } from './puzzle/types';
@@ -305,5 +305,31 @@ describe('전환 알림 `{name}に交代` (#692, #603 7·8회차)', () => {
     expect(labelKey(null)).toBe('');
     expect(labelKey({ verb: null, target: 'mukjik' })).not.toBe(labelKey({ verb: null, target: 'ppik' }));
     expect(labelKey({ verb: 'item', target: 'nest', item: 'a' })).not.toBe(labelKey({ verb: 'item', target: 'nest', item: 'b' }));
+  });
+});
+
+describe('noteShowing: 노트에 묶인 그림(놓인 물건 테두리 #1243 ④)', () => {
+  it('마우스: 0.8초 동안만, 다른 대상 호버나 탭이면 바로 꺼진다', () => {
+    const n = createFirstNotes(10, 'jjuk');
+    notePicked(n, '100円をおろした', 100, false, 'a');
+    const note = n.note;
+    expect(noteShowing(n, note, 100)).toBe(true);
+    expect(noteShowing(n, note, 100 + SWITCH_NOTE_TICKS - 1)).toBe(true);
+    // currentNote가 아직 안 지웠어도 시간은 여기서 본다.
+    expect(noteShowing(n, note, 100 + SWITCH_NOTE_TICKS)).toBe(false);
+    noteHover(n, 'b');
+    expect(noteShowing(n, note, 101)).toBe(false);
+  });
+
+  it('터치: 다음 탭까지. 다른 글로 바뀌면 옛 노트는 꺼진 것', () => {
+    const n = createFirstNotes(10, 'jjuk');
+    notePicked(n, '100円をおろした', 100, true, null);
+    const note = n.note;
+    expect(noteShowing(n, note, 100_000)).toBe(true);
+    noteTap(n);
+    expect(noteShowing(n, note, 100)).toBe(false);
+    notePicked(n, '100円をおろした', 200, true, null);
+    expect(noteShowing(n, note, 200)).toBe(false);
+    expect(noteShowing(n, null, 200)).toBe(false);
   });
 });
