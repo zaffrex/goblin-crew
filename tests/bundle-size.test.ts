@@ -22,7 +22,7 @@ function firstScreenFiles(): string[] {
     if (seen.has(f)) continue;
     seen.add(f);
     const code = readFileSync(join(outDir, f), 'utf8');
-    // 정적 import만 따라간다(동적 import(...)는 첫 화면이 아니다).
+    // 정적 import만 따라간다(동적 import(...)는 첫 화면이 아니다). `from` 없는 side-effect import는 못 읽지만 modulepreload 링크가 잡아 준다.
     for (const m of code.matchAll(/(?:^|[;}\s])(?:import|export)[^;'"()]*?from\s*["']\.\/([^"']+\.js)["']/g)) {
       queue.push(`assets/${m[1]}`);
     }
@@ -32,7 +32,14 @@ function firstScreenFiles(): string[] {
 
 describe('initial JS gzip budget (ADR-0004 9)', () => {
   it('first-screen JS stays within 100KB gzip', async () => {
-    await build({ logLevel: 'silent', build: { outDir, emptyOutDir: true, sourcemap: false } });
+    // vitest는 NODE_ENV=test라 그대로 build()하면 import.meta.env.DEV가 true로 박힌다. 배포본과 같게 맞춘다.
+    const prevEnv = process.env.NODE_ENV;
+    process.env.NODE_ENV = 'production';
+    try {
+      await build({ logLevel: 'silent', build: { outDir, emptyOutDir: true, sourcemap: false } });
+    } finally {
+      process.env.NODE_ENV = prevEnv;
+    }
     const files = firstScreenFiles();
     expect(files.length).toBeGreaterThan(0);
     const total = files.reduce((n, f) => n + gzipSync(readFileSync(join(outDir, f))).length, 0);
