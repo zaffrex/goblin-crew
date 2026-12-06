@@ -6,7 +6,7 @@
 
 ## 한눈에
 - **M1**: 11/22 통과, 닫음([#257](https://github.com/zaffrex/goblin-crew/issues/257)). 후속 #736 닫힘. 진마씨 우려 "웃긴 순간 별로 없었다" → M2 플래닝 안건 1 → **ADR-0761 머지**(#784 #787, 정답 길 웃긴 박자, 클리어 연출 8초 안·`park_fountain` 12초 예외).
-- **빨래방 v3 = #1181 (p0)**: 묶음 1~8 경과는 [v3 log](status-log/2026-12-01_laundromat-v3.md). 진마씨 12/6 09:58 **Ⓑ**([기록](../decisions/2026-12-06-laundromat-v3-bundle7-ceo-b.md)) → 묶음 8 불통과 1/3(세 회차 다 "든 옷걸이 놓기", [판정](https://github.com/zaffrex/goblin-crew/issues/1243#issuecomment-7453596949)) → 더 안 고침. **12/8(화) 요청**: 초안·조건 4개 [#1243](https://github.com/zaffrex/goblin-crew/issues/1243#issuecomment-7454843115), 답 전 판 머지 멈춤 #1379. 답 뒤 L1 한 묶음: 놓기 신호(#1378 알림·Luna 테두리 새 칸 0)·다시 볼 조건 48b13c56·8c75f12c·#1376 글.
+- **빨래방 v3 = #1181 (p0)**: 묶음 1~8 경과는 [v3 log](status-log/2026-12-01_laundromat-v3.md). 진마씨 12/6 09:58 **Ⓑ**([기록](../decisions/2026-12-06-laundromat-v3-bundle7-ceo-b.md)) → 묶음 8 불통과 1/3(세 회차 다 "든 옷걸이 놓기", [판정](https://github.com/zaffrex/goblin-crew/issues/1243#issuecomment-7453596949)) → 더 안 고침. **12/8(화) 요청**: 초안·조건 4개 [#1243](https://github.com/zaffrex/goblin-crew/issues/1243#issuecomment-7454843115), 답 전 판 머지 멈춤 #1379. 답 뒤 L1 한 묶음: 놓기 신호(#1378 알림·Luna 테두리 새 칸 0)·다시 볼 조건 48b13c56·#1376 + 8-3 두 줄 글(8c75f12c는 진마씨도 헷갈리면만).
 - **M2** ([milestone/3](https://github.com/zaffrex/goblin-crew/milestone/3), 회의록 [m2-planning](../meetings/2026-11-22-m2-planning.md)): 기본 링크가 **늘 최신 main**이고([기록](../decisions/2026-11-22-default-link-always-latest.md)) 쿼리 없이 화면 1 → 2 → 3(회색 `laundromat`)으로 이어진다(#789, 배포 `7298410`). 임시 순서는 #764 그림 뒤 회의록 순서로 되돌림([기록](../decisions/2026-11-22-default-link-interim-order.md), Luna 한 줄 PR).
 - **화면 2 `park_fountain`**: 진마씨 11/24 **뻔함, 웃긴 곳 0** → 멈춤. 진마씨 A "스테이지 3은 획기적 아이디어로"([기록](../decisions/2026-11-24-stage2-stop-stage3-breakthrough.md)) → **B「거꾸로 도는 건조기」**([기록](../decisions/2026-11-24-stage3-candidate-b.md)) → 설계 #900. 경과: [status-log](status-log/2026-11-21_park_fountain.md), 기준 [기록](../decisions/2026-11-22-puzzle-unexpected-but-obvious.md). Mia는 이슈 **본문만** 본다 → 회차 지시는 본문 "이번 회차" 절에만.
 - **Kai** 정기 실행(#965, KST 3·9·15·21시). 지난 경과·닫힌 줄: [status-log](status-log/2026-11-24_laundromat.md).
@@ -70,7 +70,7 @@
 - 막힌 팀원 없음. 워크플로 PR 진마씨 Approve는 `zaffrex` 계정이어야 센다(`jihnma` 승인은 안 셈, #1162·#1169 12/2). PM은 `workflow_dispatch` 403이라 수동 실행 불가, 늦은 역할은 GitHub 토큰으로 부른다(#978).
 - 리뷰 게이트는 줄 맨 앞 `✅ 승인`만 센다. `리뷰 ✅ 승인`처럼 앞에 글이 붙으면 안 셈(#948, Ben 11/25).
 - Kai는 `[[puzzle]]` 토큰으로 깨어난다(#902, 11/24). 설계 리뷰 왕복이 길면 루프 방지가 걸리니 고칠 줄은 한 코멘트에 묶는다. Mia는 아직 qa 토큰으로는 안 깨어난다. #601 `role:qa` 라벨을 떼었다 붙여서 부른다.
-- p2(진마씨 요청 글 "알고 있는 것"으로): 첫 물벼락 이유 모름, 관리실 옆 소품 3개 헛걸음 약 8클릭(진마씨 플레이에서도 나오면 반응 핫스팟 1개), 휴대폰 말풍선 얼굴 가림(+ 빨래방 도둑질 줄 1.8초 동안 까치 머리 덮임, Luna #1323. 고칠 안 A `keep` / B 줄 뒤로는 Luna 일본어 글꼴 재측정 뒤 PM), 게이지 문구 짧음.
+- p2(진마씨 요청 글 "알고 있는 것"으로): 첫 물벼락 이유 모름, 관리실 옆 소품 3개 헛걸음 약 8클릭(진마씨 플레이에서도 나오면 반응 핫스팟 1개), 휴대폰 말풍선 얼굴 가림(+ 빨래방 도둑질 줄 1.8초 동안 까치 머리 덮임. #1318은 C로 정함: 무게 안 바꾸고 요청 글 한 줄, 진마씨도 화자 헷갈리면 다시 봄), 게이지 문구 짧음.
 
 ## 열린 질문
 - 정식 이름 상표 조사는 L3 런칭 전까지 noindex로 보류. 고무 닭 소품도 같이 확인(ADR-0003)
