@@ -1,0 +1,6 @@
+{
+  "note": "세이브 v1에 들어가는 ID 매니페스트(ADR-0018 I2, ADR-0065 8절). 여기 있는 ID는 지우거나 이름을 바꾸지 않는다. 검사: tests/content/save-ids.test.ts",
+  "screens": ["laundromat", "magpie_nest", "park_fountain"],
+  "characters": ["jjuk", "mukjik", "ppik"],
+  "retired": {}
+}
