@@ -16,7 +16,7 @@ import { drawnByShape, frameNudges, fxNudges, particleFx, shapeParticles, type N
 import type { HitBox } from './core/hit';
 import { cutCenter } from './core/cutPlace';
 import { cardFacePx, cardInput, cardPointer, cardRowGapPx, cardReady, cardText, cardTick, cardTight, createStartCard, entryCardKind, reopenCard, type CardKind } from './core/startCard';
-import { createFirstNotes, currentNote, labelKey, noteAction, noteGauge, noteHover, notePicked, noteStood, noteSwitch, noteSwitched, noteTap, noteWalkDone, noteWalkSkipped, noteWalkStart, noteWalkTap, selectLabelText, standLabel, standSelect } from './core/firstNotes';
+import { createFirstNotes, currentNote, labelKey, noteShowing, noteAction, noteGauge, noteHover, notePicked, noteStood, noteSwitch, noteSwitched, noteTap, noteWalkDone, noteWalkSkipped, noteWalkStart, noteWalkTap, selectLabelText, standLabel, standSelect, type FirstNotes } from './core/firstNotes';
 import { createHeldWatch, heldBadgeLook, settledHands, watchHands, type HeldWatch } from './core/heldBadge';
 import { cutFontPx, firstSwitchText, GAUGE_BAND, GAUGE_SEGS, GAUGE_TRACK, GOAL_AT, goalMaxWidthPx, heldBadgeBox, HUD_AREA, hudHoverText, pickedText, putDoneText, hudTagFontPx, hudTags, hudTagTight, LABEL_BOTTOM, labelFontPx, switchText, type HudId } from './core/hud';
 import { hotspotNameId, labelText, resolveTap, type Label } from './core/interact';
@@ -259,6 +259,11 @@ let hoverHud: HudId | 'gauge' | null = null;
 const notes = createFirstNotes(session.scene.shownGauge, session.scene.ui.active);
 /** 든 물건 배지·집기 알림의 때(설계 6-4-6a절, #1098). 판(장면)이 바뀌면 새로 만든다(`pollHeld`). */
 let heldWatch: { scene: SceneState; w: HeldWatch } = { scene: session.scene, w: createHeldWatch(session.scene) };
+/**
+ * 놓인 물건 테두리(#1243 ④, 새 칸 0): 내려놓기 알림을 띄운 노트와 그 물건. 그 노트가 떠 있는 동안(`noteShowing`)만
+ * 물건을 호버 외곽선 판으로 그린다. 알림과 켜고 끄는 조건이 하나라서, 글 키 `ui.put_done`이 없으면 테두리도 없다.
+ */
+let putLit: { scene: SceneState; item: string; note: NonNullable<FirstNotes['note']> } | null = null;
 /** 마지막 마우스 자리(내부 좌표). busy가 풀리면 여기로 호버 라벨을 다시 잰다(6-4-1a절). 터치 탭이 오면 지운다. */
 let lastMouse: Point | null = null;
 /** 지난 틱에 busy였나. busy가 풀린 첫 틱을 알아본다. */
@@ -604,6 +609,8 @@ function pollHeld(): void {
   // 내려놓기도 같은 시간 규칙이라 `notePicked`를 같이 쓴다(마우스 0.8초, 터치 다음 탭까지).
   const hoverKey = lastMouse && !isBusy(scene) ? labelKey(hoverLabel) : null;
   notePicked(notes, text, scene.tick, lastTapTouch, hoverKey);
+  // 내려놓기 알림이 실제로 떴으면(다른 안내가 떠 있으면 안 덮는다) 그 노트에 놓인 물건 테두리를 묶는다.
+  if (put !== null && notes.note?.text === text) putLit = { scene, item: put, note: notes.note };
 }
 
 /**
@@ -894,6 +901,10 @@ function render(): void {
     draws = liftPlaced(art.meta, sceneDraws(art.meta, { ...view, loopStarts: s.loopClock }), Object.keys(scene.placed));
   }
   const lit = draws ? litFrames(art!.meta, draws, litTarget) : new Set<number>();
+  // 놓인 물건 테두리(#1243 ④): 내려놓기 알림이 떠 있고 물건이 아직 바닥에 있을 때만. `lit`(호버·선택)과 따로 둬서
+  // 아래 임시 상자 테두리 판정(`lit.size`)은 그대로다.
+  const putItem = putLit && putLit.scene === scene && noteShowing(notes, putLit.note, scene.tick) && Object.hasOwn(scene.placed, putLit.item) ? putLit.item : null;
+  const shownLit = draws && putItem ? new Set([...lit, ...litFrames(art!.meta, draws, putItem)]) : lit;
   // 내려놓은 물건(ADR-1031 4절): 시트 칸을 놓인 자리로 옮긴다. 임시 상자는 `sceneLayout`이 이미 옮긴 상자라 위 `nudges`만 쓴다.
   const shifts = art ? placedShifts(art.meta, scene.placed, (k) => shownFlags(scene, k)) : {};
   for (const [id, n] of Object.entries(nudges)) {
@@ -904,7 +915,7 @@ function render(): void {
   const nudged = draws ? frameNudges(art!.meta, draws, { ...nudges, ...shifts }) : new Map<number, Nudge>();
   // 효과 자리(형식 기록 11절)는 적힌 순서 그 자리에서 입자를 그린다. 배경이 없으면(9절 폴백) 효과도 그리지 않는다.
   for (const f of draws?.back ?? []) {
-    if (typeof f === 'number') drawSceneFrame(ctx, art!, f, lit.has(f), nudged.get(f));
+    if (typeof f === 'number') drawSceneFrame(ctx, art!, f, shownLit.has(f), nudged.get(f));
     else if (bgDrawn) drawSceneFx(ctx, f);
   }
   // 성질 효과(형식 기록 18절, 개정 15): 같은 층 그림을 다 그린 뒤 그 칸 상자(옮김 반영)에 얹는다.
@@ -939,7 +950,7 @@ function render(): void {
   const handAt = hand?.at ? carriedPlace(art!.meta, hand.item, (k) => shownFlags(scene, k), hand.at) : null;
   for (const it of items) {
     if (it.char === undefined) {
-      drawSceneFrame(ctx, art!, it.frame!, lit.has(it.frame!), nudged.get(it.frame!));
+      drawSceneFrame(ctx, art!, it.frame!, shownLit.has(it.frame!), nudged.get(it.frame!));
       continue;
     }
     const id = it.char;
@@ -965,7 +976,7 @@ function render(): void {
       if (prop && hf) drawPropFx(ctx, prop, { left: handAt.x, top: handAt.y, width: hf.src[2], height: hf.src[3] }, artView?.clockMs ?? 0);
     }
   }
-  for (const f of draws?.front ?? []) drawSceneFrame(ctx, art!, f, lit.has(f), nudged.get(f));
+  for (const f of draws?.front ?? []) drawSceneFrame(ctx, art!, f, shownLit.has(f), nudged.get(f));
   drawProps('front');
   // 머리 위 칸(형식 기록 16절, #901): 그 캐릭터 얼굴 상자 위 가운데 기준, 왼쪽을 보면 뒤집는다. 사람·front 위.
   // 같은 자리를 말풍선 keep 상자로도 쓴다(#947).
