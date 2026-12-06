@@ -5,7 +5,7 @@ import laundromatJson from '../../content/screens/laundromat.json';
 import texts from '../../content/text/ja.json';
 import laundromatSheet from '../../public/scenes/laundromat-objects.json';
 import jjukJson from '../../public/sprites/jjuk-base.json';
-import { createFirstNotes, currentNote, noteHover, notePicked, SWITCH_NOTE_TICKS } from './firstNotes';
+import { createFirstNotes, currentNote, noteHover, notePicked, noteSwitched, SWITCH_NOTE_TICKS } from './firstNotes';
 import { createHeldWatch, heldBadgeLit, heldBadgeLook, putHintBlink, settledHands, watchHands, watchHeld } from './heldBadge';
 import type { HitBox } from './hit';
 import { CHAR_SLOTS, GOAL_ZONE, HELD_BADGE_LIT_TICKS, HELD_BADGE_ZONE, heldBadgeBox, HUD_AREA, pickedText, PUT_HINT_BLINK_TICKS, putDoneText } from './hud';
@@ -91,8 +91,25 @@ describe('notePicked: 전환 알림과 같은 시간·지우기 규칙', () => {
     expect(currentNote(n, 100 + SWITCH_NOTE_TICKS)).toBeNull();
     notePicked(n, 'B', 200, true, null);
     expect(currentNote(n, 99999)).toBe('B');
-    notePicked(n, 'C', 300, false, null);
-    expect(currentNote(n, 300)).toBe('B');
+    const m = createFirstNotes(5, 'jjuk');
+    noteSwitched(m, 'S', 300, true, 'walk||');
+    notePicked(m, 'C', 300, false, null);
+    expect(currentNote(m, 300)).toBe('S');
+  });
+
+  it('손 알림은 손 알림이 덮는다: 집고 0.8초 안에 놓으면 おろした, 다시 집으면 持った. 다른 안내는 그대로(PR #1393 리뷰)', () => {
+    const n = createFirstNotes(5, 'jjuk');
+    notePicked(n, '持った', 100, false, 'walk||');
+    notePicked(n, 'おろした', 120, false, null);
+    expect(currentNote(n, 120 + SWITCH_NOTE_TICKS - 1)).toBe('おろした');
+    expect(currentNote(n, 120 + SWITCH_NOTE_TICKS)).toBeNull();
+    notePicked(n, 'おろした', 200, true, null);
+    notePicked(n, '持った', 210, true, null);
+    expect(currentNote(n, 99999)).toBe('持った');
+    const m = createFirstNotes(5, 'jjuk');
+    noteSwitched(m, 'ズッシーに交代', 0, false, 'walk||');
+    notePicked(m, 'おろした', 1, false, null);
+    expect(currentNote(m, 1)).toBe('ズッシーに交代');
   });
 
   it('기준 호버가 없으면(연출 중) 다음 호버 키를 기준으로 삼고, 그 뒤 다른 대상이면 지운다(PR #1100 리뷰)', () => {
@@ -161,9 +178,10 @@ describe('watchHeld: 실제 빨래방 정답 길', () => {
   });
 
   /** `play`와 같되 `watchHands`로 내려놓기 알림(#1243 묶음 8)도 모은다. */
-  function playHands(s: SceneState, w: ReturnType<typeof createHeldWatch>, a: Action): { picked: string[]; put: { item: string; tick: number }[]; badgeGoneAt: number | null } {
+  function playHands(s: SceneState, w: ReturnType<typeof createHeldWatch>, a: Action): { picked: string[]; pickedAt: number | null; put: { item: string; tick: number }[]; badgeGoneAt: number | null } {
     runAction(data, s, a, null);
     const picked: string[] = [];
+    let pickedAt: number | null = null;
     const put: { item: string; tick: number }[] = [];
     let badgeGoneAt: number | null = null;
     const had = w.badge;
@@ -171,11 +189,14 @@ describe('watchHeld: 실제 빨래방 정답 길', () => {
       sceneTick(data, s);
       const c = watchHands(w, carried(data, s)?.item ?? null, settledHands(s), s.tick, s.placed);
       if (had !== null && w.badge === null && badgeGoneAt === null) badgeGoneAt = s.tick;
-      if (c.picked) picked.push(c.picked);
+      if (c.picked) {
+        picked.push(c.picked);
+        pickedAt ??= s.tick;
+      }
       if (c.put) put.push({ item: c.put, tick: s.tick });
     }
     expect(isBusy(s)).toBe(false);
-    return { picked, put, badgeGoneAt };
+    return { picked, pickedAt, put, badgeGoneAt };
   }
 
   it('내려놓기 알림: 동전을 바닥에 놓으면 손이 비는 틱에 한 번, 다시 집으면 집기 알림. 까치에 주면(R6 take) 없음', () => {
@@ -201,6 +222,22 @@ describe('watchHeld: 실제 빨래방 정답 길', () => {
     expect(s.puzzle.hands).toBeUndefined();
     expect(give.put).toEqual([]);
     expect(give.picked).toEqual([]);
+  });
+
+  it('집고 쉬자마자 놓으면(0.8초 안) 집기 알림 자리를 내려놓기 알림이 덮는다(PR #1393 리뷰)', () => {
+    const s = createScene(data);
+    const w = createHeldWatch(s);
+    const coinPick = solution.findIndex((a) => a.verb === 'stretch' && a.target === 'coin');
+    for (const a of solution.slice(0, coinPick)) playHands(s, w, a);
+    const n = createFirstNotes(5, 'jjuk');
+    const pick = playHands(s, w, solution[coinPick]!);
+    notePicked(n, '100円を持った', pick.pickedAt!, false, null);
+    const down = playHands(s, w, { char: 'jjuk', verb: 'item', item: 'coin', target: 'coin' });
+    const putTick = down.put[0]!.tick;
+    // 쉬는 틱에 바로 눌러도 이만큼 뒤라 마우스 집기 알림(48틱)이 아직 떠 있다. 예전엔 여기서 おろした가 안 떴다.
+    expect(putTick - pick.pickedAt!).toBeLessThan(SWITCH_NOTE_TICKS);
+    notePicked(n, '100円をおろした', putTick, false, null);
+    expect(currentNote(n, putTick)).toBe('100円をおろした');
   });
 
   it('정답 길 끝까지 내려놓기 알림 0(정답 길은 놓지 않고 다 take로 쓴다)', () => {
