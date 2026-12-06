@@ -151,6 +151,13 @@ export const LEAN_FLIGHT = [
 ];
 
 /**
+ * 붙든 기댄 칸의 말풍선 keep 상자(형식 19-1절 개정 18, 결정 9d92b8b7). R4 「釣れた！」가 갈고리 끝을 2.4초 덮었다(묶음 7-1 Luna 대조, #1243).
+ *   갈고리 머리 외곽선(목 열 N, 윗줄 T − 1) ~ 열쇠 고리·몸 아래(LEAN_KEY 밑에서 한 줄 위) = x 182~191 · y 205~222(10×18).
+ *   "갈고리 끝이 고리 구멍에 꿰였다"(R4 원인 낱말)가 이 상자 안에 다 있다. 옷걸이 몸·패는 넣지 않는다(상자가 커지면 비율이 묻힌다, 19절).
+ */
+export const LEAN_KEEP = [LEAN.N, LEAN.T - 1, LEAN_KEY.x + LEAN_KEY.w - LEAN.N, LEAN_KEY.y + LEAN_KEY.h - 1 - (LEAN.T - 1)];
+
+/**
  * `hanger_used` anim 세 줄(키·hold는 결정 82501dad, 최종 ms는 v3 JSON replay에서 Theo).
  *   lean: 챔질 80 × 3 + 튕김 50 + 내려앉음 40 = 330ms(7-2 "합 약 330ms"). hold.
  *   lean_glint: 기댄 칸 + 작은 별 100, + 큰 별 200, 별 없음 16(1틱) = 316ms(19틱). hold.
@@ -162,6 +169,7 @@ export const LEAN_ANIM = {
     ms: [80, 80, 80, 50, 40],
     frames: LEAN_FLIGHT.map((o) => (img) => leanHanger(img, o)),
     hold: true,
+    keep: [LEAN_KEEP],
   },
   lean_glint: {
     ms: [100, 200, 16],

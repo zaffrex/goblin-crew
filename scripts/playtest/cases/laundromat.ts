@@ -93,6 +93,14 @@ const CASES: FrameCase[] = [
   },
   { id: 'aha-4-flatten', pre: UP_TO_DOWN, action: STOMP_HANGER, says: 'laundromat.hanger_flatten', why: 'R3: 세모가 납작해짐. ズッシー가 옷걸이 양 끝을 다 가리지 않는가(G5)' },
   { id: 'aha-6-hook', pre: [...UP_TO_FLAT, PICK_HANGER], action: HOOK, says: 'laundromat.gap_hook', every: 100, why: "R4 + R4': 끌어옴 → 벽에 기댐 ピシッ → 「釣れた！狙い通りやで」 → 반짝 → 까치 peek → 채 감 → 옷걸이 カシャン → 바구니로. 반짝 → 고개 돌림이 끊김 없이 붙는가" },
+  {
+    id: 'aha-6-hook-mia71',
+    pre: [{ char: 'jjuk', verb: 'stretch', target: 'gap' }, WAKE, { char: 'mukjik', verb: 'stomp', target: 'duct' }, PICK_HANGER, HOOK, { char: 'jjuk', verb: 'item', target: 'hanger', item: 'hanger' }, STOMP_HANGER, PICK_HANGER],
+    action: HOOK,
+    says: 'laundromat.gap_hook',
+    every: 100,
+    why: "R4를 묶음 7-1 Mia 순서(T1 → R1 → 세로 덕트 쿵 → T4 → 내려놓기 → 납작 → 집기)로: 이 길에서 「釣れた！」가 ノビー 오른쪽에 떠 갈고리 끝을 2.4초 덮었다(Luna 7-1 대조). `gap.lean` keep(`hanger_used:keep`) 0인가",
+  },
   { id: 'aha-8-trade', pre: [...UP_TO_STOLEN, PICK_COIN], action: TRADE, says: 'laundromat.magpie_trade', every: 100, why: 'R6: 부리 벌림 → 열쇠 チャリン 바닥에 → 100엔 문 까치 + カチカチ. 말풍선이 동전·열쇠를 가리지 않는가(keep)' },
   { id: 'aha-10-clear', pre: [...UP_TO_TRADED, PICK_KEY], action: OPEN, says: 'laundromat.clear_key', every: 150, why: 'R7 클리어: 열쇠 구멍 → 「開いたで！」 → 셔터 roll_up → 카드 펀치라인. 클리어 카드 프레임은 진마씨께 보이는 자료에서 뺀다' },
 
@@ -132,6 +140,9 @@ const CASES: FrameCase[] = [
   { id: 'toy-key-stomp', pre: UP_TO_TRADED, action: { char: 'mukjik', verb: 'stomp', target: 'key' }, says: 'laundromat.key_stomp', why: '폴백: 바닥 열쇠 쿵, 톡 튐' },
   { id: 'toy-key-squeak', pre: UP_TO_TRADED, action: { char: 'ppik', verb: 'squeak', target: 'key' }, says: 'laundromat.key_squeak', why: '폴백: 열쇠에 プピッ' },
   { id: 'toy-item-held', pre: [COIN, PICK_COIN], action: { char: 'jjuk', verb: 'item', target: 'shutter', item: 'coin' }, says: 'char.jjuk.hands_full', why: '든 물건이 안 맞는 대상: 엔진 폴백 ② item_held(결정 4c31dffc). 배지 깜빡임' },
+  // 동료가 말할 때 든 물건 keep(형식 19-1절 개정 18). 장대 끝 100엔을 プピ·ズッシー 말풍선도 피하는가(#1354 Luna 리뷰 우려, #1243)
+  { id: 'toy-coin-held-ppik', pre: [COIN, PICK_COIN], action: WAKE, says: 'laundromat.magpie_wake', why: '100엔 든 채 プピ가 말함: 장대 끝 동전(`coin:carried:keep`)을 プピ 말풍선이 덮지 않는가, 대신 누구 얼굴로 가는가' },
+  { id: 'toy-coin-held-mukjik', pre: [COIN, PICK_COIN], action: { char: 'mukjik', verb: 'stomp', target: 'magpie' }, says: 'laundromat.magpie_stomp', why: '100엔 든 채 ズッシー가 말함: 위와 같음' },
   { id: 'toy-gap-stomp', action: { char: 'mukjik', verb: 'stomp', target: 'gap' }, says: 'laundromat.gap_stomp', why: '폴백: 틈 앞 쿵 → 셔터 덜컹 + 열쇠 톡' },
   { id: 'toy-gap-squeak', action: { char: 'ppik', verb: 'squeak', target: 'gap' }, says: 'laundromat.gap_squeak', why: '폴백: 틈 밖 메아리만' },
   { id: 'toy-shutter-stomp', action: { char: 'mukjik', verb: 'stomp', target: 'shutter' }, says: 'laundromat.shutter_stomp', why: 'ズッシー × 셔터(-1)' },
