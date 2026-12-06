@@ -811,6 +811,10 @@ export function validateScreen(raw: unknown, ctx: ValidateContext): ValidationRe
       if (!targetIds.has(t)) c.err(p, 'ref-target', `없는 대상: ${t}`);
       for (const [verb, fb, fp] of c.idMap(m, p)) {
         if (!(VERBS as readonly string[]).includes(verb)) c.err(fp, 'schema', `모르는 동사: ${verb}`);
+        // 들 물건이 있는 화면에서 `item` 폴백 ①은 쭉이가 든 물건까지 받아서 폴백 ② `item_held`와 배지 깜빡임을 가린다(#1356, 빨래방 7-3).
+        if (verb === 'item' && pickIds.size > 0) {
+          c.err(fp, 'held-fallback-item', `들 물건(pick 규칙)이 있는 화면에는 item 폴백 ①을 두지 않는다: ${t}. 든 물건은 폴백 ② item_held가 받는다`);
+        }
         if (!c.obj(fb, fp, ['do', 'show'])) continue;
         if (fb.do !== undefined && c.obj(fb.do, `${fp}.do`, ['gauge']) && fb.do.gauge !== undefined && !isInt(fb.do.gauge)) {
           c.err(`${fp}.do.gauge`, 'schema', 'gauge는 정수');

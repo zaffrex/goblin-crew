@@ -509,6 +509,18 @@ describe('validateScreen: hands (ADR-1031 pick/put/holds/chain)', () => {
     expect(r.errors).toEqual([expect.objectContaining({ code: 'schema', path: `rules[${BASE.rules.length + 2}].putHint` })]);
   });
 
+  it('no item fallback ① on a screen with a pick rule: it would hide item_held and the badge blink (#1356)', () => {
+    const itemFb = { show: [{ say: ['jjuk', 'char.jjuk.hands_full'] }] };
+    const fbCodes = (...rules: unknown[]): string[] =>
+      codes(mutate((s) => {
+        s.rules.push(...rules);
+        s.fallbacks.nest.item = itemFb;
+      }));
+    expect(fbCodes()).toEqual([]);
+    expect(fbCodes(pick)).toEqual(['held-fallback-item']);
+    expect(codes(withRules(pick))).toEqual([]);
+  });
+
   it('chain tag is one of change/combine/use', () => {
     const r = mutate((s) => (s.rules[0].chain = 'merge'));
     expect(r.errors).toEqual([expect.objectContaining({ code: 'schema', path: 'rules[0].chain' })]);
