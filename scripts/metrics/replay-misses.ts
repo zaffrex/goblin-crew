@@ -1,0 +1,217 @@
+// 놓친 결정 재생 테스트 (#1357, #89 M2-다 판정 지표).
+// 과거에 결정을 놓쳤던 PR의 파일을 "새 세션에서 차례로 Read" 했다고 치고, 그 시점 ref의 decisions/로 훅을 돌려
+// 떠야 할 결정이 에이전트에게 보였는지를 기계로 센다. 플러그인(.github/beaket/)은 고치지 않고 지금 것을 그대로 쓴다.
+//   A 자동 노출: PostToolUse 훅(`beaket.mjs hook post-tool-use`) 출력에 떠야 할 결정이 있다. 점수 = A 통과 수.
+//   B 찾아보기: check_paths(MCP)가 파일별 목록 앞 10개 안인지, 몇 번째인지(설계 대상 목록 포함). 참고 칸.
+//   C 검사로 막힘: 원래 PR diff를 지금 CI가 실패시키는가. 자동 판정 안 한다(--c-note로 사람이 적은 걸 싣거나 칸만 남긴다).
+// 쓰는 법:
+//   node scripts/metrics/replay-misses.ts <ref|before> [--cases file.json] [--json]
+//   ref   = git 어느 ref든(origin/main, 브랜치, 커밋). `before` = 사례마다 그 PR 머지 직전 main("당시").
+// 결정 상태는 그 ref의 트리를 빈 임시 저장소에 풀어서 읽는다(origin이 없어서 지금의 origin/main 결정이 섞이지 않는다).
+// 알려진 차이: 실제 실행은 checkout + origin/main 결정을 합친다. 재생은 ref 하나만 본다.
+import { execFileSync, spawnSync } from 'node:child_process';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
+
+export interface Expect { id?: string; titleRe?: string }
+export interface Case {
+  key: string;
+  origin: 'original' | 'added';
+  pr?: number;
+  mergeCommit?: string;
+  note?: string;
+  files: string[];
+  expect: Expect[];
+  /** 사람이 적는 C 칸(검사로 막힘). 예: "H5 검사 #1298" */
+  blockedByCheck?: string;
+}
+
+export const TOP = 10;
+export const HOOK_TOP = 3;
+
+/** 훅 출력 한 파일 블록에서 기록이 나온 순서(중복 제거). 8자 id와 전체 id를 같은 기록으로 센다. */
+export function hookOrder(text: string): string[] {
+  const seen: string[] = [];
+  for (const m of text.matchAll(/id: ([0-9a-f-]{36})|\(([0-9a-f]{8})\)/g)) {
+    const id = m[1] ?? m[2];
+    if (!seen.some((s) => s.startsWith(id) || id.startsWith(s))) seen.push(id);
+  }
+  return seen;
+}
+
+const repoRoot = () => execFileSync('git', ['rev-parse', '--show-toplevel'], { encoding: 'utf8' }).trim();
+
+/** ref의 트리를 빈 git 저장소(origin 없음)에 푼다. 호출자가 지운다. */
+export function checkoutRef(root: string, ref: string): string {
+  const dir = mkdtempSync(join(tmpdir(), 'replay-'));
+  const tar = execFileSync('git', ['-C', root, 'archive', ref], { maxBuffer: 512 * 1024 ** 2 });
+  const r = spawnSync('tar', ['-x', '-C', dir], { input: tar });
+  if (r.status !== 0) throw new Error(`tar 풀기 실패: ${ref}`);
+  execFileSync('git', ['-C', dir, 'init', '-q']);
+  return dir;
+}
+
+export function beforeRef(root: string, c: Case): string | undefined {
+  if (!c.mergeCommit) return undefined;
+  try {
+    return execFileSync('git', ['-C', root, 'rev-parse', '--verify', '-q', `${c.mergeCommit}^`], { encoding: 'utf8' }).trim();
+  } catch {
+    return undefined;
+  }
+}
+
+/** 기록 한 건이 기대에 맞는지. 훅 출력에는 본문 id 전체와 제목이 나온다. */
+export const matches = (e: Expect, rec: { id: string; title: string }) =>
+  (e.id !== undefined && rec.id.startsWith(e.id)) || (e.titleRe !== undefined && new RegExp(e.titleRe).test(rec.title));
+
+interface Rec { id: string; title: string }
+
+/** 이 ref의 decisions/ 에서 id·제목을 읽는다(기대가 ref에 있는지 구분하려고). */
+export function recordsIn(dir: string): Rec[] {
+  let out: string;
+  try {
+    out = execFileSync('git', ['-C', dir, 'ls-files', '--others', '--exclude-standard', '-z', '--', 'decisions/*.md'], { encoding: 'utf8' });
+  } catch { return []; }
+  return out.split('\0').filter(Boolean).flatMap((p) => {
+    const t = readFileSync(join(dir, p), 'utf8');
+    const id = /^id:\s*(\S+)/m.exec(t)?.[1];
+    const title = /^title:\s*(.+)$/m.exec(t)?.[1];
+    return id && title ? [{ id, title: title.replace(/^['"]|['"]$/g, '') }] : [];
+  });
+}
+
+export function runHook(plugin: string, dir: string, session: string, file: string): string {
+  const input = JSON.stringify({ session_id: session, cwd: dir, tool_name: 'Read', tool_input: { file_path: join(dir, file) } });
+  const r = spawnSync('node', [plugin, 'hook', 'post-tool-use'], { input, encoding: 'utf8', env: { ...process.env, CLAUDE_PROJECT_DIR: dir }, timeout: 20000 });
+  if (!r.stdout.trim()) return '';
+  try { return JSON.parse(r.stdout).hookSpecificOutput?.additionalContext ?? ''; } catch { return ''; }
+}
+
+/** check_paths 한 파일 → 나온 순서대로 [8자 id 또는 전체 id, 제목]. 본 목록 뒤에 설계 대상 목록. */
+export function checkPaths(plugin: string, dir: string, files: string[]): Map<string, Rec[]> {
+  const lines = [
+    { jsonrpc: '2.0', id: 0, method: 'initialize', params: { protocolVersion: '2024-11-05', capabilities: {}, clientInfo: { name: 'replay', version: '1' } } },
+    { jsonrpc: '2.0', method: 'notifications/initialized' },
+    ...files.map((f, i) => ({ jsonrpc: '2.0', id: i + 1, method: 'tools/call', params: { name: 'check_paths', arguments: { paths: [f] } } })),
+  ].map((l) => JSON.stringify(l)).join('\n');
+  const r = spawnSync('node', [plugin, 'mcp'], { input: `${lines}\n`, encoding: 'utf8', env: { ...process.env, CLAUDE_PROJECT_DIR: dir }, timeout: 60000 });
+  const res = new Map<string, Rec[]>();
+  for (const l of r.stdout.split('\n').filter(Boolean)) {
+    let m: { id?: number; result?: { content?: { text?: string }[] } };
+    try { m = JSON.parse(l); } catch { continue; }
+    if (!m.id || !m.result) continue;
+    res.set(files[m.id - 1], parseCheck(m.result.content?.[0]?.text ?? ''));
+  }
+  return res;
+}
+
+export function parseCheck(text: string): Rec[] {
+  const out: Rec[] = [];
+  const lines = text.split('\n');
+  for (let i = 0; i < lines.length; i++) {
+    const own = /^ {2}id: ([0-9a-f-]{36})/.exec(lines[i]);
+    if (own) out.push({ id: own[1], title: lines[i - 1] ?? '' });
+    const des = /^- (.+) \(([0-9a-f]{8})\)$/.exec(lines[i]);
+    if (des) out.push({ id: des[2], title: des[1] });
+  }
+  return out;
+}
+
+export interface Result {
+  key: string;
+  origin: string;
+  ref: string;
+  /** 기대마다 */
+  items: { label: string; inRef: boolean; shown: boolean; rank?: number; hookRank?: number }[];
+  a: boolean;
+  /** 점수(#1359): 모든 기대가 훅이 그 파일에 처음 띄운 HOOK_TOP개 안 */
+  h: boolean;
+  hr: string;
+  b: string;
+  c: string;
+}
+
+export function runCase(root: string, plugin: string, c: Case, ref: string): Result {
+  const dir = checkoutRef(root, ref);
+  try {
+    const records = recordsIn(dir);
+    const session = `replay-${c.key}-${process.pid}`;
+    const blocks = c.files.map((f) => runHook(plugin, dir, session, f));
+    const shownText = blocks.join('\n\n');
+    const orders = blocks.map(hookOrder);
+    const shownIds = new Set([...shownText.matchAll(/id: ([0-9a-f-]{36})/g)].map((m) => m[1]));
+    const shown8 = new Set([...shownText.matchAll(/\(([0-9a-f]{8})\)/g)].map((m) => m[1]));
+    const listed = checkPaths(plugin, dir, c.files);
+    const items = c.expect.map((e) => {
+      const hit = records.filter((r) => matches(e, r));
+      const shown = hit.some((r) => shownIds.has(r.id) || shown8.has(r.id.slice(0, 8)));
+      let rank: number | undefined;
+      for (const recs of listed.values()) {
+        recs.forEach((r, i) => {
+          if (hit.some((h) => h.id === r.id || h.id.startsWith(r.id)) && (rank === undefined || i + 1 < rank)) rank = i + 1;
+        });
+      }
+      let hookRank: number | undefined;
+      for (const o of orders) {
+        const i = o.findIndex((id) => hit.some((h) => h.id.startsWith(id) || id.startsWith(h.id)));
+        if (i >= 0 && (hookRank === undefined || i + 1 < hookRank)) hookRank = i + 1;
+      }
+      return { label: e.id ?? e.titleRe ?? '?', inRef: hit.length > 0, shown, rank, hookRank };
+    });
+    const ranks = items.map((i) => (i.rank === undefined ? '밖' : `${i.rank}${i.rank <= TOP ? '' : '(10밖)'}`));
+    return {
+      key: c.key,
+      origin: c.origin,
+      ref: ref.slice(0, 9),
+      items,
+      a: items.every((i) => i.shown),
+      h: items.every((i) => i.hookRank !== undefined && i.hookRank <= HOOK_TOP),
+      hr: items.map((i) => (i.hookRank === undefined ? '밖' : `${i.hookRank}${i.hookRank <= HOOK_TOP ? '' : '(묻힘)'}`)).join(' / '),
+      b: ranks.join(' / '),
+      c: c.blockedByCheck ?? '-',
+    };
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+export function table(rs: Result[]): string {
+  const rows = rs.map((r) => {
+    const miss = r.items.filter((i) => !i.inRef).map((i) => i.label);
+    const note = miss.length ? ` (그 시점 기록 없음: ${miss.join(', ')})` : '';
+    return `| ${r.key} | ${r.origin} | ${r.ref} | ${r.a ? '통과' : '실패'}${note} | ${r.hr} | ${r.b} | ${r.c} |`;
+  });
+  const pass = rs.filter((r) => r.a);
+  const orig = rs.filter((r) => r.origin === 'original');
+  return [
+    '| 사례 | 구분 | ref | A 자동 노출 | 훅 순위(≤3 점수) | B 찾아보기 순위(설계 목록 포함) | C 검사로 막힘 |',
+    '|---|---|---|---|---|---|---|',
+    ...rows,
+    '',
+    `점수(훅 순위 ≤${HOOK_TOP}): 전체 ${rs.filter((r) => r.h).length}/${rs.length}, 원래 4건 ${orig.filter((r) => r.h).length}/${orig.length}, 새로 더한 건 ${rs.filter((r) => r.origin === 'added' && r.h).length}/${rs.filter((r) => r.origin === 'added').length}`,
+    `참고(A 출력에 있음): 전체 ${pass.length}/${rs.length}, 원래 4건 ${orig.filter((r) => r.a).length}/${orig.length}, 새로 더한 건 ${rs.filter((r) => r.origin === 'added' && r.a).length}/${rs.filter((r) => r.origin === 'added').length}`,
+  ].join('\n');
+}
+
+export function main(argv: string[]): number {
+  const args = argv.filter((a) => !a.startsWith('--'));
+  const ci = argv.indexOf('--cases');
+  const casesFile = ci >= 0 ? argv[ci + 1] : join(import.meta.dirname, 'replay-cases.json');
+  const ref = args.find((a) => a !== casesFile);
+  if (!ref) { console.error('쓰는 법: replay-misses.ts <ref|before> [--cases file.json] [--json]'); return 2; }
+  const root = repoRoot();
+  const plugin = resolve(root, '.github/beaket/plugin/beaket.mjs');
+  const { cases } = JSON.parse(readFileSync(casesFile, 'utf8')) as { cases: Case[] };
+  const results: Result[] = [];
+  for (const c of cases) {
+    const r = ref === 'before' ? beforeRef(root, c) : ref;
+    if (!r) { console.error(`${c.key}: 머지 직전 ref를 못 찾음(mergeCommit 없음/이력에 없음)`); return 1; }
+    results.push(runCase(root, plugin, c, r));
+  }
+  console.log(argv.includes('--json') ? JSON.stringify(results, null, 2) : table(results));
+  return 0;
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) process.exitCode = main(process.argv.slice(2));
