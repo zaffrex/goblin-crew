@@ -103,7 +103,7 @@
 | `gap_hook_keep` | j item `hanger` → `gap` | `hanger.flat: true`, `magpie.coin: true` | `set` `key.in`·`key.floor`·`hanger.used`, `take: ["hanger"]` | combine | 7-2 `R4_keep`: `gap` 끌어오기 → `gap.lean`(hold) + `snap_text` → 말 → `gap.lean_fall` + `clatter_text` → 열쇠 자기 떨어짐 anim | `laundromat.gap_hook` (같은 줄) |
 
 - `hanger_put`이 없으면 덜 편 옷걸이를 든 채 막다른 상태가 생긴다(이야기 글 5절). `put`은 `free` 자리에서만 맞는다(결정 042fb914).
-- `gap_hook`·`gap_hook_keep`의 대사 `釣れた！\n狙い通りやで`는 열쇠가 벽에 기대 선 **뒤**, 반짝임 **앞**이다. H5 셈은 이야기 글 1-4절(78틱).
+- `gap_hook`·`gap_hook_keep`의 대사 `釣れた！\nわざとや`는 열쇠가 벽에 기대 선 **뒤**, 반짝임 **앞**이다. H5는 이야기 글 1-4절(실측 81틱, #1299).
 - `hanger_shake`의 `rattle` 길이·순서는 Luna 12/2 코멘트대로(가로 덕트 약 150px). 쿵 → 떨어짐 사이가 400ms를 넘으면 흔들림 칸 간격부터 줄인다.
 
 ### 4-3. 100엔·자판기
@@ -188,7 +188,7 @@
 | `laundromat.gap_hook_triangle_again` | ノビー | `あーあ、入らへん。\n平たかったらなあ` | 9 / 8 | 둘째: 납작해야 |
 | `laundromat.hanger_flatten` | ズッシー | `…踏んだら、\nぺしゃんこ。` | 6 / 6 | R3, E3과 같은 말 |
 | `laundromat.hanger_stomp_flat` | ズッシー | `…もう一度踏んだ。\n…もう、平らだ。` | 9 / 8 | 더 밟아도 그대로 |
-| `laundromat.gap_hook` | ノビー | `釣れた！\n狙い通りやで` | 4 / 6 | R4 우연을 허세로 우김 |
+| `laundromat.gap_hook` | ノビー | `釣れた！\nわざとや` | 4 / 4 | R4 우연을 허세로 우김. 둘째 줄 H5로 줄임(#1299, 옛 `狙い通りやで`) |
 | `laundromat.magpie_snub` | ノビー | `こらっ！\nそれ、店のカギや！` | 4 / 9 | T7 "우리 거야" |
 | `laundromat.magpie_snub_again` | ノビー | `あかん、返す気ゼロや。\nタダやと無理か…` | 11 / 8 | 거래 쪽으로 방향만 |
 | `laundromat.magpie_squeak` | プピ | `ひゃっ…\nもう驚いてくれません` | 4 / 10 | T5 지금은 아님 |

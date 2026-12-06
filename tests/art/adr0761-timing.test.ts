@@ -214,9 +214,6 @@ const KNOWN_OVER: Record<string, number> = {
   "magpie_nest/magpie_squeak_down": 122,
   // 스테이지 2 멈춤. 오리 돌아보기·꽥 ×2·`swat_quick`·シーン·`fountain_off`가 원인만 남긴 판보다 330틱(5.5초).
   "park_fountain/duck_alarm": 330,
-  // 빨래방 v3 R4. `ピシッ` 30 + 狙い通りやで 6자 48 = 78(결정 a7c048fc 셈)에, `ピシッ`이 대기열에 끼면 `gap.lean_glint`가
-  // 말풍선과 겹쳐 이어 시작하지 못해(결정 5b68be9e 이어 시작 조건) 19틱이 더 붙는다. 담백한 판에서는 말풍선 동안 겹쳐 돈다.
-  "laundromat/gap_hook": 97,
 };
 
 const ORDER = load<string[]>("content", "screens", "order.json");
