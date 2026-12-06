@@ -21,13 +21,13 @@ links:
   - pr: zaffrex/goblin-crew#1135
 ---
 ## 결정
-**정식 = `docs/adr/0004-client-render-stack.md` 결정 2. 이 기록과 다르면 ADR이 이긴다.** ADR 문장을 줄여 옮긴 것이고 새 해석은 없다.
+**정식 = `docs/adr/0004-client-render-stack.md` 결정 2.** 아래는 그 결정과 **지금 eslint·tsconfig 동작(#1135에서 확인)**을 합친 것이다. 규칙의 뜻이 다르면 ADR이 이긴다.
 
 - `src/core/**`(테스트 포함)는 `engine`·`ui`·`main`을 import하지 않는다. eslint 패턴 `**/ui/**`는 **`public/ui/`(예: `public/ui/prop-fx.json`)도 잡는다.** `public/scenes/`·`content/` JSON import는 된다.
-- `window`·`document`·Canvas는 `tsconfig.core.json`(`lib: ES2022`, `types: []`)이 막는다. 그래서 `node:fs`·`import.meta.glob`도 core에서 못 쓴다(결정 8501c1d2).
+- `window`·`document`·Canvas는 `tsconfig.core.json`(`lib: ES2022`, `types: []`)이 typecheck에서 막는다. 그래서 `node:fs`·`import.meta.glob`도 core에서 못 쓴다(결정 8501c1d2).
 - UI 시트(`public/ui/**`)를 읽어야 하는 테스트는 `tests/art/`에 둔다. 시트 없는 순수 함수 테스트는 core에 남기고, 옮긴 자리를 주석으로 적는다.
-- 시간은 고정 틱(60Hz). core는 `step()` 호출 횟수로만 시간을 안다(벽시계·`Date.now()` 안 씀).
-- core 상태는 JSON 왕복 가능: `Map`·`Set`·클래스 인스턴스·함수·`undefined`·순환 참조 금지.
+- 시간은 고정 틱(60Hz). core는 `step()` 호출 횟수로만 시간을 안다(벽시계·`Date.now()` 안 씀. 도구로 안 막혀서 리뷰로 본다).
+- core 상태는 JSON 왕복 가능: `Map`·`Set`·클래스 인스턴스·함수·`undefined`·순환 참조 금지, `JSON.parse(JSON.stringify(state))` 왕복 테스트로 확인한다. 세이브는 화면 진입 `checkpoint`만 저장하고 틱 카운터는 저장하지 않는다.
 
 ## 이유
 - #89 놓침 K1(#1135): `src/core/propFx.test.ts`가 `public/ui/prop-fx.json`을 import해서 CI lint가 빨강이었다. 규칙은 ADR-0004 본문과 eslint 주석에만 있어서 도구(`check_paths`·훅)에 안 떴다. `public/ui/`가 `**/ui/**`에 걸리는 건 ADR에도 안 적혀 있어 고치는 사람이 모르기 쉽다.
