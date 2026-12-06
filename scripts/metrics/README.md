@@ -19,5 +19,5 @@ node scripts/metrics/replay-misses.ts before        # 당시: 사례마다 PR �
 node scripts/metrics/replay-misses.ts origin/main   # 지금 main (또는 아무 ref)
 ```
 
-사례는 `replay-cases.json` 한 파일이다. 새 "예"는 `origin: "added"`로 한 줄 더한다(원래 4건과 따로 센다). A=훅 자동 노출(점수), B=`check_paths` 순위(참고), C=검사로 막힘(`blockedByCheck`에 손으로).
+사례는 `replay-cases.json` 한 파일이다. 새 "예"는 `origin: "added"`로 한 줄 더한다(원래 4건과 따로 센다). 훅 순위=훅이 그 파일에 처음 띄운 목록에서 몇 번째(≤3이 점수, #1359), A=훅 출력에 있음(참고), B=`check_paths` 순위(참고), C=검사로 막힘(`blockedByCheck`에 손으로).
 결정 상태는 ref의 트리를 origin 없는 임시 저장소에 풀어 읽는다. 실제 실행은 checkout + origin/main 결정을 합치는 점이 다르다.

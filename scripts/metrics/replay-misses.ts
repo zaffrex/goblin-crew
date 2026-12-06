@@ -29,6 +29,17 @@ export interface Case {
 }
 
 export const TOP = 10;
+export const HOOK_TOP = 3;
+
+/** 훅 출력 한 파일 블록에서 기록이 나온 순서(중복 제거). 8자 id와 전체 id를 같은 기록으로 센다. */
+export function hookOrder(text: string): string[] {
+  const seen: string[] = [];
+  for (const m of text.matchAll(/id: ([0-9a-f-]{36})|\(([0-9a-f]{8})\)/g)) {
+    const id = m[1] ?? m[2];
+    if (!seen.some((s) => s.startsWith(id) || id.startsWith(s))) seen.push(id);
+  }
+  return seen;
+}
 
 const repoRoot = () => execFileSync('git', ['rev-parse', '--show-toplevel'], { encoding: 'utf8' }).trim();
 
@@ -113,8 +124,11 @@ export interface Result {
   origin: string;
   ref: string;
   /** 기대마다 */
-  items: { label: string; inRef: boolean; shown: boolean; rank?: number }[];
+  items: { label: string; inRef: boolean; shown: boolean; rank?: number; hookRank?: number }[];
   a: boolean;
+  /** 점수(#1359): 모든 기대가 훅이 그 파일에 처음 띄운 HOOK_TOP개 안 */
+  h: boolean;
+  hr: string;
   b: string;
   c: string;
 }
@@ -124,7 +138,9 @@ export function runCase(root: string, plugin: string, c: Case, ref: string): Res
   try {
     const records = recordsIn(dir);
     const session = `replay-${c.key}-${process.pid}`;
-    const shownText = c.files.map((f) => runHook(plugin, dir, session, f)).join('\n\n');
+    const blocks = c.files.map((f) => runHook(plugin, dir, session, f));
+    const shownText = blocks.join('\n\n');
+    const orders = blocks.map(hookOrder);
     const shownIds = new Set([...shownText.matchAll(/id: ([0-9a-f-]{36})/g)].map((m) => m[1]));
     const shown8 = new Set([...shownText.matchAll(/\(([0-9a-f]{8})\)/g)].map((m) => m[1]));
     const listed = checkPaths(plugin, dir, c.files);
@@ -137,7 +153,12 @@ export function runCase(root: string, plugin: string, c: Case, ref: string): Res
           if (hit.some((h) => h.id === r.id || h.id.startsWith(r.id)) && (rank === undefined || i + 1 < rank)) rank = i + 1;
         });
       }
-      return { label: e.id ?? e.titleRe ?? '?', inRef: hit.length > 0, shown, rank };
+      let hookRank: number | undefined;
+      for (const o of orders) {
+        const i = o.findIndex((id) => hit.some((h) => h.id.startsWith(id) || id.startsWith(h.id)));
+        if (i >= 0 && (hookRank === undefined || i + 1 < hookRank)) hookRank = i + 1;
+      }
+      return { label: e.id ?? e.titleRe ?? '?', inRef: hit.length > 0, shown, rank, hookRank };
     });
     const ranks = items.map((i) => (i.rank === undefined ? '밖' : `${i.rank}${i.rank <= TOP ? '' : '(10밖)'}`));
     return {
@@ -146,6 +167,8 @@ export function runCase(root: string, plugin: string, c: Case, ref: string): Res
       ref: ref.slice(0, 9),
       items,
       a: items.every((i) => i.shown),
+      h: items.every((i) => i.hookRank !== undefined && i.hookRank <= HOOK_TOP),
+      hr: items.map((i) => (i.hookRank === undefined ? '밖' : `${i.hookRank}${i.hookRank <= HOOK_TOP ? '' : '(묻힘)'}`)).join(' / '),
       b: ranks.join(' / '),
       c: c.blockedByCheck ?? '-',
     };
@@ -158,16 +181,17 @@ export function table(rs: Result[]): string {
   const rows = rs.map((r) => {
     const miss = r.items.filter((i) => !i.inRef).map((i) => i.label);
     const note = miss.length ? ` (그 시점 기록 없음: ${miss.join(', ')})` : '';
-    return `| ${r.key} | ${r.origin} | ${r.ref} | ${r.a ? '통과' : '실패'}${note} | ${r.b} | ${r.c} |`;
+    return `| ${r.key} | ${r.origin} | ${r.ref} | ${r.a ? '통과' : '실패'}${note} | ${r.hr} | ${r.b} | ${r.c} |`;
   });
   const pass = rs.filter((r) => r.a);
   const orig = rs.filter((r) => r.origin === 'original');
   return [
-    '| 사례 | 구분 | ref | A 자동 노출 | B 찾아보기 순위(설계 목록 포함) | C 검사로 막힘 |',
-    '|---|---|---|---|---|---|',
+    '| 사례 | 구분 | ref | A 자동 노출 | 훅 순위(≤3 점수) | B 찾아보기 순위(설계 목록 포함) | C 검사로 막힘 |',
+    '|---|---|---|---|---|---|---|',
     ...rows,
     '',
-    `점수(A 통과): 전체 ${pass.length}/${rs.length}, 원래 4건 ${orig.filter((r) => r.a).length}/${orig.length}, 새로 더한 건 ${rs.filter((r) => r.origin === 'added' && r.a).length}/${rs.filter((r) => r.origin === 'added').length}`,
+    `점수(훅 순위 ≤${HOOK_TOP}): 전체 ${rs.filter((r) => r.h).length}/${rs.length}, 원래 4건 ${orig.filter((r) => r.h).length}/${orig.length}, 새로 더한 건 ${rs.filter((r) => r.origin === 'added' && r.h).length}/${rs.filter((r) => r.origin === 'added').length}`,
+    `참고(A 출력에 있음): 전체 ${pass.length}/${rs.length}, 원래 4건 ${orig.filter((r) => r.a).length}/${orig.length}, 새로 더한 건 ${rs.filter((r) => r.origin === 'added' && r.a).length}/${rs.filter((r) => r.origin === 'added').length}`,
   ].join('\n');
 }
 
