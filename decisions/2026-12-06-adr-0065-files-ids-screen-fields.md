@@ -23,9 +23,9 @@ links:
 
 - **파일(1절)**: 화면 하나 = `content/screens/<screenId>.json`(파일 이름 = 화면 ID), 공통 폴백 `content/characters.json`, 글 `content/text/ja.json`. 형식은 JSON만, **YAML·JSON5는 쓰지 않는다.** 주석은 `"note"` 필드(코어 무시). 스키마 검사는 의존성 없이 `validate.ts`가 하고 `npm test`가 부른다.
 - **ID(2절)**: `^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)*$`, 64자 이하. 필드 이름은 camelCase. 화면·아이템·글 ID는 전역 유일, 핫스팟·서는 자리·플래그·규칙 ID는 화면 안 유일(밖에서는 `<screenId>/<localId>`). 관례: 플래그 `<대상>.<상태>`, 아이템 `item.<이름>`, 글 `<screenId>.<이름>`·`char.<캐릭터>.<이름>`. 위반은 검증 **실패**. 세이브 `ID_RE`(`src/core/save/schema.ts`)는 더 넓게 둔다.
-- **서는 자리(3절)**: `floor`(`free: true`) 하나, 정원 없음. 나머지 정원 1(`capacity`). `hold: true` = 유지 상태, `releaseTo` 필수(`free` 자리). **`hold` 자리는 `move`로 갈 수 없다**(그 자리 `move` 규칙이 있으면 규칙, 없으면 `invalid`). 규칙 효과로만 들어간다. `board` 자리끼리는 판 위로 걷고 **뛰어내리지 않는다**, 정원이 차서 못 가면 `board` 점까지 걷고 **뛰지 않는다**. `releaseShow`·`takenShow`는 연출이라 BFS 영향 없음.
+- **서는 자리(3절)**: `floor`(`free: true`) 하나, 정원 없음. 나머지 정원 1(`capacity`). `hold: true` = 유지 상태, `releaseTo` 필수(`free` 자리). **`hold` 자리는 `move`로 갈 수 없다**(그 자리 `move` 규칙이 있으면 규칙, 없으면 `invalid`). 규칙 효과로만 들어간다. `board` 자리끼리는 판 위로 걷고 **뛰어내리지 않는다**, 바닥에서 오는데 정원이 차서 못 가면 `board` 점까지 걷고 **뛰지 않는다**. `releaseShow`·`takenShow`는 연출이라 BFS 영향 없음.
 - **이름 금지(3절, #438)**: `stay`는 예약어라 자리 ID로 **쓸 수 없다.** 캐릭터 ID(`jjuk`·`ppik`·`mukjik`)와 `self`도 자리·핫스팟 ID로 **쓸 수 없다.** `box`가 있는 자리는 클릭 대상이라 **같은 ID로 핫스팟을 따로 만들지 않는다.** 좌표 `x, y`는 엔진 전용이고 **코어 규칙은 쓰지 않는다.**
-- **핫스팟(3절)**: `box` 최소 24×24(ADR-0007 결정 6). `approach` = 문자열 또는 동사별 맵, `stay` = 걷지 않음, 기본 `floor`. 맵의 `from: { 지금 선 자리: … }`가 먼저(#688). `variants`는 `when.flags`만, 첫 일치, 퍼즐 상태를 늘리지 않는다(`name`은 결정 cb3d5e86). `hintAbility`가 **없으면 힌트 ②를 띄우지 않고**, 지금 캐릭터 자기 능력이면 **띄우지 않는다.**
+- **핫스팟(3절)**: `box` 최소 24×24(ADR-0007 결정 6). `approach` = 문자열 또는 동사별 맵, `stay` = 걷지 않음, 기본 `floor`. 맵의 `from: { 지금 선 자리: … }`가 먼저(#688). `variants`는 `when.flags`만, 첫 일치, 퍼즐 상태를 늘리지 않는다. `box`는 hitTest·그리기만 쓰고, `approach`가 바뀌면 `step`이 그 값을 쓴다(`name`은 UI 라벨만, 결정 cb3d5e86). `hintAbility`가 **없으면 힌트 ②를 띄우지 않고**, 지금 캐릭터 자기 능력이면 **띄우지 않는다.**
 - **플래그·아이템·리셋(3절)**: 플래그는 선언한 것만, **불리언만**(열거형이 필요하면 ADR 개정). 아이템은 파티 공용 정렬 목록이고 **화면 사이에 넘기지 않는다**(쭉이 손 `hands`는 ADR-1031·결정 042fb914, 파티 `items`와 섞지 않음). NPC 리셋은 대상 핫스팟 단위, 암묵적 화면 전체 반응 없음(필요하면 `do`에 명시).
 
 ## 이유
