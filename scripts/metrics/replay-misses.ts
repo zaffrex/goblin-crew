@@ -102,7 +102,9 @@ export const digest = (t: string) => createHash('sha256').update(t).digest('hex'
 /** diff 입력 요약: 파일별 글자 수와 전체 지문. 사례끼리 입력이 다른지 눈으로 본다. */
 export function diffSummary(diffs: string[]): string {
   const total = diffs.reduce((n, d) => n + d.length, 0);
-  return `${digest(diffs.join('\0'))} ${total}자${total > DIFF_BUDGET ? ' 잘림 가능' : ''}`;
+  const max = Math.max(0, ...diffs.map((d) => d.length));
+  // 훅은 파일마다 따로 불리므로 잘림은 합계가 아니라 파일 하나의 최대로 판정한다.
+  return `${digest(diffs.join('\0'))} 합계 ${total}자 최대 ${max}자${max > DIFF_BUDGET ? ' 잘림 가능' : ''}`;
 }
 
 /** diff를 주면 payload에 `diff`로 싣는다. 지금 훅은 경로만 읽고 diff는 무시한다(고침 전 기준선). */
@@ -230,6 +232,7 @@ export function main(argv: string[]): number {
   const args = argv.filter((a) => !a.startsWith('--'));
   const ii = argv.indexOf('--input');
   const force = ii >= 0 ? (argv[ii + 1] as InputMode) : undefined;
+  if (ii >= 0 && force === undefined) { console.error('--input 은 path 또는 diff'); return 2; }
   if (force !== undefined && force !== 'path' && force !== 'diff') { console.error('--input 은 path 또는 diff'); return 2; }
   const ci = argv.indexOf('--cases');
   const casesFile = ci >= 0 ? argv[ci + 1] : join(import.meta.dirname, 'replay-cases.json');
