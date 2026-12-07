@@ -178,6 +178,21 @@ export function titleCrew(): { id: CharacterId; x: number; y: number }[] {
 export const TITLE_TEXT_KEYS: Readonly<Record<TitleButton, string>> = { continue: 'ui.title.continue', new: 'ui.title.new', map: 'ui.title.map' };
 export const TITLE_CONFIRM_KEY = 'ui.title.new_confirm';
 
+/** 세이브 안내 줄 글 키(#1395, 일본어는 Kai). 확인 줄과 같은 자리(2절 표 y 240)에 늘 떠 있다. */
+export const SAVE_NOTICE_KEYS = { memoryOnly: 'ui.save.memory_only', discarded: 'ui.save.discarded' } as const;
+
+/**
+ * 타이틀에 띄울 세이브 안내 글 키. 없으면 null.
+ * - `persistent: false`(저장소를 못 써 메모리 대체, ADR-0006): `memoryOnly`. 닫으면 사라진다는 앞일이 더 쓸모 있어서 `discarded`보다 먼저다(Kai #1395).
+ *   지금 코드에선 둘이 같이 참일 수 없다: 메모리 저장소는 페이지마다 비어 있어 읽을 옛 세이브가 없다. 그래도 순서를 여기 고정한다.
+ * - `dropped`(손상·상위 버전·순서 밖 세이브를 버림, ADR-0005 4절): `discarded`. 신호는 Ben `SaveStore` 쪽(#1395).
+ * 글 키가 글 파일에 없으면 안 띄운다(키 이름이 화면에 찍히지 않게, `titleTextReady`와 같은 버릇).
+ */
+export function saveNoticeKey(text: Readonly<Record<string, string>>, save: { persistent: boolean; dropped: boolean }): string | null {
+  const key = !save.persistent ? SAVE_NOTICE_KEYS.memoryOnly : save.dropped ? SAVE_NOTICE_KEYS.discarded : null;
+  return key && typeof text[key] === 'string' && text[key] !== '' ? key : null;
+}
+
 /**
  * 1단계 타이틀이 쓰는 글이 글 파일에 다 있나. 없으면 타이틀을 건너뛰고 지금처럼 바로 게임이다.
  * 글 키 이름(`ui.title.new`)이 버튼에 그대로 찍히는 판이 기본 링크로 나가지 않게 한다. Kai 글 PR이 들어오면 코드 수정 없이 켜진다.

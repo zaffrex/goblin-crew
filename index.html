@@ -153,6 +153,8 @@
           0.07em 0.07em 0 #000, -0.07em -0.07em 0 #000, 0.07em -0.07em 0 #000, -0.07em 0.07em 0 #000;
       }
       #title .confirm[hidden] { display: none; }
+      /* 세이브 안내(#1395): 확인 줄과 같은 자리·테두리, 글자만 cotton(#map .locked와 같은 색). */
+      #title .confirm[data-notice] { color: #e6dcd6; }
       /* 깬 판 맵(#792 3/3, 설계 title-and-map.md 3절). `#title`과 같은 자리 맞추기(--s). 카드 그림(썸네일·테두리·도장)은 캔버스,
          버튼은 그 위 투명 상자라 클릭·초점·키보드가 DOM으로 된다. 이름 줄은 카드 y +78, 높이 16, 12px. */
       #map { position: fixed; margin: 0; --s: 1; user-select: none; }

@@ -47,7 +47,7 @@ import { hudIconState, paintHudIcon } from './engine/hudIcons';
 import { fadeOutCanvas, runTitle } from './engine/title';
 import { runMap } from './engine/map';
 import { mapReady } from './core/map';
-import { entryFadeCover, ENTRY_FADE_TICKS, loadingTextShown, skipsTitle, titleMenu, titleTextReady, withoutMap } from './core/title';
+import { entryFadeCover, ENTRY_FADE_TICKS, loadingTextShown, saveNoticeKey, skipsTitle, titleMenu, titleTextReady, withoutMap } from './core/title';
 
 function need<T extends HTMLElement>(selector: string): T {
   const el = document.querySelector<T>(selector);
@@ -90,7 +90,8 @@ if (query('order') !== null && !playtestOrder(query, new Set(SCREENS.keys()))) c
  * `?playtest=1`만 붙인 판(`solve.ts --deploy`)은 기본 링크와 같은 경로라 켜진다. 헤드리스 브라우저는 판마다 빈 저장소라 서로 새지 않는다.
  * 저장소가 막혀 있으면(쿠키 차단·사파리 개인 모드) 메모리에만 쓴다: 이 페이지 안에서는 그대로 돌고 새로고침하면 처음이다.
  */
-const saveStore = ORDER && usesSave(playtestOrder(query, new Set(SCREENS.keys()))) ? new LocalSaveStore(probeStorage(() => window.localStorage).storage) : null;
+const PROBE = ORDER && usesSave(playtestOrder(query, new Set(SCREENS.keys()))) ? probeStorage(() => window.localStorage) : null;
+const saveStore = PROBE ? new LocalSaveStore(PROBE.storage) : null;
 /** 페이지를 열 때 읽은 세이브. 손상·상위 버전은 store가 백업에 옮기고 null을 준다(새로 하기). */
 const LOADED_SAVE = saveStore && ORDER ? await saveStore.load() : null;
 const START = saveStore && ORDER ? startFromSave(LOADED_SAVE, ORDER) : null;
@@ -112,6 +113,9 @@ const TITLE = saveStore && ORDER && !skipsTitle(query) && titleTextReady(TEXT) ?
  * 타이틀과 맵(#792 3/3). 맵 글(`ui.map.*`, `<id>.map.name`)이 다 있고 카드 자리(3개)에 판이 다 들어갈 때만 `マップ`를 둔다.
  * 맵에서 깬 카드를 누르면 그 판 처음부터 다시 한다(`prev` 그대로, `saveOnCard` 다시 하기 경로라 checkpoint 안 바뀜).
  */
+function noticeText(key: string | null): string | null {
+  return key ? menuText(key) : null;
+}
 function showTitle(store: LocalSaveStore, order: readonly string[], loaded: SaveData | null): ReturnType<typeof runTitle> {
   const menu = titleMenu(loaded, order);
   return runTitle({
@@ -123,6 +127,8 @@ function showTitle(store: LocalSaveStore, order: readonly string[], loaded: Save
     reload: () => store.load(),
     rotating: menuRotating,
     openMap: () => runMap(mapDeps(store, order, menu.prev)),
+    // 버린 세이브(`dropped`)는 Ben `SaveStore` 신호가 들어오면 잇는다(#1395). 그 전엔 메모리 대체 안내만.
+    notice: noticeText(saveNoticeKey(TEXT, { persistent: PROBE?.persistent ?? true, dropped: false })),
   });
 }
 /** 맵(3절). 타이틀에서 열 때와 다시 한 판 클리어 카드에서 돌아올 때(3-4절, `focus` = 그 판 카드) 같다. */

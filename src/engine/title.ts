@@ -43,6 +43,8 @@ export interface TitleDeps {
   rotating: () => boolean;
   /** `マップ`(3절). 맵을 띄우고 닫힐 때까지 기다린다. 메뉴에 `マップ`가 없으면 안 불린다. */
   openMap: () => Promise<MapResult>;
+  /** 세이브 안내 글(#1395, `core/title.ts` `saveNoticeKey`). 확인 줄 자리에 늘 뜨고, `はじめ` 확인이 뜬 3초 동안만 확인 글에 자리를 내준다. 없으면 null. */
+  notice: string | null;
 }
 
 /** 캔버스를 0.3초 ink로 덮어 간다(2-4절, 11-1절). 다 검은 프레임을 그린 뒤 끝난다. 타이틀과 맵이 같이 쓴다. */
@@ -87,7 +89,9 @@ export function runTitle(deps: TitleDeps): Promise<TitleStart> {
   const confirm = need<HTMLElement>(root, '.confirm');
   const loadingEl = need<HTMLElement>(document, '#loading');
   need<HTMLElement>(root, '.build').textContent = deps.build;
-  confirm.textContent = text(TITLE_CONFIRM_KEY);
+  const confirmText = text(TITLE_CONFIRM_KEY);
+  /** 확인 줄 자리에 지금 뜬 글(같은 글이면 DOM을 안 건드린다). */
+  let rowText: string | null = null;
 
   const art = loadSceneArt(order[0]!);
   const logo = loadLogo();
@@ -228,7 +232,14 @@ export function runTitle(deps: TitleDeps): Promise<TitleStart> {
       placeRoot();
       const armed = titleArmed(title, performance.now());
       for (const el of buttons) el.toggleAttribute('data-armed', armed && el.dataset.button === 'new');
-      confirm.hidden = !armed;
+      // 확인 줄 자리: 확인(노랑)이 먼저, 아니면 세이브 안내(cotton). 지금 코드에선 둘이 같이 뜰 일이 없다(안내가 뜨는 판엔 세이브가 없어 `はじめ`가 안 접힌다).
+      const row = armed ? confirmText : deps.notice;
+      if (row !== rowText) {
+        rowText = row;
+        confirm.textContent = row ?? '';
+        confirm.toggleAttribute('data-notice', !armed && row !== null);
+      }
+      confirm.hidden = row === null;
     }
     tick();
   });

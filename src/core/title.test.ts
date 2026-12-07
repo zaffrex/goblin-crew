@@ -3,8 +3,9 @@ import { saveOnCard } from './progress';
 import { RESTART_ARM_MS } from './restart';
 import type { SaveData } from './save/schema';
 import { FLOW_TIMING, flowTick, flowView, type Flow } from './flow';
-import { centerIn, createTitle, entryFadeCover, ENTRY_FADE_TICKS, loadingTextShown, titleFadeCover, TITLE_FADE_OUT_MS, mapCards, mapPress, skipsTitle, titleArmed, titleButtonBox, titleCrew, titleMenu, titlePress, titleTextReady, TITLE_LAYOUT, TITLE_SECOND_PRESS_MIN_MS, withoutMap } from './title';
+import { centerIn, createTitle, entryFadeCover, ENTRY_FADE_TICKS, loadingTextShown, saveNoticeKey, SAVE_NOTICE_KEYS, titleFadeCover, TITLE_FADE_OUT_MS, mapCards, mapPress, skipsTitle, titleArmed, titleButtonBox, titleCrew, titleMenu, titlePress, titleTextReady, TITLE_LAYOUT, TITLE_SECOND_PRESS_MIN_MS, withoutMap } from './title';
 import { CHARACTERS } from './characters';
+import ja from '../../content/text/ja.json';
 
 const ORDER = ['laundromat', 'magpie_nest', 'park_fountain'];
 const mk = (screenId: string, solved: string[]): SaveData => ({
@@ -187,5 +188,30 @@ describe('타이틀 → 게임 페이드 (2-4절, 11-1절 같은 0.3초)', () =>
     expect(loadingTextShown(true, 499)).toBe(false);
     expect(loadingTextShown(true, 500)).toBe(true);
     expect(loadingTextShown(false, 0)).toBe(true);
+  });
+});
+
+describe('saveNoticeKey (#1395 세이브 안내)', () => {
+  const both = { 'ui.save.memory_only': '記録を残せないので、閉じると消える', 'ui.save.discarded': '前の記録が読めず、つづきから遊べない' };
+  it('저장소를 쓰면 버린 세이브가 없을 때 안 띄운다', () => {
+    expect(saveNoticeKey(both, { persistent: true, dropped: false })).toBeNull();
+  });
+  it('메모리 대체면 memory_only, 버린 세이브면 discarded', () => {
+    expect(saveNoticeKey(both, { persistent: false, dropped: false })).toBe(SAVE_NOTICE_KEYS.memoryOnly);
+    expect(saveNoticeKey(both, { persistent: true, dropped: true })).toBe(SAVE_NOTICE_KEYS.discarded);
+  });
+  it('둘 다면 memory_only 하나만(Kai #1395)', () => {
+    expect(saveNoticeKey(both, { persistent: false, dropped: true })).toBe(SAVE_NOTICE_KEYS.memoryOnly);
+  });
+  it('글 키가 없거나 비면 안 띄운다(키 이름이 찍히지 않게)', () => {
+    expect(saveNoticeKey({}, { persistent: false, dropped: false })).toBeNull();
+    expect(saveNoticeKey({ 'ui.save.memory_only': '' }, { persistent: false, dropped: false })).toBeNull();
+    expect(saveNoticeKey({ 'ui.save.memory_only': 'x' }, { persistent: true, dropped: true })).toBeNull();
+  });
+  it('안내 글은 확인 줄 글자 수 이하(같은 자리 폭 280)', () => {
+    for (const k of Object.values(SAVE_NOTICE_KEYS)) {
+      const line = (ja as Record<string, string>)[k];
+      if (line !== undefined) expect([...line].length).toBeLessThanOrEqual([...(ja as Record<string, string>)['ui.title.new_confirm']!].length);
+    }
   });
 });
