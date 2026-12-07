@@ -20,6 +20,7 @@ PM이 12/7 08:55 KST에 12/8 요청 조건 4개를 미리 확인했다(#1243, �
 2. 12/8 요청 전부터 진마씨 답까지, **배포 번들에 들어가는 파일 전부**를 멈춤 범위로 본다: `src/**`(테스트 파일 `*.test.ts` 제외), `content/**`, `art/**`, `public/**`, `index.html`. 이 파일을 바꾸는 PR은 드래프트로 두고 자동 머지를 걸지 않는다(#1399 #1402처럼).
 3. 막지 않는 것은 09dbb926 그대로다: 문서, 테스트, 빌드 때만 도는 검사. 번들 밖인지 헷갈리면 로컬 빌드 번들 바이트가 같은지로 가른다.
    - 정정(Luna, 12/7): `src/core/puzzle/check.ts`는 번들 밖이 아니다. `main.ts` `enterScreen` → `spentTable`, `scene.ts` `hintEvent` → `hintSpent`(`src/core/hintSpent.ts` 8행)가 `screenHost`·`clickActions`를 불러서 번들에 들어간다(힌트 ②가 다 쓴 덫을 거르는 BFS, 결정 d04f613c). 그래서 `screenHost`·`clickActions`를 바꾸는 PR은 멈춤 범위다. 리포트·사슬 검사 함수(`chainErrors`·`uniqueReactions` 등)만 바꾸는 PR은 번들 바이트가 같으면 막지 않는다.
+   - 보강(Ben #1403 리뷰 경계 사례, 12/7): `package.json` 의존성·락 파일·`vite.config.ts`는 위 목록에 없지만 번들 바이트를 바꿀 수 있다. 이 셋을 바꾸는 PR도 바이트로 가른다. 가르는 법은 `node scripts/playtest/bundle-diff.ts <PR 전 커밋> <PR 커밋>`(#1405) 종료 코드 0 = 막지 않음, 1 = 멈춤 범위다. 12/8 아침 판 확인도 같은 도구로 한다(#1243 v2 보강).
 4. 진마씨 답이 오면 09dbb926과 같이 풀리고, 묶인 PR은 L1 고침 묶음(#1378 #1393 #1376 #1390 #1399 #1402)으로 간다.
 
 ## 반대 의견
