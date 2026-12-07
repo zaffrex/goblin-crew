@@ -18,7 +18,8 @@ PM이 12/7 08:55 KST에 12/8 요청 조건 4개를 미리 확인했다(#1243, �
 **B.**
 1. #1397은 판 변경이 아니다. 근거: 번들에서 달라진 곳은 세이브 코드 3곳(`startFromSave` 반환 필드, `dropReason()`, `LocalSaveStore.dropped` 대입)이고, main에서 `dropped`를 읽는 곳은 0이다(Theo 대조, save·progress 테스트 28 통과). 12/8 요청 글의 근거 줄은 "번들 바이트 같음"이 아니라 **"게임 코드 변경 0, 세이브에 안 쓰는 필드 하나 추가(#1397)"** 로 쓴다.
 2. 12/8 요청 전부터 진마씨 답까지, **배포 번들에 들어가는 파일 전부**를 멈춤 범위로 본다: `src/**`(테스트 파일 `*.test.ts` 제외), `content/**`, `art/**`, `public/**`, `index.html`. 이 파일을 바꾸는 PR은 드래프트로 두고 자동 머지를 걸지 않는다(#1399 #1402처럼).
-3. 막지 않는 것은 09dbb926 그대로다: 문서, 테스트, 빌드 때만 도는 검사(`src/core/puzzle/check.ts`처럼 `src/` 안에 있어도 번들에 안 들어가는 검사 포함). 번들 밖인지 헷갈리면 로컬 빌드 번들 바이트가 같은지로 가른다.
+3. 막지 않는 것은 09dbb926 그대로다: 문서, 테스트, 빌드 때만 도는 검사. 번들 밖인지 헷갈리면 로컬 빌드 번들 바이트가 같은지로 가른다.
+   - 정정(Luna, 12/7): `src/core/puzzle/check.ts`는 번들 밖이 아니다. `main.ts` `enterScreen` → `spentTable`, `scene.ts` `hintEvent` → `hintSpent`(`src/core/hintSpent.ts` 8행)가 `screenHost`·`clickActions`를 불러서 번들에 들어간다(힌트 ②가 다 쓴 덫을 거르는 BFS, 결정 d04f613c). 그래서 `screenHost`·`clickActions`를 바꾸는 PR은 멈춤 범위다. 리포트·사슬 검사 함수(`chainErrors`·`uniqueReactions` 등)만 바꾸는 PR은 번들 바이트가 같으면 막지 않는다.
 4. 진마씨 답이 오면 09dbb926과 같이 풀리고, 묶인 PR은 L1 고침 묶음(#1378 #1393 #1376 #1390 #1399 #1402)으로 간다.
 
 ## 반대 의견
