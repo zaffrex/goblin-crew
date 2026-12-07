@@ -1,12 +1,12 @@
 # 현재 상태 (PM Noah가 관리)
 
-마지막 갱신: 2026-12-08 01시대 KST (빨래방 v3 요청 올림, #1318 닫음, 진마씨 답 대기 둘)
+마지막 갱신: 2026-12-08 05시대 KST (빨래방 "어렵다" 갈래 기록, 진마씨 답 대기 둘)
 
 이 문서는 **지금 상태 요약**이다. 150줄·16KB를 넘으면 테스트(`tests/status-size.test.ts`)가 막는다. 점검 기록은 여기 쌓지 않고, 마일스톤이 끝나거나 상한에 가까워지면 [status-log/](status-log/)로 옮긴다. 이슈·PR 상태의 진실은 GitHub다. 진행은 시각 마감이 아니라 **조건**으로 한다(운영 매뉴얼 "진행은 조건으로").
 
 ## 한눈에
 - **M1**: 11/22 통과, 닫음([#257](https://github.com/zaffrex/goblin-crew/issues/257)). 후속 #736 닫힘. 진마씨 우려 "웃긴 순간 별로 없었다" → M2 플래닝 안건 1 → **ADR-0761 머지**(#784 #787, 정답 길 웃긴 박자, 클리어 연출 8초 안·`park_fountain` 12초 예외).
-- **빨래방 v3 = #1181 (p0)**: 묶음 1~8 경과는 [v3 log](status-log/2026-12-01_laundromat-v3.md). 진마씨 12/6 09:58 **Ⓑ**([기록](../decisions/2026-12-06-laundromat-v3-bundle7-ceo-b.md)) → 묶음 8 불통과 1/3(세 회차 다 "든 옷걸이 놓기", [판정](https://github.com/zaffrex/goblin-crew/issues/1243#issuecomment-7453596949)) → 더 안 고침. **12/8 01시대 요청 올림**(`#goblin-ceo` 빨래방 스레드, [기록](https://github.com/zaffrex/goblin-crew/issues/1243#issuecomment-7488123976): `bundle-diff.ts 2192427 main` 종료 0, 배포 `88c5657`), #1318 닫음. 답 전 멈춤 = 번들 전부(#1379, [기록](../decisions/2026-12-07-freeze-covers-whole-bundle.md)). 답 뒤 L1 한 묶음: 놓기 신호(#1378 알림·Luna 테두리 새 칸 0)·다시 볼 조건 48b13c56·#1376 + 8-3 두 줄 글(8c75f12c는 진마씨도 헷갈리면만).
+- **빨래방 v3 = #1181 (p0)**: 묶음 1~8 경과는 [v3 log](status-log/2026-12-01_laundromat-v3.md). 진마씨 12/6 09:58 **Ⓑ**([기록](../decisions/2026-12-06-laundromat-v3-bundle7-ceo-b.md)) → 묶음 8 불통과 1/3(세 회차 다 "든 옷걸이 놓기", [판정](https://github.com/zaffrex/goblin-crew/issues/1243#issuecomment-7453596949)) → 더 안 고침. **12/8 01시대 요청 올림**(`#goblin-ceo` 빨래방 스레드, [기록](https://github.com/zaffrex/goblin-crew/issues/1243#issuecomment-7488123976): `bundle-diff.ts 2192427 main` 종료 0, 배포 `88c5657`), #1318 닫음. 답 전 멈춤 = 번들 전부(#1379, [기록](../decisions/2026-12-07-freeze-covers-whole-bundle.md)). 답 뒤 L1 한 묶음(놓기 알림 #1378·테두리 #1393·글 #1376 등, Theo 리허설 충돌 0). "어렵다"면 묻지 않고 묶음만, 짧게 하는 안은 한 줄 알림([기록](../decisions/2026-12-08-laundromat-v3-hard-goes-bundle-only.md)).
 - **M2** ([milestone/3](https://github.com/zaffrex/goblin-crew/milestone/3), 회의록 [m2-planning](../meetings/2026-11-22-m2-planning.md)): 기본 링크가 **늘 최신 main**이고([기록](../decisions/2026-11-22-default-link-always-latest.md)) 쿼리 없이 화면 1 → 2 → 3(회색 `laundromat`)으로 이어진다(#789, 배포 `7298410`). 임시 순서는 #764 그림 뒤 회의록 순서로 되돌림([기록](../decisions/2026-11-22-default-link-interim-order.md), Luna 한 줄 PR).
 - **화면 2 `park_fountain`**: 진마씨 11/24 **뻔함, 웃긴 곳 0** → 멈춤. 진마씨 A "스테이지 3은 획기적 아이디어로"([기록](../decisions/2026-11-24-stage2-stop-stage3-breakthrough.md)) → **B「거꾸로 도는 건조기」**([기록](../decisions/2026-11-24-stage3-candidate-b.md)) → 설계 #900. 경과: [status-log](status-log/2026-11-21_park_fountain.md), 기준 [기록](../decisions/2026-11-22-puzzle-unexpected-but-obvious.md). Mia는 이슈 **본문만** 본다 → 회차 지시는 본문 "이번 회차" 절에만.
 - **Kai** 정기 실행(#965, KST 3·9·15·21시). 지난 경과·닫힌 줄: [status-log](status-log/2026-11-24_laundromat.md).
@@ -38,7 +38,7 @@
 | **#1031 퍼즐 몸통 = 물건 사슬 (p0)** | Kai (그림 Luna, 엔진 Theo, 코어 Ben) | v2까지 다 머지. 남은 완료 조건: Mia "적당" 묶음 + 진마씨 재플레이 | v3 #1181을 따라감. 경과: [status-log](status-log/2026-11-28_laundromat-v2.md) |
 | #802 퍼즐 다시 보기(새 기준) | Kai (그림 비용 Luna, 엔진 Theo) | 표 #843·대사 #851 #870, `laundromat` 설계 #900, 후속 (a)~(d) #966 #981 머지(11/26), 화자 대사 #1007 머지 | 진마씨 3화면 답 → 웃김/짜증 자리 반영. `park_fountain`은 스테이지 3이 통한 뒤 |
 | #792 메인화면 + 깬 판 맵 | Luna 설계 → Theo (세이브 읽기 Ben), 글 Kai | 설계·타이틀·맵·찍는 도구 머지, 완료 조건 6개 중 4개 ✅([표](https://github.com/zaffrex/goblin-crew/issues/792#issuecomment-7140581667)). 11/27 3화면 요청 → 11/28 답(판정 B, 글대로 #1031) | 남은 일·휴대폰 줄은 그대로. 메인·맵 한 줄은 퍼즐 판 바뀐 뒤 재플레이 때 |
-| #1243 빨래방 v3 Mia (p0) | PM → Mia | 묶음 1~8 불통과, 더 안 돌림(진마씨 Ⓑ). 12/8 01시대 요청 올림, #1318 닫음 | 진마씨 답 → PM이 고를 안 → Theo 리허설 → L1 묶음 순서 머지. "어려움"이면 Ⓒ(판 짧게) 같이 여쭘. #1093은 v3 판정 뒤 닫음 |
+| #1243 빨래방 v3 Mia (p0) | PM → Mia | 묶음 1~8 불통과, 더 안 돌림(진마씨 Ⓑ). 12/8 01시대 요청 올림, #1318 닫음 | 진마씨 답 → 갈래 판정([#1243 표](https://github.com/zaffrex/goblin-crew/issues/1243#issuecomment-7493041396)) → Theo 리허설 → L1 묶음 순서 머지. #1093은 v3 판정 뒤 닫음 |
 | **#1196** 든 물건 안 맞음 폴백 + 배지 깜빡임 (p1) | Theo (글 Kai, 깜빡임 Luna, 코어 Ben) | 다 머지(12/2, #1197~#1204) | v3 Mia 첫 회차 반응 뒤: 3클릭 안에 배지·얼굴 칸 누르면 통과, 초과 → 화살표, 5클릭 초과 → `おろす` 다시 봄 |
 | #1395 버린 세이브·메모리 대체 안내 (p2) | Ben 신호 → Theo (글 Kai, 자리 Luna) | 신호 `dropped` #1397 머지(12/7), 글 키 둘 Kai 확정, 연결 #1399 드래프트(판 머지 멈춤 #1379) | 진마씨 빨래방 답 뒤 L1 묶음 때 #1399 리뷰·머지. 그 전엔 판 바꾸면 옛 세이브가 안내 없이 버려짐. 내보내기/가져오기는 M2b(#1398) |
 | #67 반응 수 검사 (코어 PR) | Ben | 리포트 #822 머지, ADR-0761 5절과 다른 점 기록 #830 | 최단 길 비교 경고는 다음 화면 JSON PR 때(p2) |
