@@ -1,6 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { hookOrder, matches, parseCheck, table, type Result } from './replay-misses.ts';
+import { diffSummary, hookOrder, prDiff, matches, parseCheck, table, type Result } from './replay-misses.ts';
+
+import { execFileSync } from 'node:child_process';
 
 describe('replay-misses (#1357)', () => {
   it('check_paths 출력에서 본 목록 → 설계 목록 순서로 id를 읽는다', () => {
@@ -13,7 +15,7 @@ describe('replay-misses (#1357)', () => {
     expect(matches({ titleRe: 'ADR-0004' }, rec)).toBe(false);
   });
   it('점수는 원래 4건과 새로 더한 건을 나눠 센다', () => {
-    const r = (key: string, origin: string, a: boolean): Result => ({ key, origin, ref: 'x', items: [{ label: 'l', inRef: true, shown: a }], a, h: a, hr: '1', b: '3', c: '-' });
+    const r = (key: string, origin: string, a: boolean): Result => ({ key, origin, ref: 'x', input: 'path', inputNote: '-', items: [{ label: 'l', inRef: true, shown: a }], a, h: a, hr: '1', b: '3', c: '-' });
     expect(table([r('K1', 'original', true), r('N1', 'added', false)])).toContain('원래 4건 1/1, 새로 더한 건 0/1');
   });
   it('훅 출력 순서: 8자와 전체 id를 같은 기록으로 세고 중복은 건너뛴다', () => {
@@ -27,5 +29,17 @@ describe('replay-misses (#1357)', () => {
       expect(c.expect.length).toBeGreaterThan(0);
       expect(['original', 'added']).toContain(c.origin);
     }
+  });
+  it('diff 입력: K2·K3(#1189)와 K4(#1209)의 diff가 서로 다르다(#1407)', () => {
+    const root = execFileSync('git', ['rev-parse', '--show-toplevel'], { encoding: 'utf8' }).trim();
+    const { cases } = JSON.parse(readFileSync(new URL('./replay-cases.json', import.meta.url), 'utf8'));
+    const by = (k: string) => cases.find((c: { key: string }) => c.key === k);
+    const f = 'docs/design/screens/laundromat-v3-story.md';
+    const d = (k: string) => prDiff(root, by(k), f);
+    // 얕은 클론이면 머지 커밋이 없어 빈 값이다. 그때는 건너뛴다.
+    if (!d('K2') || !d('K4')) return;
+    expect(d('K2')).toBe(d('K3'));
+    expect(d('K2')).not.toBe(d('K4'));
+    expect(diffSummary([d('K2')])).not.toBe(diffSummary([d('K4')]));
   });
 });

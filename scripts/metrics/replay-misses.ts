@@ -5,11 +5,13 @@
 //   B 찾아보기: check_paths(MCP)가 파일별 목록 앞 10개 안인지, 몇 번째인지(설계 대상 목록 포함). 참고 칸.
 //   C 검사로 막힘: 원래 PR diff를 지금 CI가 실패시키는가. 자동 판정 안 한다(--c-note로 사람이 적은 걸 싣거나 칸만 남긴다).
 // 쓰는 법:
-//   node scripts/metrics/replay-misses.ts <ref|before> [--cases file.json] [--json]
+//   node scripts/metrics/replay-misses.ts <ref|before> [--cases file.json] [--json] [--input path|diff]
+//   --input 은 사례의 input 필드를 덮어쓴다(옛 path 기준 점수와 diff 기준 점수를 나란히 남길 때).
 //   ref   = git 어느 ref든(origin/main, 브랜치, 커밋). `before` = 사례마다 그 PR 머지 직전 main("당시").
 // 결정 상태는 그 ref의 트리를 빈 임시 저장소에 풀어서 읽는다(origin이 없어서 지금의 origin/main 결정이 섞이지 않는다).
 // 알려진 차이: 실제 실행은 checkout + origin/main 결정을 합친다. 재생은 ref 하나만 본다.
 import { execFileSync, spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
@@ -23,12 +25,17 @@ export interface Case {
   mergeCommit?: string;
   note?: string;
   files: string[];
+  /** 재생 입력 방식(#1407). path=파일 경로만 Read(옛 방식, 기본), diff=그 PR이 그 파일에 만든 diff도 훅 payload에 싣는다 */
+  input?: InputMode;
   expect: Expect[];
   /** 사람이 적는 C 칸(검사로 막힘). 예: "H5 검사 #1298" */
   blockedByCheck?: string;
 }
 
+export type InputMode = 'path' | 'diff';
 export const TOP = 10;
+/** 고침 훅의 글자 예산을 아직 모른다(가정값). 넘으면 출력에 '잘림 가능'으로만 적는다. 고침 머지 뒤 실제 값으로 바꾼다. */
+export const DIFF_BUDGET = 8000;
 export const HOOK_TOP = 3;
 
 /** 훅 출력 한 파일 블록에서 기록이 나온 순서(중복 제거). 8자 id와 전체 id를 같은 기록으로 센다. */
@@ -82,8 +89,25 @@ export function recordsIn(dir: string): Rec[] {
   });
 }
 
-export function runHook(plugin: string, dir: string, session: string, file: string): string {
-  const input = JSON.stringify({ session_id: session, cwd: dir, tool_name: 'Read', tool_input: { file_path: join(dir, file) } });
+/** 그 PR(squash 머지 커밋)이 파일에 만든 diff. 부모가 없거나 파일이 안 바뀌었으면 빈 문자열. */
+export function prDiff(root: string, c: Case, file: string): string {
+  if (!c.mergeCommit) return '';
+  try {
+    return execFileSync('git', ['-C', root, 'diff', `${c.mergeCommit}^`, c.mergeCommit, '--', file], { encoding: 'utf8', maxBuffer: 64 * 1024 ** 2 });
+  } catch { return ''; }
+}
+
+export const digest = (t: string) => createHash('sha256').update(t).digest('hex').slice(0, 8);
+
+/** diff 입력 요약: 파일별 글자 수와 전체 지문. 사례끼리 입력이 다른지 눈으로 본다. */
+export function diffSummary(diffs: string[]): string {
+  const total = diffs.reduce((n, d) => n + d.length, 0);
+  return `${digest(diffs.join('\0'))} ${total}자${total > DIFF_BUDGET ? ' 잘림 가능' : ''}`;
+}
+
+/** diff를 주면 payload에 `diff`로 싣는다. 지금 훅은 경로만 읽고 diff는 무시한다(고침 전 기준선). */
+export function runHook(plugin: string, dir: string, session: string, file: string, diff?: string): string {
+  const input = JSON.stringify({ session_id: session, cwd: dir, tool_name: 'Read', tool_input: { file_path: join(dir, file), ...(diff !== undefined ? { diff } : {}) } });
   const r = spawnSync('node', [plugin, 'hook', 'post-tool-use'], { input, encoding: 'utf8', env: { ...process.env, CLAUDE_PROJECT_DIR: dir }, timeout: 20000 });
   if (!r.stdout.trim()) return '';
   try { return JSON.parse(r.stdout).hookSpecificOutput?.additionalContext ?? ''; } catch { return ''; }
@@ -123,6 +147,9 @@ export interface Result {
   key: string;
   origin: string;
   ref: string;
+  input: InputMode;
+  /** diff 입력일 때 지문·글자 수(잘림 가능 표시), path면 '-' */
+  inputNote: string;
   /** 기대마다 */
   items: { label: string; inRef: boolean; shown: boolean; rank?: number; hookRank?: number }[];
   a: boolean;
@@ -138,7 +165,9 @@ export function runCase(root: string, plugin: string, c: Case, ref: string): Res
   try {
     const records = recordsIn(dir);
     const session = `replay-${c.key}-${process.pid}`;
-    const blocks = c.files.map((f) => runHook(plugin, dir, session, f));
+    const input: InputMode = c.input ?? 'path';
+    const diffs = input === 'diff' ? c.files.map((f) => prDiff(root, c, f)) : [];
+    const blocks = c.files.map((f, i) => runHook(plugin, dir, session, f, input === 'diff' ? diffs[i] : undefined));
     const shownText = blocks.join('\n\n');
     const orders = blocks.map(hookOrder);
     const shownIds = new Set([...shownText.matchAll(/id: ([0-9a-f-]{36})/g)].map((m) => m[1]));
@@ -165,6 +194,8 @@ export function runCase(root: string, plugin: string, c: Case, ref: string): Res
       key: c.key,
       origin: c.origin,
       ref: ref.slice(0, 9),
+      input,
+      inputNote: input === 'diff' ? diffSummary(diffs) : '-',
       items,
       a: items.every((i) => i.shown),
       h: items.every((i) => i.hookRank !== undefined && i.hookRank <= HOOK_TOP),
@@ -181,13 +212,13 @@ export function table(rs: Result[]): string {
   const rows = rs.map((r) => {
     const miss = r.items.filter((i) => !i.inRef).map((i) => i.label);
     const note = miss.length ? ` (그 시점 기록 없음: ${miss.join(', ')})` : '';
-    return `| ${r.key} | ${r.origin} | ${r.ref} | ${r.a ? '통과' : '실패'}${note} | ${r.hr} | ${r.b} | ${r.c} |`;
+    return `| ${r.key} | ${r.origin} | ${r.ref} | ${r.input} ${r.inputNote} | ${r.a ? '통과' : '실패'}${note} | ${r.hr} | ${r.b} | ${r.c} |`;
   });
   const pass = rs.filter((r) => r.a);
   const orig = rs.filter((r) => r.origin === 'original');
   return [
-    '| 사례 | 구분 | ref | A 자동 노출 | 훅 순위(≤3 점수) | B 찾아보기 순위(설계 목록 포함) | C 검사로 막힘 |',
-    '|---|---|---|---|---|---|---|',
+    '| 사례 | 구분 | ref | 입력(방식 지문 글자수) | A 자동 노출 | 훅 순위(≤3 점수) | B 찾아보기 순위(설계 목록 포함) | C 검사로 막힘 |',
+    '|---|---|---|---|---|---|---|---|',
     ...rows,
     '',
     `점수(훅 순위 ≤${HOOK_TOP}): 전체 ${rs.filter((r) => r.h).length}/${rs.length}, 원래 4건 ${orig.filter((r) => r.h).length}/${orig.length}, 새로 더한 건 ${rs.filter((r) => r.origin === 'added' && r.h).length}/${rs.filter((r) => r.origin === 'added').length}`,
@@ -197,10 +228,13 @@ export function table(rs: Result[]): string {
 
 export function main(argv: string[]): number {
   const args = argv.filter((a) => !a.startsWith('--'));
+  const ii = argv.indexOf('--input');
+  const force = ii >= 0 ? (argv[ii + 1] as InputMode) : undefined;
+  if (force !== undefined && force !== 'path' && force !== 'diff') { console.error('--input 은 path 또는 diff'); return 2; }
   const ci = argv.indexOf('--cases');
   const casesFile = ci >= 0 ? argv[ci + 1] : join(import.meta.dirname, 'replay-cases.json');
-  const ref = args.find((a) => a !== casesFile);
-  if (!ref) { console.error('쓰는 법: replay-misses.ts <ref|before> [--cases file.json] [--json]'); return 2; }
+  const ref = args.find((a) => a !== casesFile && a !== force);
+  if (!ref) { console.error('쓰는 법: replay-misses.ts <ref|before> [--cases file.json] [--json] [--input path|diff]'); return 2; }
   const root = repoRoot();
   const plugin = resolve(root, '.github/beaket/plugin/beaket.mjs');
   const { cases } = JSON.parse(readFileSync(casesFile, 'utf8')) as { cases: Case[] };
@@ -208,7 +242,7 @@ export function main(argv: string[]): number {
   for (const c of cases) {
     const r = ref === 'before' ? beforeRef(root, c) : ref;
     if (!r) { console.error(`${c.key}: 머지 직전 ref를 못 찾음(mergeCommit 없음/이력에 없음)`); return 1; }
-    results.push(runCase(root, plugin, c, r));
+    results.push(runCase(root, plugin, force ? { ...c, input: force } : c, r));
   }
   console.log(argv.includes('--json') ? JSON.stringify(results, null, 2) : table(results));
   return 0;
