@@ -1,8 +1,9 @@
-import { readFileSync } from 'node:fs';
-import { describe, expect, it } from 'vitest';
-import { diffRange, diffSummary, hookOrder, prDiff, matches, parseCheck, table, type Result } from './replay-misses.ts';
-
 import { execFileSync } from 'node:child_process';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { diffRange, diffSummary, hookOrder, prDiff, matches, parseCheck, table, type Case, type Result } from './replay-misses.ts';
 
 describe('replay-misses (#1357)', () => {
   it('check_paths 출력에서 본 목록 → 설계 목록 순서로 id를 읽는다', () => {
@@ -35,11 +36,13 @@ describe('replay-misses (#1357)', () => {
   const cases = JSON.parse(readFileSync(new URL('./replay-cases.json', import.meta.url), 'utf8')).cases;
   const by = (k: string) => cases.find((c: { key: string }) => c.key === k);
   const story = 'docs/design/screens/laundromat-v3-story.md';
-  // 얕은 클론이면 머지 커밋이 없다. 조용히 통과하지 않고 건너뛴 걸로 보이게 한다.
-  it.skipIf(shallow)('diff 입력은 🔁 받은 커밋 기준: K2는 squash와 다르고 K3·K4는 같다(#1407)', () => {
+  // 얕은 클론이면 머지 커밋이 없다. 전체 클론이어도 🔁 커밋을 못 받으면(오프라인 등) squash로 떨어져
+  // 아래 비교가 뜻이 없다. 둘 다 조용히 통과하지 않고 건너뛴 걸로 보이게 한다(#1412 Ben).
+  // 범위 계산 자체는 아래 임시 저장소 테스트가 CI에서도 본다. 얕은 클론에선 fetch를 부르지 않게 먼저 거른다.
+  const reviewedReady = !shallow && ['K2', 'K3', 'K4'].every((k) => diffRange(root, by(k))?.source === 'reviewed');
+  it.skipIf(!reviewedReady)('diff 입력은 🔁 받은 커밋 기준: K2는 squash와 다르고 K3·K4는 같다(#1407)', () => {
     const d = (k: string) => prDiff(root, by(k), story);
     const squash = (k: string) => prDiff(root, { ...by(k), reviewedCommit: undefined }, story);
-    expect(diffRange(root, by('K2'))?.source).toBe('reviewed');
     expect(d('K2')).not.toBe('');
     // K2는 🔁 뒤 리뷰 반영 커밋 3개가 더 있어 머지 때 글과 다르다
     expect(d('K2')).not.toBe(squash('K2'));
@@ -65,5 +68,57 @@ describe('replay-misses (#1357)', () => {
     const small = 'x'.repeat(5000);
     expect(diffSummary([small, small])).not.toContain('잘림 가능');
     expect(diffSummary([small, 'y'.repeat(9000)])).toContain('잘림 가능');
+  });
+
+  it('diffRange·prDiff: 🔁 커밋 갈래, squash 폴백, 빈 값 경계(임시 저장소, 얕은 클론·오프라인에서도 돈다)', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'replay-test-'));
+    const git = (...args: string[]) => execFileSync('git', ['-C', dir, ...args], { encoding: 'utf8' }).trim();
+    const commit = (msg: string) => {
+      git('add', '-A');
+      git('-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-q', '-m', msg);
+      return git('rev-parse', 'HEAD');
+    };
+    try {
+      git('init', '-q', '-b', 'main');
+      writeFileSync(join(dir, 'a.md'), 'one\n');
+      writeFileSync(join(dir, 'b.md'), 'keep\n');
+      const base = commit('base');
+      // PR 브랜치: 🔁 받은 커밋(two) 뒤에 리뷰 반영 커밋(three)이 더 붙는다
+      git('checkout', '-q', '-b', 'pr');
+      writeFileSync(join(dir, 'a.md'), 'one\ntwo\n');
+      const reviewed = commit('reviewed');
+      writeFileSync(join(dir, 'a.md'), 'one\ntwo\nthree\n');
+      commit('after review');
+      // main은 그 사이 b.md가 바뀌고, PR은 squash로 들어온다
+      git('checkout', '-q', 'main');
+      writeFileSync(join(dir, 'b.md'), 'moved\n');
+      commit('main moves');
+      writeFileSync(join(dir, 'a.md'), 'one\ntwo\nthree\n');
+      const merge = commit('squash');
+      const c = (o: Partial<Case>): Case => ({ key: 'T', origin: 'added', files: ['a.md'], expect: [{ id: 'x' }], ...o });
+
+      // 🔁 커밋 갈래: 갈래점(base)..reviewed. 리뷰 반영 줄(three)과 main의 b.md 변화는 안 들어간다
+      expect(diffRange(dir, c({ mergeCommit: merge, reviewedCommit: reviewed }))).toEqual({ from: base, to: reviewed, source: 'reviewed' });
+      const r = prDiff(dir, c({ mergeCommit: merge, reviewedCommit: reviewed }), 'a.md');
+      expect(r).toContain('+two');
+      expect(r).not.toContain('+three');
+      expect(prDiff(dir, c({ mergeCommit: merge, reviewedCommit: reviewed }), 'b.md')).toBe('');
+
+      // 🔁 커밋을 못 받으면(pr 없음) squash로 떨어진다: mergeCommit^..mergeCommit
+      const lost = c({ mergeCommit: merge, reviewedCommit: '0'.repeat(40) });
+      expect(diffRange(dir, lost)?.source).toBe('merge');
+      const s = prDiff(dir, lost, 'a.md');
+      expect(s).toContain('+two');
+      expect(s).toContain('+three');
+      expect(prDiff(dir, c({ mergeCommit: merge }), 'a.md')).toBe(s);
+
+      // 빈 값: mergeCommit 없음, 부모 없는 커밋, 범위 안에서 안 바뀐 파일
+      expect(diffRange(dir, c({ reviewedCommit: reviewed }))).toBeUndefined();
+      expect(prDiff(dir, c({}), 'a.md')).toBe('');
+      expect(prDiff(dir, c({ mergeCommit: base }), 'a.md')).toBe('');
+      expect(prDiff(dir, c({ mergeCommit: merge }), 'b.md')).toBe('');
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 });
