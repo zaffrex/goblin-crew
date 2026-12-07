@@ -1,10 +1,12 @@
-import { BACKUP_KEY, CURRENT_VERSION, SAVE_KEY, parseSave, validateSave, type SaveData } from './schema';
+import { BACKUP_KEY, CURRENT_VERSION, MAX_SAVE_BYTES, SAVE_KEY, parseSave, validateSave, type SaveData } from './schema';
 
 /** 읽다가 버린 세이브의 사유. `version` = 상위 버전(옛 클라이언트가 새 세이브를 만남), `corrupt` = 그 밖의 읽기 실패. */
 export type DropReason = 'corrupt' | 'version';
 
-/** 버린 세이브 텍스트의 사유를 가른다. 파싱돼서 version이 지금보다 큰 숫자면 `version`, 나머지는 `corrupt`. */
+/** 버린 세이브 텍스트의 사유를 가른다. 파싱돼서 version이 지금보다 큰 숫자면 `version`, 나머지는 `corrupt`.
+ *  `parseSave`와 같은 50KB 상한을 먼저 본다. 넘으면 파싱하지 않고 `corrupt`(부팅 때 수 MB를 파싱하지 않게). */
 export function dropReason(text: string): DropReason {
+  if (text.length > MAX_SAVE_BYTES) return 'corrupt';
   try {
     const v = (JSON.parse(text) as { version?: unknown } | null)?.version;
     if (typeof v === 'number' && v > CURRENT_VERSION) return 'version';
