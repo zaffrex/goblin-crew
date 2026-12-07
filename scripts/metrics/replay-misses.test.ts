@@ -42,4 +42,10 @@ describe('replay-misses (#1357)', () => {
     expect(d('K2')).not.toBe(d('K4'));
     expect(diffSummary([d('K2')])).not.toBe(diffSummary([d('K4')]));
   });
+
+  it('잘림 가능은 합계가 아니라 파일 하나의 최대로 판정한다', () => {
+    const small = 'x'.repeat(5000);
+    expect(diffSummary([small, small])).not.toContain('잘림 가능');
+    expect(diffSummary([small, 'y'.repeat(9000)])).toContain('잘림 가능');
+  });
 });
