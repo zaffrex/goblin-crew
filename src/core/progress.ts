@@ -77,7 +77,8 @@ export const CONTENT_VERSION = 'm2-1';
  * - 다 깬 세이브는 이어 쓴다. 처음 화면부터 다시 해도 `solvedScreens`(맵 #792가 쓸 것)를 잃지 않는다.
  *   타이틀의 `새로 하기`(#792)는 이 함수가 아니라 호출 쪽에서 `prev = null`로 시작한다.
  */
-export function startFromSave(loaded: SaveData | null, order: readonly string[]): { resume: Resume; prev: SaveData | null } {
+export function startFromSave(loaded: SaveData | null, order: readonly string[]): { resume: Resume; prev: SaveData | null; dropped: 'stale' | null } {
   const prev = loaded && order.includes(loaded.checkpoint.screenId) ? loaded : null;
-  return { resume: resumeFrom(loaded, order), prev };
+  // 읽은 세이브를 순서 때문에 버렸으면 'stale'(#1395). 못 읽어 store가 버린 것은 `LocalSaveStore.dropped`가 알린다.
+  return { resume: resumeFrom(loaded, order), prev, dropped: loaded && !prev ? 'stale' : null };
 }

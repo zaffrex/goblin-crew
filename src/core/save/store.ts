@@ -1,4 +1,16 @@
-import { BACKUP_KEY, SAVE_KEY, parseSave, validateSave, type SaveData } from './schema';
+import { BACKUP_KEY, CURRENT_VERSION, SAVE_KEY, parseSave, validateSave, type SaveData } from './schema';
+
+/** 읽다가 버린 세이브의 사유. `version` = 상위 버전(옛 클라이언트가 새 세이브를 만남), `corrupt` = 그 밖의 읽기 실패. */
+export type DropReason = 'corrupt' | 'version';
+
+/** 버린 세이브 텍스트의 사유를 가른다. 파싱돼서 version이 지금보다 큰 숫자면 `version`, 나머지는 `corrupt`. */
+export function dropReason(text: string): DropReason {
+  try {
+    const v = (JSON.parse(text) as { version?: unknown } | null)?.version;
+    if (typeof v === 'number' && v > CURRENT_VERSION) return 'version';
+  } catch { /* 파싱 실패 = 손상 */ }
+  return 'corrupt';
+}
 
 /** 계약: save/clear 실패 시 reject하며 기존 세이브는 유지된다. 원격 구현체도 같은 규칙을 따른다. */
 export interface SaveStore {
@@ -35,13 +47,18 @@ export function probeStorage(get: () => StorageLike | undefined): { storage: Sto
 }
 
 export class LocalSaveStore implements SaveStore {
+  /** 가장 최근 `load()`가 세이브를 버렸으면 그 사유, 아니면 null. `SaveStore` 인터페이스(ADR-0006)는 바꾸지 않는다. */
+  dropped: DropReason | null = null;
+
   constructor(private s: StorageLike) {}
 
   async load(): Promise<SaveData | null> {
+    this.dropped = null;
     const text = this.s.getItem(SAVE_KEY);
     if (text === null) return null;
     const data = parseSave(text);
     if (data) return data;
+    this.dropped = dropReason(text);
     // 손상/상위 버전: 덮어쓰지 않고 백업에 보관한 뒤 새 세이브로 시작한다.
     try { this.s.setItem(BACKUP_KEY, text); } catch { /* 백업 실패는 무시 */ }
     return null;
