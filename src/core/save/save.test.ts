@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import fixture from '../../../tests/fixtures/saves/v1.json';
 import { parseSave } from './schema';
-import { LocalSaveStore, MemoryStorage, probeStorage } from './store';
+import { LocalSaveStore, MemoryStorage, dropReason, probeStorage } from './store';
 import { BACKUP_KEY, SAVE_KEY } from './schema';
 
 const v1 = JSON.stringify(fixture);
@@ -45,6 +45,29 @@ describe('LocalSaveStore', () => {
     m.setItem(SAVE_KEY, 'garbage');
     expect(await new LocalSaveStore(m).load()).toBeNull();
     expect(m.getItem(BACKUP_KEY)).toBe('garbage');
+  });
+  it('reports why a save was dropped, and resets on the next load', async () => {
+    const m = new MemoryStorage();
+    const st = new LocalSaveStore(m);
+    expect(st.dropped).toBeNull();
+    m.setItem(SAVE_KEY, 'garbage');
+    await st.load();
+    expect(st.dropped).toBe('corrupt');
+    m.setItem(SAVE_KEY, v1.replace('"version":1', '"version":2'));
+    await st.load();
+    expect(st.dropped).toBe('version');
+    m.setItem(SAVE_KEY, v1.replace('"gauge":80', '"gauge":-1'));
+    await st.load();
+    expect(st.dropped).toBe('corrupt');
+    m.setItem(SAVE_KEY, v1);
+    expect(await st.load()).not.toBeNull();
+    expect(st.dropped).toBeNull();
+    m.removeItem(SAVE_KEY);
+    await st.load();
+    expect(st.dropped).toBeNull(); // 빈 세이브는 버린 게 아니다
+  });
+  it('dropReason: null/array/non-numeric version are corrupt', () => {
+    for (const t of ['null', '[]', '{"version":"2"}', '{"version":0}']) expect(dropReason(t)).toBe('corrupt');
   });
   it('probeStorage falls back to memory when storage throws', () => {
     const bad = { getItem: () => null, removeItem() {}, setItem() { throw new Error('Quota'); } };

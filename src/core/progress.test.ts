@@ -72,10 +72,10 @@ describe('기본 링크에서 세이브가 켜진다 (#767, 기록 default-link-
 });
 
 describe('startFromSave (#767 2/2)', () => {
-  it('세이브 없음 → 새로 하기, 이어 쓸 세이브 없음', () => expect(startFromSave(null, ORDER)).toEqual({ resume: { kind: 'new' }, prev: null }));
+  it('세이브 없음 → 새로 하기, 이어 쓸 세이브 없음', () => expect(startFromSave(null, ORDER)).toEqual({ resume: { kind: 'new' }, prev: null, dropped: null }));
   it('이어 하기면 그 세이브를 이어 쓴다', () => {
     const s = mk('magpie_nest', ['laundromat']);
-    expect(startFromSave(s, ORDER)).toMatchObject({ resume: { kind: 'continue', index: 1 }, prev: s });
+    expect(startFromSave(s, ORDER)).toMatchObject({ resume: { kind: 'continue', index: 1 }, prev: s, dropped: null });
   });
   it('다 깼으면 처음부터지만 solvedScreens는 지키고, 다시 깨도 checkpoint가 그대로다', () => {
     const s = mk('park_fountain', ORDER);
@@ -89,7 +89,7 @@ describe('startFromSave (#767 2/2)', () => {
   it('checkpoint 화면이 순서에서 빠졌으면 옛 세이브를 버리고, 첫 카드에서 다음 화면으로 나아간다', () => {
     const s = mk('gone', ['laundromat']);
     const r = startFromSave(s, ORDER);
-    expect(r).toEqual({ resume: { kind: 'new' }, prev: null });
+    expect(r).toEqual({ resume: { kind: 'new' }, prev: null, dropped: 'stale' });
     const after = saveOnCard({ ...base, prev: r.prev, index: 0 });
     expect(resumeFrom(after, ORDER)).toMatchObject({ kind: 'continue', screenId: 'magpie_nest' });
   });
