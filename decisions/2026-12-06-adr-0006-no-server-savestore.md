@@ -43,5 +43,5 @@ ADR 규칙이고 지금 main(b2d9d7e)의 상태는 아래와 같다. 규칙이 �
 - 안내 문구: `src/main.ts`는 `probeStorage(...).storage`만 쓰고 `persistent`를 읽지 않아 메모리 대체 때 안내가 안 뜬다.
 - `navigator.storage.persist()` 호출이 없다.
 - `VITE_SAVE_NS` 코드는 없다(ADR-0005 4절 "코드는 필요해질 때").
-- 내보내기/가져오기 UI는 없다. M2 플래닝 Q3에서 M2b로 미뤘다(`docs/team/m2-plan-draft.md` Q3, Ben 11/17). 그때 말한 "M2b 이월" L1 결정 기록은 따로 남지 않았다.
+- 내보내기/가져오기 UI는 없다. M2 플래닝 Q3에서 M2b로 미뤘다(`docs/team/m2-plan-draft.md` Q3, Ben 11/17). 시기를 옮긴 팀 기록은 `docs/decisions/2026-12-07-save-export-deferred-to-m2b.md`(12/7)다.
 반대 의견 절·선택지 B/C의 장단점·작업량 줄(약 3일)은 옮기지 않았다(파일 규칙이 아님).
