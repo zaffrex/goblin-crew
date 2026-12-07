@@ -23,6 +23,8 @@ export interface Case {
   origin: 'original' | 'added';
   pr?: number;
   mergeCommit?: string;
+  /** 🔁 받은 그 순간의 PR 머리(전체 SHA). diff 입력은 이 커밋 기준이다(놓친 순간의 글). 없으면 mergeCommit squash diff로 떨어진다 */
+  reviewedCommit?: string;
   note?: string;
   files: string[];
   /** 재생 입력 방식(#1407). path=파일 경로만 Read(옛 방식, 기본), diff=그 PR이 그 파일에 만든 diff도 훅 payload에 싣는다 */
@@ -89,22 +91,53 @@ export function recordsIn(dir: string): Rec[] {
   });
 }
 
-/** 그 PR(squash 머지 커밋)이 파일에 만든 diff. 부모가 없거나 파일이 안 바뀌었으면 빈 문자열. */
+const hasCommit = (root: string, sha: string) =>
+  spawnSync('git', ['-C', root, 'cat-file', '-e', `${sha}^{commit}`]).status === 0;
+
+/** squash 머지 뒤 PR 머리 커밋은 main에 없다. 없으면 `pull/<n>/head`를 받아 둔다(이름 있는 ref라 gc에 안 지워진다). */
+export function ensureCommit(root: string, sha: string, pr?: number): boolean {
+  if (hasCommit(root, sha)) return true;
+  if (pr === undefined) return false;
+  spawnSync('git', ['-C', root, 'fetch', '-q', 'origin', `+pull/${pr}/head:refs/replay/pr${pr}`], { timeout: 60000 });
+  return hasCommit(root, sha);
+}
+
+export type DiffSource = 'reviewed' | 'merge' | 'none';
+
+/**
+ * diff 범위. 놓친 순간은 머지가 아니라 🔁 받은 커밋이다(#1407 PM 🔁): 뒤 커밋이 어긴 줄을 고쳤거나(K1)
+ * 리뷰 반영 낱말이 들어가(K2) squash diff와 다르다. reviewedCommit이 있으면 PR 갈래점..reviewedCommit,
+ * 못 받으면 squash(mergeCommit^..mergeCommit), 둘 다 없으면 none.
+ */
+export function diffRange(root: string, c: Case): { from: string; to: string; source: DiffSource } | undefined {
+  if (c.reviewedCommit && c.mergeCommit && ensureCommit(root, c.reviewedCommit, c.pr)) {
+    try {
+      const from = execFileSync('git', ['-C', root, 'merge-base', `${c.mergeCommit}^`, c.reviewedCommit], { encoding: 'utf8' }).trim();
+      return { from, to: c.reviewedCommit, source: 'reviewed' };
+    } catch { /* 아래로 떨어진다 */ }
+  }
+  if (c.mergeCommit && hasCommit(root, c.mergeCommit)) return { from: `${c.mergeCommit}^`, to: c.mergeCommit, source: 'merge' };
+  return undefined;
+}
+
+/** 그 PR이 놓친 순간 파일에 만든 diff(diffRange). 범위가 없거나 파일이 안 바뀌었으면 빈 문자열. */
 export function prDiff(root: string, c: Case, file: string): string {
-  if (!c.mergeCommit) return '';
+  const r = diffRange(root, c);
+  if (!r) return '';
   try {
-    return execFileSync('git', ['-C', root, 'diff', `${c.mergeCommit}^`, c.mergeCommit, '--', file], { encoding: 'utf8', maxBuffer: 64 * 1024 ** 2 });
+    return execFileSync('git', ['-C', root, 'diff', r.from, r.to, '--', file], { encoding: 'utf8', maxBuffer: 64 * 1024 ** 2 });
   } catch { return ''; }
 }
 
 export const digest = (t: string) => createHash('sha256').update(t).digest('hex').slice(0, 8);
 
 /** diff 입력 요약: 파일별 글자 수와 전체 지문. 사례끼리 입력이 다른지 눈으로 본다. */
-export function diffSummary(diffs: string[]): string {
+export function diffSummary(diffs: string[], source?: DiffSource): string {
   const total = diffs.reduce((n, d) => n + d.length, 0);
   const max = Math.max(0, ...diffs.map((d) => d.length));
   // 훅은 파일마다 따로 불리므로 잘림은 합계가 아니라 파일 하나의 최대로 판정한다.
-  return `${digest(diffs.join('\0'))} 합계 ${total}자 최대 ${max}자${max > DIFF_BUDGET ? ' 잘림 가능' : ''}`;
+  const from = source === undefined ? '' : ` ${source === 'reviewed' ? '🔁커밋' : source === 'merge' ? 'squash' : '범위 없음'}`;
+  return `${digest(diffs.join('\0'))}${from} 합계 ${total}자 최대 ${max}자${max > DIFF_BUDGET ? ' 잘림 가능' : ''}${total === 0 ? ' 빈 diff' : ''}`;
 }
 
 /** diff를 주면 payload에 `diff`로 싣는다. 지금 훅은 경로만 읽고 diff는 무시한다(고침 전 기준선). */
@@ -168,6 +201,7 @@ export function runCase(root: string, plugin: string, c: Case, ref: string): Res
     const records = recordsIn(dir);
     const session = `replay-${c.key}-${process.pid}`;
     const input: InputMode = c.input ?? 'path';
+    const source: DiffSource = input === 'diff' ? diffRange(root, c)?.source ?? 'none' : 'none';
     const diffs = input === 'diff' ? c.files.map((f) => prDiff(root, c, f)) : [];
     const blocks = c.files.map((f, i) => runHook(plugin, dir, session, f, input === 'diff' ? diffs[i] : undefined));
     const shownText = blocks.join('\n\n');
@@ -197,7 +231,7 @@ export function runCase(root: string, plugin: string, c: Case, ref: string): Res
       origin: c.origin,
       ref: ref.slice(0, 9),
       input,
-      inputNote: input === 'diff' ? diffSummary(diffs) : '-',
+      inputNote: input === 'diff' ? diffSummary(diffs, source) : '-',
       items,
       a: items.every((i) => i.shown),
       h: items.every((i) => i.hookRank !== undefined && i.hookRank <= HOOK_TOP),
