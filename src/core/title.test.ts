@@ -5,7 +5,6 @@ import type { SaveData } from './save/schema';
 import { FLOW_TIMING, flowTick, flowView, type Flow } from './flow';
 import { centerIn, createTitle, entryFadeCover, ENTRY_FADE_TICKS, loadingTextShown, saveNoticeKey, SAVE_NOTICE_KEYS, titleFadeCover, TITLE_FADE_OUT_MS, mapCards, mapPress, skipsTitle, titleArmed, titleButtonBox, titleCrew, titleMenu, titlePress, titleTextReady, TITLE_LAYOUT, TITLE_SECOND_PRESS_MIN_MS, withoutMap } from './title';
 import { CHARACTERS } from './characters';
-import ja from '../../content/text/ja.json';
 
 const ORDER = ['laundromat', 'magpie_nest', 'park_fountain'];
 const mk = (screenId: string, solved: string[]): SaveData => ({
@@ -207,11 +206,5 @@ describe('saveNoticeKey (#1395 세이브 안내)', () => {
     expect(saveNoticeKey({}, { persistent: false, dropped: false })).toBeNull();
     expect(saveNoticeKey({ 'ui.save.memory_only': '' }, { persistent: false, dropped: false })).toBeNull();
     expect(saveNoticeKey({ 'ui.save.memory_only': 'x' }, { persistent: true, dropped: true })).toBeNull();
-  });
-  it('안내 글은 확인 줄 글자 수 이하(같은 자리 폭 280)', () => {
-    for (const k of Object.values(SAVE_NOTICE_KEYS)) {
-      const line = (ja as Record<string, string>)[k];
-      if (line !== undefined) expect([...line].length).toBeLessThanOrEqual([...(ja as Record<string, string>)['ui.title.new_confirm']!].length);
-    }
   });
 });

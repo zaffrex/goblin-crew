@@ -104,6 +104,8 @@ describe("ja.json 줄 규칙 (ja-text.md 2절, #280)", () => {
       "ui.map.locked": 20,
       "ui.map.return": 12,
       "ui.map.return_click": 12,
+      "ui.save.memory_only": 20,
+      "ui.save.discarded": 20,
     };
     for (const [k, max] of Object.entries(budget)) {
       expect(texts[k], k).toBeTruthy();
