@@ -116,6 +116,9 @@ describe('replay-misses (#1357)', () => {
       expect(diffRange(dir, c({ reviewedCommit: reviewed }))).toBeUndefined();
       expect(prDiff(dir, c({}), 'a.md')).toBe('');
       expect(prDiff(dir, c({ mergeCommit: base }), 'a.md')).toBe('');
+      // 부모 없는 커밋은 'merge'가 아니라 범위 없음(표 출처 칸 '범위 없음', #1414). 🔁 갈래도 같은 곳으로 떨어진다
+      expect(diffRange(dir, c({ mergeCommit: base }))).toBeUndefined();
+      expect(diffRange(dir, c({ mergeCommit: base, reviewedCommit: reviewed }))).toBeUndefined();
       expect(prDiff(dir, c({ mergeCommit: merge }), 'b.md')).toBe('');
     } finally {
       rmSync(dir, { recursive: true, force: true });

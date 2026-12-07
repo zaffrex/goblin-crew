@@ -104,6 +104,9 @@ export function ensureCommit(root: string, sha: string, pr?: number): boolean {
 
 export type DiffSource = 'reviewed' | 'merge' | 'none';
 
+/** 실패해도 catch로 빈 값을 돌려주는 git 호출은 stderr를 로그에 흘리지 않는다(#1414). */
+const QUIET: ['ignore', 'pipe', 'ignore'] = ['ignore', 'pipe', 'ignore'];
+
 /**
  * diff 범위. 놓친 순간은 머지가 아니라 🔁 받은 커밋이다(#1407 PM 🔁): 뒤 커밋이 어긴 줄을 고쳤거나(K1)
  * 리뷰 반영 낱말이 들어가(K2) squash diff와 다르다. reviewedCommit이 있으면 PR 갈래점..reviewedCommit,
@@ -112,11 +115,13 @@ export type DiffSource = 'reviewed' | 'merge' | 'none';
 export function diffRange(root: string, c: Case): { from: string; to: string; source: DiffSource } | undefined {
   if (c.reviewedCommit && c.mergeCommit && ensureCommit(root, c.reviewedCommit, c.pr)) {
     try {
-      const from = execFileSync('git', ['-C', root, 'merge-base', `${c.mergeCommit}^`, c.reviewedCommit], { encoding: 'utf8' }).trim();
+      const from = execFileSync('git', ['-C', root, 'merge-base', `${c.mergeCommit}^`, c.reviewedCommit], { encoding: 'utf8', stdio: QUIET }).trim();
       return { from, to: c.reviewedCommit, source: 'reviewed' };
     } catch { /* 아래로 떨어진다 */ }
   }
-  if (c.mergeCommit && hasCommit(root, c.mergeCommit)) return { from: `${c.mergeCommit}^`, to: c.mergeCommit, source: 'merge' };
+  // 부모 없는 커밋은 범위가 없다(#1414). hasCommit만 보면 'merge'로 답하고 git diff가 실패한다.
+  const parent = beforeRef(root, c);
+  if (parent && c.mergeCommit) return { from: parent, to: c.mergeCommit, source: 'merge' };
   return undefined;
 }
 
@@ -125,7 +130,7 @@ export function prDiff(root: string, c: Case, file: string): string {
   const r = diffRange(root, c);
   if (!r) return '';
   try {
-    return execFileSync('git', ['-C', root, 'diff', r.from, r.to, '--', file], { encoding: 'utf8', maxBuffer: 64 * 1024 ** 2 });
+    return execFileSync('git', ['-C', root, 'diff', r.from, r.to, '--', file], { encoding: 'utf8', maxBuffer: 64 * 1024 ** 2, stdio: QUIET });
   } catch { return ''; }
 }
 
