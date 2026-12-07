@@ -279,6 +279,7 @@
   "ui.title.map": "マップ",
   "ui.title.new_confirm": "もう一度押すと今までの記録が全部消える",
   "ui.save.memory_only": "記録を残せないので、閉じると消える",
+  "ui.save.discarded": "前の記録が読めず、つづきから遊べない",
   "ui.map.back": "もどる",
   "ui.map.locked": "まだ行けない場所。先に進むと開く",
   "ui.map.return": "タップしてマップへ ▶",

@@ -95,6 +95,11 @@ const saveStore = PROBE ? new LocalSaveStore(PROBE.storage) : null;
 /** 페이지를 열 때 읽은 세이브. 손상·상위 버전은 store가 백업에 옮기고 null을 준다(새로 하기). */
 const LOADED_SAVE = saveStore && ORDER ? await saveStore.load() : null;
 const START = saveStore && ORDER ? startFromSave(LOADED_SAVE, ORDER) : null;
+/**
+ * 이번에 버린 옛 세이브의 사유(#1395, 기록 cbb86177). 첫 `load()` 직후에 한 번 받아 둔다.
+ * 이어 하기·맵의 `reload()`가 같은 store를 다시 읽으면 `corrupt`/`version`은 백업으로 옮겨진 뒤라 null로 덮인다.
+ */
+const DROPPED = saveStore?.dropped ?? START?.dropped ?? null;
 
 // 타이틀이 먼저 캔버스를 쓴다(아래 판보다 앞).
 const display = createDisplay(canvas, { width: INTERNAL_WIDTH, height: INTERNAL_HEIGHT });
@@ -127,8 +132,8 @@ function showTitle(store: LocalSaveStore, order: readonly string[], loaded: Save
     reload: () => store.load(),
     rotating: menuRotating,
     openMap: () => runMap(mapDeps(store, order, menu.prev)),
-    // 버린 세이브(`dropped`)는 Ben `SaveStore` 신호가 들어오면 잇는다(#1395). 그 전엔 메모리 대체 안내만.
-    notice: noticeText(saveNoticeKey(TEXT, { persistent: PROBE?.persistent ?? true, dropped: false })),
+    // 사유(손상·버전·순서 밖)는 나누지 않고 하나로 띄운다(기록 4da5ac07).
+    notice: noticeText(saveNoticeKey(TEXT, { persistent: PROBE?.persistent ?? true, dropped: DROPPED !== null })),
   });
 }
 /** 맵(3절). 타이틀에서 열 때와 다시 한 판 클리어 카드에서 돌아올 때(3-4절, `focus` = 그 판 카드) 같다. */
