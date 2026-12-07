@@ -81,3 +81,11 @@ node --import ./scripts/playtest/register.mjs scripts/playtest/cover.ts --screen
 ```bash
 node --import ./scripts/playtest/register.mjs scripts/playtest/menus.ts [--view D1,M1|all | --touch] --url http://localhost:4173/ --out /tmp/menus --no-sandbox
 ```
+
+**번들 대조(#1243)**: `bundle-diff.ts <base> [head=HEAD]`는 두 커밋을 임시 worktree에서 같은 조건(`BASE_PATH`·`VITE_BUILD_SHA` 없음)으로 `vite build` 하고 산출 파일을 바이트로 비교한다(`.map` 뺌). "Mia가 잰 판 그대로인가"를 파일 목록이 아니라 빌드 결과로 본다. 그래서 `package.json`·락 파일·`vite.config.ts`만 바뀐 경우도 잡는다. 락 파일이 지금 체크아웃과 같으면 `node_modules`를 빌려 써서 몇 초면 끝나고, 다르면 그 worktree에서 `npm ci`를 돈다.
+
+```bash
+node scripts/playtest/bundle-diff.ts b2d9d7e main   # 종료 코드 0 = 바이트까지 같음, 1 = 다름, 2 = 실패
+```
+
+JS가 다르면 `;` 조각으로 쪼개 한쪽에만 있는 수를 두 번 센다. 그대로 센 수는 압축 이름 밀림(`Wi`→`Gi`)이 섞여 수백 개가 나오고, 3글자 이하 이름을 가린 뒤 센 수가 실제로 달라진 곳에 가깝다(#1397: 569/573 → 3/7). 가린 뒤 head에만 있는 조각 원문을 앞에서 10개 보여 준다. 다른 파일의 해시 이름만 바뀐 `index.html`은 "이름만"으로 따로 적고 다름으로 안 센다. **게임 동작이 바뀌는지는 도구가 판단하지 않는다.** 조각을 읽고 사람이 정한다.
