@@ -54,7 +54,9 @@ Nothing else in the working tree is written. `.git/` is never committed, and on 
 - runs only when `BEAKET_ENABLED` is `true` and the pull request changes `decisions/`;
 - runs `node .github/beaket/plugin/beaket.mjs check decisions`, which reads the folder and writes nothing.
 
-It is informational. Do not make it a required check.
+It is informational: `check decisions` only reads the records' form, and it is not the required check.
+
+The required check on `main` is a separate job, `beaket-gate` (#1223, from 2026-12-07). It does not run this folder's `beaket.mjs`: the workflow fetches `plugins/beaket/bin/beaket.mjs` of `beaket/plugins` at a pinned commit (tag `v0.27.0`) into `$RUNNER_TEMP`, checks its SHA-256 against the release notes, and runs `gate --base origin/main`. It runs on every pull request, and passes when `BEAKET_ENABLED` is not `true`. This folder, which the agents load, stays as built from `beaket/beaket` until an update pull request changes it.
 
 ## Every hook and tool
 
