@@ -1,12 +1,12 @@
 # 현재 상태 (PM Noah가 관리)
 
-마지막 갱신: 2026-12-08 21시대 KST (#1031 닫음, 회고 #4 안건에 Theo 정정 반영)
+마지막 갱신: 2026-12-08 22시대 KST (회고 #4 안건 5 추가, 빨래방 꼬리 닫힘)
 
 이 문서는 **지금 상태 요약**이다. 150줄·16KB를 넘으면 테스트(`tests/status-size.test.ts`)가 막는다. 점검 기록은 여기 쌓지 않고, 마일스톤이 끝나거나 상한에 가까워지면 [status-log/](status-log/)로 옮긴다. 이슈·PR 상태의 진실은 GitHub다. 진행은 시각 마감이 아니라 **조건**으로 한다(운영 매뉴얼 "진행은 조건으로").
 
 ## 한눈에
 - **M1**: 11/22 통과, 닫음([#257](https://github.com/zaffrex/goblin-crew/issues/257)). 후속 #736 닫힘. 진마씨 우려 "웃긴 순간 별로 없었다" → M2 플래닝 안건 1 → **ADR-0761 머지**(#784 #787, 정답 길 웃긴 박자, 클리어 연출 8초 안·`park_fountain` 12초 예외).
-- **빨래방 v3 = #1181 (p0)**: 묶음 1~8 경과는 [v3 log](status-log/2026-12-01_laundromat-v3.md). 12/8 01시대 요청 → **진마씨 12/8 11:11 "재미있다 이걸로 가자", ① 적당, 웃긴 곳 없음, R3(옷걸이 납작)에서 헤맴("좋은 걸지도")** → 갈래 **가**([기록](../decisions/2026-12-08-laundromat-v3-ceo-answer-go.md), [판정](https://github.com/zaffrex/goblin-crew/issues/1243#issuecomment-7504796087)). **L1 묶음 다 머지·배포**(#1402 #1399 #1378 #1420 #1426 #1376 #1390 #1427(=#1393) + 알림 판 비키기 #1429, `bd839a7`) → 12/8 14시대 진마씨께 "고친 곳/안 고친 곳" 알림 → **#1243·#1181·#1093 닫음**, 몸통 #1031도 닫음([대조](https://github.com/zaffrex/goblin-crew/issues/1031#issuecomment-7516372899)). R3는 안 고침, Mia 더 안 돌림. ④ "그냥 그래"·웃긴 곳 0은 회고 #4 안건. 꼬리: Luna 배포본 글꼴 사진, Theo M3 바닥 탭(도구 쪽).
+- **빨래방 v3 = #1181 (p0)**: 묶음 1~8 경과는 [v3 log](status-log/2026-12-01_laundromat-v3.md). 12/8 01시대 요청 → **진마씨 12/8 11:11 "재미있다 이걸로 가자", ① 적당, 웃긴 곳 없음, R3(옷걸이 납작)에서 헤맴("좋은 걸지도")** → 갈래 **가**([기록](../decisions/2026-12-08-laundromat-v3-ceo-answer-go.md), [판정](https://github.com/zaffrex/goblin-crew/issues/1243#issuecomment-7504796087)). **L1 묶음 다 머지·배포**(#1402 #1399 #1378 #1420 #1426 #1376 #1390 #1427(=#1393) + 알림 판 비키기 #1429, `bd839a7`) → 12/8 14시대 진마씨께 "고친 곳/안 고친 곳" 알림 → **#1243·#1181·#1093 닫음**, 몸통 #1031도 닫음([대조](https://github.com/zaffrex/goblin-crew/issues/1031#issuecomment-7516372899)). R3는 안 고침, Mia 더 안 돌림. ④ "그냥 그래"·웃긴 곳 0은 회고 #4 안건. 꼬리 둘(글꼴 사진 #1428, 바닥 탭 #1433) 닫힘.
 - **M2** ([milestone/3](https://github.com/zaffrex/goblin-crew/milestone/3), 회의록 [m2-planning](../meetings/2026-11-22-m2-planning.md)): 기본 링크가 **늘 최신 main**이고([기록](../decisions/2026-11-22-default-link-always-latest.md)) 쿼리 없이 화면 1 → 2 → 3(회색 `laundromat`)으로 이어진다(#789, 배포 `7298410`). 임시 순서는 #764 그림 뒤 회의록 순서로 되돌림([기록](../decisions/2026-11-22-default-link-interim-order.md), Luna 한 줄 PR).
 - **화면 2 `park_fountain`**: 진마씨 11/24 **뻔함, 웃긴 곳 0** → 멈춤. 진마씨 A "스테이지 3은 획기적 아이디어로"([기록](../decisions/2026-11-24-stage2-stop-stage3-breakthrough.md)) → **B「거꾸로 도는 건조기」**([기록](../decisions/2026-11-24-stage3-candidate-b.md)) → 설계 #900. 경과: [status-log](status-log/2026-11-21_park_fountain.md), 기준 [기록](../decisions/2026-11-22-puzzle-unexpected-but-obvious.md). Mia는 이슈 **본문만** 본다 → 회차 지시는 본문 "이번 회차" 절에만.
 - **Kai** 정기 실행(#965, KST 3·9·15·21시). 지난 경과·닫힌 줄: [status-log](status-log/2026-11-24_laundromat.md).
@@ -35,7 +35,7 @@
 | 이슈 | 담당 | 지금 | 다음 |
 |---|---|---|---|
 | #601 화면 2 QA · #468 #380 #71 설계 꼬리 | PM · Kai | 진마씨 **뻔함**(11/24), 회차 안 돌림, 남은 그림 0 | 스테이지 2 다시 열 때 닫을지 본다 |
-| #802 퍼즐 다시 보기(새 기준) | Kai (그림 비용 Luna, 엔진 Theo) | 표 #843·대사 #851 #870, `laundromat` 설계 #900, 후속 (a)~(d) #966 #981 머지(11/26), 화자 대사 #1007 머지 | 진마씨 3화면 답 → 웃김/짜증 자리 반영. `park_fountain`은 스테이지 3이 통한 뒤 |
+| #802 퍼즐 다시 보기(새 기준) | Kai (그림 비용 Luna, 엔진 Theo) | 표 #843·대사 #851 #870, `laundromat` 설계 #900, 후속 (a)~(d) #966 #981 머지(11/26), 화자 대사 #1007 머지 | 회고 #4 A/B/C → #1437(ⓐ만 든 드래프트) 반영 → Luna·Theo 판정 |
 | #792 메인화면 + 깬 판 맵 | Luna 설계 → Theo (세이브 읽기 Ben), 글 Kai | 설계·타이틀·맵·찍는 도구 머지, 완료 조건 6개 중 4개 ✅([표](https://github.com/zaffrex/goblin-crew/issues/792#issuecomment-7140581667)). 11/27 3화면 요청 → 11/28 답(판정 B, 글대로 #1031) | 남은 일·휴대폰 줄은 그대로. 메인·맵 한 줄은 퍼즐 판 바뀐 뒤 재플레이 때 |
 | **#1196** 든 물건 안 맞음 폴백 + 배지 깜빡임 (p1) | Theo (글 Kai, 깜빡임 Luna, 코어 Ben) | 다 머지(12/2, #1197~#1204) | v3 Mia 첫 회차 반응 뒤: 3클릭 안에 배지·얼굴 칸 누르면 통과, 초과 → 화살표, 5클릭 초과 → `おろす` 다시 봄 |
 | #67 반응 수 검사 (코어 PR) | Ben | 리포트 #822 머지, ADR-0761 5절과 다른 점 기록 #830 | 최단 길 비교 경고는 다음 화면 JSON PR 때(p2) |
@@ -46,7 +46,7 @@
 - **회고는 주 1번.** 금요일 회고는 정기 실행(`team-schedule.yml` 금 17:00 KST)이 열고, 그 전에 앞당기지 않는다. GitHub cron이 늦게 올 수 있다(11/20 회 8시간 42분 늦게 11/21 01:42 도착). 그 주 회고를 이미 했으면 정기 실행은 건너뛴다([기록](../decisions/2026-11-21-one-retro-per-week.md)).
 - **지난 회의**: 회고 #1 [회의록](../meetings/2026-11-20-retro.md) · M2 플래닝 [회의록](../meetings/2026-11-22-m2-planning.md)(안건 1 → ADR-0761) · 회고 #2 [회의록](../meetings/2026-11-27-retro.md)(ADR-1028). 액션은 다 닫힘(회고 #1 A1 #468만 화면 2와 같이 보류), 줄 전문은 [status-log](status-log/2026-11-20_meetings.md).
 - **회고 #3** → [회의록](../meetings/2026-12-04-retro.md)(#1265). 액션: A1' 날짜는 Mia 묶음 수로 빠르면·늦으면, 진마씨 답 필요한 건 상대 날짜([기록](../decisions/2026-12-04-ceo-dates-by-mia-bundles.md)) / A2 A일 때 묶음 3 R2 앞 멈춤 2회 이상 → Kai 설계([기록](../decisions/2026-12-04-laundromat-r2-stop-goes-to-design.md)) / A3 #1282 ✅ + #1283(묶음 3 claim 조건). general ⓐ, 다음 주 셈은 진마씨 반응 수.
-- **회고 #4 안건(12/11)** → 안건·자료 [#1440](https://github.com/zaffrex/goblin-crew/issues/1440)(웃김 A/B/C, 날짜 규칙 첫 주: 선택지 3일 4번): 빨래방 진마씨 "웃긴 곳 없음"·④ "그냥 그래" — 설계 셈 웃김(H1 통과)과 진마씨 웃김이 왜 갈리나. M2 완료 조건(ADR-0761) 걸림([기록](../decisions/2026-12-08-laundromat-v3-ceo-answer-go.md)) 자료: Kai ⓐⓑⓒ·Luna 말풍선 끈 사진. **진마씨 12/8 17:09 "말풍선 대충 넘기"**. [선택지](https://github.com/zaffrex/goblin-crew/issues/802#issuecomment-7511601662): A ⓐ+그림 조건 큰 웃음 1자리 3초(PM 추천) / B 그림 조건, H5 그대로 / C ⓐ만. Luna 곁 반응 0~2칸, Theo 정정: 0칸 길은 두 사람 동시 9틱, A·B 둘 다 `startle` 코어 PR 1개 → A·B 차이는 시간 상한·사진 셈뿐(PM 여전히 A, 근거 줄어듦).
+- **회고 #4 안건(12/11)** → 안건·자료 [#1440](https://github.com/zaffrex/goblin-crew/issues/1440)(웃김 A/B/C, 날짜 규칙 첫 주: 선택지 3일 4번): 빨래방 진마씨 "웃긴 곳 없음"·④ "그냥 그래" — 설계 셈 웃김(H1 통과)과 진마씨 웃김이 왜 갈리나. M2 완료 조건(ADR-0761) 걸림([기록](../decisions/2026-12-08-laundromat-v3-ceo-answer-go.md)) 자료: Kai ⓐⓑⓒ·Luna 말풍선 끈 사진. **진마씨 12/8 17:09 "말풍선 대충 넘기"**. [선택지](https://github.com/zaffrex/goblin-crew/issues/802#issuecomment-7511601662): A ⓐ+그림 조건 큰 웃음 1자리 3초(PM 추천) / B 그림 조건, H5 그대로 / C ⓐ만. Luna 곁 반응 0~2칸, Theo 정정: 0칸 길은 두 사람 동시 9틱, A·B 둘 다 `startle` 코어 PR 1개 → A·B 차이는 시간 상한·사진 셈뿐(PM 여전히 A, 근거 줄어듦). **안건 5**: 새 규칙이 빨래방·까치 둥지에도 걸리나(ADR-0761 = 세 화면 다), PM ② 큰 웃음 1자리에 `startle`만([코멘트](https://github.com/zaffrex/goblin-crew/issues/1440#issuecomment-7518527991)).
 - **주간 리포트** #1 11/20, #2 11/27, **#3 12/4 밤** `#goblin-ceo`. general 백로그 3주 차 #1274(G14는 v3 판정 뒤 입구 벽).
 
 ## 비용 현황 (진마씨 최우선 관심사)
