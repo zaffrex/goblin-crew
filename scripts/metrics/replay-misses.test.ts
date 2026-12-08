@@ -3,14 +3,28 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { count, diffRange, diffSummary, hookOrder, hookPayload, prDiff, matches, parseCheck, table, type Case, type Result } from './replay-misses.ts';
+import { count, diffRange, diffSummary, diffToChange, hookOrder, hookPayload, prDiff, matches, parseCheck, table, type Case, type Result } from './replay-misses.ts';
 
 describe('replay-misses (#1357)', () => {
-  it('payload: 기본은 Read(기준선 그대로), --tool edit는 Edit에 diff를 싣는다', () => {
+  const D = ['diff --git a/a.md b/a.md', '--- a/a.md', '+++ b/a.md', '@@ -1,3 +1,3 @@', ' 앞', '-옛 줄', '+새 줄', ' 뒤', '@@ -9,2 +9,3 @@', ' 둘째', '+더한 줄', '\\ No newline at end of file', ''].join('\n');
+  it('payload: 기본은 Read(기준선 그대로), --tool edit는 diff를 Edit old_string/new_string으로 나눠 싣는다(#89 12/9)', () => {
     const r = JSON.parse(hookPayload('/d', 's', 'a.md', 'DIFF'));
     expect([r.tool_name, r.tool_input.file_path, r.tool_input.diff]).toEqual(['Read', '/d/a.md', 'DIFF']);
-    const e = JSON.parse(hookPayload('/d', 's', 'a.md', 'DIFF', 'edit'));
-    expect([e.tool_name, e.tool_input.file_path, e.tool_input.new_string]).toEqual(['Edit', '/d/a.md', 'DIFF']);
+    const e = JSON.parse(hookPayload('/d', 's', 'a.md', D, 'edit'));
+    expect(e.tool_name).toBe('Edit');
+    expect(e.tool_input).toEqual({ file_path: '/d/a.md', old_string: '앞\n옛 줄\n뒤\n\n둘째', new_string: '앞\n새 줄\n뒤\n\n둘째\n더한 줄', replace_all: false });
+    expect(JSON.stringify(e)).not.toContain('@@');
+  });
+  it('diffToChange: 새 파일은 Write content, 빈 diff는 빈 Edit(고르기 안 부름)', () => {
+    const w = diffToChange(['diff --git a/n.md b/n.md', 'new file mode 100644', '--- /dev/null', '+++ b/n.md', '@@ -0,0 +1,2 @@', '+하나', '+둘', ''].join('\n'));
+    expect(w).toEqual({ tool: 'Write', content: '하나\n둘' });
+    expect(diffToChange('')).toEqual({ tool: 'Edit', old_string: '', new_string: '' });
+    const p = JSON.parse(hookPayload('/d', 's', 'n.md', '--- /dev/null\n+++ b/n.md\n@@ -0,0 +1 @@\n+x\n', 'edit'));
+    expect([p.tool_name, p.tool_input.content, p.tool_input.new_string]).toEqual(['Write', 'x', undefined]);
+  });
+  it('삭제 줄이 "---"로 시작해도 머리줄로 안 본다', () => {
+    const c = diffToChange(['--- a/a.md', '+++ b/a.md', '@@ -1 +1 @@', '---- 표 구분', '+| 표 |', ''].join('\n'));
+    expect(c).toEqual({ tool: 'Edit', old_string: '--- 표 구분', new_string: '| 표 |' });
   });
   it('check_paths 출력에서 본 목록 → 설계 목록 순서로 id를 읽는다', () => {
     const text = 'a.md:\n\n제목 하나\n  id: 11111111-1111-1111-1111-111111111111\n  accepted\n\nBeaket: a.md designs x\n- 설계 제목 (abcdef12)\n- 또 (deadbeef)';

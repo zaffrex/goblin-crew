@@ -17,8 +17,10 @@ jq -s . /tmp/lookups/*/*/lookup.json
 ```
 node scripts/metrics/replay-misses.ts before        # 당시: 사례마다 PR 머지 직전 main
 node scripts/metrics/replay-misses.ts origin/main   # 지금 main (또는 아무 ref)
+node scripts/metrics/replay-misses.ts origin/main --tool edit   # 고침 뒤 셈: 고친 내용을 Edit/Write로 보낸다
 ```
 
 사례는 `replay-cases.json` 한 파일이다. 새 "예"는 `origin: "added"`로 한 줄 더한다(원래 4건과 따로 센다). 훅 순위=훅이 그 파일에 처음 띄운 목록에서 몇 번째(≤3이 점수, #1359), A=훅 출력에 있음(참고), B=`check_paths` 순위(참고), C=검사로 막힘(`blockedByCheck`에 손으로).
 셈(진마씨 Ⓑ 12/8): 입력이 같아도 놓침 하나를 한 건으로 따로 센다. 기대가 여럿이면 다 떠야 잡음이고, `match: "any"`(K3)만 하나로 잡는다. 기록 [docs/decisions/2026-12-06-89-extension-replay-metric.md](../../docs/decisions/2026-12-06-89-extension-replay-metric.md) "고침 12/8".
+`--tool edit`(진마씨 12/9): 고르기는 고칠 때만 불려서 고침 뒤엔 이걸로 센다. 사례마다 🔁 받은 커밋 diff를 Edit `old_string`(앞뒤 줄 + `-` 줄)·`new_string`(앞뒤 줄 + `+` 줄)으로 나눠 보내고, 새 파일이면 Write `content`로 보낸다. `--input`을 안 주면 diff 입력이다. 그 파일 diff가 비면 빈 Edit이 가고, 고침 쪽은 고르지 않고 지금 순서로 보여 준다.
 결정 상태는 ref의 트리를 origin 없는 임시 저장소에 풀어 읽는다. 실제 실행은 checkout + origin/main 결정을 합치는 점이 다르다.
