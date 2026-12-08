@@ -1,5 +1,5 @@
 {
-  "_doc": "과거에 결정을 놓친 사례(#1357, #89 M2-다). 새 \"예\"가 나오면 cases 끝에 한 줄 객체를 더한다. origin=original은 처음 4건, added는 M2-다에서 더한 건(판정 글에서 따로 센다). expect는 떠야 할 결정: id(앞 8자 이상) 또는 titleRe. before는 PR 번호 — '당시' 시점의 ref를 그 PR 머지 커밋의 부모로 잡는다(squash 머지라 번호로 찾는다). files는 그 PR이 고친 파일(재생 입력). input: path=경로만 Read(옛 방식), diff=그 파일의 diff를 훅 payload에 싣는다(#1407, 고침 훅 입력 형식과 맞추기 전 가정: tool_input.diff). diff 범위는 reviewedCommit(🔁 받은 그 순간의 PR 머리)이 있으면 PR 갈래점..reviewedCommit, 없거나 못 받으면 squash 머지 커밋과 부모. 놓친 순간의 글을 다시 넣는 시험이라 머지 때 글(리뷰 반영 뒤)을 쓰지 않는다.",
+  "_doc": "과거에 결정을 놓친 사례(#1357, #89 M2-다). 새 \"예\"가 나오면 cases 끝에 한 줄 객체를 더한다. origin=original은 처음 4건, added는 M2-다에서 더한 건(판정 글에서 따로 센다). expect는 떠야 할 결정: id(앞 8자 이상) 또는 titleRe. 사례마다 따로 센다(입력이 같아도 놓침 하나 = 한 건, 진마씨 Ⓑ 12/8). expect가 여럿이면 기본은 다 떠야 잡음, match=any면 하나만 떠도 잡음. before는 PR 번호 — '당시' 시점의 ref를 그 PR 머지 커밋의 부모로 잡는다(squash 머지라 번호로 찾는다). files는 그 PR이 고친 파일(재생 입력). input: path=경로만 Read(옛 방식), diff=그 파일의 diff를 훅 payload에 싣는다(#1407, 고침 훅 입력 형식과 맞추기 전 가정: tool_input.diff). diff 범위는 reviewedCommit(🔁 받은 그 순간의 PR 머리)이 있으면 PR 갈래점..reviewedCommit, 없거나 못 받으면 squash 머지 커밋과 부모. 놓친 순간의 글을 다시 넣는 시험이라 머지 때 글(리뷰 반영 뒤)을 쓰지 않는다.",
   "cases": [
     {
       "key": "K1", "origin": "original", "pr": 1135, "mergeCommit": "3d34537daf9b8c908654ebcd887971b2fd802736", "reviewedCommit": "5c53e14f2c76a4ce8d1169f7662e5a51754c4ae6", "input": "path",
@@ -15,7 +15,8 @@
     },
     {
       "key": "K3", "origin": "original", "pr": 1189, "mergeCommit": "ece18610fab49802cd6cc8f98167c5ba122b3c18", "reviewedCommit": "e489f146bd01cd42c00b0cccfcb16e56cc25671b", "input": "path",
-      "note": "Kai, Theo 🔁 18:54Z. ADR-1031 5절 든 물건 그림 ≤20×20(#1300 기록 a58e9802) + 든 물건은 장대 끝 carry(d86e6c85)",
+      "match": "any",
+      "note": "Kai, Theo 🔁 18:54Z. ADR-1031 5절 든 물건 그림 ≤20×20(#1300 기록 a58e9802) 또는 든 물건은 장대 끝 carry(d86e6c85), 둘 중 하나면 잡음(진마씨 Ⓑ 12/8)",
       "files": ["docs/design/screens/laundromat-v3-story.md"],
       "expect": [{ "id": "a58e9802" }, { "id": "d86e6c85" }]
     },

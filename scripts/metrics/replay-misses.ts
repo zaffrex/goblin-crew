@@ -30,6 +30,8 @@ export interface Case {
   /** 재생 입력 방식(#1407). path=파일 경로만 Read(옛 방식, 기본), diff=그 PR이 그 파일에 만든 diff도 훅 payload에 싣는다 */
   input?: InputMode;
   expect: Expect[];
+  /** 기대가 여럿일 때 잡기 셈(#89 진마씨 Ⓑ 12/8). all=다 떠야 잡음(기본), any=하나만 떠도 잡음(K3: 정답 둘 중 하나) */
+  match?: 'all' | 'any';
   /** 사람이 적는 C 칸(검사로 막힘). 예: "H5 검사 #1298" */
   blockedByCheck?: string;
 }
@@ -193,11 +195,16 @@ export interface Result {
   /** 기대마다 */
   items: { label: string; inRef: boolean; shown: boolean; rank?: number; hookRank?: number }[];
   a: boolean;
-  /** 점수(#1359): 모든 기대가 훅이 그 파일에 처음 띄운 HOOK_TOP개 안 */
+  /** 점수(#1359, Ⓑ): 기대(match=any면 하나)가 훅이 그 파일에 처음 띄운 HOOK_TOP개 안 */
   h: boolean;
   hr: string;
   b: string;
   c: string;
+}
+
+/** 사례 하나의 잡기(#89 Ⓑ): 놓침마다 따로 세고, match=any인 사례만 기대 중 하나로 잡는다 */
+export function count<T>(c: Pick<Case, 'match'>, items: T[], ok: (i: T) => boolean): boolean {
+  return c.match === 'any' ? items.some(ok) : items.every(ok);
 }
 
 export function runCase(root: string, plugin: string, c: Case, ref: string): Result {
@@ -238,8 +245,8 @@ export function runCase(root: string, plugin: string, c: Case, ref: string): Res
       input,
       inputNote: input === 'diff' ? diffSummary(diffs, source) : '-',
       items,
-      a: items.every((i) => i.shown),
-      h: items.every((i) => i.hookRank !== undefined && i.hookRank <= HOOK_TOP),
+      a: count(c, items, (i) => i.shown),
+      h: count(c, items, (i) => i.hookRank !== undefined && i.hookRank <= HOOK_TOP),
       hr: items.map((i) => (i.hookRank === undefined ? '밖' : `${i.hookRank}${i.hookRank <= HOOK_TOP ? '' : '(묻힘)'}`)).join(' / '),
       b: ranks.join(' / '),
       c: c.blockedByCheck ?? '-',

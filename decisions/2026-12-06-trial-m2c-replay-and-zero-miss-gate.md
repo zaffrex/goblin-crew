@@ -2,7 +2,7 @@
 schema: 1
 id: 5b5de8b7-a917-4ee7-857c-9a0a1ac93e23
 title: '#89 연장(M2-다) 판정은 과거 놓침 4건 재생 4/4(훅이 처음 띄운 3개 안) + M2-다 1주 3-판정 "예" 0회, 둘 다 통과해야 출시 근거다'
-status: accepted
+status: superseded
 accepted_via: pr-merge
 decided_at: 2026-12-06
 owner: "@zaffrex"

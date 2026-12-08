@@ -3,7 +3,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { diffRange, diffSummary, hookOrder, prDiff, matches, parseCheck, table, type Case, type Result } from './replay-misses.ts';
+import { count, diffRange, diffSummary, hookOrder, prDiff, matches, parseCheck, table, type Case, type Result } from './replay-misses.ts';
 
 describe('replay-misses (#1357)', () => {
   it('check_paths 출력에서 본 목록 → 설계 목록 순서로 id를 읽는다', () => {
@@ -22,6 +22,19 @@ describe('replay-misses (#1357)', () => {
   it('훅 출력 순서: 8자와 전체 id를 같은 기록으로 세고 중복은 건너뛴다', () => {
     const t = 'x id: aaaaaaaa-1111-1111-1111-111111111111\n y (bbbbbbbb)\n z (aaaaaaaa) id: cccccccc-1111-1111-1111-111111111111';
     expect(hookOrder(t).map((i) => i.slice(0, 8))).toEqual(['aaaaaaaa', 'bbbbbbbb', 'cccccccc']);
+  });
+  it('잡기는 기본이 기대 전부, match=any면 하나(#89 진마씨 Ⓑ 12/8)', () => {
+    const ok = (n: number) => n <= 3;
+    expect(count({}, [1, 5], ok)).toBe(false);
+    expect(count({ match: 'all' }, [1, 2], ok)).toBe(true);
+    expect(count({ match: 'any' }, [1, 5], ok)).toBe(true);
+    expect(count({ match: 'any' }, [4, 5], ok)).toBe(false);
+  });
+  it('원래 4건은 놓침마다 한 줄이고, 기대가 여럿인 원래 사례는 K3 하나이며 match=any다', () => {
+    const { cases } = JSON.parse(readFileSync(new URL('./replay-cases.json', import.meta.url), 'utf8')) as { cases: Case[] };
+    const orig = cases.filter((c) => c.origin === 'original');
+    expect(orig.map((c) => c.key)).toEqual(['K1', 'K2', 'K3', 'K4']);
+    expect(orig.filter((c) => c.expect.length > 1).map((c) => [c.key, c.match])).toEqual([['K3', 'any']]);
   });
   it('사례 파일은 모든 사례에 files와 expect가 있다', () => {
     const { cases } = JSON.parse(readFileSync(new URL('./replay-cases.json', import.meta.url), 'utf8'));
