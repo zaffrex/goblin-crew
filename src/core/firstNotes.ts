@@ -132,6 +132,14 @@ export function currentNote(n: FirstNotes, tick: number): string | null {
 }
 
 /**
+ * `note`(전에 받아 둔 노트)가 아직 그대로 떠 있나: 지워지지도(탭·호버), 다른 글로 바뀌지도, 시간이 지나지도 않았다.
+ * 노트와 같이 켜고 끄는 그림(내려놓기 알림과 놓인 물건 테두리, #1243)이 쓴다. `currentNote`보다 먼저 불려도 시간은 여기서 본다.
+ */
+export function noteShowing(n: FirstNotes, note: FirstNotes['note'], tick: number): boolean {
+  return note !== null && n.note === note && (note.until == null || tick < note.until);
+}
+
+/**
  * 실행된 행동 하나(마우스 클릭, 터치 둘째 탭). `before`는 탭 **전** 그 사람 자리(`puzzle.at`, `step`이 바꾸기 전).
  * 서는 자리로 `move`면 올라서기 시작, 선 자리에 자기 특기면 "써 봤다"로 센다(6-4-1a절).
  */
