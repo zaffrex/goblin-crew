@@ -1,8 +1,8 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import fixture from '../../../tests/fixtures/saves/v1.json';
 import { parseSave } from './schema';
 import { LocalSaveStore, MemoryStorage, dropReason, probeStorage } from './store';
-import { BACKUP_KEY, SAVE_KEY } from './schema';
+import { BACKUP_KEY, MAX_SAVE_BYTES, SAVE_KEY } from './schema';
 
 const v1 = JSON.stringify(fixture);
 
@@ -68,6 +68,14 @@ describe('LocalSaveStore', () => {
   });
   it('dropReason: null/array/non-numeric version are corrupt', () => {
     for (const t of ['null', '[]', '{"version":"2"}', '{"version":0}']) expect(dropReason(t)).toBe('corrupt');
+  });
+  it('dropReason: over the 50KB cap is corrupt without parsing, even with a newer version', () => {
+    const big = `{"version":99,"pad":"${'x'.repeat(MAX_SAVE_BYTES)}"}`;
+    const parse = vi.spyOn(JSON, 'parse');
+    expect(dropReason(big)).toBe('corrupt');
+    expect(parse).not.toHaveBeenCalled();
+    parse.mockRestore();
+    expect(dropReason('{"version":99}')).toBe('version');
   });
   it('probeStorage falls back to memory when storage throws', () => {
     const bad = { getItem: () => null, removeItem() {}, setItem() { throw new Error('Quota'); } };
