@@ -44,9 +44,13 @@ function walkUntilStill(s: SceneState, char: CharacterId): void {
 }
 
 describe('화면별 걷기 영역 (#938)', () => {
-  it('빨래방 walkArea 위 끝은 셔터 아래 끝(244)이고, 나머지 세 변은 공통 값이다', () => {
-    const [, y, , h] = laundromat.hotspots.shutter!.box;
-    expect(y + h, '셔터 히트 상자 아래 끝이 바뀌면 walkArea.top도 같이 본다').toBe(FEET_TOP);
+  it('빨래방 walkArea 위 끝은 셔터 그림 아래 끝(244)이고, 나머지 세 변은 공통 값이다', () => {
+    // 클릭 상자가 아니라 그림 칸으로 본다: 클릭 상자 아래 끝은 터치 여유가 걷기 띠를 안 먹게 235로 올렸다(#1432,
+    // `tests/content/touch-floor-band.test.ts`). 발을 맞출 줄은 그림 아래 끝 그대로다.
+    const sheet = sheetJson as unknown as SceneArtMeta;
+    const shutter = sheet.objects.find((o) => o.ids?.includes('shutter'))!;
+    const cell = sheet.frames[(shutter.default as { frame: number }).frame]!;
+    expect(cell.at[1] + cell.src[3], '셔터 그림 아래 끝이 바뀌면 walkArea.top도 같이 본다').toBe(FEET_TOP);
     expect(walkAreaOf(laundromat)).toEqual({ ...WALK_AREA, top: FEET_TOP });
   });
 
