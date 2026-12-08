@@ -248,8 +248,10 @@ describe('watchHeld: 실제 빨래방 정답 길', () => {
     expect(s.cleared).toBe(true);
   });
 
-  it('putDoneText: 글 키가 없으면 null(지금 ja.json에는 없음 → 화면 변화 0), 있으면 이름을 채운다', () => {
-    expect(putDoneText('100円', t)).toBeNull();
+  it('putDoneText: 글 키가 없으면 null(화면 변화 0), 있으면 이름을 채운다', () => {
+    // 실제 ja.json에 키가 있는지와 상관없이 두 갈래를 본다(문구는 Kai #1376이 넣는다. 그 전후로 이 테스트가 안 깨지게).
+    const noKey = (id: string): string => (id === 'ui.put_done' ? id : t(id));
+    expect(putDoneText('100円', noKey)).toBeNull();
     const withKey = (id: string): string => (id === 'ui.put_done' ? '{item}をおろした' : t(id));
     expect(putDoneText('100円', withKey)).toBe('100円をおろした');
   });
