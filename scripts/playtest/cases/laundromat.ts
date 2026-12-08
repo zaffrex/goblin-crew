@@ -119,6 +119,8 @@ const CASES: FrameCase[] = [
   { id: 'put-hanger', pre: [...UP_TO_DOWN, PICK_HANGER], action: { char: 'jjuk', verb: 'item', target: 'hanger', item: 'hanger' }, why: '내려놓기: 세모 옷걸이(덜 편 채 든 막다른 상태 방지)' },
   { id: 'pick-coin', pre: [COIN], action: PICK_COIN, every: 100, why: '집기: 장대 끝 100엔 앞면 + 배지(13×13)' },
   { id: 'put-coin', pre: [COIN, PICK_COIN], action: { char: 'jjuk', verb: 'item', target: 'coin', item: 'coin' }, why: '내려놓기: 100엔' },
+  // 가장자리 놓기(#1428): 알림 판이 비킬 때 화면 안에 들어가는 쪽만 남는다.
+  { id: 'put-coin-edge', pre: [COIN, PICK_COIN, { char: 'jjuk', verb: 'move', target: 'floor' }], floor: [24, 252], action: { char: 'jjuk', verb: 'item', target: 'coin', item: 'coin' }, why: '내려놓기: 100엔, 왼쪽 끝에서(알림 판 비키기)' },
   { id: 'put-key', pre: [...UP_TO_TRADED, PICK_KEY], action: { char: 'jjuk', verb: 'item', target: 'key', item: 'key' }, why: '내려놓기: 열쇠' },
 
   // 곁가지·폴백

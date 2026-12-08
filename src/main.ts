@@ -18,7 +18,7 @@ import { cutCenter } from './core/cutPlace';
 import { cardFacePx, cardInput, cardPointer, cardRowGapPx, cardReady, cardText, cardTick, cardTight, createStartCard, entryCardKind, reopenCard, type CardKind } from './core/startCard';
 import { createFirstNotes, currentNote, labelKey, noteShowing, noteAction, noteGauge, noteHover, notePicked, noteStood, noteSwitch, noteSwitched, noteTap, noteWalkDone, noteWalkSkipped, noteWalkStart, noteWalkTap, selectLabelText, standLabel, standSelect, type FirstNotes } from './core/firstNotes';
 import { createHeldWatch, heldBadgeLook, settledHands, watchHands, type HeldWatch } from './core/heldBadge';
-import { cutFontPx, firstSwitchText, GAUGE_BAND, GAUGE_SEGS, GAUGE_TRACK, GOAL_AT, goalMaxWidthPx, heldBadgeBox, HUD_AREA, hudHoverText, pickedText, putDoneText, hudTagFontPx, hudTags, hudTagTight, LABEL_BOTTOM, labelFontPx, switchText, type HudId } from './core/hud';
+import { cutFontPx, firstSwitchText, GAUGE_BAND, GAUGE_SEGS, GAUGE_TRACK, GOAL_AT, goalMaxWidthPx, heldBadgeBox, HUD_AREA, hudHoverText, pickedText, putDoneText, putNoticeX, hudTagFontPx, hudTags, hudTagTight, LABEL_BOTTOM, labelFontPx, switchText, type HudId } from './core/hud';
 import { hotspotNameId, labelText, resolveTap, type Label } from './core/interact';
 import { PICKER, type CharactersData, type ScreenData } from './core/puzzle/types';
 import { pickScreen, screenTextKey } from './core/screenPick';
@@ -924,6 +924,18 @@ function render(): void {
   }
   // `shifts`에는 위에서 `nudges`를 이미 더했다. 아래 펼치기는 덮어쓰기라 두 번 더해지지 않는다(놓인 물건은 `shifts`가 이긴다).
   const nudged = draws ? frameNudges(art!.meta, draws, { ...nudges, ...shifts }) : new Map<number, Nudge>();
+  // 놓인 물건이 지금 그린 칸들을 합친 상자(옮김 반영). 시트에 없으면 핫스팟 상자(임시 상자 자리)다. 내려놓기 알림 판이 비킬 때 쓴다(#1428).
+  const placedPictureBox = (id: string): HitBox | null => {
+    const boxes = [...(draws ? litFrames(art!.meta, draws, id) : [])].flatMap((f) => {
+      const fr = art!.meta.frames[f];
+      const n = nudged.get(f);
+      return fr ? [{ left: fr.at[0] + (n?.dx ?? 0), top: fr.at[1] + (n?.dy ?? 0), right: fr.at[0] + (n?.dx ?? 0) + fr.src[2], bottom: fr.at[1] + (n?.dy ?? 0) + fr.src[3] }] : [];
+    });
+    if (boxes.length === 0) return layout.hotspots[id] ?? null;
+    const left = Math.min(...boxes.map((b) => b.left));
+    const top = Math.min(...boxes.map((b) => b.top));
+    return { left, top, width: Math.max(...boxes.map((b) => b.right)) - left, height: Math.max(...boxes.map((b) => b.bottom)) - top };
+  };
   // 효과 자리(형식 기록 11절)는 적힌 순서 그 자리에서 입자를 그린다. 배경이 없으면(9절 폴백) 효과도 그리지 않는다.
   for (const f of draws?.back ?? []) {
     if (typeof f === 'number') drawSceneFrame(ctx, art!, f, shownLit.has(f), nudged.get(f));
@@ -1094,7 +1106,19 @@ function render(): void {
   placeRestart(scale, armed);
   const labelSize = `${labelFontPx(scale)}px`;
   if (label.style.fontSize !== labelSize) label.style.fontSize = labelSize;
-  placeDom(label, { x: INTERNAL_WIDTH / 2, y: LABEL_BOTTOM });
+  // 내려놓기 알림이 떠 있으면 판이 방금 놓은 물건을 덮지 않게 같은 줄에서 옆으로 비킨다(#1428, 6-3-5절). 다른 글은 가운데 그대로다.
+  const putBox = putItem !== null && !label.hidden && labelString === putLit?.note.text ? placedPictureBox(putItem) : null;
+  const labelX = putBox
+    ? putNoticeX(
+        { width: label.offsetWidth / scale, height: label.offsetHeight / scale },
+        putBox,
+        Object.keys(scene.placed).flatMap((id) => {
+          const b = id === putItem ? null : placedPictureBox(id);
+          return b ? [b] : [];
+        }),
+      )
+    : INTERNAL_WIDTH / 2;
+  placeDom(label, { x: labelX, y: LABEL_BOTTOM });
 
   placeClearCut(fv, scene);
   // 덮개가 있는 동안은 캔버스 위 DOM(목표 줄·이름표·라벨·말풍선·처음부터)도 숨긴다. 안 그러면 검은 화면 위에 글자만 떠 있다.

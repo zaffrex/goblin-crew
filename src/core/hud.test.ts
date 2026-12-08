@@ -6,6 +6,9 @@ import { CHARACTERS } from './characters';
 import { INTERNAL_HEIGHT, INTERNAL_WIDTH, WALK_AREA } from './config';
 import {
   abilityText,
+  putNoticeX,
+  PUT_NOTICE_GAP,
+  PUT_NOTICE_MARGIN,
   firstSwitchText,
   switchText,
   GAUGE_BAND,
@@ -328,5 +331,63 @@ describe('cutFontPx (#352, 6-6절)', () => {
 
   it('is always bigger than the speech bubble at the same scale', () => {
     for (const s of [0.8, 1, 1.333, 1.524, 2, 2.667, 4]) expect(cutFontPx(s)).toBeGreaterThan(Math.max(16, Math.round(9 * s)));
+  });
+});
+
+describe('putNoticeX (#1428 내려놓기 알림 판 옆으로 비키기)', () => {
+  // 1.0배 `100円をおろした` 판 대략 크기. 실제 값은 부르는 쪽이 DOM에서 잰다.
+  const size = { width: 90, height: 12 };
+  const mid = INTERNAL_WIDTH / 2;
+
+  it('물건과 안 겹치면 가운데 그대로', () => {
+    expect(putNoticeX(size, { left: 40, top: 238, width: 10, height: 12 }, [])).toBe(mid);
+  });
+
+  it('물건 위쪽이 판과 틈 밖이면 가운데 그대로(높은 곳에 놓인 물건)', () => {
+    expect(putNoticeX(size, { left: 235, top: 100, width: 10, height: 12 }, [])).toBe(mid);
+  });
+
+  it('발 앞 동전(Luna 재현 x 235~245)과 겹치면 덜 움직이는 쪽, 같으면 오른쪽', () => {
+    const coin = { left: 235, top: 238, width: 10, height: 12 };
+    const x = putNoticeX(size, coin, []);
+    // 오른쪽 = 245 + 4 + 45 = 294(+54), 왼쪽 = 235 − 4 − 45 = 186(−54). 같으니 오른쪽.
+    expect(x).toBe(294);
+    expect(x - size.width / 2).toBe(coin.left + coin.width + PUT_NOTICE_GAP);
+  });
+
+  it('덜 움직이는 쪽을 고른다', () => {
+    const item = { left: 220, top: 238, width: 10, height: 12 };
+    // 오른쪽 279(+39), 왼쪽 171(−69) → 오른쪽
+    expect(putNoticeX(size, item, [])).toBe(279);
+    const right = { left: 255, top: 238, width: 10, height: 12 };
+    // 오른쪽 314(+74), 왼쪽 206(−34) → 왼쪽
+    expect(putNoticeX(size, right, [])).toBe(206);
+  });
+
+  it('다른 놓인 물건을 덮는 쪽은 더 가까워도 피한다', () => {
+    const item = { left: 220, top: 238, width: 10, height: 12 };
+    const pole = { left: 270, top: 244, width: 40, height: 6 };
+    expect(putNoticeX(size, item, [pole])).toBe(171);
+  });
+
+  it('둘 다 다른 물건을 덮으면 덜 움직이는 쪽', () => {
+    const item = { left: 220, top: 238, width: 10, height: 12 };
+    const a = { left: 270, top: 244, width: 10, height: 6 };
+    const b = { left: 150, top: 244, width: 10, height: 6 };
+    expect(putNoticeX(size, item, [a, b])).toBe(279);
+  });
+
+  it('화면 밖으로 나가는 쪽은 다른 물건을 덮는 쪽보다도 먼저 뺀다', () => {
+    const wide = { width: 200, height: 12 };
+    const item = { left: 180, top: 238, width: 10, height: 12 };
+    const pole = { left: 300, top: 244, width: 40, height: 6 };
+    // 왼쪽 = 176 − 100 = 76 → 왼끝 −24라 화면 밖. 오른쪽 294는 장대를 덮지만 남은 쪽이라 고른다.
+    const x = putNoticeX(wide, item, [pole]);
+    expect(x).toBe(190 + PUT_NOTICE_GAP + 100);
+    expect(x + wide.width / 2).toBeLessThanOrEqual(INTERNAL_WIDTH - PUT_NOTICE_MARGIN);
+  });
+
+  it('양쪽 다 화면 밖이면 가운데 그대로', () => {
+    expect(putNoticeX({ width: 400, height: 12 }, { left: 235, top: 238, width: 10, height: 12 }, [])).toBe(mid);
   });
 });
