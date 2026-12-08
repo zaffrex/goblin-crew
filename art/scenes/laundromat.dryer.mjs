@@ -23,7 +23,7 @@
 import { C } from '../lib/pixel.mjs';
 import { hash, bay, fill, ellipse } from '../lib/texture.mjs';
 
-/** 히트 상자 크기(content/screens/laundromat.json `dryer_3` 48×72). 아래 끝이 바닥(y 236)에 닿는다. */
+/** 그림 크기. 아래 끝이 바닥(y 236)에 닿는다. 히트 상자(content/screens/laundromat.json `dryer_3`)는 바닥 1줄을 뺀 48×71(#1432). */
 export const DRYER_W = 48, DRYER_H = 72;
 /** 배기 덕트가 꽂히는 자리(몸 왼쪽에서). room.mjs DUCT x 360 − 건조기 x 344 = 16, 폭 14 */
 export const DRYER_DUCT = { dx: 16, w: 14 };

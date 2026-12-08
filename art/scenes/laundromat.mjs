@@ -8,7 +8,7 @@
 //   정적 모습은 화면 JSON PR(#1233), v3 anim 21개는 시트 PR 1/3·2/3·3/3.
 // v2 수건·1번 세탁기 물건과 그 anim은 v3에서 뺐다(세탁기 줄은 배경, 설계 1절). 칸 코드는 laundromat.towel.mjs 등에 남아 있다(미리보기 스크립트가 쓴다).
 //
-// 배경 물건(셔터·건조기·자판기·1번 세탁기)은 ink 없이 그린 그림이다. 시트에서는 히트 상자 **안** 픽셀만 물건으로 떼어 바깥 ink 외곽선을 두르고
+// 배경 물건(셔터·건조기·자판기·1번 세탁기)은 ink 없이 그린 그림이다. 시트에서는 그림 상자(아래 `*_ART_BOX`) **안** 픽셀만 물건으로 떼어 바깥 ink 외곽선을 두르고
 // (ADR-0007 결정 3-1, park_fountain 동상과 같은 방식), 상자 **밖** 픽셀(셔터 통, 바닥 빛 띠, 바닥 그림자 줄)은 배경에 굽는다(#882 Theo 리뷰).
 // 바닥 쪽 외곽선은 안 두른다: 아래 끝이 바닥 그림자·빛 띠 줄과 붙어 있어서 ink 줄이 그 줄을 덮는다.
 // 1번 세탁기는 v3에서 다시 배경이다(핫스팟 없음, 설계 1절). v2 `washer.spin` 때문에 물건으로 뺐던 것을 되돌렸다.
@@ -39,10 +39,12 @@ import { SNATCH_ANIM } from './laundromat.magpie-snatch.mjs';
 import { BEAK_KEY_ROWS, BEAK_KEY_LEGEND } from './laundromat.objects.mjs';
 import { ductShakeFrame, DUCT_SHAKE_POSES, DUCT_SHAKE_MS } from './laundromat.duct-shake.mjs';
 
-// ── 히트 상자(content/screens/laundromat.json과 같은 값. 다르면 빌드 picture 검사가 "겹치지 않는다"로 잡는다)
-const SHUTTER_BOX = [SHUTTER.x, SHUTTER.y, SHUTTER.w, SHUTTER.h];
-const DRYER_BOX = [344, 164, 48, 72];
-const VEND_BOX = [436, 148, 40, 88];
+// ── 그림 상자(물건 시트로 떼는 자리). 히트 상자(content/screens/laundromat.json)와 위·왼쪽·폭은 같고, 셔터·건조기·자판기는
+//    히트 아래 끝만 235로 짧다(#1432: 터치 여유 8px이 걷기 띠 위 끝 244에 안 닿게). 셔터는 9줄(막대 그늘 1 + 고무 2 + 판 밑 틈 6),
+//    건조기·자판기는 바닥에 닿는 1줄이 그림에만 있다. 그림이 히트와 아예 안 겹치면 빌드 picture 검사가 "겹치지 않는다"로 잡는다.
+const SHUTTER_ART_BOX = [SHUTTER.x, SHUTTER.y, SHUTTER.w, SHUTTER.h];
+const DRYER_ART_BOX = [344, 164, 48, 72];
+const VEND_ART_BOX = [436, 148, 40, 88];
 const WASHER_BOX = [177, 180, 38, 56];
 /** 세탁기 줄(배경). laundromat-bg-sketch.mjs와 같은 값(#853). 1번(i = 0)은 `washer` 물건이라 배경에서 뺀다 */
 const ROW = { x0: 176, y: 180, pitch: 40 };
@@ -71,8 +73,8 @@ const withItems = (base, ...items) => (img) => { base(img); for (const f of item
 
 const shutterLocked = (img) => shutter(img, 'locked');
 const shutterUp = (img) => shutter(img, 'up');
-const dryerStill = (img) => dryer(img, DRYER_BOX[0], DRYER_BOX[1]);
-const vendStill = (img) => vending(img, VEND_BOX[0], VEND_BOX[1]);
+const dryerStill = (img) => dryer(img, DRYER_ART_BOX[0], DRYER_ART_BOX[1]);
+const vendStill = (img) => vending(img, VEND_ART_BOX[0], VEND_ART_BOX[1]);
 
 // ═════════════ 1번 세탁기 (`washer`) ═════════════
 const [WX, WY] = WASHER_BOX;
@@ -83,9 +85,9 @@ const washerOpenRaw = (img) => washer(img, WX, WY, { n: 1, door: 'open' });
 function drawBg(img, { duct = true } = {}) {
   room(img, { duct });
   for (let i = 0; i < 4; i++) washer(img, ROW.x0 + i * ROW.pitch + 1, ROW.y, { n: i + 1, door: ROW_DOORS[i] });
-  outsideOf(img, shutterLocked, SHUTTER_BOX);
-  outsideOf(img, dryerStill, DRYER_BOX);
-  outsideOf(img, vendStill, VEND_BOX);
+  outsideOf(img, shutterLocked, SHUTTER_ART_BOX);
+  outsideOf(img, dryerStill, DRYER_ART_BOX);
+  outsideOf(img, vendStill, VEND_ART_BOX);
 }
 
 /** 문 열린 빈 통(멈춘 모습). towel = N4 통 속 마른 수건, coin = N5 투입 홈에 반쯤 낀 동전(nudge = 1px 떨림, 0칸).
@@ -147,7 +149,7 @@ export const INTRO_POLE_TIP = { x: 251, y: 180 };
 /** 든 칸(O1 잘라 쓰기 17×8) 왼쪽 위를 받아 그린다. 아래 가운데 = (x + 8.5, y + 8), 엔진 `bottomCenterAt`과 같은 반올림. */
 const keyCarryAt = (x, y) => (img) => keyCarry(img, x, y);
 const POLE_KEY = { x: Math.round(INTRO_POLE_TIP.x - KEY_CARRY.w / 2), y: INTRO_POLE_TIP.y - KEY_CARRY.h };
-const INTRO_OPEN = { ms: [16], frames: [boxed(shutterUp, SHUTTER_BOX)], hold: true };
+const INTRO_OPEN = { ms: [16], frames: [boxed(shutterUp, SHUTTER_ART_BOX)], hold: true };
 const INTRO_CARRY = { object: 'gap', ms: [16], frames: [keyCarryAt(POLE_KEY.x, POLE_KEY.y)], hold: true };
 // `shutter.roll_down`: `roll_up` 칸을 거꾸로(판이 통에서 21px씩 내려옴) → 잠김 그림(= 멈춘 모습). 29틱(이야기 글 셈 그대로), 새 칸 0.
 // `gap.key_slip`: 쭉이 `common.bump_bottom` 칸 1(쿵, 장대 끝 12px 내려감) 신호로 겹쳐 시작한다(Luna PR #1233 리뷰 조건).
@@ -379,24 +381,24 @@ function rolled(rise) {
 const ROLL_STEP = 21;
 const ROLL_UP = {
   ms: [90, 90, 90, 90, 120],
-  frames: [...[1, 2, 3, 4].map((k) => boxed(rolled(k * ROLL_STEP), SHUTTER_BOX)), boxed(shutterUp, SHUTTER_BOX)],
+  frames: [...[1, 2, 3, 4].map((k) => boxed(rolled(k * ROLL_STEP), SHUTTER_ART_BOX)), boxed(shutterUp, SHUTTER_ART_BOX)],
 };
 const ROLL_DOWN = {
   ms: [90, 90, 90, 90, 120],
-  frames: [...[4, 3, 2, 1].map((k) => boxed(rolled(k * ROLL_STEP), SHUTTER_BOX)), boxed(shutterLocked, SHUTTER_BOX)],
+  frames: [...[4, 3, 2, 1].map((k) => boxed(rolled(k * ROLL_STEP), SHUTTER_ART_BOX)), boxed(shutterLocked, SHUTTER_ART_BOX)],
 };
 
 // ═════════════ 3번 건조기 (`dryer_3`, 시트 2/2-a) ═════════════
 // 드럼: 같은 세 장(0°·40°·80°)을 정회전 0 → 40 → 80으로 잇는다(v2 장난감이라 역회전 상태는 없다, 9-3절).
 // 대기 반복 첫 칸 = 멈춘 모습(0°)이라 상태가 바뀌거나 anim이 끝난 순간 튀지 않는다(형식 4절 개정 3).
-const [DX, DY] = DRYER_BOX;
-const spinPic = (k) => boxed((img) => dryer(img, DX, DY, { spin: k * DRUM_STEP }), DRYER_BOX);
+const [DX, DY] = DRYER_ART_BOX;
+const spinPic = (k) => boxed((img) => dryer(img, DX, DY, { spin: k * DRUM_STEP }), DRYER_ART_BOX);
 const SPIN = [spinPic(0), spinPic(1), spinPic(2)];
 // 한 바퀴 약 1.35초. 빨래방 건조기 실제 속도(1초 남짓)에 가깝고, 빨래방 idle 사례 간격 150ms(scripts/playtest/cases.test.ts)보다 짧으면 칸 사이로 빠진다
 const SPIN_MS = 150;
 const FORWARD_LOOP = { ms: SPIN_MS, frames: [SPIN[0], SPIN[1], SPIN[2]] };
 // O5 문 벌컥: 열린 문이 몸 왼쪽 밖으로 나가서 그만큼 넓힌 상자로 잘라 외곽선을 두른다
-const OPEN_BOX = [DX - DRYER_DOOR_SWING, DY, DRYER_BOX[2] + DRYER_DOOR_SWING, DRYER_BOX[3]];
+const OPEN_BOX = [DX - DRYER_DOOR_SWING, DY, DRYER_ART_BOX[2] + DRYER_DOOR_SWING, DRYER_ART_BOX[3]];
 const doorOpen = boxed((img) => dryer(img, DX, DY, { door: 'open' }), OPEN_BOX);
 const sockAt = (x, y, flip = false) => (img) => flySock(img, x, y, { flip });
 const capAt = (x, y) => (img) => bottleCap(img, x, y);
@@ -433,14 +435,14 @@ const SOCK_HEAD = {
 // 건조기 × 장대(`dryer_stretch` 폴백): 드럼이 장대 끝을 물고 반 바퀴 우적우적 → 퉤 하고 몸이 2px 들썩 → 멈춘 모습. 뒤에 ノビー 엉덩방아.
 //   회전 칸은 대기 반복 칸(0°·40°·80°)을 50ms로 빨리 돈다(평소 150ms의 세 배, 새 칸 0). v2에서는 정회전만 있다.
 //   들썩 칸만 새 칸 1이다: 상자를 2px 위로 옮겨 잘라서 몸 아래 2줄에 벽 띠가 비친다. 위 끝 덕트 목이 덕트 아래 끝에 쿵 닿는다.
-const hopPic = boxed((img) => dryer(img, DX, DY - 2, { spin: 0 }), [DX, DY - 2, DRYER_BOX[2], DRYER_BOX[3]]);
+const hopPic = boxed((img) => dryer(img, DX, DY - 2, { spin: 0 }), [DX, DY - 2, DRYER_ART_BOX[2], DRYER_ART_BOX[3]]);
 const GULP_MS = [50, 50, 50, 50, 50, 50, 120, 90];
 const gulp = (order) => ({ ms: GULP_MS, frames: [...[0, 1, 2, 3, 4, 5].map((i) => SPIN[order[i % 3]]), hopPic, SPIN[0]] });
 const GULP_POLE = gulp([0, 1, 2]);
 
 // 자판기(장난감, ADR-0761 H4 미끼). 진열창 상자는 견본이라 그대로 두고, 쏟아지는 건 기계 속 재고다(끝나도 진열창이 안 비어 튀지 않는다).
 // 자판기 앞(왼쪽) 설 곳 x 415~419. 쏟아진 상자·동전은 캐릭터 **앞**(layer front)에 그려서 납작해진 ノビー를 상자가 덮는다.
-const [VX, VY] = VEND_BOX;
+const [VX, VY] = VEND_ART_BOX;
 /** 버튼 여섯 개가 다 눌려 들어간 모습(2×2가 어두워짐) */
 function buttonsIn(img) {
   for (const by of VEND_BUTTON_Y)
@@ -457,7 +459,7 @@ const flyBoxes = (list) => (img) => {
     img.blit(outlined(t), 0, 0);
   }
 };
-const vendBase = boxed(vendStill, VEND_BOX);
+const vendBase = boxed(vendStill, VEND_ART_BOX);
 const vendPressed = (img) => { vendBase(img); buttonsIn(img); };
 const CH = { x: VX + VEND_CHUTE.x, y: VY + VEND_CHUTE.y };
 // `soap_vending.spill_boxes`: 집게가 버튼 줄을 한꺼번에 → 꺼내는 곳에 상자 셋이 꽉 끼어 튀어나옴 → 여섯 개가 ノビー 머리 위로 →
@@ -537,8 +539,8 @@ const OBJECTS = {
     ],
   },
   shutter: {
-    draw: boxed(shutterLocked, SHUTTER_BOX),
-    states: [{ when: { flags: { 'shutter.open': true } }, draw: boxed(shutterUp, SHUTTER_BOX) }],
+    draw: boxed(shutterLocked, SHUTTER_ART_BOX),
+    states: [{ when: { flags: { 'shutter.open': true } }, draw: boxed(shutterUp, SHUTTER_ART_BOX) }],
   },
   gap: { draw: keyStreet(0), states: [{ when: { flags: { 'key.in': true } }, draw: null }] },
   key: {
@@ -554,8 +556,8 @@ const OBJECTS = {
   sock: { ids: [], draw: null },
   // R5: 반환구 입에 걸친 100엔(`coinInReturn`, 결정 6d00ca5c). 떨어진 뒤엔 빈 반환구
   soap_vending: {
-    draw: (img) => { boxed(vendStill, VEND_BOX)(img); coinInReturn(img, VX, VY); },
-    states: [{ when: { flags: { 'coin.down': true } }, draw: boxed(vendStill, VEND_BOX) }],
+    draw: (img) => { boxed(vendStill, VEND_ART_BOX)(img); coinInReturn(img, VX, VY); },
+    states: [{ when: { flags: { 'coin.down': true } }, draw: boxed(vendStill, VEND_ART_BOX) }],
   },
 };
 
