@@ -89,3 +89,12 @@ node scripts/playtest/bundle-diff.ts b2d9d7e main   # 종료 코드 0 = 바이�
 ```
 
 JS가 다르면 `;` 조각으로 쪼개 한쪽에만 있는 수를 두 번 센다. 그대로 센 수는 압축 이름 밀림(`Wi`→`Gi`)이 섞여 수백 개가 나오고, 3글자 이하 이름을 가린 뒤 센 수가 실제로 달라진 곳에 가깝다(#1397: 569/573 → 3/7). 가린 뒤 head에만 있는 조각 원문을 앞에서 10개 보여 준다. 다른 파일의 해시 이름만 바뀐 `index.html`은 "이름만"으로 따로 적고 다름으로 안 센다. **게임 동작이 바뀌는지는 도구가 판단하지 않는다.** 조각을 읽고 사람이 정한다.
+
+**묶음 머지 리허설(#1243)**: `bundle-rehearse.ts <pr> ...`는 드래프트 PR들을 적은 순서대로 squash 머지했을 때를 임시 worktree에서 흉내 낸다. PR마다 `merge-base(PR base, head)..head` diff를 앞 결과 위에 `git apply --3way`로 얹고, 다 얹히면 typecheck·lint·test·build를 돌린다. base가 앞 PR 브랜치인 쌓인 PR(#1393 → #1378)은 자기 몫만 얹어서, 앞 PR squash 뒤 `rebase --onto`를 한 것과 같다. 순서가 거꾸로면 시작 전에 멈춘다. 마지막 커밋은 `refs/rehearse/last`에 남아 `bundle-diff.ts`로 바로 비교된다.
+
+```bash
+node scripts/playtest/bundle-rehearse.ts 1402 1399 1378 1393 1376 1390   # 0 = 다 얹힘 + 검사 통과, 1 = 충돌·검사 실패, 2 = 도구 오류
+node scripts/playtest/bundle-diff.ts main refs/rehearse/last              # 묶음이 번들에서 바꾸는 곳
+```
+
+리허설은 PR head의 지금 커밋으로 한다. 리뷰 뒤 커밋이 더 올라오면 다시 돌린다. 실제 머지 순서·게이트·코어 PR 리뷰 2명 규칙은 그대로 사람이 지킨다.
