@@ -5,8 +5,8 @@
 // 배경이라 ink(0)·hint(31)를 쓰지 않는다(ADR-0007 결정 3-1). 광원은 왼쪽 위 형광등 하나(결정 3-3, 새벽 4시 10분 가게 안).
 // 빨강은 이 화면에서 걸쇠와 プピ 장화만 쓴다(docs/design/art/laundromat-room.md 6절, 옛 X4) → 셔터에 빨강 없음.
 //
-// 자리: 히트 상자 24, 140, 128×104 (content/screens/laundromat.json). 손잡이 = 맨 아래 가로 막대 24, 238, 128×4.
-//   셔터 통(감는 상자)은 히트 상자 위 y 124~139에 붙는 배경이다(천장선 y 120).
+// 자리: 그림 24, 140, 128×104. 히트 상자(content/screens/laundromat.json)는 아래 끝만 235로 9px 짧다(#1432). 손잡이 = 맨 아래 가로 막대 24, 238, 128×4.
+//   셔터 통(감는 상자)은 셔터 그림 위 y 124~139에 붙는 배경이다(천장선 y 120).
 // 색: 판 주색 lint(Y178). 걸쇠 빨강(Y104)과 74 차라 걸쇠가 먼저 눈에 들어온다(lav Y131이면 27 차라 걸쇠가 묻힌다).
 //   손잡이 앞에 서는 ズッシー(셔츠 white Y249, 멜빵 teal Y86)·걸쇠 밑 ノビー(셔츠 red Y104, 바지 dusk Y87)와 모두 70 이상.
 // 미리보기·검사: node docs/design/screens/laundromat-shutter-preview.mjs
@@ -14,9 +14,9 @@
 import { C } from '../lib/pixel.mjs';
 import { hash, bay, fill } from '../lib/texture.mjs';
 
-/** 히트 상자와 같은 자리(화면 좌표). */
+/** 셔터 그림 자리(화면 좌표). 히트 상자와 위·왼쪽·폭은 같고, 히트는 아래 끝이 235(그림 244보다 9px 위, #1432). */
 export const SHUTTER = { x: 24, y: 140, w: 128, h: 104 };
-/** 셔터 통(배경): 히트 상자 위 */
+/** 셔터 통(배경): 셔터 그림 위 */
 export const HOUSING = { x: 20, y: 124, w: 136, h: 16 };
 const RAIL = 6; // 가이드 레일 폭(양쪽)
 /** 잠김 그림의 아래 끝 띄움(px). 판 아래 끝이 바닥 위로 떠서 빛 띠와 바깥 길바닥 한 줄이 보인다(docs/design/art/laundromat-room.md 3절) */

@@ -61,13 +61,14 @@
 - 예외 둘(작은 단서·장식): 길바닥 열쇠 끈 redD 3px(4절), 세탁기 유리 속 빨래 점(`laundromat.washer.mjs` `LAUNDRY_BY_N`). #1093 H3부터 빨래 더미는 빨강을 안 쓴다(2번 분홍·3번 겨자·4번 보라, 시작 때 ノビー 빨간 셔츠가 2번 앞에 선다). v2 수건은 빨강 대신 teal 계열이다(v2 문서 2절 수건 색).
 
 ## 7. 고정 물건 그림 파일과 자리
-| 물건 | 그림 | 자리(핫스팟) | 메모 |
+| 물건 | 그림 | 자리(핫스팟 상자) | 메모 |
 |---|---|---|---|
 | 세탁기 줄 | [`laundromat.washer.mjs`](../../../art/scenes/laundromat.washer.mjs) 3모습 | `washer` 177,180 38×56(1번) | 1번 `open`이 v2 기본(N4~N6이 이 위에 그린다). 2~4번은 배경에 구운 `load`(남의 빨래가 든 통, #1093 H3). 통마다 더미 주색이 달라 사람이 한 통을 가려도 빨래가 "옮겨 간" 것으로 안 읽힌다(#985). 핫스팟은 없다(결정 1c2a84b9) |
-| 3번 건조기 | [`laundromat.dryer.mjs`](../../../art/scenes/laundromat.dryer.mjs) 정지 | `dryer_3` 344,164 48×72 | 몸 purL 라일락(세탁기 민트와 색상이 달라 "혼자 다른 기계"). 문 X자 테이프. 문틈 분홍 양말 |
-| 세제 자판기 | [`laundromat.vending.mjs`](../../../art/scenes/laundromat.vending.mjs) | `soap_vending` 436,148 40×88 | `spill_coin` 동전 털기 그대로 |
-| 셔터 | [`laundromat.shutter.mjs`](../../../art/scenes/laundromat.shutter.mjs) | `shutter` 24,140 128×104 | 3절 |
+| 3번 건조기 | [`laundromat.dryer.mjs`](../../../art/scenes/laundromat.dryer.mjs) 정지 | `dryer_3` 344,164 48×71 (그림 48×72) | 몸 purL 라일락(세탁기 민트와 색상이 달라 "혼자 다른 기계"). 문 X자 테이프. 문틈 분홍 양말 |
+| 세제 자판기 | [`laundromat.vending.mjs`](../../../art/scenes/laundromat.vending.mjs) | `soap_vending` 436,148 40×87 (그림 40×88) | `spill_coin` 동전 털기 그대로 |
+| 셔터 | [`laundromat.shutter.mjs`](../../../art/scenes/laundromat.shutter.mjs) | `shutter` 24,140 128×95 (그림 128×104) | 3절 |
 
+- 셔터·건조기·자판기 핫스팟 상자는 아래 끝이 235로 그림보다 짧다(#1432). 터치 여유 8px이 걷기 띠 위 끝 244에 닿으면 그 앞 바닥 탭이 걷기가 아니라 물건이 된다(`tests/content/touch-floor-band.test.ts`). 셔터에서 빠진 9줄은 손잡이 막대 그늘 1 + 고무 2 + 판 밑 틈 6이라 판 자체는 거의 그대로 눌린다. 그림을 키울 때도 상자는 235를 넘기지 않는다.
 - 건조기(오른쪽 끝 392)와 자판기(436) 사이 44px. `layout-check` stand-neighbor 0을 지키는 숫자라 둘 중 하나를 옮기면 같이 본다. 바닥 그림자 줄은 배경에 굽는다(기계가 안 움직인다).
 
 ## 8. 옛 판 기록일 뿐인 그림 (여기 규칙 아님)

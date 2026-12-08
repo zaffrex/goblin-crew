@@ -18,7 +18,7 @@
 import { C } from '../lib/pixel.mjs';
 import { hash, bay, fill, ellipse } from '../lib/texture.mjs';
 
-/** 히트 상자 크기(content/screens/laundromat.json `soap_vending` 40×88). 아래 끝이 바닥(y 236)에 닿는다. */
+/** 그림 크기. 아래 끝이 바닥(y 236)에 닿는다. 히트 상자(content/screens/laundromat.json `soap_vending`)는 바닥 1줄을 뺀 40×87(#1432). */
 export const VEND_W = 40, VEND_H = 88;
 /** 진열창(몸 기준). 검사·반응 그림이 같이 쓴다 */
 export const VEND_WINDOW = { x: 3, y: 16, w: 27, h: 36 };
