@@ -20,4 +20,5 @@ node scripts/metrics/replay-misses.ts origin/main   # 지금 main (또는 아무
 ```
 
 사례는 `replay-cases.json` 한 파일이다. 새 "예"는 `origin: "added"`로 한 줄 더한다(원래 4건과 따로 센다). 훅 순위=훅이 그 파일에 처음 띄운 목록에서 몇 번째(≤3이 점수, #1359), A=훅 출력에 있음(참고), B=`check_paths` 순위(참고), C=검사로 막힘(`blockedByCheck`에 손으로).
+셈(진마씨 Ⓑ 12/8): 입력이 같아도 놓침 하나를 한 건으로 따로 센다. 기대가 여럿이면 다 떠야 잡음이고, `match: "any"`(K3)만 하나로 잡는다. 기록 [docs/decisions/2026-12-06-89-extension-replay-metric.md](../../docs/decisions/2026-12-06-89-extension-replay-metric.md) "고침 12/8".
 결정 상태는 ref의 트리를 origin 없는 임시 저장소에 풀어 읽는다. 실제 실행은 checkout + origin/main 결정을 합치는 점이 다르다.
