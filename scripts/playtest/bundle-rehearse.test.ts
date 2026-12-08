@@ -81,7 +81,9 @@ describe('formatReport', () => {
     expect(text).toContain('충돌  #1378');
     expect(text).toContain('        src/core/hud.ts');
     expect(text).toContain('안 함 #1393');
-    expect(text).not.toContain('refs/rehearse/last');
+    expect(text).not.toContain('→ refs/rehearse/last');
+    expect(text).not.toContain('bundle-diff.ts');
+    expect(text).toContain('refs/rehearse/last 없음');
     expect(text.trimEnd().endsWith('결과: 충돌 — 위 PR을 리베이스한 뒤 다시 돌린다')).toBe(true);
   });
 
