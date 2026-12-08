@@ -7,7 +7,8 @@
 // squash 한 번과 같은 모양이다. base가 앞 PR 브랜치인 쌓인 PR(#1393 → #1378)은 자기 몫 diff만 얹으므로,
 // 앞 PR squash 뒤 `rebase --onto`를 한 것과 같다. 앞 PR이 목록에 없거나 뒤에 있으면 시작 전에 멈춘다.
 // 다 얹히면 typecheck·lint·test·build를 돌린다(`--no-check`면 건너뜀). 마지막 커밋은 `refs/rehearse/last`에 남겨
-// `bundle-diff.ts main refs/rehearse/last`로 바로 번들을 비교할 수 있다.
+// `bundle-diff.ts main refs/rehearse/last`로 바로 번들을 비교할 수 있다. 이 ref는 실행 시작 때 지우므로,
+// 충돌로 멈춘 실행 뒤에는 남아 있지 않다(옛 묶음을 비교하는 일 방지).
 // 종료 코드: 0 = 다 얹힘 + 검사 통과, 1 = 충돌 또는 검사 실패, 2 = 도구 오류(gh·git 실패, 순서 오류).
 
 import { execFileSync, spawnSync } from 'node:child_process';
@@ -129,6 +130,7 @@ export function formatReport(
   }
   if (size) lines.push(`번들 JS ${(size.js / 1000).toFixed(2)} kB (gzip ${(size.jsGzip / 1000).toFixed(2)} kB)`);
   if (lastSha) lines.push(`마지막 커밋 ${short(lastSha)} → refs/rehearse/last (번들 비교: node scripts/playtest/bundle-diff.ts ${short(baseSha)} refs/rehearse/last)`);
+  else lines.push('refs/rehearse/last 없음: 시작할 때 지웠고 다 얹히지 않아 새로 안 만듦(옛 묶음과 비교하지 않게)');
   lines.push('');
   const allApplied = results.every((r) => r.kind === 'applied');
   const checksOk = checks === null ? null : checks.every((c) => c.ok);
@@ -217,6 +219,8 @@ function main(argv: string[]): number {
     return 2;
   }
   const root = git(['rev-parse', '--show-toplevel'], process.cwd());
+  // 앞 실행의 ref가 남아 있으면 이번 실행이 멈췄을 때 bundle-diff가 옛 묶음을 비교한다. 시작할 때 지운다.
+  git(['update-ref', '-d', 'refs/rehearse/last'], root);
   const metas = args.prs.map((n) => prMeta(n, root));
   const steps = planSteps(metas, args.base);
   const branches = [...new Set([args.base, ...metas.map((m) => m.baseRefName), ...metas.map((m) => m.headRefName)])];
