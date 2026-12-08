@@ -17,3 +17,5 @@ PM Noah가 `docs/team/status.md` #89 줄에서 옮김(16KB 상한, Luna #1396 �
 12/7 12시 다시 확인: #1366은 진마씨 Approve로 12:13 KST 머지(A 끝). 룰셋은 아직 `check`·`review-gate` 둘(마지막 수정 11/14), C 남음.
 
 12/7 13시 다시 확인: 진마씨가 13시쯤 룰셋 화면(세 칸 `check`·`review-gate`·`beaket-gate`)을 보내 주셨지만 13:04·13:45 API로는 아직 저장 전(필수 둘, 마지막 수정 11/14). `Save changes`를 `#goblin-ceo` 스레드로 여쭘. #1400이 수정 커밋 push 전에 자동 머지돼 12시 반영분이 빠져서 이 PR로 다시 넣음.
+
+12/8 09시 확인: 룰셋 `main-protection` 저장 **12/8 08:28:59 KST**(`updated_at` 2026-12-07T23:28:59Z), 필수 = `check`·`review-gate`·`beaket-gate`, enforcement active. C 끝(#1223은 이미 닫힘). 저장 전 마지막 머지는 #1418(08:10 KST)이라 그때까지는 "gate 없음". 기록 [#89](https://github.com/zaffrex/goblin-crew/issues/89#issuecomment-7501020486).
