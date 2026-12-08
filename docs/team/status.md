@@ -1,12 +1,12 @@
 # 현재 상태 (PM Noah가 관리)
 
-마지막 갱신: 2026-12-08 12시대 KST (#89 재생 셈 진마씨 Ⓑ, 빨래방 답 대기)
+마지막 갱신: 2026-12-08 12시대 KST (빨래방 진마씨 답 "적당, 이걸로 가자" → 갈래 가, L1 묶음 시작)
 
 이 문서는 **지금 상태 요약**이다. 150줄·16KB를 넘으면 테스트(`tests/status-size.test.ts`)가 막는다. 점검 기록은 여기 쌓지 않고, 마일스톤이 끝나거나 상한에 가까워지면 [status-log/](status-log/)로 옮긴다. 이슈·PR 상태의 진실은 GitHub다. 진행은 시각 마감이 아니라 **조건**으로 한다(운영 매뉴얼 "진행은 조건으로").
 
 ## 한눈에
 - **M1**: 11/22 통과, 닫음([#257](https://github.com/zaffrex/goblin-crew/issues/257)). 후속 #736 닫힘. 진마씨 우려 "웃긴 순간 별로 없었다" → M2 플래닝 안건 1 → **ADR-0761 머지**(#784 #787, 정답 길 웃긴 박자, 클리어 연출 8초 안·`park_fountain` 12초 예외).
-- **빨래방 v3 = #1181 (p0)**: 묶음 1~8 경과는 [v3 log](status-log/2026-12-01_laundromat-v3.md). 진마씨 12/6 09:58 **Ⓑ**([기록](../decisions/2026-12-06-laundromat-v3-bundle7-ceo-b.md)) → 묶음 8 불통과 1/3(세 회차 다 "든 옷걸이 놓기", [판정](https://github.com/zaffrex/goblin-crew/issues/1243#issuecomment-7453596949)) → 더 안 고침. **12/8 01시대 요청 올림**(`#goblin-ceo` 빨래방 스레드, [기록](https://github.com/zaffrex/goblin-crew/issues/1243#issuecomment-7488123976): `bundle-diff.ts 2192427 main` 종료 0, 배포 `88c5657`), #1318 닫음. 답 전 멈춤 = 번들 전부(#1379, [기록](../decisions/2026-12-07-freeze-covers-whole-bundle.md)). 답 뒤 L1 한 묶음(놓기 알림 #1378·테두리 #1393·글 #1376 등, Theo 리허설 충돌 0). "어렵다"면 묻지 않고 묶음만, 짧게 하는 안은 한 줄 알림([기록](../decisions/2026-12-08-laundromat-v3-hard-goes-bundle-only.md)).
+- **빨래방 v3 = #1181 (p0)**: 묶음 1~8 경과는 [v3 log](status-log/2026-12-01_laundromat-v3.md). 12/8 01시대 요청 → **진마씨 12/8 11:11 "재미있다 이걸로 가자", ① 적당, 웃긴 곳 없음, R3(옷걸이 납작)에서 헤맴("좋은 걸지도")** → 갈래 **가**([기록](../decisions/2026-12-08-laundromat-v3-ceo-answer-go.md), [판정](https://github.com/zaffrex/goblin-crew/issues/1243#issuecomment-7504796087)). 판 머지 멈춤 풀림. L1 묶음 #1402 → #1399 → #1378 → #1393 → #1376(+`ui.put_done` 한 줄, Kai) → #1390 → #1420, Theo 리허설 먼저. R3는 안 고침. Mia 더 안 돌림. 묶음 배포 뒤 진마씨 알림 → #1243·#1093 닫음.
 - **M2** ([milestone/3](https://github.com/zaffrex/goblin-crew/milestone/3), 회의록 [m2-planning](../meetings/2026-11-22-m2-planning.md)): 기본 링크가 **늘 최신 main**이고([기록](../decisions/2026-11-22-default-link-always-latest.md)) 쿼리 없이 화면 1 → 2 → 3(회색 `laundromat`)으로 이어진다(#789, 배포 `7298410`). 임시 순서는 #764 그림 뒤 회의록 순서로 되돌림([기록](../decisions/2026-11-22-default-link-interim-order.md), Luna 한 줄 PR).
 - **화면 2 `park_fountain`**: 진마씨 11/24 **뻔함, 웃긴 곳 0** → 멈춤. 진마씨 A "스테이지 3은 획기적 아이디어로"([기록](../decisions/2026-11-24-stage2-stop-stage3-breakthrough.md)) → **B「거꾸로 도는 건조기」**([기록](../decisions/2026-11-24-stage3-candidate-b.md)) → 설계 #900. 경과: [status-log](status-log/2026-11-21_park_fountain.md), 기준 [기록](../decisions/2026-11-22-puzzle-unexpected-but-obvious.md). Mia는 이슈 **본문만** 본다 → 회차 지시는 본문 "이번 회차" 절에만.
 - **Kai** 정기 실행(#965, KST 3·9·15·21시). 지난 경과·닫힌 줄: [status-log](status-log/2026-11-24_laundromat.md).
@@ -38,7 +38,7 @@
 | **#1031 퍼즐 몸통 = 물건 사슬 (p0)** | Kai (그림 Luna, 엔진 Theo, 코어 Ben) | v2까지 다 머지. 남은 완료 조건: Mia "적당" 묶음 + 진마씨 재플레이 | v3 #1181을 따라감. 경과: [status-log](status-log/2026-11-28_laundromat-v2.md) |
 | #802 퍼즐 다시 보기(새 기준) | Kai (그림 비용 Luna, 엔진 Theo) | 표 #843·대사 #851 #870, `laundromat` 설계 #900, 후속 (a)~(d) #966 #981 머지(11/26), 화자 대사 #1007 머지 | 진마씨 3화면 답 → 웃김/짜증 자리 반영. `park_fountain`은 스테이지 3이 통한 뒤 |
 | #792 메인화면 + 깬 판 맵 | Luna 설계 → Theo (세이브 읽기 Ben), 글 Kai | 설계·타이틀·맵·찍는 도구 머지, 완료 조건 6개 중 4개 ✅([표](https://github.com/zaffrex/goblin-crew/issues/792#issuecomment-7140581667)). 11/27 3화면 요청 → 11/28 답(판정 B, 글대로 #1031) | 남은 일·휴대폰 줄은 그대로. 메인·맵 한 줄은 퍼즐 판 바뀐 뒤 재플레이 때 |
-| #1243 빨래방 v3 Mia (p0) | PM → Mia | 묶음 1~8 불통과, 더 안 돌림(진마씨 Ⓑ). 12/8 01시대 요청 올림, #1318 닫음. 요청 글 "알고 있는 것" 중 묶음이 고치는 건 1·5 + 3의 벽 걸이(#1420, 새 칸 0, 12/8 PM. 2는 알림으로, 세탁기·4는 짚으실 때, [판정](https://github.com/zaffrex/goblin-crew/issues/1243#issuecomment-7499049713)) | 진마씨 답 → 갈래 판정([#1243 표](https://github.com/zaffrex/goblin-crew/issues/1243#issuecomment-7493041396)) → Theo 리허설 → L1 묶음 순서 머지. #1093은 v3 판정 뒤 닫음 |
+| #1243 빨래방 v3 (p0) | PM → Theo·Kai·Luna | 진마씨 답 → 갈래 가(12/8). #1378 PM ✅(12/8). `ui.put_done` 키가 드래프트에 없어 #1376에 더함 | Theo 리허설 → 순서 머지 → 배포 → 진마씨 "고친 곳/안 고친 곳" 알림 → #1243·#1093 닫음 |
 | **#1196** 든 물건 안 맞음 폴백 + 배지 깜빡임 (p1) | Theo (글 Kai, 깜빡임 Luna, 코어 Ben) | 다 머지(12/2, #1197~#1204) | v3 Mia 첫 회차 반응 뒤: 3클릭 안에 배지·얼굴 칸 누르면 통과, 초과 → 화살표, 5클릭 초과 → `おろす` 다시 봄 |
 | #1395 버린 세이브·메모리 대체 안내 (p2) | Ben 신호 → Theo (글 Kai, 자리 Luna) | 신호 `dropped` #1397 머지(12/7), 글 키 둘 Kai 확정, 연결 #1399 드래프트(판 머지 멈춤 #1379) | 진마씨 빨래방 답 뒤 L1 묶음 때 #1399 리뷰·머지. 그 전엔 판 바꾸면 옛 세이브가 안내 없이 버려짐. 내보내기/가져오기는 M2b(#1398) |
 | #67 반응 수 검사 (코어 PR) | Ben | 리포트 #822 머지, ADR-0761 5절과 다른 점 기록 #830 | 최단 길 비교 경고는 다음 화면 JSON PR 때(p2) |
@@ -49,6 +49,7 @@
 - **회고는 주 1번.** 금요일 회고는 정기 실행(`team-schedule.yml` 금 17:00 KST)이 열고, 그 전에 앞당기지 않는다. GitHub cron이 늦게 올 수 있다(11/20 회 8시간 42분 늦게 11/21 01:42 도착). 그 주 회고를 이미 했으면 정기 실행은 건너뛴다([기록](../decisions/2026-11-21-one-retro-per-week.md)).
 - **지난 회의**: 회고 #1 [회의록](../meetings/2026-11-20-retro.md) · M2 플래닝 [회의록](../meetings/2026-11-22-m2-planning.md)(안건 1 → ADR-0761) · 회고 #2 [회의록](../meetings/2026-11-27-retro.md)(ADR-1028). 액션은 다 닫힘(회고 #1 A1 #468만 화면 2와 같이 보류), 줄 전문은 [status-log](status-log/2026-11-20_meetings.md).
 - **회고 #3** → [회의록](../meetings/2026-12-04-retro.md)(#1265). 액션: A1' 날짜는 Mia 묶음 수로 빠르면·늦으면, 진마씨 답 필요한 건 상대 날짜([기록](../decisions/2026-12-04-ceo-dates-by-mia-bundles.md)) / A2 A일 때 묶음 3 R2 앞 멈춤 2회 이상 → Kai 설계([기록](../decisions/2026-12-04-laundromat-r2-stop-goes-to-design.md)) / A3 #1282 ✅ + #1283(묶음 3 claim 조건). general ⓐ, 다음 주 셈은 진마씨 반응 수.
+- **회고 #4 안건(12/11)**: 빨래방 진마씨 "웃긴 곳 없음"·④ "그냥 그래" — 설계 셈 웃김(H1 통과)과 진마씨 웃김이 왜 갈리나. M2 완료 조건(ADR-0761) 걸림([기록](../decisions/2026-12-08-laundromat-v3-ceo-answer-go.md)).
 - **주간 리포트** #1 11/20, #2 11/27, **#3 12/4 밤** `#goblin-ceo`. general 백로그 3주 차 #1274(G14는 v3 판정 뒤 입구 벽).
 
 ## 비용 현황 (진마씨 최우선 관심사)
@@ -76,4 +77,4 @@
 - 봇 계정 공유로 승인 신원 검증 불가: #58 (Sam, 급하지 않음)
 
 ## 진마씨 결정 대기 (L3)
-- 빨래방: 마지막 답은 12/6 09:58 진마씨 **Ⓑ**([기록](../decisions/2026-12-06-laundromat-v3-bundle7-ceo-b.md)). 그 전 답(12/5 Ⓒ 둘, v2 C·B, 스테이지 3 B)은 [v3 log](status-log/2026-12-01_laundromat-v3.md)·[v2 log](status-log/2026-11-28_laundromat-v2.md). **12/8 01시대 빨래방 플레이 요청 올림** → 답 대기(같은 글 끝 룰셋 `Save changes`는 12/8 08:28 저장됨).
+- 빨래방: **12/8 11:11 진마씨 답 받음**(적당, "이걸로 가자") → 대기 없음. 그 전 답은 [v3 log](status-log/2026-12-01_laundromat-v3.md)·[v2 log](status-log/2026-11-28_laundromat-v2.md).
