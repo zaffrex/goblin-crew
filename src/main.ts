@@ -17,8 +17,8 @@ import type { HitBox } from './core/hit';
 import { cutCenter } from './core/cutPlace';
 import { cardFacePx, cardInput, cardPointer, cardRowGapPx, cardReady, cardText, cardTick, cardTight, createStartCard, entryCardKind, reopenCard, type CardKind } from './core/startCard';
 import { createFirstNotes, currentNote, labelKey, noteAction, noteGauge, noteHover, notePicked, noteStood, noteSwitch, noteSwitched, noteTap, noteWalkDone, noteWalkSkipped, noteWalkStart, noteWalkTap, selectLabelText, standLabel, standSelect } from './core/firstNotes';
-import { createHeldWatch, heldBadgeLook, settledHands, watchHeld, type HeldWatch } from './core/heldBadge';
-import { cutFontPx, firstSwitchText, GAUGE_BAND, GAUGE_SEGS, GAUGE_TRACK, GOAL_AT, goalMaxWidthPx, heldBadgeBox, HUD_AREA, hudHoverText, pickedText, hudTagFontPx, hudTags, hudTagTight, LABEL_BOTTOM, labelFontPx, switchText, type HudId } from './core/hud';
+import { createHeldWatch, heldBadgeLook, settledHands, watchHands, type HeldWatch } from './core/heldBadge';
+import { cutFontPx, firstSwitchText, GAUGE_BAND, GAUGE_SEGS, GAUGE_TRACK, GOAL_AT, goalMaxWidthPx, heldBadgeBox, HUD_AREA, hudHoverText, pickedText, putDoneText, hudTagFontPx, hudTags, hudTagTight, LABEL_BOTTOM, labelFontPx, switchText, type HudId } from './core/hud';
 import { hotspotNameId, labelText, resolveTap, type Label } from './core/interact';
 import { PICKER, type CharactersData, type ScreenData } from './core/puzzle/types';
 import { pickScreen, screenTextKey } from './core/screenPick';
@@ -599,16 +599,20 @@ function onSettled(): void {
 /**
  * 매 틱(`onSettled` 뒤라 쉴 때면 호버 라벨이 이미 다시 재졌다). 배지 물건은 장대 끝 그림과 같은 `carried()`를 따르고,
  * 집기 연출이 끝나 손이 확정되는 틱에 집기 알림 `{item}を持った`를 띄운다(설계 6-4-6a절 2). 글 키(`ui.picked`)가 없으면 안 띄운다.
+ * 손이 비고 그 물건이 바닥에 놓인 틱에는 내려놓기 알림 `{item}をおろした`(`ui.put_done`, #1243 묶음 8). 글 키가 없으면 안 띄운다.
  * 이름은 라벨과 같은 화면 이름 글(`variants[].name` 반영)이다.
  */
 function pollHeld(): void {
   const { data, scene } = session;
   if (heldWatch.scene !== scene) heldWatch = { scene, w: createHeldWatch(scene) };
-  const picked = watchHeld(heldWatch.w, carried(data, scene)?.item ?? null, settledHands(scene), scene.tick);
-  if (picked === null || scene.cleared || flow.phase !== 'play') return;
-  const text = pickedText(t(`${data.screen.id}.name.${hotspotNameId(data.screen, scene.puzzle, picked)}`), t);
+  const { picked, put } = watchHands(heldWatch.w, carried(data, scene)?.item ?? null, settledHands(scene), scene.tick, scene.placed);
+  const item = picked ?? put;
+  if (item === null || scene.cleared || flow.phase !== 'play') return;
+  const name = t(`${data.screen.id}.name.${hotspotNameId(data.screen, scene.puzzle, item)}`);
+  const text = picked !== null ? pickedText(name, t) : putDoneText(name, t);
   if (!text) return;
   // 연출 중이면 호버를 못 쟀다(`updateHover`가 끈다). 그때는 기준 없이 띄우고 다음 호버 키를 기준으로 삼는다(PR #1100 리뷰).
+  // 내려놓기도 같은 시간 규칙이라 `notePicked`를 같이 쓴다(마우스 0.8초, 터치 다음 탭까지).
   const hoverKey = lastMouse && !isBusy(scene) ? labelKey(hoverLabel) : null;
   notePicked(notes, text, scene.tick, lastTapTouch, hoverKey);
 }

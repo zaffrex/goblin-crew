@@ -27,19 +27,41 @@ export function createHeldWatch(s: Pick<SceneState, 'handsShown' | 'puzzle' | 't
   return { badge: null, since: s.tick, settled: settledHands(s) };
 }
 
+/** 확정된 손이 바뀐 틱의 알림 거리. 둘 다 null이면 알림 없음. */
+export interface HandsChange {
+  /** 빈손 → 물건(집기). 집기 알림 `{item}を持った`. */
+  picked: string | null;
+  /** 물건 → 빈손이고 그 물건이 바닥에 놓였다(`placed`에 있음). 내려놓기 알림 `{item}をおろした`. `take`(재료로 사라짐)는 null. */
+  put: string | null;
+}
+
 /**
  * 매 틱 부른다. `badgeItem`은 `carried()?.item`(장대 끝 그림과 같은 판정, 대상 그림 속에 나가 있는 `lent` 동안에도 든 물건).
- * 배지 물건이 바뀌면 `since`를 새로 잰다. 확정된 손이 빈손이 아닌 다른 물건으로 바뀐 틱이면 그 물건 ID를 돌려준다(집기 알림).
- * 내려놓기·`take`(손이 빔)는 null이다(알림 없음, 배지가 사라지는 것으로 충분하다).
+ * 배지 물건이 바뀌면 `since`를 새로 잰다. 확정된 손이 빈손이 아닌 다른 물건으로 바뀐 틱이면 `picked`(집기 알림).
+ * 확정된 손이 물건 → 빈손으로 바뀐 틱에 그 물건이 `placed`(바닥에 놓인 물건 자리, `SceneState.placed`)에 있으면 `put`(내려놓기 알림).
+ * `take`로 손이 빈 경우는 물건이 화면에서 사라져 `placed`에 없으니 null이다.
  */
-export function watchHeld(w: HeldWatch, badgeItem: string | null, settled: string | undefined, tick: number): string | null {
+export function watchHands(
+  w: HeldWatch,
+  badgeItem: string | null,
+  settled: string | undefined,
+  tick: number,
+  placed: Readonly<Record<string, unknown>>,
+): HandsChange {
   if (badgeItem !== w.badge) {
     w.badge = badgeItem;
     w.since = tick;
   }
-  const picked = settled !== w.settled && settled !== undefined ? settled : null;
+  const prev = w.settled;
+  const picked = settled !== prev && settled !== undefined ? settled : null;
+  const put = settled !== prev && settled === undefined && prev !== undefined && Object.hasOwn(placed, prev) ? prev : null;
   w.settled = settled;
-  return picked;
+  return { picked, put };
+}
+
+/** 집기만 보는 옛 모양(`watchHands(...).picked`). */
+export function watchHeld(w: HeldWatch, badgeItem: string | null, settled: string | undefined, tick: number): string | null {
+  return watchHands(w, badgeItem, settled, tick, {}).picked;
 }
 
 /** 배지 테두리를 hint 색으로 둘지(나타난 뒤 0.5초). */
