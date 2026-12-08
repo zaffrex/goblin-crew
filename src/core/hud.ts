@@ -41,6 +41,40 @@ export const GAUGE_SEGS: readonly HitBox[] = Array.from({ length: GAUGE_MAX }, (
 /** 대상 라벨(`#label`) 아래끝: 띠 윗선(256) − 2(6-3-5절). 첫 감소 안내·호버 설명도 같은 자리다. */
 export const LABEL_BOTTOM = GAUGE_BAND.top - 2;
 
+/** 내려놓기 알림 판과 놓인 물건 사이 틈(내부 px, 판 테두리 1px 포함). #1428 Luna A'. */
+export const PUT_NOTICE_GAP = 4;
+/** 비킨 판이 화면 좌우 끝에서 띄울 여백(내부 px). */
+export const PUT_NOTICE_MARGIN = 4;
+
+const overlaps = (a: HitBox, b: HitBox): boolean =>
+  a.left < b.left + b.width && b.left < a.left + a.width && a.top < b.top + b.height && b.top < a.top + a.height;
+
+/**
+ * 내려놓기 알림(`ui.put_done`)이 떠 있을 때 라벨 판 가로 가운데 x(내부 px, 설계 6-3-5절, #1428).
+ * 높이는 늘 `LABEL_BOTTOM`이다. 가운데 판이 놓인 물건 상자 + `PUT_NOTICE_GAP`과 겹치면 같은 줄에서 옆으로 비킨다:
+ * 오른쪽 = 판 왼끝이 물건 오른끝 + 틈, 왼쪽 = 판 오른끝이 물건 왼끝 − 틈.
+ * 고르는 순서: ① 화면 안(좌우 `PUT_NOTICE_MARGIN`) ② 다른 놓인 물건(`others`)을 안 덮음 ③ 덜 움직임, 같으면 오른쪽.
+ * 둘 다 화면 밖이면 가운데 그대로다(판 폭이 게임 폭 반을 넘는 경우뿐).
+ *
+ * @param size 판 크기(내부 px). 글자 크기가 배율마다 달라서 부르는 쪽이 DOM에서 재서 넘긴다.
+ * @param item 방금 놓은 물건 상자(그린 칸, 옮김 반영).
+ * @param others 다른 놓인 물건 상자.
+ */
+export function putNoticeX(size: { width: number; height: number }, item: HitBox, others: readonly HitBox[]): number {
+  const mid = INTERNAL_WIDTH / 2;
+  const top = LABEL_BOTTOM - size.height;
+  const at = (x: number): HitBox => ({ left: x - size.width / 2, top, width: size.width, height: size.height });
+  const g = PUT_NOTICE_GAP;
+  const near = { left: item.left - g, top: item.top - g, width: item.width + 2 * g, height: item.height + 2 * g };
+  if (!overlaps(at(mid), near)) return mid;
+  const fits = (x: number): boolean => x - size.width / 2 >= PUT_NOTICE_MARGIN && x + size.width / 2 <= INTERNAL_WIDTH - PUT_NOTICE_MARGIN;
+  // 오른쪽을 먼저 넣어 두면 아래 정렬이 같은 값에서 순서를 지킨다(같으면 오른쪽).
+  const sides = [item.left + item.width + g + size.width / 2, item.left - g - size.width / 2].filter(fits);
+  if (sides.length === 0) return mid;
+  const covers = (x: number): number => (others.some((o) => overlaps(at(x), o)) ? 1 : 0);
+  return [...sides].sort((a, b) => covers(a) - covers(b) || Math.abs(a - mid) - Math.abs(b - mid))[0]!;
+}
+
 /**
  * 대상 라벨 글자 크기(CSS px, #337): 내부 7px × 화면 CSS 배율, 최소 14. 1.0·1.333·2배는 예전 14px 그대로, 4배는 28px.
  * HUD 이름표와 같은 내부 7px 기준이라 위계가 맞는다. 최소만 14로 크다(첫 감소 안내 등 문장이라 11px는 작다).
