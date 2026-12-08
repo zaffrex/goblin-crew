@@ -1,7 +1,7 @@
 ---
 schema: 1
 id: 6c40f89c-7a49-4fa2-b764-f09488286319
-title: "빨래방 묶음 8 어색한 대사: 뻗기 라벨은 `{target}にサオをのばす`, magpie_squeak는 주어 `あの子`, held_stomp는 `それ、`, gap_blame_again·gap_stomp는 빈 목적어를 채우고 `持ってあるく`는 그대로 둔다"
+title: "빨래방 묶음 8 어색한 대사: 뻗기 라벨 `{target}にサオをのばす`, magpie_squeak 주어 `あの子`, held_stomp `それ、`, 빈 목적어 채움, `持ってあるく` 유지"
 status: accepted
 accepted_via: pr-merge
 decided_at: 2026-12-06
