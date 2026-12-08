@@ -5,7 +5,8 @@
 //   B 찾아보기: check_paths(MCP)가 파일별 목록 앞 10개 안인지, 몇 번째인지(설계 대상 목록 포함). 참고 칸.
 //   C 검사로 막힘: 원래 PR diff를 지금 CI가 실패시키는가. 자동 판정 안 한다(--c-note로 사람이 적은 걸 싣거나 칸만 남긴다).
 // 쓰는 법:
-//   node scripts/metrics/replay-misses.ts <ref|before> [--cases file.json] [--json] [--input path|diff]
+//   node scripts/metrics/replay-misses.ts <ref|before> [--cases file.json] [--json] [--input path|diff] [--tool read|edit]
+//   --tool edit 는 diff를 Edit old_string/new_string(새 파일은 Write content)으로 나눠 보낸다. --input 을 안 주면 diff 입력이다.
 //   --input 은 사례의 input 필드를 덮어쓴다(옛 path 기준 점수와 diff 기준 점수를 나란히 남길 때).
 //   ref   = git 어느 ref든(origin/main, 브랜치, 커밋). `before` = 사례마다 그 PR 머지 직전 main("당시").
 // 결정 상태는 그 ref의 트리를 빈 임시 저장소에 풀어서 읽는다(origin이 없어서 지금의 origin/main 결정이 섞이지 않는다).
@@ -150,10 +151,47 @@ export function diffSummary(diffs: string[], source?: DiffSource): string {
 /** diff를 주면 payload에 `diff`로 싣는다. 지금 훅은 경로만 읽고 diff는 무시한다(고침 전 기준선). */
 export type HookTool = 'read' | 'edit';
 
-/** 훅 payload. edit는 고침 뒤 재생용(#89): 고르기는 Edit/Write에서만 불리므로 diff를 Edit의 old/new_string 자리에 싣는다. */
+/**
+ * 고친 내용(#89 진마씨 12/9): unified diff를 실제 도구 입력 모양으로 나눈다.
+ * - 새 파일(`--- /dev/null`) → Write `content`(+ 줄)
+ * - 그 밖 → Edit `old_string`(앞뒤 줄 + `-` 줄) / `new_string`(앞뒤 줄 + `+` 줄). 덩어리가 여럿이면 빈 줄 하나로 잇는다
+ *   (Edit 한 번은 한 덩어리라 근사다. 고르기가 보는 낱말은 같다).
+ * - 빈 diff(그 파일이 안 바뀜) → 빈 Edit. 고침 쪽은 빈 고침이면 고르지 않고 지금 순서로 보여 준다.
+ */
+export type ToolChange = { tool: 'Edit'; old_string: string; new_string: string } | { tool: 'Write'; content: string };
+
+export function diffToChange(diff: string): ToolChange {
+  const lines = diff.split('\n');
+  const created = lines.some((l) => l === '--- /dev/null');
+  const olds: string[][] = [];
+  const news: string[][] = [];
+  let inHunk = false;
+  for (const l of lines) {
+    if (l.startsWith('@@')) { inHunk = true; olds.push([]); news.push([]); continue; }
+    if (!inHunk) continue;
+    if (l.startsWith('diff --git')) { inHunk = false; continue; }
+    const o = olds[olds.length - 1];
+    const n = news[news.length - 1];
+    if (l.startsWith('\\')) continue; // "\ No newline at end of file"
+    if (l.startsWith('-')) o.push(l.slice(1));
+    else if (l.startsWith('+')) n.push(l.slice(1));
+    else if (l.startsWith(' ')) { o.push(l.slice(1)); n.push(l.slice(1)); }
+  }
+  const join2 = (hs: string[][]) => hs.map((h) => h.join('\n')).join('\n\n');
+  if (created) return { tool: 'Write', content: join2(news) };
+  return { tool: 'Edit', old_string: join2(olds), new_string: join2(news) };
+}
+
+/** 훅 payload. edit는 고침 뒤 재생용(#89): 고르기는 Edit/Write에서만 불리므로 diff를 실제 Edit/Write 입력 모양으로 나눠 싣는다. */
 export function hookPayload(dir: string, session: string, file: string, diff?: string, tool: HookTool = 'read'): string {
   const file_path = join(dir, file);
-  if (tool === 'edit') return JSON.stringify({ session_id: session, cwd: dir, tool_name: 'Edit', tool_input: { file_path, old_string: '', new_string: diff ?? '' } });
+  if (tool === 'edit') {
+    const ch = diffToChange(diff ?? '');
+    const tool_input = ch.tool === 'Write'
+      ? { file_path, content: ch.content }
+      : { file_path, old_string: ch.old_string, new_string: ch.new_string, replace_all: false };
+    return JSON.stringify({ session_id: session, cwd: dir, tool_name: ch.tool, tool_input });
+  }
   return JSON.stringify({ session_id: session, cwd: dir, tool_name: 'Read', tool_input: { file_path, ...(diff !== undefined ? { diff } : {}) } });
 }
 
@@ -294,6 +332,8 @@ export function main(argv: string[]): number {
   const ti = argv.indexOf('--tool');
   const tool = (ti >= 0 ? argv[ti + 1] : 'read') as HookTool;
   if (tool !== 'read' && tool !== 'edit') { console.error('--tool 은 read 또는 edit'); return 2; }
+  // 고친 내용을 보내야 고르기가 빈 입력이 안 된다(진마씨 12/9): --tool edit는 --input을 안 주면 diff다. read 기준선은 그대로 사례의 input.
+  const input = force ?? (tool === 'edit' ? 'diff' : undefined);
   const ref = args.find((a) => a !== casesFile && a !== force && a !== (ti >= 0 ? argv[ti + 1] : undefined));
   if (!ref) { console.error('쓰는 법: replay-misses.ts <ref|before> [--cases file.json] [--json] [--input path|diff] [--tool read|edit]'); return 2; }
   const root = repoRoot();
@@ -303,7 +343,7 @@ export function main(argv: string[]): number {
   for (const c of cases) {
     const r = ref === 'before' ? beforeRef(root, c) : ref;
     if (!r) { console.error(`${c.key}: 머지 직전 ref를 못 찾음(mergeCommit 없음/이력에 없음)`); return 1; }
-    results.push(runCase(root, plugin, force ? { ...c, input: force } : c, r, tool));
+    results.push(runCase(root, plugin, input ? { ...c, input } : c, r, tool));
   }
   console.log(argv.includes('--json') ? JSON.stringify(results, null, 2) : table(results));
   return 0;
