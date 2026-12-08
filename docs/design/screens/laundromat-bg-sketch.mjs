@@ -15,7 +15,6 @@
 //   - 덕트 lint와 벽·천장 차 ≥ 30, 덕트 세로 구간이 `duct` 핫스팟(352,64 30×100)과 걸림 자리(367,150)를 덮음 (2-1)
 //   - 들창 바깥 주색과 까치 ink·둥지 주색 차 ≥ 30, 까치·둥지·후드가 들창 틀 안 (2-1 "창 안에 32px")
 //   - 셔터 틈: 가장 큰 틈 14px, 열쇠 패가 틈 안에 다 보임(판에 안 가려짐), 패·열쇠 주색과 길바닥 주색 차 ≥ 30, `gap` 핫스팟(80,222 40×24) 안
-//   - 빈 열쇠 걸이 판 주색과 둘레 벽 차 ≥ 30 (클리어 컷 `clear_hook`이 가리키는 물건)
 //   - 벽시계 판과 벽 차 ≥ 20(흰 판이 벽보다 밝게) — 숫자 대신 테두리·바늘로 읽힌다
 //   - 꺼진 오른쪽 구석(x ≥ 340)의 켜진 불은 3번 건조기 표시등 하나: 건조기 상자 밖 yel 2×2 덩어리 0(세제 상자 6개는 뺀다)
 //   - 건조기·자판기 바닥 그림자(y 236, 상자 밖 한 줄)가 장면에 남아 있다 — 물건 시트로 옮길 때 배경에 구워야 하는 줄(#882 Theo 리뷰)
@@ -29,7 +28,7 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { C, PALETTE, EMPTY, Image, indexedPng } from '../../../art/lib/pixel.mjs';
 import { stamp, outlined } from '../../../art/lib/texture.mjs';
-import { room, W, H, FLOOR_Y, WAINSCOT_Y, CEIL_Y, KEY_HOOK, CLOCK, DUCT, TRANSOM, HOOD } from '../../../art/scenes/laundromat.room.mjs';
+import { room, W, H, FLOOR_Y, WAINSCOT_Y, CEIL_Y, CLOCK, DUCT, TRANSOM, HOOD } from '../../../art/scenes/laundromat.room.mjs';
 import { washer, WASHER_H } from '../../../art/scenes/laundromat.washer.mjs';
 import { shutter, SHUTTER, gapLift } from '../../../art/scenes/laundromat.shutter.mjs';
 import { keyTag, KEY_TAG, KEY_ON_STREET, KEY_PLATE, KEY_RING_HOLE, nestEmpty, NEST } from '../../../art/scenes/laundromat.objects.mjs';
@@ -155,9 +154,6 @@ check(dY(outside, nestMain) >= 30, `들창 바깥 ${name(outside)} vs 둥지 ${n
   const [gx, gy, gw, gh] = GAP_BOX;
   check(kx >= gx && kx + kw <= gx + gw && ky >= gy && ky + kh <= gy + gh, `열쇠 ${kx},${ky} ${kw}×${kh}가 gap 핫스팟 ${GAP_BOX.join(',')} 안`);
 }
-const hookMain = main(shell, KEY_HOOK.x, KEY_HOOK.y, KEY_HOOK.w, KEY_HOOK.h);
-const hookAround = main(shell, KEY_HOOK.x - 4, KEY_HOOK.y - 4, 2, KEY_HOOK.h + 8);
-check(dY(hookMain, hookAround) >= 30, `열쇠 걸이 판 ${name(hookMain)} vs 둘레 벽 ${name(hookAround)} 차 ${dY(hookMain, hookAround)} ≥ 30`);
 const faceMain = main(shell, CLOCK.cx - 4, CLOCK.cy - 4, 8, 8);
 const clockAround = main(shell, CLOCK.cx - CLOCK.r - 4, CLOCK.cy - 2, 2, 4);
 check(Y[faceMain] - Y[clockAround] >= 20, `시계 판 ${name(faceMain)}이 벽 ${name(clockAround)}보다 ${Y[faceMain] - Y[clockAround]} 밝음 ≥ 20`);
@@ -186,7 +182,7 @@ const DARK_X0 = 340;
 }
 console.log(`방 껍데기 쓴 색 ${used.size}개, 장면 ${count(scene, 0, 0, W, H).size}개`);
 
-// ── 4배: 작은 것 셋(걸쇠 자리·열쇠 걸이·시계) 둘레
+// ── 4배: 작은 것 둘(들창·셔터 틈) 둘레
 const crop = (img, x0, y0, w, h) => { const c = new Image(w, h); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) c.set(x, y, img.get(x0 + x, y0 + y)); return c; };
 const zoom = new Image(140, 64);
 zoom.blit(crop(scene, TRANSOM.x - 6, TRANSOM.y - 4, 70, 64), 0, 0); // 들창: 덕트 끝·판자·후드·둥지·까치

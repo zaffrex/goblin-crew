@@ -1,4 +1,4 @@
-// 화면 `laundromat` 방 껍데기 (#764, m2-art-split.md "구도·바닥 타일 붓"은 L칸). 천장·형광등·벽·아래 벽 띠·바닥·인방·벽시계·빈 열쇠 걸이,
+// 화면 `laundromat` 방 껍데기 (#764, m2-art-split.md "구도·바닥 타일 붓"은 L칸). 천장·형광등·벽·아래 벽 띠·바닥·인방·벽시계,
 //   그리고 현역 그림 규칙(docs/design/art/laundromat-room.md 2절)의 덕트 길 + 들창(판자 + 바깥 배기 후드).
 // 아직 빌드(art/build.mjs)에 연결하지 않았다. 세탁기(laundromat.washer.mjs)·셔터(laundromat.shutter.mjs)와 같이
 //   배경 시트를 만들 때 부른다(시트가 생기는 순간 hotspot-coverage 검사가 켜진다).
@@ -26,11 +26,9 @@ export const WAINSCOT_Y = 172;
 export const FLOOR_Y = 236;
 /** 셔터 통 위 인방. 윗선 y 118~119가 설계 1절 "천장선 y 120"이다 */
 export const LINTEL = { x: 14, y: 118, w: 148, h: 6 };
-/** 빈 열쇠 걸이(docs/design/art/laundromat-room.md 1절, 클리어 컷 `clear_hook`) */
-export const KEY_HOOK = { x: 176, y: 150, w: 12, h: 10 };
 /** 벽시계 4시 10분. 세탁기 줄 위 선반보다 높이(사람 말풍선이 뜨는 높이 y 128~186을 피한다) */
 export const CLOCK = { cx: 268, cy: 100, r: 9 };
-/** 세탁기 줄 위 선반(세제 상자·바구니). 열쇠 걸이(176~188)를 피해 200부터 */
+/** 세탁기 줄 위 선반(세제 상자·바구니). 200부터(왼쪽 벽 176~188에 있던 빈 열쇠 걸이는 #1243에서 지움) */
 export const SHELF = { x: 200, y: 160, w: 136 };
 /**
  * 건조기 배기 덕트(docs/design/art/laundromat-room.md 2절 "덕트 길 + 들창 + 후드"). 3번 건조기 뒤(위 끝 164)에서 세로로 올라가 runY에서 꺾이고,
@@ -67,7 +65,6 @@ export function room(img, { duct: withDuct = true } = {}) {
   if (withDuct) duct(img);
   shelf(img);
   clock(img);
-  keyHook(img);
   board(img);
 }
 
@@ -161,26 +158,6 @@ function clock(img) {
   img.set(Math.round(cx), Math.round(cy), C.plum);
   // 벽에 지는 그림자(오른쪽 아래 1px)
   ellipse(img, cx + 1, cy + 1, r, r, (px, py) => (img.get(px, py) === C.cotton || img.get(px, py) === C.lint ? (Math.hypot(px + 0.5 - cx, py + 0.5 - cy) > r - 0.5 ? C.lint : undefined) : undefined));
-}
-
-// ── 빈 열쇠 걸이: 나무판 + 고리 두 개. 왼쪽 고리엔 아무것도 없고, 판에 열쇠 모양 그림자(오래 걸려 있던 자국)가 남았다.
-//    오른쪽 고리에는 작은 태그만 걸려 있다(열쇠 없이). "원래 여기 열쇠가 있었다"를 그림으로 말한다
-function keyHook(img) {
-  const { x, y, w, h } = KEY_HOOK;
-  fill(img, x, y, w, h, (px, py) => {
-    if (py === y || px === x) return C.woodL; // 왼쪽 위 빛
-    if (py === y + h - 1 || px === x + w - 1) return C.woodD;
-    return C.wood;
-  });
-  // 고리(lav, 위 한 점 lint)
-  for (const hx of [x + 3, x + 8]) { img.set(hx, y + 2, C.lint); img.set(hx, y + 3, C.lav); }
-  // 왼쪽: 열쇠 자국(판보다 한 단 밝은 woodL 자리 = 햇빛 안 받은 자리). 머리 동그라미 + 몸
-  for (const [dx, dy] of [[2, 4], [3, 4], [4, 4], [2, 5], [4, 5], [3, 6], [3, 7], [3, 8], [4, 7]]) img.set(x + dx, y + dy, C.woodL);
-  // 오른쪽: 빈 태그(cotton 2×3)만 고리에 달려 있다
-  fill(img, x + 8, y + 4, 2, 3, (px, py) => (py === y + 4 ? C.white : C.cotton));
-  // 벽 그림자
-  for (let py = y + 1; py <= y + h; py++) img.set(x + w, py, C.lint);
-  for (let px = x + 1; px <= x + w; px++) img.set(px, y + h, C.lint);
 }
 
 // ── 게시판(셔터 위 왼쪽). 코르크 woodL + 종이 넷. 글자 없음, 종이마다 줄(lav)만
