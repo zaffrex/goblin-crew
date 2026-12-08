@@ -3,9 +3,15 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { count, diffRange, diffSummary, hookOrder, prDiff, matches, parseCheck, table, type Case, type Result } from './replay-misses.ts';
+import { count, diffRange, diffSummary, hookOrder, hookPayload, prDiff, matches, parseCheck, table, type Case, type Result } from './replay-misses.ts';
 
 describe('replay-misses (#1357)', () => {
+  it('payload: 기본은 Read(기준선 그대로), --tool edit는 Edit에 diff를 싣는다', () => {
+    const r = JSON.parse(hookPayload('/d', 's', 'a.md', 'DIFF'));
+    expect([r.tool_name, r.tool_input.file_path, r.tool_input.diff]).toEqual(['Read', '/d/a.md', 'DIFF']);
+    const e = JSON.parse(hookPayload('/d', 's', 'a.md', 'DIFF', 'edit'));
+    expect([e.tool_name, e.tool_input.file_path, e.tool_input.new_string]).toEqual(['Edit', '/d/a.md', 'DIFF']);
+  });
   it('check_paths 출력에서 본 목록 → 설계 목록 순서로 id를 읽는다', () => {
     const text = 'a.md:\n\n제목 하나\n  id: 11111111-1111-1111-1111-111111111111\n  accepted\n\nBeaket: a.md designs x\n- 설계 제목 (abcdef12)\n- 또 (deadbeef)';
     expect(parseCheck(text).map((r) => r.id)).toEqual(['11111111-1111-1111-1111-111111111111', 'abcdef12', 'deadbeef']);

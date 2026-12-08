@@ -148,8 +148,17 @@ export function diffSummary(diffs: string[], source?: DiffSource): string {
 }
 
 /** diff를 주면 payload에 `diff`로 싣는다. 지금 훅은 경로만 읽고 diff는 무시한다(고침 전 기준선). */
-export function runHook(plugin: string, dir: string, session: string, file: string, diff?: string): string {
-  const input = JSON.stringify({ session_id: session, cwd: dir, tool_name: 'Read', tool_input: { file_path: join(dir, file), ...(diff !== undefined ? { diff } : {}) } });
+export type HookTool = 'read' | 'edit';
+
+/** 훅 payload. edit는 고침 뒤 재생용(#89): 고르기는 Edit/Write에서만 불리므로 diff를 Edit의 old/new_string 자리에 싣는다. */
+export function hookPayload(dir: string, session: string, file: string, diff?: string, tool: HookTool = 'read'): string {
+  const file_path = join(dir, file);
+  if (tool === 'edit') return JSON.stringify({ session_id: session, cwd: dir, tool_name: 'Edit', tool_input: { file_path, old_string: '', new_string: diff ?? '' } });
+  return JSON.stringify({ session_id: session, cwd: dir, tool_name: 'Read', tool_input: { file_path, ...(diff !== undefined ? { diff } : {}) } });
+}
+
+export function runHook(plugin: string, dir: string, session: string, file: string, diff?: string, tool: HookTool = 'read'): string {
+  const input = hookPayload(dir, session, file, diff, tool);
   const r = spawnSync('node', [plugin, 'hook', 'post-tool-use'], { input, encoding: 'utf8', env: { ...process.env, CLAUDE_PROJECT_DIR: dir }, timeout: 20000 });
   if (!r.stdout.trim()) return '';
   try { return JSON.parse(r.stdout).hookSpecificOutput?.additionalContext ?? ''; } catch { return ''; }
@@ -207,7 +216,7 @@ export function count<T>(c: Pick<Case, 'match'>, items: T[], ok: (i: T) => boole
   return c.match === 'any' ? items.some(ok) : items.every(ok);
 }
 
-export function runCase(root: string, plugin: string, c: Case, ref: string): Result {
+export function runCase(root: string, plugin: string, c: Case, ref: string, tool: HookTool = 'read'): Result {
   const dir = checkoutRef(root, ref);
   try {
     const records = recordsIn(dir);
@@ -215,7 +224,7 @@ export function runCase(root: string, plugin: string, c: Case, ref: string): Res
     const input: InputMode = c.input ?? 'path';
     const source: DiffSource = input === 'diff' ? diffRange(root, c)?.source ?? 'none' : 'none';
     const diffs = input === 'diff' ? c.files.map((f) => prDiff(root, c, f)) : [];
-    const blocks = c.files.map((f, i) => runHook(plugin, dir, session, f, input === 'diff' ? diffs[i] : undefined));
+    const blocks = c.files.map((f, i) => runHook(plugin, dir, session, f, input === 'diff' ? diffs[i] : undefined, tool));
     const shownText = blocks.join('\n\n');
     const orders = blocks.map(hookOrder);
     const shownIds = new Set([...shownText.matchAll(/id: ([0-9a-f-]{36})/g)].map((m) => m[1]));
@@ -282,8 +291,11 @@ export function main(argv: string[]): number {
   if (force !== undefined && force !== 'path' && force !== 'diff') { console.error('--input 은 path 또는 diff'); return 2; }
   const ci = argv.indexOf('--cases');
   const casesFile = ci >= 0 ? argv[ci + 1] : join(import.meta.dirname, 'replay-cases.json');
-  const ref = args.find((a) => a !== casesFile && a !== force);
-  if (!ref) { console.error('쓰는 법: replay-misses.ts <ref|before> [--cases file.json] [--json] [--input path|diff]'); return 2; }
+  const ti = argv.indexOf('--tool');
+  const tool = (ti >= 0 ? argv[ti + 1] : 'read') as HookTool;
+  if (tool !== 'read' && tool !== 'edit') { console.error('--tool 은 read 또는 edit'); return 2; }
+  const ref = args.find((a) => a !== casesFile && a !== force && a !== (ti >= 0 ? argv[ti + 1] : undefined));
+  if (!ref) { console.error('쓰는 법: replay-misses.ts <ref|before> [--cases file.json] [--json] [--input path|diff] [--tool read|edit]'); return 2; }
   const root = repoRoot();
   const plugin = resolve(root, '.github/beaket/plugin/beaket.mjs');
   const { cases } = JSON.parse(readFileSync(casesFile, 'utf8')) as { cases: Case[] };
@@ -291,7 +303,7 @@ export function main(argv: string[]): number {
   for (const c of cases) {
     const r = ref === 'before' ? beforeRef(root, c) : ref;
     if (!r) { console.error(`${c.key}: 머지 직전 ref를 못 찾음(mergeCommit 없음/이력에 없음)`); return 1; }
-    results.push(runCase(root, plugin, force ? { ...c, input: force } : c, r));
+    results.push(runCase(root, plugin, force ? { ...c, input: force } : c, r, tool));
   }
   console.log(argv.includes('--json') ? JSON.stringify(results, null, 2) : table(results));
   return 0;
