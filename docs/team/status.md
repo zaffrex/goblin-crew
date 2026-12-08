@@ -1,6 +1,6 @@
 # 현재 상태 (PM Noah가 관리)
 
-마지막 갱신: 2026-12-08 08시대 KST (#1243 "알고 있는 것" 판정, 진마씨 답 대기 둘)
+마지막 갱신: 2026-12-08 09시대 KST (`beaket-gate` 필수 체크 걸림, 진마씨 답 대기 둘)
 
 이 문서는 **지금 상태 요약**이다. 150줄·16KB를 넘으면 테스트(`tests/status-size.test.ts`)가 막는다. 점검 기록은 여기 쌓지 않고, 마일스톤이 끝나거나 상한에 가까워지면 [status-log/](status-log/)로 옮긴다. 이슈·PR 상태의 진실은 GitHub다. 진행은 시각 마감이 아니라 **조건**으로 한다(운영 매뉴얼 "진행은 조건으로").
 
@@ -17,7 +17,7 @@
 - **M1 수직 슬라이스** ([milestone/2](https://github.com/zaffrex/goblin-crew/milestone/2)): 퍼즐 화면 1개("빨랫대 꼭대기 까치 둥지")를 배포 URL에서 클릭/탭만으로 클리어. 절차 [m1-acceptance.md](m1-acceptance.md), 결과 이슈 #257. **완료 11/22.**
   - 날짜를 6번 옮김(회고 #1 문제 ②), 경과는 [status-log](status-log/2026-11-14_2026-11-20.md).
 - **M2 MVP 데모** ([milestone/3](https://github.com/zaffrex/goblin-crew/milestone/3)): 3화면(`magpie_nest` → `park_fountain` → `laundromat`, **ADR-0905** #906 머지 11/25, 빨래방이 마지막 판)을 한 데모로 잇고 세이브·모바일 터치. 플래닝 #230 닫힘, 회의록 [m2-planning](../meetings/2026-11-22-m2-planning.md). 완료 조건은 [m2-plan-draft.md](m2-plan-draft.md) "M2 완료 조건 (안)" + ADR-0761 웃긴 박자를 세 화면이 지킴. 4·5번째 화면은 Q5 조건(진마씨 "더 하고 싶다" + 사용량 여유). 진마씨 요청으로 메인화면·맵 #792 추가. 날짜는 아직 안 박음: 가장 긴 줄은 빨래방 v3 #1181이다.
-- **#89 외부 결정 기록 도구 시범**(11/22~): **12/6 진마씨 M2-다(고침+1주)** — 지표 = 놓침 4건 재생 4/4(#1358) + 12/7~ 1주 3-판정 예 0회, 둘 다 넘어야 출시 근거(#1359). `beaket-gate` main 필수 체크: A #1366 진마씨 Approve로 **12/7 12:13 머지**, 남은 건 C 룰셋(12/7 20:5x 기준 아직 저장 전, 필수 = `check`·`review-gate`) → 바꾼 시각을 리포트에. **12/7 19:5x 진마씨 제안**: 재생 기준(K2~K4 입력 같음 → 넘을 수 없는 선) 변경 + Beaket 고침 투입 → PM 찬성·셈 Ⓑ 추천, 답 대기. 1주는 고침 머지부터. 재생 입력 diff는 #1409 #1410 머지 + 🔁 받은 커밋 기준(PM 후속, 넷 다 입력이 갈림). 고침 훅 payload 모양은 #1359에서. H5/H6 검사·ADR 규칙 기록 다 머지, **#1290 닫힘**(12/7, PR 목록은 log). 경과: [#89 log](status-log/2026-11-22_decision-tool-trial.md), [기록](../decisions/2026-11-22-external-decision-tool-trial.md)
+- **#89 외부 결정 기록 도구 시범**(11/22~): **12/6 진마씨 M2-다(고침+1주)** — 지표 = 놓침 4건 재생 4/4(#1358) + 12/7~ 1주 3-판정 예 0회, 둘 다 넘어야 출시 근거(#1359). `beaket-gate` main 필수 체크: A #1366(12/7 12:13 머지)·B·C 끝, **진마씨 룰셋 저장 12/8 08:28 KST**(필수 = `check`·`review-gate`·`beaket-gate`, [기록](https://github.com/zaffrex/goblin-crew/issues/89#issuecomment-7501020486)) → 그 전 머지는 "gate 없음", 리포트에 이 시각. **12/7 19:5x 진마씨 제안**: 재생 기준(K2~K4 입력 같음 → 넘을 수 없는 선) 변경 + Beaket 고침 투입 → PM 찬성·셈 Ⓑ 추천, 답 대기. 1주는 고침 머지부터. 재생 입력 diff는 #1409 #1410 머지 + 🔁 받은 커밋 기준(PM 후속, 넷 다 입력이 갈림). 고침 훅 payload 모양은 #1359에서. H5/H6 검사·ADR 규칙 기록 다 머지, **#1290 닫힘**(12/7, PR 목록은 log). 경과: [#89 log](status-log/2026-11-22_decision-tool-trial.md), [기록](../decisions/2026-11-22-external-decision-tool-trial.md)
 
 ## 진마씨 방침 (지금도 유효)
 - 일정보다 디테일 품질 우선 ([human-characters](../decisions/2026-11-15-human-characters.md)).
@@ -77,4 +77,4 @@
 
 ## 진마씨 결정 대기 (L3)
 - **#89 재생 셈 Ⓐ/Ⓑ/Ⓒ + 고침 사용량 출처**(`#goblin-ceo` 12/7 19:5x 스레드, API 과금이면 L3). 답 뒤 #1359 기록 고침 PR(K3 정답 표 어긋남도 같이).
-- 빨래방: 마지막 답은 12/6 09:58 진마씨 **Ⓑ**([기록](../decisions/2026-12-06-laundromat-v3-bundle7-ceo-b.md)). 그 전 답(12/5 Ⓒ 둘, v2 C·B, 스테이지 3 B)은 [v3 log](status-log/2026-12-01_laundromat-v3.md)·[v2 log](status-log/2026-11-28_laundromat-v2.md). **12/8 01시대 빨래방 플레이 요청 올림** → 답 대기(같은 글 끝에 룰셋 `Save changes` 한 줄).
+- 빨래방: 마지막 답은 12/6 09:58 진마씨 **Ⓑ**([기록](../decisions/2026-12-06-laundromat-v3-bundle7-ceo-b.md)). 그 전 답(12/5 Ⓒ 둘, v2 C·B, 스테이지 3 B)은 [v3 log](status-log/2026-12-01_laundromat-v3.md)·[v2 log](status-log/2026-11-28_laundromat-v2.md). **12/8 01시대 빨래방 플레이 요청 올림** → 답 대기(같은 글 끝 룰셋 `Save changes`는 12/8 08:28 저장됨).
