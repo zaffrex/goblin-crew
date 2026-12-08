@@ -2,7 +2,7 @@
 schema: 1
 id: 234ec76a-db17-4721-8d5b-074f1ee2510b
 title: 빨래방 v3 R4 옷걸이가 벽에 서는 장면은 물리로 바꾸지 않고, 우연을 ノビー가 「狙い通りやで」로 우기는 농담(+ ピシッ)으로 받는다
-status: accepted
+status: superseded
 accepted_via: pr-merge
 decided_at: 2026-12-02
 owner: "@zaffrex"
