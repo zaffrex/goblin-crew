@@ -166,6 +166,8 @@ export interface Playing {
    * 맨 앞이 물건 anim이면 그 anim을 겹쳐 시작한다(#507). 그 밖이면(말풍선·캐릭터 연출 등) 그 신호는 아무것도 띄우지 않는다(`ability-feedback.md` 4절).
    */
   cues?: number[];
+  /** `with` 묶음 줄(PROTO): 끝날 때까지 다음 대기열 줄을 막는다. */
+  blocks?: true;
   /** `walk`의 남은 구간(#397). 앞 구간(걷기·깡충)이 끝나면 다음을 시작한다. 비면 도착이다. */
   legs?: WalkLeg[];
   /** `walk`가 끝날 때 설 점. 탭 건너뛰기가 여기로 바로 옮긴다(깡충까지 건너뜀, 1-5-2절). */
@@ -2094,6 +2096,7 @@ function fireCue(data: SceneData, s: SceneState, p: Playing, out: Playing[] = s.
     const next = s.queue[0];
     if (!cueTakes(p, next)) continue;
     out.push(start(data, s, s.queue.shift()!));
+    startWith(data, s, out, false);
     // 바람(#1157): 신호로 뜬 fx 바로 뒤가 `pin: source` 효과면 같은 신호에 같이 띄운다(`プピッ`과 바람이 꽉 쥔 칸에 함께).
     const after = s.queue[0];
     if (next!.type === 'fx' && after?.type === 'fx' && sourceFx(data.propFx, after.effect)) out.push(start(data, s, s.queue.shift()!));
@@ -2128,7 +2131,10 @@ function tickOverlays(data: SceneData, s: SceneState): void {
     holdLast(s, o);
     commitShown(s, o.seq, 'end');
     const next = s.queue[0];
-    if (s.current !== null && o.ev.type === 'anim' && next?.type === 'anim' && next.target === o.ev.target) chained.push(start(data, s, s.queue.shift()!));
+    if (s.current !== null && o.ev.type === 'anim' && next?.type === 'anim' && next.target === o.ev.target) {
+      chained.push(start(data, s, s.queue.shift()!));
+      startWith(data, s, chained, false);
+    }
     return false;
   });
   s.overlays.push(...chained);
@@ -2160,6 +2166,8 @@ export function sceneTick(data: SceneData, s: SceneState): void {
   // 이벤트를 시작한 틱이 그 이벤트의 t=0 프레임이다. 길이 0 이벤트(clear)나 이미 도착한 걷기는 같은 틱에 다음으로 넘어간다.
   for (let guard = 0; guard < 64; guard++) {
     if (s.current === null) {
+      // `with` 묶음(PROTO): 같이 시작한 줄이 다 끝나야 다음 줄을 시작한다.
+      if (s.overlays.some((o) => o.blocks)) return;
       const next = s.queue.shift();
       if (!next) {
         prunePlaced(data, s);
@@ -2168,6 +2176,7 @@ export function sceneTick(data: SceneData, s: SceneState): void {
         return;
       }
       s.current = start(data, s, next);
+      startWith(data, s, s.overlays, true);
     } else {
       s.current.t += 1;
     }
@@ -2175,6 +2184,18 @@ export function sceneTick(data: SceneData, s: SceneState): void {
     nextLeg(data, s, s.current);
     if (!finished(s, s.current)) return;
     endCurrent(s);
+  }
+}
+
+/**
+ * `with` 묶음(PROTO): 방금 시작한 줄 바로 뒤에 `with: true` 줄이 이어지면 같은 틱에 겹쳐 시작한다.
+ * 앞 줄이 `current`면 묶음 줄은 다음 줄을 막는다(`blocks`). 앞 줄이 겹쳐 뜬 줄이면 묶음 줄도 그냥 겹쳐 뜬다.
+ */
+function startWith(data: SceneData, s: SceneState, out: Playing[], blocks: boolean): void {
+  for (let next = s.queue[0]; next && (next.type === 'anim' || next.type === 'fx') && next.with; next = s.queue[0]) {
+    const p = start(data, s, s.queue.shift()!);
+    if (blocks) p.blocks = true;
+    out.push(p);
   }
 }
 
