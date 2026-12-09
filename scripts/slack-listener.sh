@@ -210,15 +210,18 @@ watchdog() {
     every=$(jq -r --arg r "$r" --argjson d "$every_default" '.tick_every_hours_by_role[$r] // $d' <<<"$cfg")
     limit=$(( every * 3600 + TICK_GRACE_MIN * 60 ))
     last=$(jq -r --arg p "$r · tick" '[.[] | select(.displayTitle | startswith($p)) | .createdAt] | max // empty' <<<"$runs")
-    last_s=$began; [ -n "$last" ] && last_s=$(date -d "$last" +%s) && [ "$last_s" -lt "$began" ] && last_s=$began
+    # real_s = actual last tick (0 if none in the list); last_s = raised to listener start for the "every*h+grace" rule only (#1449)
+    real_s=0; [ -n "$last" ] && real_s=$(date -d "$last" +%s)
+    last_s=$real_s; [ "$last_s" -lt "$began" ] && last_s=$began
     # every > 1: team-schedule.yml only ticks when UTC hour % every == 0, so a cron that arrives after
     # that hour is dropped. Also wake when the latest slot (UTC hour multiple of every) passed by the
-    # grace and no tick (or listener start) is at/after it (#978). A dispatched run counts as a tick,
+    # grace and no real tick is at/after it (#978). Listener start does not count here (#1449): a restart
+    # inside the grace window used to hide the slot. A dispatched run counts as a tick,
     # so the same slot is not woken twice.
     due=0
     if [ "$every" -gt 1 ]; then
       uh=$(date -u -d "@$now" +%-H); slot_s=$(( (now / 3600 - uh % every) * 3600 ))
-      [ $(( now - slot_s )) -ge $(( TICK_GRACE_MIN * 60 )) ] && [ "$last_s" -lt "$slot_s" ] && due=1
+      [ $(( now - slot_s )) -ge $(( TICK_GRACE_MIN * 60 )) ] && [ "$real_s" -lt "$slot_s" ] && due=1
     fi
     [ "$due" = 0 ] && [ $(( now - last_s )) -lt "$limit" ] && continue
     if [ "${DRY_RUN:-}" = 1 ]; then echo "DISPATCH $r :: watchdog tick"
