@@ -36,6 +36,7 @@ import {
 } from "../../src/core/puzzle/types";
 import {
   createScene,
+  HOP,
   isBusy,
   sceneLayout,
   sceneTap,
@@ -47,7 +48,7 @@ import { parseSceneArt } from "../../src/core/sceneArt";
 import { parseSpriteMeta } from "../../src/core/sprite";
 import { parsePropFxMeta } from "../../src/core/propFx";
 import { planAction, type Input } from "../../scripts/playtest/plan";
-import { stillBusy } from "../../src/core/testkit";
+import { startleCut, startleSnap, stillBusy } from "../../src/core/testkit";
 
 const ROOT = join(import.meta.dirname, "..", "..");
 const load = <T>(...p: string[]): T =>
@@ -57,6 +58,10 @@ const load = <T>(...p: string[]): T =>
 const H5_TICKS = Math.round(1500 / TICK_MS);
 /** ADR-0761 H6: 8초. */
 const H6_TICKS = Math.round(8000 / TICK_MS);
+/** 곁 놀람 한 번 길이(틱, 메시지용): 공중 + 붙들기 + 착지. */
+const STARTLE_TICKS = Math.round(
+  (HOP.startle.airMs + HOP.startle.stayMs + HOP.startle.landMs) / TICK_MS,
+);
 /** ADR-0761 H6 예외: `park_fountain` 12초. */
 const H6_EXCEPT_TICKS: Record<string, number> = {
   park_fountain: Math.round(12000 / TICK_MS),
@@ -318,24 +323,36 @@ function pathTo(screen: ScreenData, ruleId: string): Action[] | null {
 const puzzleKey = (p: PuzzleState): string =>
   JSON.stringify({ flags: p.flags, items: p.items, hands: p.hands ?? null });
 
-/** 길을 실제 탭으로 누르고, 마지막 행동의 마지막 탭 → 대기열 빔 틱 수. 행동마다 코어 `step`과 퍼즐 상태가 같은지 본다. */
+/**
+ * 길을 실제 탭으로 누르고, 마지막 행동의 마지막 탭 → 대기열 빔 틱 수. 행동마다 코어 `step`과 퍼즐 상태가 같은지 본다.
+ * 곁 놀람(`startle`, #1440)이 공중·붙들기에서 끊기면(그 사람 연출·걷기가 놀람 중에 옴) 실패한다.
+ */
 function playTicks(
   d: SceneData,
   path: Action[],
   input: Input,
 ): { ticks: number; s: SceneState } {
   const s = createScene(d);
-  while (stillBusy(s)) sceneTick(d, s);
+  const cuts: string[] = [];
+  const watch = (where: string, f: () => void): void => {
+    const snap = startleSnap(s);
+    f();
+    for (const id of startleCut(s, snap)) cuts.push(`${id} @ ${where}`);
+  };
+  while (stillBusy(s)) watch("onEnter", () => sceneTick(d, s));
   let ticks = 0;
   for (const a of path) {
+    const where = JSON.stringify(a);
     const want = step(d.screen, s.puzzle, a, characters).state;
     const plan = planAction(d.screen, sceneLayout(d, s), a, input, {});
-    expect(plan.warnings, `${d.screen.id} ${JSON.stringify(a)}`).toEqual([]);
+    expect(plan.warnings, `${d.screen.id} ${where}`).toEqual([]);
     for (const t of plan.taps) {
-      sceneTap(d, s, t.at, input === "touch" ? 8 : 0, input === "touch");
+      watch(where, () =>
+        sceneTap(d, s, t.at, input === "touch" ? 8 : 0, input === "touch"),
+      );
       ticks = 0;
       while (isBusy(s)) {
-        sceneTick(d, s);
+        watch(where, () => sceneTick(d, s));
         ticks++;
         if (ticks > 20_000)
           throw new Error(`${d.screen.id} ${JSON.stringify(a)} 연출이 안 끝남`);
@@ -343,9 +360,13 @@ function playTicks(
     }
     expect(
       puzzleKey(s.puzzle),
-      `${d.screen.id} ${JSON.stringify(a)}: 탭 재생이 코어 step과 다름`,
+      `${d.screen.id} ${where}: 탭 재생이 코어 step과 다름`,
     ).toBe(puzzleKey(want));
   }
+  expect(
+    cuts,
+    `${d.screen.id}: 곁 놀람이 공중에서 끊김(#1440). 그 사람 연출·걷기를 놀람(${STARTLE_TICKS}틱) 뒤로 미루거나 startle에서 빼 주세요`,
+  ).toEqual([]);
   return { ticks, s };
 }
 
@@ -493,5 +514,39 @@ describe("ADR-0761 H5 검사 자체", () => {
     } finally {
       delete texts["test.h5_extra"];
     }
+  });
+});
+
+// 곁 놀람 끊김 검사(#1440): 재생 중 놀란 사람에게 자기 연출이 오면 실패해야 하고, 놀람보다 긴 줄 뒤면 통과한다.
+describe("곁 놀람(startle) 공중 끊김 검사 자체", () => {
+  /** 튜토리얼 `magpie_squeak_down`의 줄을 바꾼 판. `fly_down`은 860ms(52틱)라 놀람 30틱보다 길다. */
+  const variant = (edit: (show: RuleShowItem[]) => void): ScreenData => {
+    const sc = structuredClone(screens.find((x) => x.id === "magpie_nest")!);
+    edit(sc.rules.find((r) => r.id === "magpie_squeak_down")!.show!);
+    return sc;
+  };
+  const flyDown = (show: RuleShowItem[]): number =>
+    show.findIndex(
+      (x) => "anim" in x && x.anim[0] === "magpie" && x.anim[1] === "fly_down",
+    );
+  const play = (sc: ScreenData) => () =>
+    playTicks(sceneDataOf(sc), sc.solution ?? [], "mouse");
+
+  it("까치 내려옴에 셋을 다 적어도 안 끊긴다(바로 뒤 プピ 떨기는 52틱 뒤)", () => {
+    const sc = variant((show) =>
+      Object.assign(show[flyDown(show)]!, {
+        startle: ["jjuk", "mukjik", "ppik"],
+      }),
+    );
+    expect(play(sc)).not.toThrow();
+  });
+  it("21틱짜리 까치 깃 털기에 プピ를 적고 바로 プピ 떨기가 오면 끊겨서 실패한다", () => {
+    const sc = variant((show) =>
+      show.splice(flyDown(show) + 1, 0, {
+        anim: ["magpie", "ruffle"],
+        startle: ["ppik"],
+      }),
+    );
+    expect(play(sc)).toThrow(/곁 놀람이 공중에서 끊김/);
   });
 });
