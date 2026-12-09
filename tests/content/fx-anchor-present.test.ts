@@ -2,7 +2,12 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { fxTextSpot } from '../../src/core/fx';
-import type { ScreenData } from '../../src/core/puzzle/types';
+import { particleFx } from '../../src/core/fxShape';
+import { hotspotBox } from '../../src/core/interact';
+import { stateKey } from '../../src/core/puzzle/bfs';
+import { screenHost } from '../../src/core/puzzle/check';
+import { step } from '../../src/core/puzzle/step';
+import type { CharactersData, PuzzleState, ScreenData } from '../../src/core/puzzle/types';
 
 // #1460: fx 자리는 엔진(`main.ts`)이 `fxTextSpotAt(...) || anchorOf(target, sceneLayout(...))`로 고른다. `sceneLayout`은 `step` 뒤
 // 상태로 핫스팟 상자를 만들어서, 규칙이 대상 핫스팟의 `present`를 끄면 그 규칙 `show`의 fx는 상자가 없어 **아무것도 안 그린다**
@@ -12,6 +17,8 @@ import type { ScreenData } from '../../src/core/puzzle/types';
 // "없어진다"는 규칙 `do.set`이 대상 `present.flags` 중 하나를 다른 값으로 두는 경우만 센다(그러면 step 뒤 반드시 없다).
 // 다른 규칙이 미리 꺼 둔 경우·`take`로 사라지는 들 물건 등은 이 검사 밖이다.
 const dir = (rel: string): string => fileURLToPath(new URL(rel, import.meta.url));
+
+const characters = JSON.parse(readFileSync(dir('../../content/characters.json'), 'utf8')) as CharactersData;
 
 const screens: ScreenData[] = readdirSync(dir('../../content/screens'))
   .filter((f) => f.endsWith('.json') && f !== 'order.json')
@@ -53,5 +60,66 @@ describe('사라지는 대상에 뜨는 fx는 고정 자리가 있다 (#1460)', 
     const laundromat = screens.find((s) => s.id === 'laundromat')!;
     const found = vanishingFx(laundromat).map((h) => `${h.where.split('.')[0]} ${h.effect}`);
     expect(found).toEqual(expect.arrayContaining(['laundromat/gap_hook snap_text', 'laundromat/gap_hook clatter_text']));
+  });
+});
+
+// #1462 꼬리: 위 검사는 "같은 규칙이 대상을 없앤다"만 정적으로 본다. 정답 길 밖 반응, 다른 규칙이 미리 꺼 둔 대상,
+// `take`·집기로 손에 든 대상(`hotspotBox`가 null)은 못 보고, `?playtest=1` 재생(`noanchor` 폴백)도 정답 길만 지난다.
+// 여기서는 화면마다 닿는 상태 전부(BFS, `screenHost` 행동) × 행동마다 `step`을 하고, 나온 fx 이벤트가 그 뒤 상태에서
+// 엔진(`main.ts` `anchorOf`·`fxTextSpotAt`)이 그릴 자리를 갖는지 본다. 자리 = 캐릭터 몸, 상자 있는 서는 자리, 있는 핫스팟 상자.
+// 글자는 `FX_TEXT_SPOT` 고정 점이 있으면 상자 없이도 된다. 입자(`particleFx`)는 고정 점을 안 보니 상자가 있어야 한다.
+
+type Reached = { rows: string[]; fx: number; rescued: string[] };
+
+/** 닿는 상태 전부에서 자리 없는 fx 줄(`화면 출처:규칙 효과@대상`, 겹치면 하나)과 고정 점이 살린 줄. */
+function unanchoredFx(screen: ScreenData): Reached {
+  const host = screenHost(screen, characters);
+  const seen = new Set<string>([stateKey(host.initial)]);
+  const queue: PuzzleState[] = [host.initial];
+  const rows = new Set<string>();
+  const rescued = new Set<string>();
+  let fx = 0;
+  while (queue.length > 0) {
+    const s = queue.shift()!;
+    if (host.isClear(s)) continue;
+    for (const a of host.actions(s)) {
+      // `host.step`은 이벤트 타입을 잃어서 `step`을 바로 부른다(같은 함수).
+      const r = step(screen, s, a, characters);
+      if (r.source === 'invalid') continue;
+      for (const e of r.events) {
+        if (e.type !== 'fx') continue;
+        fx++;
+        const box = e.target in screen.start.at || screen.spots[e.target]?.box !== undefined || hotspotBox(screen, r.state, e.target) !== null;
+        if (box) continue;
+        const spot = fxTextSpot(e.effect, e.target, screen.id);
+        const fixed = spot !== null && typeof spot === 'object';
+        const where = `${screen.id} ${r.source}${r.ruleId ? `:${r.ruleId}` : ''} ${e.effect}@${e.target}`;
+        if (!fixed) rows.add(`${where}: 자리 상자가 없어 안 그려짐 → 대상을 바꾸거나 FX_TEXT_SPOT '${screen.id}:${e.effect}@${e.target}' 고정 점`);
+        else if (particleFx(e.effect)) rows.add(`${where}: 글자는 고정 점에 뜨지만 입자는 자리가 없어 안 그려짐`);
+        else rescued.add(where);
+      }
+      const k = stateKey(r.state);
+      if (!seen.has(k)) {
+        seen.add(k);
+        queue.push(r.state);
+      }
+    }
+  }
+  return { rows: [...rows], fx, rescued: [...rescued] };
+}
+
+describe('닿는 상태 전부에서 fx는 그릴 자리가 있다 (#1462 정답 길 밖)', () => {
+  const reached = new Map(screens.map((s) => [s.id, unanchoredFx(s)]));
+
+  it.each(screens.map((s) => [s.id] as const))('%s', (id) => {
+    const r = reached.get(id)!;
+    expect(r.fx).toBeGreaterThan(0);
+    expect(r.rows).toEqual([]);
+  });
+
+  it('검사가 빈 검사가 아니다: 빨래방 gap_hook 두 글자는 고정 점이 살린다', () => {
+    expect(reached.get('laundromat')!.rescued).toEqual(
+      expect.arrayContaining(['laundromat rule:gap_hook snap_text@gap', 'laundromat rule:gap_hook clatter_text@gap']),
+    );
   });
 });
