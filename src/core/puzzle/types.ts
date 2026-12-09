@@ -19,7 +19,7 @@ export type Box = [number, number, number, number];
 
 /** 연출 한 줄(ADR-0065 5절 `show`). 상태를 바꾸지 않는다. */
 export type ShowItem =
-  | { anim: [target: string, name: string]; with?: true }
+  | { anim: [target: string, name: string]; with?: true; startle?: CharacterId[] }
   | { say: [speaker: string, text: string | string[]] }
   | { fx: [effect: string, target: string]; with?: true };
 
@@ -281,7 +281,7 @@ export type PuzzleEvent =
   | { type: 'release'; char: CharacterId; from: string; to: string }
   /** 규칙 효과 `move`로 자리가 바뀜(시소 발사 등). 걷기가 아니라 순간 배치다. */
   | { type: 'place'; char: CharacterId; from: string; to: string; via?: string }
-  | { type: 'anim'; target: string; name: string; with?: true }
+  | { type: 'anim'; target: string; name: string; with?: true; startle?: CharacterId[] }
   | { type: 'say'; speaker: string; text: string | string[] }
   | { type: 'fx'; effect: string; target: string; with?: true }
   | { type: 'gauge'; delta: number; value: number }

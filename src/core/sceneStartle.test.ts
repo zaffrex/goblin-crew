@@ -1,0 +1,112 @@
+// 곁 놀람 `startle`(#1440 안건 5): 큰 웃음 물건 anim이 시작하는 틱에 적은 사람이 제자리에서 뜬다(대기열 밖).
+// 공원 분수(park_fountain) 시트로 본다. 대기열 길이는 그대로여야 한다(H5 +0).
+import { describe, expect, it } from 'vitest';
+import charactersJson from '../../content/characters.json';
+import screenJson from '../../content/screens/park_fountain.json';
+import artJson from '../../public/scenes/park_fountain-objects.json';
+import jjukJson from '../../public/sprites/jjuk-base.json';
+import mukjikJson from '../../public/sprites/mukjik-base.json';
+import ppikJson from '../../public/sprites/ppik-base.json';
+import type { CharacterId } from './characters';
+import type { CharactersData, ScreenData } from './puzzle/types';
+import { charEvent, createScene, HOP, isBusy, sceneTick, type PlayEvent, type SceneData, type SceneState } from './scene';
+import { parseSceneArt } from './sceneArt';
+import { parseSpriteMeta } from './sprite';
+import { stillBusy } from './testkit';
+
+const art = parseSceneArt(artJson);
+const sprites = { jjuk: parseSpriteMeta(jjukJson), mukjik: parseSpriteMeta(mukjikJson), ppik: parseSpriteMeta(ppikJson) };
+const screen = screenJson as unknown as ScreenData;
+const data: SceneData = { screen, characters: charactersJson as CharactersData, art, sprites };
+
+function ready(): SceneState {
+  const s = createScene(data);
+  for (let i = 0; i < 3000 && isBusy(s); i++) sceneTick(data, s);
+  expect(isBusy(s)).toBe(false);
+  return s;
+}
+
+const anim = (target: string, name: string, startle?: CharacterId[]): PlayEvent =>
+  startle ? { type: 'anim', target, name, startle } : { type: 'anim', target, name };
+
+/** 대기열이 빌 때까지 돌린 틱 수. `each`는 틱마다 부른다(넣은 뒤 n번째 틱). */
+function run(s: SceneState, events: PlayEvent[], each?: (n: number) => void): number {
+  s.queue.push(...events.map((e) => ({ ...e })));
+  let n = 0;
+  while (stillBusy(s)) {
+    sceneTick(data, s);
+    n++;
+    each?.(n);
+  }
+  return n;
+}
+
+const AIR = Math.round(HOP.startle.airMs / 1000 * 60);
+const STAY = Math.round(HOP.startle.stayMs / 1000 * 60);
+const LAND = Math.round(HOP.startle.landMs / 1000 * 60);
+
+describe('곁 놀람 startle (#1440, scene.ts startleHops)', () => {
+  it('물건 anim이 시작하는 틱에 뜨고, 공중+붙들기 동안 놀란 칸, 착지 뒤 서 있기로 돌아온다. 대기열 길이는 그대로다', () => {
+    const plain = run(ready(), [anim('alarm_clock', 'spring')]);
+    const s = ready();
+    const start: Partial<Record<CharacterId, number>> = {};
+    const last: Partial<Record<CharacterId, number>> = {};
+    const surprised: Partial<Record<CharacterId, number>> = {};
+    const end = run(s, [anim('alarm_clock', 'spring', ['jjuk', 'mukjik'])], (n) => {
+      for (const id of ['jjuk', 'mukjik', 'ppik'] as const) {
+        if (s.hops[id]?.kind !== 'startle') continue;
+        start[id] ??= n;
+        last[id] = n;
+        if (charEvent(s, id)?.name === 'common.flatten') surprised[id] = (surprised[id] ?? 0) + 1;
+      }
+    });
+    expect(end).toBe(plain); // 대기열 밖이라 H5 +0
+    expect(start.jjuk).toBe(1); // anim 시작 틱
+    expect(start.mukjik).toBe(1);
+    expect(start.ppik).toBeUndefined();
+    expect(last.jjuk! - start.jjuk! + 1).toBe(AIR + STAY + LAND);
+    expect(surprised.jjuk).toBe(AIR + STAY);
+    expect(s.hops.jjuk).toBeUndefined();
+  });
+
+  it('뜨는 틱에 그 anim 대상 상자 가운데 쪽으로 돌아선다', () => {
+    const s = ready();
+    const clock = screen.hotspots.alarm_clock!.box;
+    const cx = clock[0] + clock[2] / 2;
+    // 자명종 반대쪽을 보게 돌려 둔다.
+    for (const id of ['jjuk', 'mukjik'] as const) s.walkers[id].facing = cx > s.walkers[id].x ? -1 : 1;
+    s.queue.push(anim('alarm_clock', 'spring', ['jjuk', 'mukjik']));
+    sceneTick(data, s);
+    let turned = 0;
+    for (const id of ['jjuk', 'mukjik'] as const) {
+      const w = s.walkers[id];
+      if (Math.abs(cx - w.x) <= 2) continue;
+      expect(w.facing).toBe(cx > w.x ? 1 : -1);
+      turned++;
+    }
+    expect(turned).toBeGreaterThan(0);
+  });
+
+  it('놀라는 중에 그 사람 연출이 오면 놀람을 끝내고 연출 자세가 바로 보인다', () => {
+    const s = ready();
+    let seen = false;
+    run(s, [anim('keeper', 'swat_quick', ['mukjik']), anim('mukjik', 'common.stomp')], (n) => {
+      if (n === 1) expect(s.hops.mukjik?.kind).toBe('startle');
+      if (s.current?.ev.type === 'anim' && s.current.ev.target === 'mukjik') {
+        expect(s.hops.mukjik?.kind).not.toBe('startle');
+        expect(charEvent(s, 'mukjik')?.name).toBe('common.stomp');
+        seen = true;
+      }
+    });
+    expect(seen).toBe(true);
+  });
+
+  it('걷는 중인 사람은 건너뛴다', () => {
+    const s = ready();
+    const w = s.walkers.ppik;
+    w.target = { x: w.x + 40, y: w.y };
+    s.queue.push(anim('alarm_clock', 'spring', ['ppik']));
+    sceneTick(data, s);
+    expect(s.hops.ppik).toBeUndefined();
+  });
+});
