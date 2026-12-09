@@ -13,7 +13,7 @@ import { inHudZone } from './hud';
 import type { AlphaMask } from './alpha';
 import { hotspotBox, hotspotHintOff, hotspotWalksUp, hudTargets, placedBox, tap, type DrawnBody, type Intent, type Placements, type TapContext, type UiState } from './interact';
 import { animObject, animOf, animTicks, coverFrames, frameOpaqueAt, restingBox, tiltDrop, timedIndex, type SceneAnim, type SceneArtMeta, type SceneObject, type SceneView } from './sceneArt';
-import { FX_TICKS, fxTicks } from './fx';
+import { FX_TICKS, fxTextSpot, fxTicks } from './fx';
 import { sourceCueMs, sourceFx, sourceTotalMs, type PropFxMeta } from './propFx';
 import { sayText, seenSayKey } from './sayText';
 import { cueMs, spriteBox, spriteCarry, spriteFacing, spriteFrame, spriteHit, spriteOpaqueAt, type Pose, type SpriteAnim, type SpriteMeta } from './sprite';
@@ -1737,6 +1737,7 @@ function begin(data: SceneData, s: SceneState, ev: PlayEvent, seq: number): Play
       return p;
     }
     case 'fx': {
+      startleHops(data, s, ev);
       // 바람(`pin: source`, #1157): 시트 길이만큼 돌고, 칸 1(퍼짐)이 시작될 때 다음 물건 줄을 겹쳐 띄운다(`fireCue`).
       const src = sourceFx(data.propFx, ev.effect);
       if (!src) return { ev, t: 0, duration: fxTicks(ev.effect), seq };
@@ -1870,14 +1871,16 @@ function jostleHops(data: SceneData, s: SceneState, id: CharacterId, spot: strin
 }
 
 /**
- * 곁 놀람(#1440 안건 5): 물건 anim 줄의 `startle`에 적은 사람이 그 anim이 시작하는 틱에 제자리에서 뜬다.
+ * 곁 놀람(#1440 안건 5): 물건 anim·fx 줄의 `startle`에 적은 사람이 그 줄이 시작하는 틱에 제자리에서 뜬다.
  * 대기열 밖 깡충이라 대기열 길이(H5)는 안 늘린다. 뜨는 틱에 그 anim 대상 상자 가운데 x 쪽으로 돌아선다(±2px 안이면 그대로).
  * 이미 깡충 중·걷는 중·자기 연출 중인 사람은 건너뛴다. 퍼즐 상태는 안 바뀐다.
  */
-function startleHops(data: SceneData, s: SceneState, ev: Extract<PlayEvent, { type: 'anim' }>): void {
+function startleHops(data: SceneData, s: SceneState, ev: Extract<PlayEvent, { type: 'anim' | 'fx' }>): void {
   if (!ev.startle) return;
   const box = isCharacter(ev.target) ? null : targetBox(data.screen, s.puzzle, ev.target, s.placed);
-  const cx = isCharacter(ev.target) ? s.walkers[ev.target].x : box ? box.left + box.width / 2 : null;
+  // fx 줄은 대상이 같은 규칙에서 사라질 수 있다(#1460). 그땐 고정 글자 점 x 쪽으로 돈다.
+  const spot = ev.type === 'fx' ? fxTextSpot(ev.effect, ev.target, data.screen.id) : null;
+  const cx = isCharacter(ev.target) ? s.walkers[ev.target].x : box ? box.left + box.width / 2 : typeof spot === 'object' && spot ? spot.x : null;
   for (const id of ev.startle) {
     const w = s.walkers[id];
     if (s.hops[id] || w.target !== null) continue;

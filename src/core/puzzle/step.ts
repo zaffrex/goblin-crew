@@ -174,7 +174,11 @@ function showEvents(show: readonly RuleShowItem[] | undefined, s: PuzzleState, a
       if (speaker !== undefined) out.push({ type: 'say', speaker, text: Array.isArray(text) ? [...text] : text });
     } else {
       const target = resolveWho(item.fx[1], s, actor);
-      if (target !== undefined) out.push(item.with ? { type: 'fx', effect: item.fx[0], target, with: true } : { type: 'fx', effect: item.fx[0], target });
+      if (target !== undefined) {
+        const ev: PuzzleEvent = item.with ? { type: 'fx', effect: item.fx[0], target, with: true } : { type: 'fx', effect: item.fx[0], target };
+        if (item.startle && ev.type === 'fx') ev.startle = [...item.startle];
+        out.push(ev);
+      }
     }
   }
   return out;

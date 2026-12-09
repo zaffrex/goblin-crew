@@ -1,4 +1,4 @@
-// 곁 놀람 `startle`(#1440 안건 5): 큰 웃음 물건 anim이 시작하는 틱에 적은 사람이 제자리에서 뜬다(대기열 밖).
+// 곁 놀람 `startle`(#1440 안건 5): 큰 웃음 물건 anim·fx 줄이 시작하는 틱에 적은 사람이 제자리에서 뜬다(대기열 밖).
 // 공원 분수(park_fountain) 시트로 본다. 대기열 길이는 그대로여야 한다(H5 +0).
 import { describe, expect, it } from 'vitest';
 import charactersJson from '../../content/characters.json';
@@ -99,6 +99,22 @@ describe('곁 놀람 startle (#1440, scene.ts startleHops)', () => {
       }
     });
     expect(seen).toBe(true);
+  });
+
+  it('물건 대상 fx 줄에 적으면 그 fx가 시작하는 틱에 뜬다(소리 글자에 놀람). 대기열 길이는 그대로다', () => {
+    const fx = (startle?: CharacterId[]): PlayEvent =>
+      startle ? { type: 'fx', effect: 'clang_text', target: 'alarm_clock', startle } : { type: 'fx', effect: 'clang_text', target: 'alarm_clock' };
+    const plain = run(ready(), [anim('alarm_clock', 'spring'), fx()]);
+    const s = ready();
+    let start: number | undefined;
+    let fxAt: number | undefined;
+    const end = run(s, [anim('alarm_clock', 'spring'), fx(['mukjik'])], (n) => {
+      if (s.hops.mukjik?.kind === 'startle') start ??= n;
+      if (s.current?.ev.type === 'fx') fxAt ??= n;
+    });
+    expect(end).toBe(plain);
+    expect(fxAt).toBeGreaterThan(1);
+    expect(start).toBe(fxAt);
   });
 
   it('걷는 중인 사람은 건너뛴다', () => {
