@@ -1023,11 +1023,17 @@ function render(): void {
     // 물 입자 fx(`splash`·`ripple`, #485)는 물 4색 입자로. 옮기는 fx(`nod`)는 위에서 그림을 옮겼다. 둘 다 임시 별을 안 그린다.
     // 글자 곁 입자(`poof_text` 흙먼지, #526)는 입자를 먼저 그리고 글자를 그 위에 그린다.
     const shape = particleFx(f.effect);
+    // 자리(상자)를 몰라 아무것도 못 그린 fx(#1462). 기본 링크는 그대로 안 그리고, `?playtest=1`에서만 폴백 목록에 적는다.
+    let noAnchor = false;
     if (shape) {
       const at = shape.anchor === 'foot' ? footOf(f.target, layout) : anchorOf(f.target, layout);
       if (at) drawParticles(ctx, shapeParticles(f.effect, at, f.t));
+      else noAnchor = true;
     }
-    if (drawnByShape(f.effect)) continue;
+    if (drawnByShape(f.effect)) {
+      if (PLAYTEST && noAnchor) fxArt.push({ effect: f.effect, sheet: 'ready', drawn: false, noAnchor });
+      continue;
+    }
     const style = FX_STYLE[f.effect];
     // 소리 글자는 자리 예외(`fxTextSpot`)가 있으면 그 자리, 아니면 대상 그림 위 끝 가운데.
     const at = (style && fxTextSpotAt(f, layout)) || anchorOf(f.target, layout);
@@ -1035,6 +1041,7 @@ function render(): void {
     const drawn = at !== null && style !== undefined && drawFxText(ctx, f.effect, at, f.t, internal.width);
     if (at && !drawn) drawSpark(ctx, at, f.t, style ? FX_COLORS[style.color] : undefined);
     if (PLAYTEST && at && style) fxArt.push({ effect: f.effect, sheet: fxTextState(), drawn });
+    if (PLAYTEST && (noAnchor || at === null)) fxArt.push({ effect: f.effect, sheet: 'ready', drawn: false, noAnchor: true });
     const push = f.effect === SHAKE_FX ? dustPush(f.t) : null;
     const foot = scene.walkers[f.target as CharacterId];
     if (push !== null && foot) drawStompDust(ctx, foot, push, FX_COLORS.lint, FX_COLORS.dusk);
