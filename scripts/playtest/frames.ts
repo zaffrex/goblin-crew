@@ -13,12 +13,13 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
-import type { ScreenData } from '../../src/core/puzzle/types.ts';
+import type { CharactersData, ScreenData } from '../../src/core/puzzle/types.ts';
 import { closeStartCard } from './card.ts';
 import { CASES_BY_SCREEN, type FrameCase } from './cases/index.ts';
 import { Browser, sleep, type Page } from './cdp.ts';
 import { internalToPage, type Rect } from './coords.ts';
 import { planAction, type Input, type Layout } from './plan.ts';
+import { caseShowLines, showLinesCell } from './showlines.ts';
 import { pickView } from './views.ts';
 
 const { values: args } = parseArgs({
@@ -56,6 +57,7 @@ if (!/^[a-z0-9_]+$/.test(SCREEN_ID) || CASES.length === 0) {
   throw new Error(`--screen ${SCREEN_ID}: 사례 파일이 없음 (있는 화면: ${Object.keys(CASES_BY_SCREEN).join(', ')})`);
 }
 const screen = JSON.parse(readFileSync(`content/screens/${SCREEN_ID}.json`, 'utf8')) as ScreenData;
+const characters = JSON.parse(readFileSync('content/characters.json', 'utf8')) as CharactersData;
 
 
 /** replay.ts와 같은 관찰 전용 말풍선 기록기. */
@@ -238,7 +240,7 @@ async function main(): Promise<number> {
   const outDir = args.out || join('playtest-out', 'frames', args['no-bubble'] ? `${SCREEN_ID}-nobubble` : SCREEN_ID);
   mkdirSync(outDir, { recursive: true });
   const browser = await Browser.launch({ noSandbox: args['no-sandbox'] });
-  const L = [`# 특기 연출 프레임 \`${SCREEN_ID}\` (${new Date().toISOString()})`, '', `- URL: ${args.url} \`?screen=${SCREEN_ID}\` (${VIEWPORT.name} ${VIEWPORT.width}×${VIEWPORT.height})`, `- 마지막 탭(행동이 없는 사례는 시작 카드 닫기)부터 ${EVERY}ms마다(사례별 간격이 있으면 그 값), 연출이 끝난 뒤 ${TAIL}ms까지`, '- 행동이 있는 사례는 마지막 탭 **직전** 한 장(`before.png`)을 모음 맨 앞 칸에 둔다(#1181 "왜" 관문: 원인이 행동 전 그림에 있나)', '- 판정은 사람이 모음 그림을 보고 한다: **말풍선을 안 읽어도 특기를 썼다는 게 보이는가**', ...(args['no-bubble'] ? ['- **말풍선 끔**(`--no-bubble`): 모음 PNG에는 말풍선이 없다. 아래 "말풍선" 칸은 모음을 보고 납득 한 줄을 적은 **뒤에** 읽는다(#1181)'] : []), '- 단서 대조(#468)의 판정자는 이 표의 "보는 것" 칸을 읽기 전에 모음 PNG만 보고 한 줄을 적는다', '', '| 사례 | 보는 것 | 프레임 | 말풍선 | 게이지 | 모음 |', '|---|---|---|---|---|---|'];
+  const L = [`# 특기 연출 프레임 \`${SCREEN_ID}\` (${new Date().toISOString()})`, '', `- URL: ${args.url} \`?screen=${SCREEN_ID}\` (${VIEWPORT.name} ${VIEWPORT.width}×${VIEWPORT.height})`, `- 마지막 탭(행동이 없는 사례는 시작 카드 닫기)부터 ${EVERY}ms마다(사례별 간격이 있으면 그 값), 연출이 끝난 뒤 ${TAIL}ms까지`, '- 행동이 있는 사례는 마지막 탭 **직전** 한 장(`before.png`)을 모음 맨 앞 칸에 둔다(#1181 "왜" 관문: 원인이 행동 전 그림에 있나)', '- 판정은 사람이 모음 그림을 보고 한다: **말풍선을 안 읽어도 특기를 썼다는 게 보이는가**', ...(args['no-bubble'] ? ['- **말풍선 끔**(`--no-bubble`): 모음 PNG에는 말풍선이 없다. 아래 "말풍선" 칸은 모음을 보고 납득 한 줄을 적은 **뒤에** 읽는다(#1181)'] : []), '- 단서 대조(#468)의 판정자는 이 표의 "보는 것" 칸을 읽기 전에 모음 PNG만 보고 한 줄을 적는다', '- "설계 show 줄"은 코어 `step`으로 다시 돌린 그 반응의 anim·fx 줄이다(`say` 뺌, #1440). 웃음 자리 사진 셈 때 줄마다 모음에서 보였으면 ☐ → ☑, 안 보이면 ☒로 적는다', '', '| 사례 | 보는 것 | 프레임 | 말풍선 | 게이지 | 설계 show 줄 | 모음 |', '|---|---|---|---|---|---|---|'];
   let failed = false;
   try {
     for (const c of CASES.filter((x) => x.id.includes(args.only))) {
@@ -246,7 +248,7 @@ async function main(): Promise<number> {
       const sheet = await contactSheet(browser, r, outDir);
       const said = r.said.map((t) => t.replace(/\n/g, ' / ')).join(' ⏵ ') || '-';
       if (r.error) failed = true;
-      L.push(`| ${r.id} | ${r.why} | ${r.frames.length}${r.before ? ' + before' : ''} | ${said} | ${r.gauge ?? '-'} | ${sheet ?? '-'}${r.error ? ` ❌ ${r.error}` : ''} |`);
+      L.push(`| ${r.id} | ${r.why} | ${r.frames.length}${r.before ? ' + before' : ''} | ${said} | ${r.gauge ?? '-'} | ${showLinesCell(caseShowLines(screen, characters, c))} | ${sheet ?? '-'}${r.error ? ` ❌ ${r.error}` : ''} |`);
     }
   } finally {
     await browser.close();

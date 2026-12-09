@@ -563,8 +563,14 @@ export function createScene(data: SceneData): SceneState {
   };
   // onEnter는 상태를 바꾸지 않는 연출이다(ADR-0065 5절). say 화자는 캐릭터 ID만 온다.
   for (const item of data.screen.onEnter ?? []) {
-    if ('anim' in item) s.queue.push({ type: 'anim', target: item.anim[0], name: item.anim[1] });
-    else if ('fx' in item) s.queue.push({ type: 'fx', effect: item.fx[0], target: item.fx[1] });
+    // `with` 묶음(ADR-0065 5절, #1470)은 `step` `showEvents`와 같은 모양으로 넘긴다(안 단 줄에는 키가 없다).
+    if ('anim' in item) {
+      const ev: PlayEvent = { type: 'anim', target: item.anim[0], name: item.anim[1] };
+      s.queue.push(item.with ? { ...ev, with: true } : ev);
+    } else if ('fx' in item) {
+      const ev: PlayEvent = { type: 'fx', effect: item.fx[0], target: item.fx[1] };
+      s.queue.push(item.with ? { ...ev, with: true } : ev);
+    }
     else s.queue.push({ type: 'say', speaker: item.say[0], text: pickText(item.say[1], 1) });
   }
   s.intro = s.queue.length > 0;
@@ -578,6 +584,7 @@ export function createScene(data: SceneData): SceneState {
  * `begin`이 그 칸을 지우고 anim이 처음부터 대신한다. 첫 칸 그대로라 이어지는 자리가 안 튄다.
  * 대기열은 그대로라 연출 길이·순서·건너뛰기는 안 바뀐다. 건너뛰면 `settle`이 비워 퍼즐 상태 모습이 된다.
  * 캐릭터 anim·fx·say나 `hold` 없는 물건 anim을 만나면 멈춘다. 같은 물건이 또 나오면 앞의 것을 둔다.
+ * `with` 줄(#1470)도 같은 규칙이다: 앞 줄과 같은 틱에 시작하니 `hold` 물건 anim이면 같이 첫 칸을 붙든다.
  */
 function preHoldIntro(data: SceneData, s: SceneState): void {
   if (!data.art) return;

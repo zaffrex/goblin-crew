@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { fxTextSpot } from '../../src/core/fx';
+import { FX_STYLE, FX_TEXT_SPOT, fxTextSpot } from '../../src/core/fx';
 import { particleFx } from '../../src/core/fxShape';
 import { hotspotBox } from '../../src/core/interact';
 import { stateKey } from '../../src/core/puzzle/bfs';
@@ -26,6 +26,16 @@ const screens: ScreenData[] = readdirSync(dir('../../content/screens'))
 
 type Hit = { where: string; effect: string; target: string };
 
+/**
+ * 엔진이 이 fx에 `FX_TEXT_SPOT` 고정 점(`{ x, y }`)을 쓰는가. 엔진은 `FX_STYLE`에 있는 글자만 `fxTextSpotAt`을 본다
+ * (`main.ts` `(style && fxTextSpotAt(f, layout)) || anchorOf(...)`). 표 밖 효과(임시 별, 물 입자)는 고정 점이 있어도 상자를 본다
+ * (#1467 Luna 리뷰 우려 1).
+ */
+function fixedSpotUsed(effect: string, target: string, screen: string): boolean {
+  const spot = fxTextSpot(effect, target, screen);
+  return spot !== null && typeof spot === 'object' && FX_STYLE[effect] !== undefined;
+}
+
 /** 규칙이 대상 핫스팟을 확실히 없애는데 그 규칙 show에 그 대상 fx가 있는 줄. */
 function vanishingFx(screen: ScreenData): Hit[] {
   const out: Hit[] = [];
@@ -48,11 +58,8 @@ function vanishingFx(screen: ScreenData): Hit[] {
 describe('사라지는 대상에 뜨는 fx는 고정 자리가 있다 (#1460)', () => {
   it.each(screens.map((s) => [s.id, s] as const))('%s', (_id, screen) => {
     const missing = vanishingFx(screen)
-      .filter((h) => {
-        const spot = fxTextSpot(h.effect, h.target, screen.id);
-        return spot === null || typeof spot !== 'object';
-      })
-      .map((h) => `${h.where} ${h.effect}@${h.target}: 대상이 이 규칙으로 없어져 자리가 없음 → FX_TEXT_SPOT '${screen.id}:${h.effect}@${h.target}'에 고정 점을 두거나 대상을 바꾼다`);
+      .filter((h) => !fixedSpotUsed(h.effect, h.target, screen.id))
+      .map((h) => `${h.where} ${h.effect}@${h.target}: 대상이 이 규칙으로 없어져 자리가 없음 → FX_TEXT_SPOT '${screen.id}:${h.effect}@${h.target}'에 고정 점을 두거나(FX_STYLE 글자만) 대상을 바꾼다`);
     expect(missing).toEqual([]);
   });
 
@@ -91,10 +98,9 @@ function unanchoredFx(screen: ScreenData): Reached {
         fx++;
         const box = e.target in screen.start.at || screen.spots[e.target]?.box !== undefined || hotspotBox(screen, r.state, e.target) !== null;
         if (box) continue;
-        const spot = fxTextSpot(e.effect, e.target, screen.id);
-        const fixed = spot !== null && typeof spot === 'object';
+        const fixed = fixedSpotUsed(e.effect, e.target, screen.id);
         const where = `${screen.id} ${r.source}${r.ruleId ? `:${r.ruleId}` : ''} ${e.effect}@${e.target}`;
-        if (!fixed) rows.add(`${where}: 자리 상자가 없어 안 그려짐 → 대상을 바꾸거나 FX_TEXT_SPOT '${screen.id}:${e.effect}@${e.target}' 고정 점`);
+        if (!fixed) rows.add(`${where}: 자리 상자가 없어 안 그려짐 → 대상을 바꾸거나 FX_TEXT_SPOT '${screen.id}:${e.effect}@${e.target}' 고정 점(FX_STYLE 글자만)`);
         else if (particleFx(e.effect)) rows.add(`${where}: 글자는 고정 점에 뜨지만 입자는 자리가 없어 안 그려짐`);
         else rescued.add(where);
       }
@@ -121,5 +127,23 @@ describe('닿는 상태 전부에서 fx는 그릴 자리가 있다 (#1462 정답
     expect(reached.get('laundromat')!.rescued).toEqual(
       expect.arrayContaining(['laundromat rule:gap_hook snap_text@gap', 'laundromat rule:gap_hook clatter_text@gap']),
     );
+  });
+});
+
+// #1467 Luna 리뷰 우려 1: 효과 이름을 적은 `FX_TEXT_SPOT` 줄(`효과@대상`, `화면:효과@대상`)은 그 효과가 `FX_STYLE`에 있어야 엔진이 본다.
+// 없으면 그 줄은 죽은 줄이다(고정 점·`'actor'`·`'feet'` 모두). 대상만 적은 줄(`nest`)은 효과를 안 가려서 여기서 안 본다.
+describe('FX_TEXT_SPOT 효과 줄은 엔진이 보는 글자다', () => {
+  const keyed = Object.keys(FX_TEXT_SPOT).filter((k) => k.includes('@'));
+
+  it('효과 이름이 FX_STYLE에 있다', () => {
+    const dead = keyed
+      .map((k) => ({ k, effect: (k.split('@')[0] ?? '').split(':').pop() ?? '' }))
+      .filter(({ effect }) => FX_STYLE[effect] === undefined)
+      .map(({ k, effect }) => `${k}: '${effect}'가 FX_STYLE에 없어 엔진이 이 자리를 안 씀`);
+    expect(dead).toEqual([]);
+  });
+
+  it('검사가 빈 검사가 아니다: 효과 줄이 있다', () => {
+    expect(keyed).toEqual(expect.arrayContaining(['laundromat:snap_text@gap', 'laundromat:clatter_text@gap']));
   });
 });
