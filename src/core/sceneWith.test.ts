@@ -117,4 +117,26 @@ describe('연출 줄 with: true (#1440, scene.ts startWith)', () => {
       { type: 'fx', effect: 'squeak_text', target: 'duck', with: true },
     ]);
   });
+
+  it('시작 연출(onEnter)의 with 줄도 앞 줄과 같은 틱에 시작한다 (#1470)', () => {
+    // 검사(validate.ts showList)는 onEnter에도 with를 허용한다. createScene이 키를 버리면 데이터와 엔진 뜻이 갈린다.
+    const run = (onEnter: unknown[]): { first: Record<string, number>; end: number } => {
+      const d: SceneData = { ...data, screen: { ...screen, onEnter } as ScreenData };
+      const s = createScene(d);
+      const first: Record<string, number> = {};
+      let n = 0;
+      while (isBusy(s)) {
+        sceneTick(d, s);
+        n++;
+        if (n > 3000) throw new Error('끝나지 않음');
+        for (const p of [s.current, ...s.overlays]) if (p && !(key(p.ev) in first)) first[key(p.ev)] = n;
+      }
+      return { first, end: n };
+    };
+    const w = run([{ anim: ['alarm_clock', 'spring'] }, { anim: ['duck', 'flap'], with: true }]);
+    const seq = run([{ anim: ['alarm_clock', 'spring'] }, { anim: ['duck', 'flap'] }]);
+    expect(w.first['duck.flap']).toBe(w.first['alarm_clock.spring']);
+    expect(seq.first['duck.flap']! - seq.first['alarm_clock.spring']!).toBeGreaterThanOrEqual(41);
+    expect(w.end).toBeLessThan(seq.end);
+  });
 });
