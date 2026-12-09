@@ -327,7 +327,7 @@ function showList(c: Checker, ctx: ValidateContext, raw: unknown, path: string, 
   let bundle = new Set<string>();
   c.arr(raw, path).forEach((item, i) => {
     const p = `${path}[${i}]`;
-    const kinds = isObj(item) ? Object.keys(item).filter((k) => k !== 'note' && k !== 'with') : [];
+    const kinds = isObj(item) ? Object.keys(item).filter((k) => k !== 'note' && k !== 'with' && k !== 'startle') : [];
     if (!isObj(item) || kinds.length !== 1) {
       c.err(p, 'schema', '연출 한 줄은 anim·say·fx 중 하나만 가진 객체');
       prevKind = undefined;
@@ -337,6 +337,7 @@ function showList(c: Checker, ctx: ValidateContext, raw: unknown, path: string, 
     const v = item[kind as string];
     const before = prevKind;
     prevKind = kind;
+    if (item.startle !== undefined) checkStartle(c, item.startle, `${p}.startle`, kind!, v);
     if (item.with !== undefined) {
       checkWith(c, item.with, `${p}.with`, kind!, v, before, bundle);
     } else if (Array.isArray(v)) {
@@ -375,6 +376,31 @@ function showList(c: Checker, ctx: ValidateContext, raw: unknown, path: string, 
       c.err(`${p}.${kind}`, 'unknown-key', `모르는 연출: ${kind}`);
     }
   });
+}
+
+/**
+ * 곁 놀람 `startle`(#1440 안건 5): 큰 웃음 물건 anim이 시작하는 틱에 제자리에서 뜰 사람.
+ * 값은 캐릭터 ID 배열(1개 이상, 겹침 금지), 물건 anim 줄에만(캐릭터 연출·`self`·`@자리`·`say`·`fx` 금지).
+ */
+function checkStartle(c: Checker, v: unknown, path: string, kind: string, line: unknown): void {
+  if (kind !== 'anim') {
+    c.err(path, 'show-startle', `startle은 anim 줄에만(이 줄: ${kind})`);
+    return;
+  }
+  if (!Array.isArray(v) || v.length === 0) {
+    c.err(path, 'schema', 'startle은 캐릭터 ID 1개 이상 배열');
+    return;
+  }
+  const seen = new Set<string>();
+  v.forEach((id, i) => {
+    if (typeof id !== 'string' || !(CHAR_IDS as readonly string[]).includes(id)) c.err(`${path}[${i}]`, 'show-startle', `startle은 캐릭터 ID만: ${String(id)}`);
+    else if (seen.has(id)) c.err(`${path}[${i}]`, 'show-startle', `startle에 같은 사람이 두 번: ${id}`);
+    else seen.add(id);
+  });
+  const obj: unknown = Array.isArray(line) ? line[0] : undefined;
+  if (typeof obj === 'string' && (obj === 'self' || obj.startsWith('@') || (CHAR_IDS as readonly string[]).includes(obj))) {
+    c.err(path, 'show-startle', `startle은 물건 anim 줄에만(캐릭터 연출 줄: ${obj})`);
+  }
 }
 
 /**

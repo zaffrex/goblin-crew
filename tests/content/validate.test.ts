@@ -394,6 +394,21 @@ describe('validateScreen', () => {
     expect(codes(after)).toEqual(['show-with']);
   });
 
+  it('checks show line startle (#1440)', () => {
+    const enter = (show: unknown[]) => mutate((s) => (s.onEnter = show));
+    expect(enter([{ anim: ['magpie', 'ruffle'], startle: ['jjuk', 'mukjik'] }]).errors).toEqual([]);
+    expect(enter([{ anim: ['magpie', 'ruffle'] }, { anim: ['nest', 'shake'], with: true, startle: ['ppik'] }]).errors).toEqual([]);
+
+    expect(codes(enter([{ anim: ['magpie', 'ruffle'], startle: [] }]))).toEqual(['schema']);
+    expect(codes(enter([{ anim: ['magpie', 'ruffle'], startle: 'jjuk' }]))).toEqual(['schema']);
+    expect(codes(enter([{ anim: ['magpie', 'ruffle'], startle: ['moon'] }]))).toEqual(['show-startle']);
+    expect(codes(enter([{ anim: ['magpie', 'ruffle'], startle: ['jjuk', 'jjuk'] }]))).toEqual(['show-startle']);
+    expect(codes(enter([{ say: ['ppik', 'magpie_nest.enter'], startle: ['jjuk'] }]))).toEqual(['show-startle']);
+    expect(codes(enter([{ fx: ['dust', 'magpie'], startle: ['jjuk'] }]))).toEqual(['show-startle']);
+    // 캐릭터 연출 줄에는 못 단다(그 사람 연출이 놀람 자세에 덮인다).
+    expect(codes(enter([{ anim: ['mukjik', 'common.stomp'], startle: ['jjuk'] }]))).toEqual(['show-startle']);
+  });
+
   it('fallbacks may only change the gauge', () => {
     expect(codes(mutate((s) => (s.fallbacks.nest.stretch = { do: { set: { 'nest.key_taken': true } } })))).toEqual(['unknown-key']);
     expect(codes(mutate((s) => (s.fallbacks.moon = { look: {} })))).toEqual(['ref-target']);
