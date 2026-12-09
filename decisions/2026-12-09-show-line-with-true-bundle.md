@@ -18,11 +18,14 @@ links:
   - issue: zaffrex/goblin-crew#1454
   - pr: zaffrex/goblin-crew#1437
   - issue: zaffrex/goblin-crew#1440
+  - issue: zaffrex/goblin-crew#1456
 ---
 ## 결정
 **정식 = `docs/adr/0065-puzzle-data-model.md` 5절 "같이 시작 `with: true`"(2026-12-09 개정, PR #1455). 이 기록과 다르면 ADR이 이긴다.**
 - `show`의 `anim`·`fx` 줄에 `"with": true`를 달면 바로 앞 줄과 같은 틱에 시작한다. 이어진 `with` 줄들이 한 묶음이다. `step`은 이벤트에 `with: true`만 넘기고 상태·BFS·세이브는 그대로다.
 - 앞 줄이 `current`면 묶음 줄(`blocks`)은 가장 긴 줄이 끝날 때까지 다음 대기열 줄을 막는다. 앞 줄이 칸 신호·같은 물건 이어 붙이기로 겹쳐 뜬 줄이면 묶음도 같이 겹쳐 뜨고 막지 않는다(`scene.ts` `startWith`).
+- `with` 줄은 칸 신호를 쓰지 않는다. k번째 신호가 꺼낸 줄 뒤 `with` 줄은 같이 따라오고, 다음 신호는 묶음 다음 줄을 꺼낸다(#1456).
+- 앞 `@자리` 줄이 빈 자리라 `step`에서 버려져 `with` 줄 바로 앞이 `say`·`walk`가 되면 묶지 않고 제 차례에 돈다. 묶는 건 방금 시작한 줄이 `anim`·`fx`일 때뿐이다(#1456).
 - `validate.ts` `show-with`: 값은 `true`만, 물건 대상만(캐릭터·`self`·`@자리` 금지), 앞 줄이 `anim`·`fx`일 때만(첫 줄·`say`·`do: here` 뒤 금지), 한 묶음에 같은 물건 두 번 금지. 앞 줄이 캐릭터 연출인 것은 허용.
 
 ## 이유
