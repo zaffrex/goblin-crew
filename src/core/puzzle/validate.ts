@@ -379,12 +379,13 @@ function showList(c: Checker, ctx: ValidateContext, raw: unknown, path: string, 
 }
 
 /**
- * 곁 놀람 `startle`(#1440 안건 5): 큰 웃음 물건 anim이 시작하는 틱에 제자리에서 뜰 사람.
- * 값은 캐릭터 ID 배열(1개 이상, 겹침 금지), 물건 anim 줄에만(캐릭터 연출·`self`·`@자리`·`say`·`fx` 금지).
+ * 곁 놀람 `startle`(#1440 안건 5): 큰 웃음 물건 anim·fx 줄이 시작하는 틱에 제자리에서 뜰 사람.
+ * 값은 캐릭터 ID 배열(1개 이상, 겹침 금지), 물건 anim·물건 대상 fx 줄에만(캐릭터 연출·캐릭터 대상 fx·`self`·`@자리`·`say` 금지).
+ * fx 줄은 소리 글자에 놀라게 할 때 쓴다(#1440 Luna 12/9: 선제 길은 `lean_fall`과 `カシャン` 사이 12틱).
  */
 function checkStartle(c: Checker, v: unknown, path: string, kind: string, line: unknown): void {
-  if (kind !== 'anim') {
-    c.err(path, 'show-startle', `startle은 anim 줄에만(이 줄: ${kind})`);
+  if (kind !== 'anim' && kind !== 'fx') {
+    c.err(path, 'show-startle', `startle은 anim·fx 줄에만(이 줄: ${kind})`);
     return;
   }
   if (!Array.isArray(v) || v.length === 0) {
@@ -397,9 +398,9 @@ function checkStartle(c: Checker, v: unknown, path: string, kind: string, line: 
     else if (seen.has(id)) c.err(`${path}[${i}]`, 'show-startle', `startle에 같은 사람이 두 번: ${id}`);
     else seen.add(id);
   });
-  const obj: unknown = Array.isArray(line) ? line[0] : undefined;
+  const obj: unknown = Array.isArray(line) ? line[kind === 'fx' ? 1 : 0] : undefined;
   if (typeof obj === 'string' && (obj === 'self' || obj.startsWith('@') || (CHAR_IDS as readonly string[]).includes(obj))) {
-    c.err(path, 'show-startle', `startle은 물건 anim 줄에만(캐릭터 연출 줄: ${obj})`);
+    c.err(path, 'show-startle', `startle은 물건 줄에만(캐릭터 줄: ${obj})`);
   }
 }
 

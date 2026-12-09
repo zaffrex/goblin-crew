@@ -21,7 +21,7 @@ export type Box = [number, number, number, number];
 export type ShowItem =
   | { anim: [target: string, name: string]; with?: true; startle?: CharacterId[] }
   | { say: [speaker: string, text: string | string[]] }
-  | { fx: [effect: string, target: string]; with?: true };
+  | { fx: [effect: string, target: string]; with?: true; startle?: CharacterId[] };
 
 /**
  * 효과 위치 표시(ADR-0065 5절, #206). 규칙 `show` 안 이 자리에서 그 규칙 `do`의 이벤트(`item`·`place`·`gauge`)를 낸다.
@@ -283,7 +283,7 @@ export type PuzzleEvent =
   | { type: 'place'; char: CharacterId; from: string; to: string; via?: string }
   | { type: 'anim'; target: string; name: string; with?: true; startle?: CharacterId[] }
   | { type: 'say'; speaker: string; text: string | string[] }
-  | { type: 'fx'; effect: string; target: string; with?: true }
+  | { type: 'fx'; effect: string; target: string; with?: true; startle?: CharacterId[] }
   | { type: 'gauge'; delta: number; value: number }
   | { type: 'item'; op: 'give' | 'take'; item: string }
   | { type: 'faint'; to: Record<CharacterId, string> }

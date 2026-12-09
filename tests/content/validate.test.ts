@@ -404,7 +404,9 @@ describe('validateScreen', () => {
     expect(codes(enter([{ anim: ['magpie', 'ruffle'], startle: ['moon'] }]))).toEqual(['show-startle']);
     expect(codes(enter([{ anim: ['magpie', 'ruffle'], startle: ['jjuk', 'jjuk'] }]))).toEqual(['show-startle']);
     expect(codes(enter([{ say: ['ppik', 'magpie_nest.enter'], startle: ['jjuk'] }]))).toEqual(['show-startle']);
-    expect(codes(enter([{ fx: ['dust', 'magpie'], startle: ['jjuk'] }]))).toEqual(['show-startle']);
+    // 물건 대상 fx 줄에는 단다(소리 글자에 놀람, #1440 Luna 12/9 선제 길 순서). 캐릭터 대상 fx는 안 된다.
+    expect(enter([{ fx: ['dust', 'magpie'], startle: ['jjuk'] }]).errors).toEqual([]);
+    expect(codes(enter([{ fx: ['dust', 'mukjik'], startle: ['jjuk'] }]))).toEqual(['show-startle']);
     // 캐릭터 연출 줄에는 못 단다(그 사람 연출이 놀람 자세에 덮인다).
     expect(codes(enter([{ anim: ['mukjik', 'common.stomp'], startle: ['jjuk'] }]))).toEqual(['show-startle']);
   });
