@@ -550,3 +550,84 @@ describe("곁 놀람(startle) 공중 끊김 검사 자체", () => {
     expect(play(sc)).toThrow(/곁 놀람이 공중에서 끊김/);
   });
 });
+
+// 곁 놀람 입력 잠김 검사(#1440, PM 조건 "H5 빔 틱 +0", Luna 12/9 제안):
+// 놀람은 대기열 밖 깡충이라 busy다(`sceneTap`이 걷기 탭을 버림). 놀람 단 줄이 대기열 끝이고 놀람(30틱)보다 짧으면
+// 끊기지는 않지만 입력 잠김이 그 차이만큼 늘어난다. 같은 길을 놀람 있는 판/뺀 판으로 두 번 돌려 마지막 탭 → 대기열 빔 틱이 같아야 한다.
+// 범위: 화면 JSON의 show 줄(규칙·onEnter). 잴 규칙(H5)과 클리어 길(H6, 마우스)만 돈다. `decoy.`·폴백에 단 놀람은 못 본다.
+
+/** 화면 JSON에서 `startle`을 전부 뺀 판. */
+function withoutStartle(screen: ScreenData): ScreenData {
+  const out = structuredClone(screen);
+  const strip = (v: unknown): void => {
+    if (Array.isArray(v)) v.forEach(strip);
+    else if (v !== null && typeof v === "object") {
+      delete (v as Record<string, unknown>).startle;
+      Object.values(v).forEach(strip);
+    }
+  };
+  strip(out);
+  return out;
+}
+
+/** 놀람 있는 판과 뺀 판의 마지막 탭 → 대기열 빔 틱. 잴 규칙마다 + 클리어 길. */
+function startleTail(
+  screen: ScreenData,
+): { key: string; withIt: number; without: number }[] {
+  const bare = withoutStartle(screen);
+  const paths: [string, Action[]][] = stepRules(screen).flatMap(
+    (r): [string, Action[]][] => {
+      const p = pathTo(screen, r);
+      return p ? [[r, p]] : [];
+    },
+  );
+  paths.push(["(clear)", screen.solution ?? []]);
+  return paths.map(([key, path]) => ({
+    key,
+    withIt: playTicks(sceneDataOf(screen), path, "mouse").ticks,
+    without: playTicks(sceneDataOf(bare), path, "mouse").ticks,
+  }));
+}
+
+const hasStartle = (sc: ScreenData): boolean =>
+  JSON.stringify(sc).includes('"startle"');
+
+describe("곁 놀람(startle)은 입력 잠김을 안 늘린다(H5 빔 틱 +0)", () => {
+  for (const sc of screens) {
+    it.skipIf(!hasStartle(sc))(sc.id, () => {
+      const longer = startleTail(sc).filter((r) => r.withIt !== r.without);
+      expect(
+        longer.map((r) => `${r.key}: ${r.without} → ${r.withIt}틱`),
+        `${sc.id}: 곁 놀람이 대기열보다 길게 남아 입력 잠김이 늘었어요. 놀람을 ${STARTLE_TICKS}틱 이상인 줄(물건 대상 fx 30틱 등)에 달아 주세요`,
+      ).toEqual([]);
+    });
+  }
+
+  // 검사가 진짜 막는지: 놀람보다 짧은 끝 줄에 달면 실패, 긴 줄에 달면 통과.
+  const variant = (ruleId: string, edit: (show: RuleShowItem[]) => void) => {
+    const sc = structuredClone(screens.find((x) => x.id === "magpie_nest")!);
+    edit(sc.rules.find((r) => r.id === ruleId)!.show!);
+    return sc;
+  };
+
+  it("까치 내려옴(52틱)에 셋을 다 적으면 +0틱", () => {
+    const sc = variant("magpie_squeak_down", (show) =>
+      Object.assign(
+        show.find(
+          (x) => !isDoHere(x) && "anim" in x && x.anim[1] === "fly_down",
+        )!,
+        { startle: ["jjuk", "mukjik", "ppik"] },
+      ),
+    );
+    expect(startleTail(sc).filter((r) => r.withIt !== r.without)).toEqual(
+      [],
+    );
+  });
+  it("21틱 까치 깃 털기를 대기열 끝에 두고 즈시를 적으면 잠김이 늘어 잡힌다", () => {
+    const sc = variant("magpie_squeak_down", (show) =>
+      show.push({ anim: ["magpie", "ruffle"], startle: ["mukjik"] }),
+    );
+    const row = startleTail(sc).find((r) => r.key === "magpie_squeak_down")!;
+    expect(row.withIt - row.without).toBe(STARTLE_TICKS - 21);
+  });
+});
