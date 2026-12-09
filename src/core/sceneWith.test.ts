@@ -81,6 +81,28 @@ describe('연출 줄 with: true (#1440, scene.ts startWith)', () => {
     expect(r.first['duck.flap']! - r.first['alarm_clock.spring']!).toBeGreaterThanOrEqual(41);
   });
 
+  it('앞 @자리 줄이 빈 자리라 버려져 with 줄 앞이 say가 되면, 묶지 않고 차례로 돈다 (#1456)', () => {
+    // 검사(show-with)는 say 바로 뒤 with를 막지만, `@fountain_seat`이 비면 step이 그 줄을 버려 런타임에만 이 모양이 된다.
+    const sc = JSON.parse(JSON.stringify(screen)) as ScreenData;
+    sc.fallbacks!.fountain!.squeak = {
+      show: [{ say: ['self', 'park_fountain.keeper_wake'] }, { anim: ['@fountain_seat', 'common.stomp'] }, { anim: ['duck', 'flap'], with: true }],
+    };
+    const res = step(sc, initialState(sc), { char: 'ppik', verb: 'squeak', target: 'fountain' });
+    const shown = res.events.filter((e) => e.type === 'say' || e.type === 'anim');
+    expect(shown).toEqual([
+      { type: 'say', speaker: 'ppik', text: 'park_fountain.keeper_wake' },
+      { type: 'anim', target: 'duck', name: 'flap', with: true },
+    ]);
+
+    const say: PlayEvent = { type: 'say', speaker: 'ppik', text: 'park_fountain.keeper_wake' };
+    const w = play([say, anim('duck', 'flap', true)]);
+    const plain = play([say, anim('duck', 'flap')]);
+    // 말풍선과 같은 틱에 뜨지 않고, with 없는 줄과 같은 틱(말풍선이 끝난 뒤)에 시작한다.
+    expect(w.first['duck.flap']).toBeGreaterThan(w.first.say!);
+    expect(w.first['duck.flap']).toBe(plain.first['duck.flap']);
+    expect(w.end).toBe(plain.end);
+  });
+
   it('step은 with를 이벤트에 그대로 넘기고, 안 쓴 줄에는 키를 안 붙인다', () => {
     const sc = JSON.parse(JSON.stringify(screen)) as ScreenData;
     sc.fallbacks!.fountain!.squeak = {

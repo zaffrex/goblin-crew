@@ -2095,8 +2095,9 @@ function fireCue(data: SceneData, s: SceneState, p: Playing, out: Playing[] = s.
     p.cues.shift();
     const next = s.queue[0];
     if (!cueTakes(p, next)) continue;
-    out.push(start(data, s, s.queue.shift()!));
-    startWith(data, s, out, false);
+    const lead = start(data, s, s.queue.shift()!);
+    out.push(lead);
+    startWith(data, s, lead, out, false);
     // 바람(#1157): 신호로 뜬 fx 바로 뒤가 `pin: source` 효과면 같은 신호에 같이 띄운다(`プピッ`과 바람이 꽉 쥔 칸에 함께).
     const after = s.queue[0];
     if (next!.type === 'fx' && after?.type === 'fx' && sourceFx(data.propFx, after.effect)) out.push(start(data, s, s.queue.shift()!));
@@ -2132,8 +2133,9 @@ function tickOverlays(data: SceneData, s: SceneState): void {
     commitShown(s, o.seq, 'end');
     const next = s.queue[0];
     if (s.current !== null && o.ev.type === 'anim' && next?.type === 'anim' && next.target === o.ev.target) {
-      chained.push(start(data, s, s.queue.shift()!));
-      startWith(data, s, chained, false);
+      const lead = start(data, s, s.queue.shift()!);
+      chained.push(lead);
+      startWith(data, s, lead, chained, false);
     }
     return false;
   });
@@ -2176,7 +2178,7 @@ export function sceneTick(data: SceneData, s: SceneState): void {
         return;
       }
       s.current = start(data, s, next);
-      startWith(data, s, s.overlays, true);
+      startWith(data, s, s.current, s.overlays, true);
     } else {
       s.current.t += 1;
     }
@@ -2190,8 +2192,11 @@ export function sceneTick(data: SceneData, s: SceneState): void {
 /**
  * `with` 묶음(ADR-0065 5절, #1440): 방금 시작한 줄 바로 뒤에 `with: true` 줄이 이어지면 같은 틱에 겹쳐 시작한다.
  * 앞 줄이 `current`면 묶음 줄은 다음 줄을 막는다(`blocks`). 앞 줄이 겹쳐 뜬 줄이면 묶음 줄도 그냥 겹쳐 뜬다.
+ * 방금 시작한 줄(`lead`)이 `anim`·`fx`일 때만 묶는다(#1456). 앞 `@자리` 줄이 빈 자리라 `step`에서 버려지면
+ * `with` 줄 앞이 `say`·`walk`가 될 수 있는데, 그때는 묶지 않고 `with` 줄이 제 차례에 돈다(그 뒤 `with` 줄은 그 줄과 묶인다).
  */
-function startWith(data: SceneData, s: SceneState, out: Playing[], blocks: boolean): void {
+function startWith(data: SceneData, s: SceneState, lead: Playing, out: Playing[], blocks: boolean): void {
+  if (lead.ev.type !== 'anim' && lead.ev.type !== 'fx') return;
   for (let next = s.queue[0]; next && (next.type === 'anim' || next.type === 'fx') && next.with; next = s.queue[0]) {
     const p = start(data, s, s.queue.shift()!);
     if (blocks) p.blocks = true;
