@@ -322,14 +322,29 @@ const EVENT_EFFECT_KEYS = ['give', 'take', 'move', 'gauge'] as const satisfies r
 function showList(c: Checker, ctx: ValidateContext, raw: unknown, path: string, scope: ShowScope, doHere?: DoHereScope): void {
   if (raw === undefined) return;
   let marked: string | undefined;
+  // `with` 묶음(#1440): 앞 줄 종류와 지금 묶음에 든 물건.
+  let prevKind: string | undefined;
+  let bundle = new Set<string>();
   c.arr(raw, path).forEach((item, i) => {
     const p = `${path}[${i}]`;
-    if (!isObj(item) || Object.keys(item).filter((k) => k !== 'note').length !== 1) {
+    const kinds = isObj(item) ? Object.keys(item).filter((k) => k !== 'note' && k !== 'with') : [];
+    if (!isObj(item) || kinds.length !== 1) {
       c.err(p, 'schema', '연출 한 줄은 anim·say·fx 중 하나만 가진 객체');
+      prevKind = undefined;
       return;
     }
-    const [kind] = Object.keys(item).filter((k) => k !== 'note');
+    const [kind] = kinds;
     const v = item[kind as string];
+    const before = prevKind;
+    prevKind = kind;
+    if (item.with !== undefined) {
+      checkWith(c, item.with, `${p}.with`, kind!, v, before, bundle);
+    } else if (Array.isArray(v)) {
+      const obj = kind === 'anim' ? v[0] : kind === 'fx' ? v[1] : undefined;
+      bundle = new Set(typeof obj === 'string' ? [obj] : []);
+    } else {
+      bundle = new Set();
+    }
     if (kind === 'do') {
       if (!doHere) c.err(`${p}.do`, 'do-here', '효과 위치 표시 { "do": "here" }는 규칙(rules[].show)에서만 쓸 수 있다');
       else if (v !== 'here') c.err(`${p}.do`, 'schema', '효과 위치 표시 값은 "here"만');
@@ -360,6 +375,35 @@ function showList(c: Checker, ctx: ValidateContext, raw: unknown, path: string, 
       c.err(`${p}.${kind}`, 'unknown-key', `모르는 연출: ${kind}`);
     }
   });
+}
+
+/**
+ * 연출 줄 `with: true`(#1440): 앞 줄과 같은 틱에 겹쳐 시작하는 물건 줄.
+ * 값은 `true`만, 물건 anim·물건 대상 fx 줄에만(캐릭터·`self`·`@자리` 금지), 앞 줄이 anim·fx일 때만(첫 줄·`say`·`do` 뒤 금지), 한 묶음에 같은 물건 두 번 금지.
+ * 규칙은 ADR-0065 5절 "같이 시작 `with: true`"(2026-12-09 개정).
+ */
+function checkWith(c: Checker, w: unknown, path: string, kind: string, v: unknown, before: string | undefined, bundle: Set<string>): void {
+  if (w !== true) {
+    c.err(path, 'schema', 'with 값은 true만');
+    return;
+  }
+  if (kind !== 'anim' && kind !== 'fx') {
+    c.err(path, 'show-with', `with는 anim·fx 줄에만(이 줄: ${kind})`);
+    return;
+  }
+  if (before !== 'anim' && before !== 'fx') {
+    c.err(path, 'show-with', before === undefined ? 'with는 첫 줄에 못 쓴다(같이 시작할 앞 줄이 없다)' : `with는 anim·fx 줄 뒤에만(앞 줄: ${before})`);
+    return;
+  }
+  if (!Array.isArray(v)) return;
+  const obj: unknown = kind === 'anim' ? v[0] : v[1];
+  if (typeof obj !== 'string') return;
+  if (obj === 'self' || obj.startsWith('@') || (CHAR_IDS as readonly string[]).includes(obj)) {
+    c.err(path, 'show-with', `with는 물건 줄에만(캐릭터 연출은 차례로 돈다): ${obj}`);
+    return;
+  }
+  if (bundle.has(obj)) c.err(path, 'show-with', `한 with 묶음에 같은 물건이 두 번: ${obj}`);
+  bundle.add(obj);
 }
 
 /**
