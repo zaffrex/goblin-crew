@@ -361,6 +361,32 @@ describe('validateScreen', () => {
     expect(noop.warnings).toEqual([expect.objectContaining({ code: 'do-here-noop' })]);
   });
 
+  it('checks show line with: true (object lines that start with the previous line, #1440)', () => {
+    const enter = (lines: unknown[]) => mutate((s) => (s.onEnter = lines));
+    const ok = enter([{ anim: ['magpie', 'ruffle'] }, { anim: ['nest', 'shake'], with: true }, { fx: ['dust', 'basket'], with: true }]);
+    expect(ok.errors).toEqual([]);
+    // 캐릭터 anim이 앞 줄이어도 된다(묶음이 캐릭터 연출과 같이 시작).
+    expect(enter([{ anim: ['mukjik', 'common.stomp'] }, { anim: ['magpie', 'ruffle'], with: true }]).errors).toEqual([]);
+
+    expect(codes(enter([{ anim: ['magpie', 'ruffle'] }, { anim: ['nest', 'shake'], with: 1 }]))).toEqual(['schema']);
+    expect(codes(enter([{ anim: ['nest', 'shake'], with: true }]))).toEqual(['show-with']);
+    expect(codes(enter([{ say: ['ppik', 'magpie_nest.enter'] }, { anim: ['nest', 'shake'], with: true }]))).toEqual(['show-with']);
+    expect(codes(enter([{ anim: ['magpie', 'ruffle'] }, { say: ['ppik', 'magpie_nest.enter'], with: true }]))).toEqual(['show-with']);
+    expect(codes(enter([{ anim: ['magpie', 'ruffle'] }, { anim: ['jjuk', 'common.zap'], with: true }]))).toEqual(['show-with']);
+    // `self`는 onEnter에서 따로 `ref-self`도 난다.
+    expect(codes(enter([{ anim: ['magpie', 'ruffle'] }, { fx: ['dust', 'self'], with: true }]))).toEqual(['show-with', 'ref-self']);
+    expect(codes(enter([{ anim: ['magpie', 'ruffle'] }, { anim: ['nest', 'shake'], with: true }, { fx: ['dust', 'magpie'], with: true }]))).toEqual(['show-with']);
+    // 묶음이 끝나면(with 없는 줄) 같은 물건을 다시 써도 된다.
+    expect(enter([{ anim: ['magpie', 'ruffle'] }, { anim: ['nest', 'shake'], with: true }, { anim: ['magpie', 'peck'] }, { anim: ['nest', 'shake'], with: true }]).errors).toEqual([]);
+    // 효과 위치 표시 바로 뒤도 금지(그 자리에 물건·게이지 이벤트가 끼어든다).
+    const keyIdx = BASE.rules.findIndex((r: any) => r.id === 'hook_jjuk_nest_key');
+    const after = mutate((s) => {
+      const show = s.rules[keyIdx].show;
+      show[show.findIndex((x: any) => 'do' in x) + 1].with = true;
+    });
+    expect(codes(after)).toEqual(['show-with']);
+  });
+
   it('fallbacks may only change the gauge', () => {
     expect(codes(mutate((s) => (s.fallbacks.nest.stretch = { do: { set: { 'nest.key_taken': true } } })))).toEqual(['unknown-key']);
     expect(codes(mutate((s) => (s.fallbacks.moon = { look: {} })))).toEqual(['ref-target']);
