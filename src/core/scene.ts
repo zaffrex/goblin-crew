@@ -90,6 +90,11 @@ export const HOP = {
   eject: { h: 24, airMs: 250, dx: 12, y: 244 },
   /** 무게 `weight` 이상인 사람이 걸어서 한 끝에 올라서면 반대쪽 끝에 탄 사람이 들썩한다(1-6-6절). 수평 이동 없음. */
   jostle: { h: 4, airMs: 100, landMs: 50, weight: 2 },
+  /**
+   * 곁 놀람(`startle`, #1440 안건 5): 큰 웃음 물건 anim이 시작하는 틱에 show 줄에 적은 사람이 제자리에서 뜬다(대기열 밖).
+   * 공중 `airMs` + 땅에서 놀란 칸 붙들기 `stayMs` + 서 있기 첫 칸 `landMs`. Luna 늘린 안(#1440, 12/8): 놀란 얼굴 약 0.45초.
+   */
+  startle: { h: 4, airMs: 250, stayMs: 200, landMs: 50 },
 } as const;
 
 /** 진행 중인 깡충 하나(틱 단위). 시작 틱이 t=0이고 `crouch + air + land` 틱에 `to`에 선다. */
@@ -112,8 +117,11 @@ export interface Hop {
    * - `stomp`: 시트 자세(`anim`, `air` 칸이 있는 `seesaw_stomp`)를 따라 판 끝에 뛰어올라 쿵. 착지 뒤 남은 칸은 대기열 밖에서 돌고, 끝나면 `after`로 내려선다(1-6-2절 ⑦).
    * - `eject`: 15번 튕겨 나가기(1-6-5절). 공중 동안 `anim`의 `airMs` 칸에 멈춘다.
    * - `jostle`: 반대쪽 들썩(1-6-6절). 공중 동안 `anim`의 `airMs` 칸, 착지 동안 서 있기 첫 칸.
+   * - `startle`: 곁 놀람(#1440). 공중과 착지 앞 `stay`틱 동안 `anim`의 `airMs` 칸, 그 뒤 서 있기 첫 칸.
    */
-  kind?: 'stomp' | 'eject' | 'jostle';
+  kind?: 'stomp' | 'eject' | 'jostle' | 'startle';
+  /** `startle`: 착지 칸(`land`) 앞쪽에서 놀란 칸을 붙드는 틱 수. */
+  stay?: number;
   /** 깡충 동안 `step_up` 대신 그릴 시트 자세. 시트에 그 자세가 없으면 비워 둔다(→ `step_up`). */
   anim?: string;
   /** `eject`·`jostle`의 공중 칸 시각(ms, `anim` 안). */
@@ -1624,6 +1632,8 @@ function begin(data: SceneData, s: SceneState, ev: PlayEvent, seq: number): Play
   // 그 캐릭터가 움직이거나 다른 연출을 시작하면 붙들고 있던 마지막 장을 놓는다(#189).
   if (ev.type === 'walk' || ev.type === 'release' || ev.type === 'place') delete s.held[ev.char];
   else if (ev.type === 'anim') delete s.held[ev.target as CharacterId];
+  if (ev.type === 'walk' || ev.type === 'release' || ev.type === 'place') cutStartle(s, ev.char);
+  else if (ev.type === 'anim' && isCharacter(ev.target)) cutStartle(s, ev.target);
   else if (ev.type === 'faint') {
     s.held = {};
     s.heldArt = {};
@@ -1684,6 +1694,7 @@ function begin(data: SceneData, s: SceneState, ev: PlayEvent, seq: number): Play
       return { ev, t: 0, duration: sayDuration(data, ev.speaker, ev.text), seq };
     case 'anim': {
       const char = isCharacter(ev.target) ? ev.target : null;
+      startleHops(data, s, ev);
       const cueTicks = (lead: number): number[] => cueMs(data.sprites?.[ev.target], ev.name).map((ms) => ceilTicks(ms) + lead);
       // 판 끝에 뛰어올라 쿵(#414 1-6-2·1-6-4절): 이 이벤트는 착지 칸이 시작되는 틱에 끝나서 대기열이 U6로 넘어간다.
       // 남은 칸(쿵·여운)과 ⑦ 내려서기는 깡충(`hops`)으로 대기열 밖에서 돈다.
@@ -1858,6 +1869,50 @@ function jostleHops(data: SceneData, s: SceneState, id: CharacterId, spot: strin
   return out;
 }
 
+/**
+ * 곁 놀람(#1440 안건 5): 물건 anim 줄의 `startle`에 적은 사람이 그 anim이 시작하는 틱에 제자리에서 뜬다.
+ * 대기열 밖 깡충이라 대기열 길이(H5)는 안 늘린다. 뜨는 틱에 그 anim 대상 상자 가운데 x 쪽으로 돌아선다(±2px 안이면 그대로).
+ * 이미 깡충 중·걷는 중·자기 연출 중인 사람은 건너뛴다. 퍼즐 상태는 안 바뀐다.
+ */
+function startleHops(data: SceneData, s: SceneState, ev: Extract<PlayEvent, { type: 'anim' }>): void {
+  if (!ev.startle) return;
+  const box = isCharacter(ev.target) ? null : targetBox(data.screen, s.puzzle, ev.target, s.placed);
+  const cx = isCharacter(ev.target) ? s.walkers[ev.target].x : box ? box.left + box.width / 2 : null;
+  for (const id of ev.startle) {
+    const w = s.walkers[id];
+    if (s.hops[id] || w.target !== null) continue;
+    const cur = s.current?.ev;
+    if (cur?.type === 'anim' && cur.target === id) continue;
+    if (cx !== null && Math.abs(cx - w.x) > 2) w.facing = cx > w.x ? 1 : -1;
+    const stay = msTicks(HOP.startle.stayMs);
+    const hop: Hop = {
+      from: { x: w.x, y: w.y },
+      to: { x: w.x, y: w.y },
+      t: 0,
+      crouch: 0,
+      air: msTicks(HOP.startle.airMs),
+      land: stay + msTicks(HOP.startle.landMs),
+      stay,
+      h: HOP.startle.h,
+      up: s.riding[id] !== undefined,
+      spot: s.riding[id] ?? '',
+      fromDrop: 0,
+      kind: 'startle',
+    };
+    const ms = frameStartMs(data, id, SURPRISE.name, SURPRISE.frame);
+    if (ms !== null) Object.assign(hop, { anim: SURPRISE.name, airMs: ms });
+    s.hops[id] = hop;
+  }
+}
+
+/** 놀라는 중인 사람에게 자기 연출·걷기가 오면 놀람을 바로 끝낸다(제자리에 선다). 데이터 검사가 이런 줄을 막는 게 먼저다. */
+function cutStartle(s: SceneState, id: CharacterId): void {
+  const h = s.hops[id];
+  if (h?.kind !== 'startle') return;
+  teleport(s.walkers[id], h.to);
+  delete s.hops[id];
+}
+
 /** 깡충 시간(틱). 웅크림·공중은 시트 `step_up` `ms`가 있으면 그 값(ADR-0007: 지속 시간은 시트 데이터), 없으면 `HOP` 표. */
 function hopTiming(data: SceneData, id: CharacterId, up: boolean): Pick<Hop, 'crouch' | 'air' | 'land' | 'h' | 'up'> {
   const land = msTicks(HOP.landMs);
@@ -1987,8 +2042,8 @@ export function heldArtView(s: SceneState): Record<string, { anim: SceneAnim; ms
 function hopPose(h: Hop): { name: string; ms: number } | null {
   if (h.anim === undefined) return null;
   if (h.kind === 'stomp') return { name: h.anim, ms: h.t * TICK_MS };
-  if (h.t < h.crouch + h.air) return { name: h.anim, ms: h.airMs ?? 0 };
-  return h.kind === 'jostle' ? { name: 'idle', ms: 0 } : null;
+  if (h.t < h.crouch + h.air + (h.stay ?? 0)) return { name: h.anim, ms: h.airMs ?? 0 };
+  return h.kind === 'jostle' || h.kind === 'startle' ? { name: 'idle', ms: 0 } : null;
 }
 
 /** 이 캐릭터의 지금 연출: 깡충이 정한 자세, 재생 중인 연출(튕겨 나가기 뒤면 그만큼 늦게), 아니면 붙들고 있는 마지막 장. 없으면 null. */
