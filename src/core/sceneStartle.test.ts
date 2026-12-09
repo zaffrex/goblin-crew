@@ -9,7 +9,7 @@ import mukjikJson from '../../public/sprites/mukjik-base.json';
 import ppikJson from '../../public/sprites/ppik-base.json';
 import type { CharacterId } from './characters';
 import type { CharactersData, ScreenData } from './puzzle/types';
-import { charEvent, createScene, HOP, isBusy, sceneTick, type PlayEvent, type SceneData, type SceneState } from './scene';
+import { charEvent, createScene, HOP, isBusy, sceneTap, sceneTick, type PlayEvent, type SceneData, type SceneState } from './scene';
 import { parseSceneArt } from './sceneArt';
 import { parseSpriteMeta } from './sprite';
 import { stillBusy } from './testkit';
@@ -115,6 +115,32 @@ describe('곁 놀람 startle (#1440, scene.ts startleHops)', () => {
     expect(end).toBe(plain);
     expect(fxAt).toBeGreaterThan(1);
     expect(start).toBe(fxAt);
+  });
+
+  it('대기열이 먼저 비어도 놀람이 남은 동안은 busy라 바닥 탭은 버려지고 놀람은 끝까지 돈다(끝 줄 끊김 없음, 입력 잠김은 남은 틱만큼 는다)', () => {
+    // `keeper.swat_quick`은 300ms = 18틱이라 놀람(30틱)보다 짧다. 대기열 빔 뒤 12틱 동안 놀람만 남는다.
+    const s = ready();
+    const id = s.ui.active;
+    s.queue.push(anim('keeper', 'swat_quick', [id]));
+    let n = 0;
+    while (s.current !== null || s.queue.length > 0 || s.overlays.length > 0) {
+      sceneTick(data, s);
+      n++;
+    }
+    expect(s.hops[id]?.kind).toBe('startle');
+    const w = s.walkers[id];
+    const r = sceneTap(data, s, { x: w.x > 240 ? w.x - 80 : w.x + 80, y: w.y }, 0, false);
+    expect(r.kind).toBe('ignored');
+    expect(w.target).toBeNull();
+    let tail = 0;
+    while (stillBusy(s)) {
+      expect(s.hops[id]?.kind).toBe('startle');
+      sceneTick(data, s);
+      tail++;
+    }
+    // 놀람은 1틱에 뜨고 30틱 돈 다음 틱에 내려선다(첫 테스트와 같은 셈). 그만큼만 busy가 길어진다.
+    expect(n + tail).toBe(AIR + STAY + LAND + 1);
+    expect(tail).toBeGreaterThan(0);
   });
 
   it('걷는 중인 사람은 건너뛴다', () => {
