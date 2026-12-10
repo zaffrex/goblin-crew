@@ -48,8 +48,12 @@ const { values: args } = parseArgs({
 const EVERY = Number(args.every);
 /** 연출(busy)이 끝난 뒤에도 말풍선이 남아 있는 동안 더 찍는 시간(ms). */
 const TAIL = Number(args.tail);
-/** 한 사례 최대 프레임 수. 연출이 안 끝나는 버그에서 멈추지 않게. */
-const MAX_FRAMES = 100;
+/**
+ * 한 사례를 찍는 최대 시간(ms). 연출이 안 끝나는 버그에서 멈추지 않게.
+ * 예전엔 프레임 수(100장) 상한이라 `every: 100` 사례가 9.9초에서 끊겼다(#1440, 빨래방 `aha-6-hook`의 `fly_basket` 못 찍음).
+ * 상한에 닿았는데 연출 + TAIL이 안 끝났으면 결과에 `truncatedAt`을 남기고 report에 ⚠ 잘림으로 적는다.
+ */
+const MAX_MS = 30_000;
 
 const SCREEN_ID = args.screen!;
 const CASES: readonly FrameCase[] = CASES_BY_SCREEN[SCREEN_ID] ?? [];
@@ -119,6 +123,8 @@ interface CaseResult {
   id: string;
   why: string;
   frames: { file: string; ms: number; busy: boolean }[];
+  /** 상한(MAX_MS)에 닿아 연출 + TAIL 전에 찍기를 멈춘 시각(ms). 안 잘렸으면 null. */
+  truncatedAt: number | null;
   /** 마지막 탭 **직전** 한 장(`before.png`). 행동이 없는 사례(진입·대기)는 null. */
   before: string | null;
   said: string[];
@@ -127,7 +133,7 @@ interface CaseResult {
 }
 
 async function runCase(browser: Browser, c: FrameCase, outDir: string): Promise<CaseResult> {
-  const r: CaseResult = { id: c.id, why: c.why, frames: [], before: null, said: [], gauge: null, error: null };
+  const r: CaseResult = { id: c.id, why: c.why, frames: [], truncatedAt: null, before: null, said: [], gauge: null, error: null };
   const dir = join(outDir, c.id);
   mkdirSync(dir, { recursive: true });
   const page = await browser.newPage();
@@ -183,21 +189,26 @@ async function runCase(browser: Browser, c: FrameCase, outDir: string): Promise<
     }
     const every = c.every ?? EVERY;
     const minMs = c.minMs ?? 0;
-    const maxFrames = Math.max(MAX_FRAMES, Math.ceil((minMs + TAIL) / every) + 1);
+    const maxFrames = Math.ceil(Math.max(MAX_MS, minMs + TAIL) / every) + 1;
     const pad = Math.max(2, String(maxFrames - 1).length);
     const t0 = Date.now();
     let idleAt: number | null = null;
+    let done = false;
     for (let n = 0; n < maxFrames; n++) {
       const ms = Date.now() - t0;
       const busy = (await layoutOf(page)).busy;
       if (!busy && idleAt === null && ms > 200) idleAt = ms;
-      if (idleAt !== null && ms - idleAt > TAIL && ms >= minMs) break;
+      if (idleAt !== null && ms - idleAt > TAIL && ms >= minMs) {
+        done = true;
+        break;
+      }
       const file = `f${String(n).padStart(pad, '0')}.png`;
       await page.screenshot(join(dir, file));
       r.frames.push({ file, ms, busy });
       const next = t0 + (n + 1) * every;
       await sleep(Math.max(0, next - Date.now()));
     }
+    if (!done) r.truncatedAt = r.frames.at(-1)?.ms ?? 0;
     r.said = (await page.evaluate<string[]>('window.__ptSaid')).slice(from);
     r.gauge = (await layoutOf(page)).gauge;
   } catch (e) {
@@ -240,7 +251,7 @@ async function main(): Promise<number> {
   const outDir = args.out || join('playtest-out', 'frames', args['no-bubble'] ? `${SCREEN_ID}-nobubble` : SCREEN_ID);
   mkdirSync(outDir, { recursive: true });
   const browser = await Browser.launch({ noSandbox: args['no-sandbox'] });
-  const L = [`# 특기 연출 프레임 \`${SCREEN_ID}\` (${new Date().toISOString()})`, '', `- URL: ${args.url} \`?screen=${SCREEN_ID}\` (${VIEWPORT.name} ${VIEWPORT.width}×${VIEWPORT.height})`, `- 마지막 탭(행동이 없는 사례는 시작 카드 닫기)부터 ${EVERY}ms마다(사례별 간격이 있으면 그 값), 연출이 끝난 뒤 ${TAIL}ms까지`, '- 행동이 있는 사례는 마지막 탭 **직전** 한 장(`before.png`)을 모음 맨 앞 칸에 둔다(#1181 "왜" 관문: 원인이 행동 전 그림에 있나)', '- 판정은 사람이 모음 그림을 보고 한다: **말풍선을 안 읽어도 특기를 썼다는 게 보이는가**', ...(args['no-bubble'] ? ['- **말풍선 끔**(`--no-bubble`): 모음 PNG에는 말풍선이 없다. 아래 "말풍선" 칸은 모음을 보고 납득 한 줄을 적은 **뒤에** 읽는다(#1181)'] : []), '- 단서 대조(#468)의 판정자는 이 표의 "보는 것" 칸을 읽기 전에 모음 PNG만 보고 한 줄을 적는다', '- "설계 show 줄"은 코어 `step`으로 다시 돌린 그 반응의 anim·fx 줄이다(`say` 뺌, #1440). 웃음 자리 사진 셈 때 줄마다 모음에서 보였으면 ☐ → ☑, 안 보이면 ☒로 적는다', '', '| 사례 | 보는 것 | 프레임 | 말풍선 | 게이지 | 설계 show 줄 | 모음 |', '|---|---|---|---|---|---|---|'];
+  const L = [`# 특기 연출 프레임 \`${SCREEN_ID}\` (${new Date().toISOString()})`, '', `- URL: ${args.url} \`?screen=${SCREEN_ID}\` (${VIEWPORT.name} ${VIEWPORT.width}×${VIEWPORT.height})`, `- 마지막 탭(행동이 없는 사례는 시작 카드 닫기)부터 ${EVERY}ms마다(사례별 간격이 있으면 그 값), 연출이 끝난 뒤 ${TAIL}ms까지(한 사례 최대 ${MAX_MS / 1000}초, 넘으면 프레임 칸에 ⚠ 잘림)`, '- 행동이 있는 사례는 마지막 탭 **직전** 한 장(`before.png`)을 모음 맨 앞 칸에 둔다(#1181 "왜" 관문: 원인이 행동 전 그림에 있나)', '- 판정은 사람이 모음 그림을 보고 한다: **말풍선을 안 읽어도 특기를 썼다는 게 보이는가**', ...(args['no-bubble'] ? ['- **말풍선 끔**(`--no-bubble`): 모음 PNG에는 말풍선이 없다. 아래 "말풍선" 칸은 모음을 보고 납득 한 줄을 적은 **뒤에** 읽는다(#1181)'] : []), '- 단서 대조(#468)의 판정자는 이 표의 "보는 것" 칸을 읽기 전에 모음 PNG만 보고 한 줄을 적는다', '- "설계 show 줄"은 코어 `step`으로 다시 돌린 그 반응의 anim·fx 줄이다(`say` 뺌, #1440). 웃음 자리 사진 셈 때 줄마다 모음에서 보였으면 ☐ → ☑, 안 보이면 ☒로 적는다', '', '| 사례 | 보는 것 | 프레임 | 말풍선 | 게이지 | 설계 show 줄 | 모음 |', '|---|---|---|---|---|---|---|'];
   let failed = false;
   try {
     for (const c of CASES.filter((x) => x.id.includes(args.only))) {
@@ -248,7 +259,9 @@ async function main(): Promise<number> {
       const sheet = await contactSheet(browser, r, outDir);
       const said = r.said.map((t) => t.replace(/\n/g, ' / ')).join(' ⏵ ') || '-';
       if (r.error) failed = true;
-      L.push(`| ${r.id} | ${r.why} | ${r.frames.length}${r.before ? ' + before' : ''} | ${said} | ${r.gauge ?? '-'} | ${showLinesCell(caseShowLines(screen, characters, c))} | ${sheet ?? '-'}${r.error ? ` ❌ ${r.error}` : ''} |`);
+      // 잘린 사례의 show 줄은 모음에 끝까지 안 찍혀서 ☒로 세면 안 된다(#1440).
+      const cut = r.truncatedAt !== null ? ` ⚠ 잘림(${r.truncatedAt}ms에서 상한, 연출이 덜 끝남: 뒤쪽 줄은 ☒로 세지 않는다)` : '';
+      L.push(`| ${r.id} | ${r.why} | ${r.frames.length}${r.before ? ' + before' : ''}${cut} | ${said} | ${r.gauge ?? '-'} | ${showLinesCell(caseShowLines(screen, characters, c))} | ${sheet ?? '-'}${r.error ? ` ❌ ${r.error}` : ''} |`);
     }
   } finally {
     await browser.close();
