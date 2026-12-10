@@ -25,11 +25,11 @@ export type ShowItem =
 
 /**
  * 놀람 뒤 얼굴(#1440 안건 5, Luna 표 12/10): show 줄 `flinch`에 적은 사람이 곁 놀람 착지 칸부터 대기열이 빌 때까지 붙드는 칸.
- * 새 그림 0칸, 기존 칸 재사용. 즈시는 없음(`flinch`에 못 적는다). 엔진(`scene.ts`)과 검사(`validate`)가 같은 표를 읽는다.
+ * 새 그림 0칸, 기존 칸 재사용(푸피는 12/10 Luna 사진 뒤 0 → 1번). 즈시는 없음(`flinch`에 못 적는다). 엔진(`scene.ts`)과 검사(`validate`)가 같은 표를 읽는다.
  */
 export const FLINCH_FACE: Partial<Record<CharacterId, { name: string; frame: number }>> = {
   jjuk: { name: 'common.zap', frame: 2 },
-  ppik: { name: 'common.shiver', frame: 0 },
+  ppik: { name: 'common.shiver', frame: 1 },
 };
 
 /**
