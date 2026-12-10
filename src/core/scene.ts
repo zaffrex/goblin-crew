@@ -2764,3 +2764,17 @@ export function sceneLayout(data: SceneData, s: SceneState): SceneLayout {
     hud,
   };
 }
+
+/**
+ * 재생 도구 훅 `window.__gcPlaying()`(`?playtest=1`) 모양: 지금 돌고 있는 그림 줄(`current` + `overlays`).
+ * `frames.ts`가 줄마다 처음 보인 시각을 적어 "이 줄이 시작한 사진"을 report에 단다(#1440 B' 사진 셈, Luna 12/10 우려).
+ * `line` 글은 `scripts/playtest/showlines.ts`와 같은 모양이다(`+with` 뺌). 말풍선·걷기는 안 낸다.
+ */
+export function playingLines(s: SceneState): { seq: number; line: string }[] {
+  const out: { seq: number; line: string }[] = [];
+  for (const p of s.current ? [s.current, ...s.overlays] : s.overlays) {
+    if (p.ev.type === 'anim') out.push({ seq: p.seq, line: `anim ${p.ev.target}.${p.ev.name}` });
+    else if (p.ev.type === 'fx') out.push({ seq: p.seq, line: `fx ${p.ev.effect}@${p.ev.target}` });
+  }
+  return out;
+}

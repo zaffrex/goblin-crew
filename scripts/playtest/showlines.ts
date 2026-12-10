@@ -40,8 +40,98 @@ export function caseShowLines(screen: ScreenData, characters: CharactersData, c:
   return { source, lines: r.events.map(lineOf).filter((l): l is string => l !== null) };
 }
 
-/** report.md 표 한 칸. 줄마다 빈 체크(☐)를 달아 사진을 보며 ☑로 바꾸게 한다. `|`는 표가 깨지지 않게 없앤다. */
-export function showLinesCell(r: CaseShowLines): string {
-  const body = r.lines.length ? r.lines.map((l) => `☐ \`${l}\``).join('<br>') : '(그림 줄 없음)';
+/** 브라우저에서 잰 그림 줄 하나(`__gcPlaying` 훅을 rAF마다 본 것). 시각은 페이지 `performance.now()` ms. */
+export interface PlaySpan {
+  line: string;
+  /** 그 줄이 아직 안 보이던 마지막 rAF 시각. 기록기가 게임 틱보다 먼저 돌아서 실제 시작은 `(from, start]` 사이다. */
+  from: number;
+  /** 그 줄을 처음 본 rAF 시각. */
+  start: number;
+  /** 그 줄이 안 보이게 된 첫 rAF 시각. 찍기가 끝날 때까지 돌고 있었으면 null. */
+  end: number | null;
+}
+
+/** 찍은 사진 하나와 찍기 직전 페이지 시각. */
+export interface ShotAt {
+  file: string;
+  at: number;
+}
+
+/**
+ * 화면은 찍기 직전(`at`)보다 이만큼(ms) 뒤까지의 게임 틱을 담는다(#1477 Luna ①). 빨래방 `aha-6-hook`에서 잼(12/11):
+ * `at`+11ms 틱에 시작한 `カシャン`은 그 사진에 있고, `at`+61ms 틱에 시작한 까치 `snatch`는 없다. 찍은 뒤 시각(`at`+86~95ms)은
+ * PNG를 만들어 넘기는 시간까지 들어서 창으로 쓰면 거의 모든 줄이 두 장이 된다(8 → 17장). 그래서 3프레임(50ms)으로 둔다.
+ */
+export const CAPTURE_MS = 50;
+
+/** 이 길이(ms) 이하로 돈 줄은 시트에서 원래 1칸인 줄로 본다(rAF 2프레임 ≈ 33ms). ⚠를 안 단다(#1477 Luna ②). */
+export const ONE_CELL_MS = 34;
+
+/**
+ * 설계 줄이 처음 보인 사진(#1440, Luna 12/10 "show 줄이 시작하는 장은 빠짐없이 연다").
+ * - `{ files }`: 그 줄이 보일 수 있는 첫 사진. 줄 시작이 그 사진의 `(at, at + CAPTURE_MS]` 안이면 잡혔는지 몰라서 다음 사진까지
+ *   두 장을 단다(둘 중 하나에 처음 보인다). 확대해서 열 장이다. `ms`는 그 줄이 돈 시간(찍기 끝까지 돌았으면 null).
+ * - `{ gap }`: 어느 사진에도 안 걸리고 사진 사이로 지나간 줄. 뒤 사진(`gap[1]`)에는 끝 모습만(anim) 있거나 아무것도 없다(fx).
+ * - `'after'`: 찍기가 끝난 뒤 시작. `'none'`: 브라우저에서 그 줄이 안 돎.
+ * 같은 글의 줄이 여럿이면 순서대로 짝짓는다. 설계 줄의 ` +with`는 떼고 맞댄다.
+ */
+export type LineShot = { files: [string] | [string, string]; ms: number | null } | { gap: [string | null, string]; ms: number } | 'after' | 'none';
+
+export function lineShots(lines: string[], plays: PlaySpan[], shots: ShotAt[]): LineShot[] {
+  const used = new Set<number>();
+  return lines.map((raw) => {
+    const line = raw.replace(/ \+with$/, '');
+    const i = plays.findIndex((p, k) => !used.has(k) && p.line === line);
+    if (i < 0) return 'none';
+    used.add(i);
+    const p = plays[i]!;
+    const end = p.end ?? Infinity;
+    const ms = p.end === null ? null : Math.round(p.end - p.start);
+    // 보일 수 있는 첫 사진: 잡히는 틱(at~at+CAPTURE_MS)과 줄이 돈 때(from~end)가 겹친다.
+    const j = shots.findIndex((sh) => sh.at + CAPTURE_MS >= p.from);
+    if (j < 0) return 'after';
+    const sh = shots[j]!;
+    if (sh.at < end) {
+      const next = shots[j + 1];
+      // 찍기 직전 틱까지 이미 시작했으면 그 사진에 있다. 아니면 이 사진과 다음 사진 중 하나에 처음 보인다.
+      return { files: p.from <= sh.at || !next ? [sh.file] : [sh.file, next.file], ms };
+    }
+    return { gap: [shots[j - 1]?.file ?? null, shots[j]!.file], ms: ms! };
+  });
+}
+
+const short = (f: string) => f.replace(/\.png$/, '');
+
+function shotNote(line: string, h: LineShot): string {
+  if (h === 'none') return ' (브라우저에서 안 돎)';
+  if (h === 'after') return ' (찍기 끝난 뒤)';
+  const fx = line.startsWith('fx ');
+  if ('files' in h) {
+    const one = h.ms !== null && h.ms <= ONE_CELL_MS ? ` (1칸 줄${fx ? '' : ', 끝 모습'})` : '';
+    return ` ▶${h.files.map(short).join('/')}${one}`;
+  }
+  const [a, b] = h.gap.map((f) => short(f ?? 'before')) as [string, string];
+  // 원래 1칸인 줄은 사이로 지나가는 게 정상이라 ⚠를 안 단다. ⚠는 그보다 긴데 빠진 줄에만.
+  if (h.ms <= ONE_CELL_MS) return ` ▶${b} (1칸 줄, ${fx ? '지나간 뒤' : '끝 모습'})`;
+  return fx ? ` ⚠${b} 지나간 뒤(${h.ms}ms 줄이 ${a}~${b} 사이로 지나가 사진에 안 남음)` : ` ⚠${b} 끝 모습만(${h.ms}ms 줄이 ${a}~${b} 사이로 지나감)`;
+}
+
+/**
+ * report.md 표 한 칸. 줄마다 빈 체크(☐)를 달아 사진을 보며 ☑로 바꾸게 한다. `|`는 표가 깨지지 않게 없앤다.
+ * `shots`가 있으면 줄마다 처음 보인 사진(▶f07, 잡혔는지 모르면 ▶f07/f08)이나 사진 사이로 지나감(⚠)을 단다. 훅이 없는 옛 빌드면 안 단다.
+ */
+export function showLinesCell(r: CaseShowLines, shots?: LineShot[]): string {
+  const body = r.lines.length ? r.lines.map((l, i) => `☐ \`${l}\`${shots ? shotNote(l, shots[i]!) : ''}`).join('<br>') : '(그림 줄 없음)';
   return `${r.source.replace(/\|/g, '/')}<br>${body}`;
+}
+
+/** 모음에 ▶를 달 사진: 줄이 처음 보일 수 있는 사진(한두 장), 사이로 지나간 줄은 그 뒤 사진. 확대해서 열 사진이다. */
+export function startShots(shots: LineShot[]): Set<string> {
+  const out = new Set<string>();
+  for (const h of shots) {
+    if (typeof h !== 'object') continue;
+    if ('files' in h) for (const f of h.files) out.add(f);
+    else out.add(h.gap[1]);
+  }
+  return out;
 }
