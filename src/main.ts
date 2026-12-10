@@ -27,7 +27,7 @@ import { CONTENT_VERSION, saveOnCard, startFromSave } from './core/progress';
 import { LocalSaveStore, probeStorage } from './core/save/store';
 import type { SaveData } from './core/save/schema';
 import orderJson from '../content/screens/order.json';
-import { activeFx, activeMarkerVisible, boardDrop, carried, charPose, headAnchor, charWalking, createScene, currentBubble, dismissFaintCut, drawOrder, speakerFaceBox, stepOffBubbleBox, gaugeDrop, introHoverScene, isBusy, isHanging, sceneArtView, shownFlags, sceneLayout, mouseHoverThroughSay, sceneTap, sceneTick, selectsDuringSay, takeHeldTap, takeWalkStart, tapContext, type SceneData, type SceneState } from './core/scene';
+import { activeFx, activeMarkerVisible, boardDrop, carried, charPose, headAnchor, charWalking, createScene, currentBubble, dismissFaintCut, drawOrder, speakerFaceBox, stepOffBubbleBox, gaugeDrop, introHoverScene, isBusy, isHanging, sceneArtView, shownFlags, sceneLayout, playingLines, mouseHoverThroughSay, sceneTap, sceneTick, selectsDuringSay, takeHeldTap, takeWalkStart, tapContext, type SceneData, type SceneState } from './core/scene';
 import { spentTable } from './core/hintSpent';
 import { animFrameBox, carriedFrame, carriedKeepBox, carriedPlace, carriedProp, coveredIds, placedShifts, liftPlaced, headKeepBoxes, headPlaces, litFrames, loopStarts, pictureKeepBoxes, sceneDraws, type HeadPlaced, type LoopStarts, type SceneDraws, type SceneView } from './core/sceneArt';
 import { internalToScreen, screenToInternal, type Point, type Rect } from './core/viewport';
@@ -251,8 +251,10 @@ const fallbacks = new Set<string>();
 /** 지난 렌더의 그림 속 단서 상자(`?playtest=1` 훅 `__gcPictureKeeps`). 물건 키·맡은 대상 ID·상자. */
 let pictureKeepsShown: { key: string; ids: readonly string[]; box: HitBox }[] = [];
 if (PLAYTEST) {
-  const w = window as unknown as { __gcLayout: () => unknown; __gcFallbacks: () => string[]; __gcFlow: () => unknown; __gcPictureKeeps: () => unknown };
+  const w = window as unknown as { __gcLayout: () => unknown; __gcFallbacks: () => string[]; __gcFlow: () => unknown; __gcPictureKeeps: () => unknown; __gcPlaying: () => unknown };
   w.__gcLayout = () => sceneLayout(session.data, session.scene);
+  // 지금 돌고 있는 anim·fx 줄(#1440). frames.ts가 줄마다 시작한 사진을 찾는다.
+  w.__gcPlaying = () => playingLines(session.scene);
   // 그림 속 단서 상자(형식 19절, #1093 C7): 지난 렌더의 말풍선 keep 상자(내부 좌표, 옮김 반영). cover.ts가 `<물건>:keep`으로 잰다.
   w.__gcPictureKeeps = () => pictureKeepsShown;
   w.__gcFallbacks = () => [...fallbacks].sort();

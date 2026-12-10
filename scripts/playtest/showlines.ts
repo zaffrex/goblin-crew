@@ -40,8 +40,69 @@ export function caseShowLines(screen: ScreenData, characters: CharactersData, c:
   return { source, lines: r.events.map(lineOf).filter((l): l is string => l !== null) };
 }
 
-/** report.md 표 한 칸. 줄마다 빈 체크(☐)를 달아 사진을 보며 ☑로 바꾸게 한다. `|`는 표가 깨지지 않게 없앤다. */
-export function showLinesCell(r: CaseShowLines): string {
-  const body = r.lines.length ? r.lines.map((l) => `☐ \`${l}\``).join('<br>') : '(그림 줄 없음)';
+/** 브라우저에서 잰 그림 줄 하나(`__gcPlaying` 훅을 rAF마다 본 것). 시각은 페이지 `performance.now()` ms. */
+export interface PlaySpan {
+  line: string;
+  start: number;
+  /** 끝난 시각. 찍기가 끝날 때까지 돌고 있었으면 null. */
+  end: number | null;
+}
+
+/** 찍은 사진 하나와 찍기 직전 페이지 시각. */
+export interface ShotAt {
+  file: string;
+  at: number;
+}
+
+/**
+ * 설계 줄이 처음 보인 사진(#1440, Luna 12/10 "show 줄이 시작하는 장은 빠짐없이 연다").
+ * - `{ file }`: 그 줄이 시작한 뒤 처음 찍은 사진. 확대해서 열 장이다.
+ * - `{ gap }`: 다음 사진 전에 끝나 버린 줄(사진 사이로 지나감). `ms`는 그 줄이 돈 시간. 뒤 사진(`gap[1]`)에는 끝 모습만 있다.
+ *   1틱 줄(예: 빨래방 `gap.lean_fall`, 결정 82501dad)은 원래 끝 모습만 보면 된다. 도는 칸이 중요한 긴 줄이면 `--every`를 줄인다.
+ * - `'after'`: 찍기가 끝난 뒤 시작. `'none'`: 브라우저에서 그 줄이 안 돎.
+ * 같은 글의 줄이 여럿이면 순서대로 짝짓는다. 설계 줄의 ` +with`는 떼고 맞댄다.
+ */
+export type LineShot = { file: string } | { gap: [string | null, string]; ms: number } | 'after' | 'none';
+
+export function lineShots(lines: string[], plays: PlaySpan[], shots: ShotAt[]): LineShot[] {
+  const used = new Set<number>();
+  return lines.map((raw) => {
+    const line = raw.replace(/ \+with$/, '');
+    const i = plays.findIndex((p, k) => !used.has(k) && p.line === line);
+    if (i < 0) return 'none';
+    used.add(i);
+    const p = plays[i]!;
+    const k = shots.findIndex((sh) => sh.at >= p.start);
+    if (k < 0) return 'after';
+    if (p.end !== null && p.end <= shots[k]!.at) return { gap: [shots[k - 1]?.file ?? null, shots[k]!.file], ms: Math.round(p.end - p.start) };
+    return { file: shots[k]!.file };
+  });
+}
+
+function shotNote(h: LineShot): string {
+  if (h === 'none') return ' (브라우저에서 안 돎)';
+  if (h === 'after') return ' (찍기 끝난 뒤)';
+  if ('file' in h) return ` ▶${h.file.replace(/\.png$/, '')}`;
+  const [a, b] = h.gap.map((f) => (f ?? 'before').replace(/\.png$/, '')) as [string, string];
+  return ` ⚠${b} 끝 모습만(${h.ms}ms 줄이 ${a}~${b} 사이로 지나감)`;
+}
+
+/**
+ * report.md 표 한 칸. 줄마다 빈 체크(☐)를 달아 사진을 보며 ☑로 바꾸게 한다. `|`는 표가 깨지지 않게 없앤다.
+ * `shots`가 있으면 줄마다 처음 보인 사진(▶f07)이나 사진 사이로 지나감(⚠)을 단다. 훅이 없는 옛 빌드면 안 단다.
+ */
+export function showLinesCell(r: CaseShowLines, shots?: LineShot[]): string {
+  const body = r.lines.length ? r.lines.map((l, i) => `☐ \`${l}\`${shots ? shotNote(shots[i]!) : ''}`).join('<br>') : '(그림 줄 없음)';
   return `${r.source.replace(/\|/g, '/')}<br>${body}`;
+}
+
+/** 모음에 ▶를 달 사진: 줄이 시작한 뒤 처음 사진, 사이로 지나간 줄은 그 뒤 사진(끝 모습). 확대해서 열 사진이다. */
+export function startShots(shots: LineShot[]): Set<string> {
+  const out = new Set<string>();
+  for (const h of shots) {
+    if (typeof h !== 'object') continue;
+    if ('file' in h) out.add(h.file);
+    else out.add(h.gap[1]);
+  }
+  return out;
 }
