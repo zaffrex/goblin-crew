@@ -8,6 +8,7 @@ import { parseSceneArt } from '../../src/core/sceneArt';
 import { parseSpriteMeta } from '../../src/core/sprite';
 import { stillBusy } from '../../src/core/testkit';
 import { CASES_BY_SCREEN } from './cases/index';
+import type { FrameCase } from './cases/types';
 import { planAction } from './plan';
 import { caseShowLines, lineShots, showLinesCell, startShots } from './showlines';
 
@@ -129,42 +130,61 @@ describe('frames.ts 설계 show 줄 (#1440 ⓐ 맞대기)', () => {
     const propFx = parsePropFxMeta(load('public/ui/prop-fx.json'));
     const texts = Object.fromEntries(Object.entries(load('content/text/ja.json') as Record<string, unknown>).filter((e): e is [string, string] => typeof e[1] === 'string'));
 
-    const settle = (d: SceneData, s: SceneState, seen?: Map<number, string>) => {
+    const settle = (d: SceneData, s: SceneState, seen?: Map<number | string, string>) => {
       do {
         sceneTick(d, s);
         for (const p of seen ? playingLines(s) : []) if (!seen!.has(p.seq)) seen!.set(p.seq, p.line);
       } while (stillBusy(s));
     };
 
+    /** 사례 하나를 실제 탭으로 돌려 마지막 탭 뒤 훅이 본 줄(seq마다 하나)과 설계 줄을 낸다. */
+    const hookVsDesign = (screenId: string, screen: ScreenData, c: FrameCase): { seen: string[]; want: string[] } => {
+      const d: SceneData = { screen, characters, art: parseSceneArt(load(`public/scenes/${screenId}-objects.json`)), sprites, texts, propFx };
+      const s = createScene(d);
+      settle(d, s);
+      const opts = c.floor ? { floorPoint: { x: c.floor[0], y: c.floor[1] } } : {};
+      for (const a of c.pre ?? []) for (const t of planAction(screen, sceneLayout(d, s), a, 'mouse', opts).taps) {
+        sceneTap(d, s, t.at, 0, false);
+        settle(d, s);
+      }
+      const taps = planAction(screen, sceneLayout(d, s), c.action!, 'mouse', opts).taps;
+      for (const t of taps.slice(0, -1)) {
+        sceneTap(d, s, t.at, 0, false);
+        settle(d, s);
+      }
+      const seen = new Map<number | string, string>();
+      sceneTap(d, s, taps.at(-1)!.at, 0, false);
+      for (const p of playingLines(s)) seen.set(p.seq, p.line);
+      settle(d, s, seen);
+      const want = caseShowLines(screen, characters, c).lines.map((l) => l.replace(/ \+with$/, ''));
+      return { seen: [...seen.values()].sort(), want: [...want].sort() };
+    };
+
     for (const [screenId, cases] of Object.entries(CASES_BY_SCREEN)) {
       it(`${screenId}: 행동 사례마다 훅이 본 줄 = 설계 show 줄`, () => {
         const screen = screenOf(screenId);
-        const d: SceneData = { screen, characters, art: parseSceneArt(load(`public/scenes/${screenId}-objects.json`)), sprites, texts, propFx };
         let checked = 0;
         for (const c of cases) {
           if (!c.action) continue;
-          const s = createScene(d);
-          settle(d, s);
-          const opts = c.floor ? { floorPoint: { x: c.floor[0], y: c.floor[1] } } : {};
-          for (const a of c.pre ?? []) for (const t of planAction(screen, sceneLayout(d, s), a, 'mouse', opts).taps) {
-            sceneTap(d, s, t.at, 0, false);
-            settle(d, s);
-          }
-          const taps = planAction(screen, sceneLayout(d, s), c.action, 'mouse', opts).taps;
-          for (const t of taps.slice(0, -1)) {
-            sceneTap(d, s, t.at, 0, false);
-            settle(d, s);
-          }
-          const seen = new Map<number, string>();
-          sceneTap(d, s, taps.at(-1)!.at, 0, false);
-          for (const p of playingLines(s)) seen.set(p.seq, p.line);
-          settle(d, s, seen);
-          const want = caseShowLines(screen, characters, c).lines.map((l) => l.replace(/ \+with$/, ''));
-          expect([...seen.values()].sort(), `${screenId} ${c.id}`).toEqual([...want].sort());
+          const r = hookVsDesign(screenId, screen, c);
+          expect(r.seen, `${screenId} ${c.id}`).toEqual(r.want);
           checked++;
         }
         expect(checked).toBeGreaterThan(0);
       });
     }
+
+    it('놀람 뒤 얼굴(flinch): 설계 줄 뒤에 `flinch <사람>`이 붙고, 훅도 얼굴이 보이는 동안 같은 글 한 줄을 낸다', () => {
+      // 아직 flinch를 단 화면이 없어서(#1437 화면 JSON PR 전) 공원 관리인 탁 줄에 붙여 본다.
+      const screen = structuredClone(screenOf('park_fountain'));
+      const line = screen.rules.find((r) => r.id === 'keeper_snooze')!.show!.find((x) => 'anim' in x && x.anim[0] === 'keeper')!;
+      Object.assign(line, { startle: ['jjuk', 'ppik'], flinch: ['jjuk', 'ppik'] });
+      const c = caseOf('park_fountain', 'clue-aux-1-snooze');
+      const lines = caseShowLines(screen, characters, c).lines;
+      const at = lines.indexOf('anim keeper.swat');
+      expect(lines.slice(at, at + 3)).toEqual(['anim keeper.swat', 'flinch jjuk', 'flinch ppik']);
+      const r = hookVsDesign('park_fountain', screen, c);
+      expect(r.seen).toEqual(r.want);
+    });
   });
 });

@@ -124,6 +124,8 @@ export interface Hop {
   stay?: number;
   /** `startle` + 줄 `flinch`: 착지 칸부터 그릴 놀람 뒤 얼굴. 깡충이 끝나면 `held`로 넘겨 대기열이 빌 때(`settle`)까지 붙든다. */
   face?: { name: string; ms: number };
+  /** `face`를 단 줄 표시(`flinch:<줄 seq>:<사람>`). 재생 도구 훅(`playingLines`)이 얼굴이 처음 보인 사진을 찾는 키다(#1440). */
+  faceKey?: string;
   /** 깡충 동안 `step_up` 대신 그릴 시트 자세. 시트에 그 자세가 없으면 비워 둔다(→ `step_up`). */
   anim?: string;
   /** `eject`·`jostle`의 공중 칸 시각(ms, `anim` 안). */
@@ -265,7 +267,7 @@ export interface SceneState {
    * 끝난 한 번 재생 캐릭터 연출(형식 기록 5절 "마지막 장 유지", #189). 그 캐릭터의 다음 `walk`·`release`·`place`·`anim`,
    * 기절, 또는 대기열이 빌 때까지 마지막 장으로 그린다. `ms`는 끝난 시점(연출 길이). 그림 전용이다.
    */
-  held: Partial<Record<CharacterId, { name: string; ms: number }>>;
+  held: Partial<Record<CharacterId, { name: string; ms: number; flinch?: string }>>;
   /**
    * 물건 키 → 끝난 `hold` 물건 anim(그림 형식 13절, 개정 8, #450)과 그 anim을 시작한 틱. 대기열이 빌 때까지(캐릭터 `held`와 같은 때),
    * 기절, 또는 같은 물건의 다음 anim이 시작될 때까지 마지막 칸으로 그린다. 그림 전용이다(판정·히트 박스는 안 쓴다).
@@ -1703,7 +1705,7 @@ function begin(data: SceneData, s: SceneState, ev: PlayEvent, seq: number): Play
       return { ev, t: 0, duration: sayDuration(data, ev.speaker, ev.text), seq };
     case 'anim': {
       const char = isCharacter(ev.target) ? ev.target : null;
-      startleHops(data, s, ev);
+      startleHops(data, s, ev, seq);
       const cueTicks = (lead: number): number[] => cueMs(data.sprites?.[ev.target], ev.name).map((ms) => ceilTicks(ms) + lead);
       // 판 끝에 뛰어올라 쿵(#414 1-6-2·1-6-4절): 이 이벤트는 착지 칸이 시작되는 틱에 끝나서 대기열이 U6로 넘어간다.
       // 남은 칸(쿵·여운)과 ⑦ 내려서기는 깡충(`hops`)으로 대기열 밖에서 돈다.
@@ -1746,7 +1748,7 @@ function begin(data: SceneData, s: SceneState, ev: PlayEvent, seq: number): Play
       return p;
     }
     case 'fx': {
-      startleHops(data, s, ev);
+      startleHops(data, s, ev, seq);
       // 바람(`pin: source`, #1157): 시트 길이만큼 돌고, 칸 1(퍼짐)이 시작될 때 다음 물건 줄을 겹쳐 띄운다(`fireCue`).
       const src = sourceFx(data.propFx, ev.effect);
       if (!src) return { ev, t: 0, duration: fxTicks(ev.effect), seq };
@@ -1884,7 +1886,7 @@ function jostleHops(data: SceneData, s: SceneState, id: CharacterId, spot: strin
  * 대기열 밖 깡충이라 대기열 길이(H5)는 안 늘린다. 뜨는 틱에 그 anim 대상 상자 가운데 x 쪽으로 돌아선다(±2px 안이면 그대로).
  * 이미 깡충 중·걷는 중·자기 연출 중인 사람은 건너뛴다. 퍼즐 상태는 안 바뀐다.
  */
-function startleHops(data: SceneData, s: SceneState, ev: Extract<PlayEvent, { type: 'anim' | 'fx' }>): void {
+function startleHops(data: SceneData, s: SceneState, ev: Extract<PlayEvent, { type: 'anim' | 'fx' }>, seq: number): void {
   if (!ev.startle) return;
   const box = isCharacter(ev.target) ? null : targetBox(data.screen, s.puzzle, ev.target, s.placed);
   // fx 줄은 대상이 같은 규칙에서 사라질 수 있다(#1460). 그땐 고정 글자 점 x 쪽으로 돈다.
@@ -1915,7 +1917,7 @@ function startleHops(data: SceneData, s: SceneState, ev: Extract<PlayEvent, { ty
     if (ms !== null) Object.assign(hop, { anim: SURPRISE.name, airMs: ms });
     const face = ev.flinch?.includes(id) ? FLINCH_FACE[id] : undefined;
     const faceMs = face ? frameStartMs(data, id, face.name, face.frame) : null;
-    if (face && faceMs !== null) hop.face = { name: face.name, ms: faceMs };
+    if (face && faceMs !== null) Object.assign(hop, { face: { name: face.name, ms: faceMs }, faceKey: `flinch:${seq}:${id}` });
     s.hops[id] = hop;
   }
 }
@@ -1973,7 +1975,7 @@ function tickHops(data: SceneData, s: SceneState): void {
       teleport(w, h.to);
       delete s.hops[c.id];
       // 놀람 뒤 얼굴(#1440): 붙든 마지막 장과 같은 규칙으로 걷기·자기 연출·`settle`이 놓는다.
-      if (h.face) s.held[c.id] = h.face;
+      if (h.face) s.held[c.id] = h.faceKey ? { ...h.face, flinch: h.faceKey } : h.face;
       if (h.after) {
         // ⑦ 내려서기(1-5-2절 그대로): 뜨는 틱에 판에서 빠지고, 바닥 점 쪽을 본다.
         const fromDrop = boardDrop(data, s, c.id);
@@ -2770,11 +2772,17 @@ export function sceneLayout(data: SceneData, s: SceneState): SceneLayout {
  * `frames.ts`가 줄마다 처음 보인 시각을 적어 "이 줄이 시작한 사진"을 report에 단다(#1440 B' 사진 셈, Luna 12/10 우려).
  * `line` 글은 `scripts/playtest/showlines.ts`와 같은 모양이다(`+with` 뺌). 말풍선·걷기는 안 낸다.
  */
-export function playingLines(s: SceneState): { seq: number; line: string }[] {
-  const out: { seq: number; line: string }[] = [];
+export function playingLines(s: SceneState): { seq: number | string; line: string }[] {
+  const out: { seq: number | string; line: string }[] = [];
   for (const p of s.current ? [s.current, ...s.overlays] : s.overlays) {
     if (p.ev.type === 'anim') out.push({ seq: p.seq, line: `anim ${p.ev.target}.${p.ev.name}` });
     else if (p.ev.type === 'fx') out.push({ seq: p.seq, line: `fx ${p.ev.effect}@${p.ev.target}` });
+  }
+  // 놀람 뒤 얼굴(`flinch`, #1440): 얼굴이 보이는 동안(깡충 착지 칸부터 → 붙든 칸) `flinch <사람>` 한 줄. 줄 시작과 얼굴 사이가 약 0.45초라 따로 잰다.
+  for (const id of Object.keys(s.walkers) as CharacterId[]) {
+    const h = s.hops[id];
+    const key = h ? (h.faceKey && h.t >= h.crouch + h.air + (h.stay ?? 0) ? h.faceKey : undefined) : s.held[id]?.flinch;
+    if (key) out.push({ seq: key, line: `flinch ${id}` });
   }
   return out;
 }

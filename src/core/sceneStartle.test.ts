@@ -9,7 +9,7 @@ import mukjikJson from '../../public/sprites/mukjik-base.json';
 import ppikJson from '../../public/sprites/ppik-base.json';
 import type { CharacterId } from './characters';
 import type { CharactersData, ScreenData } from './puzzle/types';
-import { charEvent, charFacing, createScene, HOP, isBusy, sceneTap, sceneTick, type PlayEvent, type SceneData, type SceneState } from './scene';
+import { charEvent, charFacing, createScene, HOP, isBusy, playingLines, sceneTap, sceneTick, type PlayEvent, type SceneData, type SceneState } from './scene';
 import { parseSceneArt } from './sceneArt';
 import { parseSpriteMeta } from './sprite';
 import { stillBusy } from './testkit';
@@ -205,6 +205,23 @@ describe('놀람 뒤 얼굴 flinch (#1440 안건 5, 대기열 빌 때까지 · �
     expect(lastFace.jjuk).toBeGreaterThanOrEqual(queueEmptyAt! - 1);
     expect(charEvent(s, 'jjuk')).toBeNull();
     expect(charEvent(s, 'ppik')).toBeNull();
+  });
+
+  it('재생 도구 훅: 얼굴이 처음 보이는 틱부터 `flinch <사람>` 한 줄, 깡충 → 붙듦으로 넘어가도 같은 키다', () => {
+    const s = ready();
+    const first: Record<string, number> = {};
+    const keys = new Set<number | string>();
+    run(s, [anim('alarm_clock', 'spring', ['jjuk', 'mukjik'], ['jjuk']), anim('keeper', 'swat_quick')], (n) => {
+      for (const p of playingLines(s)) {
+        if (!p.line.startsWith('flinch ')) continue;
+        first[p.line] ??= n;
+        keys.add(p.seq);
+        expect(charEvent(s, 'jjuk')?.name).toBe('common.zap');
+      }
+    });
+    expect(first).toEqual({ 'flinch jjuk': 1 + AIR + STAY });
+    expect(keys.size).toBe(1);
+    expect(playingLines(s)).toEqual([]);
   });
 
   it('얼굴을 붙든 사람에게 자기 연출이 오면 바로 놓는다', () => {
