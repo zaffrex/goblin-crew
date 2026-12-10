@@ -52,47 +52,73 @@ describe('frames.ts 설계 show 줄 (#1440 ⓐ 맞대기)', () => {
   });
 
   describe('줄이 시작한 사진 (#1440 B\' 사진 셈)', () => {
+    // 사진은 찍기 직전(at)부터 CAPTURE_MS(50ms) 안의 틱을 담는다. from은 기록기가 한 프레임 늦게 봐서 start - 17.
     const shots = [
       { file: 'f00.png', at: 100 },
       { file: 'f01.png', at: 200 },
       { file: 'f02.png', at: 300 },
     ];
+    const span = (line: string, start: number, end: number | null) => ({ line, from: start - 17, start, end });
 
-    it('시작 뒤 처음 사진을 주고, 같은 글 줄은 순서대로 짝짓고, +with는 떼고 맞댄다', () => {
-      const plays = [
-        { line: 'anim x.y', start: 90, end: 250 },
-        { line: 'fx z@x', start: 150, end: null },
-        { line: 'anim x.y', start: 260, end: null },
-      ];
-      expect(lineShots(['anim x.y', 'fx z@x +with', 'anim x.y'], plays, shots)).toEqual([{ file: 'f00.png' }, { file: 'f01.png' }, { file: 'f02.png' }]);
+    it('찍기 직전까지 시작한 줄은 한 장, 같은 글 줄은 순서대로 짝짓고, +with는 떼고 맞댄다', () => {
+      const plays = [span('anim x.y', 90, 250), span('fx z@x', 190, null), span('anim x.y', 290, null)];
+      expect(lineShots(['anim x.y', 'fx z@x +with', 'anim x.y'], plays, shots)).toEqual([
+        { files: ['f00.png'], ms: 160 },
+        { files: ['f01.png'], ms: null },
+        { files: ['f02.png'], ms: null },
+      ]);
     });
 
-    it('다음 사진 전에 끝난 줄은 사이로 지나감, 끝난 뒤 시작은 after, 안 돈 줄은 none', () => {
-      const plays = [
-        { line: 'fx snap@gap', start: 210, end: 280 },
-        { line: 'fx early@gap', start: 20, end: 60 },
-        { line: 'anim late.x', start: 400, end: null },
-      ];
+    it('찍기 직전 뒤 50ms 안에 시작한 줄은 그 장과 다음 장 둘을 단다 (#1477 Luna ①: カシャン이 f073에 먼저 보임)', () => {
+      // at+13: 예전 규칙이면 f01로만 갔다.
+      expect(lineShots(['fx clatter@gap'], [span('fx clatter@gap', 130, 630)], shots)).toEqual([{ files: ['f00.png', 'f01.png'], ms: 500 }]);
+      // 기록기가 한 프레임 늦게 봐서 start가 창 뒤여도, from이 창 안이면 그 장을 놓치지 않는다.
+      expect(lineShots(['fx snap@gap'], [{ line: 'fx snap@gap', from: 140, start: 157, end: 657 }], shots)).toEqual([{ files: ['f00.png', 'f01.png'], ms: 500 }]);
+      // at+63(빨래방 까치 snatch)은 그 장에 없다: 다음 장 하나.
+      expect(lineShots(['anim magpie.snatch'], [span('anim magpie.snatch', 180, 413)], shots)).toEqual([{ files: ['f01.png'], ms: 233 }]);
+      // 마지막 장 도중이면 다음 장이 없으니 한 장.
+      expect(lineShots(['anim z.z'], [span('anim z.z', 330, null)], shots)).toEqual([{ files: ['f02.png'], ms: null }]);
+      // 1틱 줄이 찍기 직전 틱에 돌았으면 그 장 하나(빨래방 gap.lean_fall).
+      expect(lineShots(['anim gap.lean_fall'], [span('anim gap.lean_fall', 111, 128)], shots)).toEqual([{ files: ['f00.png'], ms: 17 }]);
+    });
+
+    it('어느 사진에도 안 걸린 줄은 사이로 지나감, 끝난 뒤 시작은 after, 안 돎은 none', () => {
+      const plays = [span('fx snap@gap', 170, 198), span('fx early@gap', 20, 60), span('anim late.x', 400, null)];
       expect(lineShots(['fx snap@gap', 'fx early@gap', 'anim late.x', 'anim gone.x'], plays, shots)).toEqual([
-        { gap: ['f01.png', 'f02.png'], ms: 70 },
+        { gap: ['f00.png', 'f01.png'], ms: 28 },
         { gap: [null, 'f00.png'], ms: 40 },
         'after',
         'none',
       ]);
     });
 
-    it('표 칸에 ▶사진·⚠사이·안 돎을 단다', () => {
-      const cell = showLinesCell({ source: 'rule:a', lines: ['anim x.y', 'fx z@x', 'fx w@x', 'anim q.r'] }, [
-        { file: 'f07.png' },
-        { gap: [null, 'f00.png'], ms: 40 },
+    it('표 칸: ▶한두 장, 1칸 줄은 ⚠ 없이, 1칸보다 긴데 빠진 줄만 ⚠ (#1477 Luna ②)', () => {
+      const cell = showLinesCell({ source: 'rule:a', lines: ['anim x.y', 'anim gap.lean', 'anim gap.lean_fall', 'fx pop@x', 'anim slow.x', 'fx z@x', 'fx w@x', 'anim q.r'] }, [
+        { files: ['f07.png'], ms: null },
+        { files: ['f32.png', 'f33.png'], ms: 900 },
+        { gap: ['f72.png', 'f73.png'], ms: 17 },
+        { gap: ['f40.png', 'f41.png'], ms: 33 },
+        { gap: [null, 'f00.png'], ms: 60 },
+        { gap: ['f10.png', 'f11.png'], ms: 80 },
         'none',
         'after',
       ]);
-      expect(cell).toBe('rule:a<br>☐ `anim x.y` ▶f07<br>☐ `fx z@x` ⚠f00 끝 모습만(40ms 줄이 before~f00 사이로 지나감)<br>☐ `fx w@x` (브라우저에서 안 돎)<br>☐ `anim q.r` (찍기 끝난 뒤)');
+      expect(cell.split('<br>')).toEqual([
+        'rule:a',
+        '☐ `anim x.y` ▶f07',
+        '☐ `anim gap.lean` ▶f32/f33',
+        '☐ `anim gap.lean_fall` ▶f73 (1칸 줄, 끝 모습)',
+        '☐ `fx pop@x` ▶f41 (1칸 줄, 지나간 뒤)',
+        '☐ `anim slow.x` ⚠f00 끝 모습만(60ms 줄이 before~f00 사이로 지나감)',
+        '☐ `fx z@x` ⚠f11 지나간 뒤(80ms 줄이 f10~f11 사이로 지나가 사진에 안 남음)',
+        '☐ `fx w@x` (브라우저에서 안 돎)',
+        '☐ `anim q.r` (찍기 끝난 뒤)',
+      ]);
+      expect(showLinesCell({ source: 'r', lines: ['anim a.b'] }, [{ files: ['f05.png', 'f06.png'], ms: 17 }])).toBe('r<br>☐ `anim a.b` ▶f05/f06 (1칸 줄, 끝 모습)');
     });
 
-    it('모음 ▶ 사진은 시작 사진과, 사이로 지나간 줄의 끝 모습 사진이다', () => {
-      expect([...startShots([{ file: 'f07.png' }, { gap: ['f08.png', 'f09.png'], ms: 17 }, 'none', 'after'])]).toEqual(['f07.png', 'f09.png']);
+    it('모음 ▶ 사진은 처음 보일 수 있는 한두 장과, 사이로 지나간 줄의 뒤 사진이다', () => {
+      expect([...startShots([{ files: ['f07.png'], ms: null }, { files: ['f07.png', 'f08.png'], ms: null }, { gap: ['f08.png', 'f09.png'], ms: 17 }, 'none', 'after'])]).toEqual(['f07.png', 'f08.png', 'f09.png']);
     });
   });
 
