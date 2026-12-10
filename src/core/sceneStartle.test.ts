@@ -9,7 +9,7 @@ import mukjikJson from '../../public/sprites/mukjik-base.json';
 import ppikJson from '../../public/sprites/ppik-base.json';
 import type { CharacterId } from './characters';
 import type { CharactersData, ScreenData } from './puzzle/types';
-import { charEvent, createScene, HOP, isBusy, sceneTap, sceneTick, type PlayEvent, type SceneData, type SceneState } from './scene';
+import { charEvent, charFacing, createScene, HOP, isBusy, sceneTap, sceneTick, type PlayEvent, type SceneData, type SceneState } from './scene';
 import { parseSceneArt } from './sceneArt';
 import { parseSpriteMeta } from './sprite';
 import { stillBusy } from './testkit';
@@ -85,6 +85,30 @@ describe('곁 놀람 startle (#1440, scene.ts startleHops)', () => {
       turned++;
     }
     expect(turned).toBeGreaterThan(0);
+  });
+
+  it('놀람이 끝나고 대기열이 빈 뒤에도 놀람 준 쪽을 본다(그림 방향 기준). 다음 자기 걷기 때 걷는 쪽으로 돈다', () => {
+    // Luna #1440 12/10: "놀람 준 쪽 유지, 다음 자기 행동 때 원래대로". 엔진은 이미 이렇다(그리는 방향 `charFacing`이 `w.facing`을 따름).
+    const s = ready();
+    const clock = screen.hotspots.alarm_clock!.box;
+    const cx = clock[0] + clock[2] / 2;
+    const ids = (['jjuk', 'mukjik'] as const).filter((id) => Math.abs(cx - s.walkers[id].x) > 2);
+    expect(ids.length).toBeGreaterThan(0);
+    const toward = (id: CharacterId): 1 | -1 => (cx > s.walkers[id].x ? 1 : -1);
+    for (const id of ids) s.walkers[id].facing = toward(id) === 1 ? -1 : 1;
+    run(s, [anim('alarm_clock', 'spring', [...ids])]);
+    for (let i = 0; i < 120; i++) sceneTick(data, s);
+    for (const id of ids) {
+      expect(s.hops[id]).toBeUndefined();
+      expect(charFacing(data, s, id)).toBe(toward(id));
+    }
+    const id = ids[0]!;
+    const w = s.walkers[id];
+    const away = toward(id) === 1 ? -1 : 1;
+    s.ui.active = id;
+    sceneTap(data, s, { x: w.x + away * 40, y: w.y }, 0, false);
+    expect(w.target).not.toBeNull();
+    expect(charFacing(data, s, id)).toBe(away);
   });
 
   it('놀라는 중에 그 사람 연출이 오면 놀람을 끝내고 연출 자세가 바로 보인다', () => {
