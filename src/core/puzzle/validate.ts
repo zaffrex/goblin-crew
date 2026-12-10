@@ -7,6 +7,7 @@ import { CHARACTERS } from '../characters';
 import { WALK_AREA, walkAreaOf } from '../config';
 import {
   CHAIN_KINDS,
+  FLINCH_FACE,
   FLOOR,
   HELD_FALLBACK,
   HELD_TARGET_FALLBACK,
@@ -327,7 +328,7 @@ function showList(c: Checker, ctx: ValidateContext, raw: unknown, path: string, 
   let bundle = new Set<string>();
   c.arr(raw, path).forEach((item, i) => {
     const p = `${path}[${i}]`;
-    const kinds = isObj(item) ? Object.keys(item).filter((k) => k !== 'note' && k !== 'with' && k !== 'startle') : [];
+    const kinds = isObj(item) ? Object.keys(item).filter((k) => k !== 'note' && k !== 'with' && k !== 'startle' && k !== 'flinch') : [];
     if (!isObj(item) || kinds.length !== 1) {
       c.err(p, 'schema', '연출 한 줄은 anim·say·fx 중 하나만 가진 객체');
       prevKind = undefined;
@@ -338,6 +339,7 @@ function showList(c: Checker, ctx: ValidateContext, raw: unknown, path: string, 
     const before = prevKind;
     prevKind = kind;
     if (item.startle !== undefined) checkStartle(c, item.startle, `${p}.startle`, kind!, v);
+    if (item.flinch !== undefined) checkFlinch(c, item.flinch, `${p}.flinch`, item.startle);
     if (item.with !== undefined) {
       checkWith(c, item.with, `${p}.with`, kind!, v, before, bundle);
     } else if (Array.isArray(v)) {
@@ -402,6 +404,28 @@ function checkStartle(c: Checker, v: unknown, path: string, kind: string, line: 
   if (typeof obj === 'string' && (obj === 'self' || obj.startsWith('@') || (CHAR_IDS as readonly string[]).includes(obj))) {
     c.err(path, 'show-startle', `startle은 물건 줄에만(캐릭터 줄: ${obj})`);
   }
+}
+
+/**
+ * 놀람 뒤 얼굴 `flinch`(#1440 안건 5): 같은 줄 `startle`에 적은 사람 중 당한·겁먹은 얼굴로 대기열이 빌 때까지 서 있을 사람.
+ * 줄마다 적는다(선제 길처럼 이긴 쪽에는 안 단다). 값은 캐릭터 ID 배열(1개 이상, 겹침 금지), 같은 줄 `startle` 안, `FLINCH_FACE`에 칸이 있는 사람만.
+ * `startle`만 있고 `flinch`가 없는 줄은 막지 않는다(빨래방 `gap_hook_keep`처럼 일부러 뺀 줄과 못 가른다).
+ */
+function checkFlinch(c: Checker, v: unknown, path: string, startle: unknown): void {
+  if (!Array.isArray(v) || v.length === 0) {
+    c.err(path, 'schema', 'flinch는 캐릭터 ID 1개 이상 배열');
+    return;
+  }
+  const jumps = Array.isArray(startle) ? (startle as unknown[]) : [];
+  const seen = new Set<string>();
+  v.forEach((id, i) => {
+    const q = `${path}[${i}]`;
+    if (typeof id !== 'string' || !(CHAR_IDS as readonly string[]).includes(id)) c.err(q, 'show-flinch', `flinch는 캐릭터 ID만: ${String(id)}`);
+    else if (seen.has(id)) c.err(q, 'show-flinch', `flinch에 같은 사람이 두 번: ${id}`);
+    else if (!jumps.includes(id)) c.err(q, 'show-flinch', `flinch는 같은 줄 startle에 있는 사람만: ${id}`);
+    else if (!FLINCH_FACE[id as CharacterId]) c.err(q, 'show-flinch', `놀람 뒤 얼굴 칸이 없는 사람: ${id}`);
+    if (typeof id === 'string') seen.add(id);
+  });
 }
 
 /**

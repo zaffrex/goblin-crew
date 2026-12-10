@@ -26,8 +26,11 @@ function ready(): SceneState {
   return s;
 }
 
-const anim = (target: string, name: string, startle?: CharacterId[]): PlayEvent =>
-  startle ? { type: 'anim', target, name, startle } : { type: 'anim', target, name };
+const anim = (target: string, name: string, startle?: CharacterId[], flinch?: CharacterId[]): PlayEvent => {
+  const ev: PlayEvent = startle ? { type: 'anim', target, name, startle } : { type: 'anim', target, name };
+  if (flinch && ev.type === 'anim') ev.flinch = flinch;
+  return ev;
+};
 
 /** 대기열이 빌 때까지 돌린 틱 수. `each`는 틱마다 부른다(넣은 뒤 n번째 틱). */
 function run(s: SceneState, events: PlayEvent[], each?: (n: number) => void): number {
@@ -174,5 +177,46 @@ describe('곁 놀람 startle (#1440, scene.ts startleHops)', () => {
     s.queue.push(anim('alarm_clock', 'spring', ['ppik']));
     sceneTick(data, s);
     expect(s.hops.ppik).toBeUndefined();
+  });
+});
+
+describe('놀람 뒤 얼굴 flinch (#1440 안건 5, 대기열 빌 때까지 · 줄마다)', () => {
+  it('flinch에 적은 사람만 착지 칸부터 FLINCH_FACE 칸, 대기열이 빌 때까지 붙든다. 대기열 길이는 그대로다', () => {
+    const plain = run(ready(), [anim('alarm_clock', 'spring', ['jjuk', 'mukjik', 'ppik']), anim('keeper', 'swat_quick')]);
+    const s = ready();
+    const face: Partial<Record<CharacterId, number>> = {};
+    const lastFace: Partial<Record<CharacterId, number>> = {};
+    let queueEmptyAt: number | undefined;
+    const end = run(s, [anim('alarm_clock', 'spring', ['jjuk', 'mukjik', 'ppik'], ['jjuk', 'ppik']), anim('keeper', 'swat_quick')], (n) => {
+      for (const [id, name] of [['jjuk', 'common.zap'], ['ppik', 'common.shiver'], ['mukjik', 'common.zap']] as const) {
+        if (charEvent(s, id)?.name !== name) continue;
+        face[id] ??= n;
+        lastFace[id] = n;
+      }
+      if (s.current === null && s.queue.length === 0) queueEmptyAt ??= n;
+    });
+    expect(end).toBe(plain); // 그림만 바뀜, H5 +0
+    // 공중 + 놀란 칸 붙들기 뒤, 착지 칸 첫 틱부터 얼굴.
+    expect(face.jjuk).toBe(1 + AIR + STAY);
+    expect(face.ppik).toBe(1 + AIR + STAY);
+    expect(face.mukjik).toBeUndefined(); // startle만, flinch 아님
+    // 대기열이 빌 때까지 남는다(자명종 → 관리인 연출 내내).
+    expect(queueEmptyAt).toBeDefined();
+    expect(lastFace.jjuk).toBeGreaterThanOrEqual(queueEmptyAt! - 1);
+    expect(charEvent(s, 'jjuk')).toBeNull();
+    expect(charEvent(s, 'ppik')).toBeNull();
+  });
+
+  it('얼굴을 붙든 사람에게 자기 연출이 오면 바로 놓는다', () => {
+    const s = ready();
+    let seen = false;
+    run(s, [anim('alarm_clock', 'spring', ['jjuk'], ['jjuk']), anim('keeper', 'swat_quick'), anim('jjuk', 'common.wet')], (n) => {
+      if (n === 1 + AIR + STAY) expect(charEvent(s, 'jjuk')?.name).toBe('common.zap');
+      if (s.current?.ev.type === 'anim' && s.current.ev.target === 'jjuk') {
+        expect(charEvent(s, 'jjuk')?.name).toBe('common.wet');
+        seen = true;
+      }
+    });
+    expect(seen).toBe(true);
   });
 });

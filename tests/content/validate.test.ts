@@ -411,6 +411,19 @@ describe('validateScreen', () => {
     expect(codes(enter([{ anim: ['mukjik', 'common.stomp'], startle: ['jjuk'] }]))).toEqual(['show-startle']);
   });
 
+  it('checks show line flinch (#1440)', () => {
+    const enter = (show: unknown[]) => mutate((s) => (s.onEnter = show));
+    expect(enter([{ anim: ['magpie', 'ruffle'], startle: ['jjuk', 'ppik'], flinch: ['jjuk', 'ppik'] }]).errors).toEqual([]);
+    expect(enter([{ fx: ['dust', 'magpie'], startle: ['jjuk'], flinch: ['jjuk'] }]).errors).toEqual([]);
+    // startle만 있고 flinch가 없는 줄은 막지 않는다(선제 길처럼 일부러 뺌).
+    expect(enter([{ anim: ['magpie', 'ruffle'], startle: ['jjuk'] }]).errors).toEqual([]);
+    expect(codes(enter([{ anim: ['magpie', 'ruffle'], startle: ['jjuk'], flinch: [] }]))).toEqual(['schema']);
+    expect(codes(enter([{ anim: ['magpie', 'ruffle'], startle: ['jjuk'], flinch: ['ppik'] }]))).toEqual(['show-flinch']);
+    expect(codes(enter([{ anim: ['magpie', 'ruffle'], flinch: ['jjuk'] }]))).toEqual(['show-flinch']);
+    expect(codes(enter([{ anim: ['magpie', 'ruffle'], startle: ['mukjik'], flinch: ['mukjik'] }]))).toEqual(['show-flinch']);
+    expect(codes(enter([{ anim: ['magpie', 'ruffle'], startle: ['jjuk'], flinch: ['jjuk', 'jjuk'] }]))).toEqual(['show-flinch']);
+  });
+
   it('fallbacks may only change the gauge', () => {
     expect(codes(mutate((s) => (s.fallbacks.nest.stretch = { do: { set: { 'nest.key_taken': true } } })))).toEqual(['unknown-key']);
     expect(codes(mutate((s) => (s.fallbacks.moon = { look: {} })))).toEqual(['ref-target']);

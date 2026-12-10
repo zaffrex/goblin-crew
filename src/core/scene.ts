@@ -18,7 +18,7 @@ import { sourceCueMs, sourceFx, sourceTotalMs, type PropFxMeta } from './propFx'
 import { sayText, seenSayKey } from './sayText';
 import { cueMs, spriteBox, spriteCarry, spriteFacing, spriteFrame, spriteHit, spriteOpaqueAt, type Pose, type SpriteAnim, type SpriteMeta } from './sprite';
 import { approachFor, initialState, step } from './puzzle/step';
-import { GAUGE_MAX, HELD_TARGET_FALLBACK, PICKER, TURN_VERBS, hotspotPresent, type Action, type CharactersData, type PuzzleEvent, type PuzzleState, type ScreenData, type StepSource, type Verb } from './puzzle/types';
+import { FLINCH_FACE, GAUGE_MAX, HELD_TARGET_FALLBACK, PICKER, TURN_VERBS, hotspotPresent, type Action, type CharactersData, type PuzzleEvent, type PuzzleState, type ScreenData, type StepSource, type Verb } from './puzzle/types';
 import type { Point } from './viewport';
 import { clampToArea, createWalker, stepWalker, walkTo, type Facing, type Walker } from './walk';
 
@@ -122,6 +122,8 @@ export interface Hop {
   kind?: 'stomp' | 'eject' | 'jostle' | 'startle';
   /** `startle`: 착지 칸(`land`) 앞쪽에서 놀란 칸을 붙드는 틱 수. */
   stay?: number;
+  /** `startle` + 줄 `flinch`: 착지 칸부터 그릴 놀람 뒤 얼굴. 깡충이 끝나면 `held`로 넘겨 대기열이 빌 때(`settle`)까지 붙든다. */
+  face?: { name: string; ms: number };
   /** 깡충 동안 `step_up` 대신 그릴 시트 자세. 시트에 그 자세가 없으면 비워 둔다(→ `step_up`). */
   anim?: string;
   /** `eject`·`jostle`의 공중 칸 시각(ms, `anim` 안). */
@@ -1911,6 +1913,9 @@ function startleHops(data: SceneData, s: SceneState, ev: Extract<PlayEvent, { ty
     };
     const ms = frameStartMs(data, id, SURPRISE.name, SURPRISE.frame);
     if (ms !== null) Object.assign(hop, { anim: SURPRISE.name, airMs: ms });
+    const face = ev.flinch?.includes(id) ? FLINCH_FACE[id] : undefined;
+    const faceMs = face ? frameStartMs(data, id, face.name, face.frame) : null;
+    if (face && faceMs !== null) hop.face = { name: face.name, ms: faceMs };
     s.hops[id] = hop;
   }
 }
@@ -1967,6 +1972,8 @@ function tickHops(data: SceneData, s: SceneState): void {
     if (h.t >= h.crouch + h.air + h.land) {
       teleport(w, h.to);
       delete s.hops[c.id];
+      // 놀람 뒤 얼굴(#1440): 붙든 마지막 장과 같은 규칙으로 걷기·자기 연출·`settle`이 놓는다.
+      if (h.face) s.held[c.id] = h.face;
       if (h.after) {
         // ⑦ 내려서기(1-5-2절 그대로): 뜨는 틱에 판에서 빠지고, 바닥 점 쪽을 본다.
         const fromDrop = boardDrop(data, s, c.id);
@@ -2053,6 +2060,7 @@ function hopPose(h: Hop): { name: string; ms: number } | null {
   if (h.anim === undefined) return null;
   if (h.kind === 'stomp') return { name: h.anim, ms: h.t * TICK_MS };
   if (h.t < h.crouch + h.air + (h.stay ?? 0)) return { name: h.anim, ms: h.airMs ?? 0 };
+  if (h.face) return h.face;
   return h.kind === 'jostle' || h.kind === 'startle' ? { name: 'idle', ms: 0 } : null;
 }
 

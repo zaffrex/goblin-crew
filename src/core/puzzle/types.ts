@@ -19,9 +19,18 @@ export type Box = [number, number, number, number];
 
 /** 연출 한 줄(ADR-0065 5절 `show`). 상태를 바꾸지 않는다. */
 export type ShowItem =
-  | { anim: [target: string, name: string]; with?: true; startle?: CharacterId[] }
+  | { anim: [target: string, name: string]; with?: true; startle?: CharacterId[]; flinch?: CharacterId[] }
   | { say: [speaker: string, text: string | string[]] }
-  | { fx: [effect: string, target: string]; with?: true; startle?: CharacterId[] };
+  | { fx: [effect: string, target: string]; with?: true; startle?: CharacterId[]; flinch?: CharacterId[] };
+
+/**
+ * 놀람 뒤 얼굴(#1440 안건 5, Luna 표 12/10): show 줄 `flinch`에 적은 사람이 곁 놀람 착지 칸부터 대기열이 빌 때까지 붙드는 칸.
+ * 새 그림 0칸, 기존 칸 재사용. 즈시는 없음(`flinch`에 못 적는다). 엔진(`scene.ts`)과 검사(`validate`)가 같은 표를 읽는다.
+ */
+export const FLINCH_FACE: Partial<Record<CharacterId, { name: string; frame: number }>> = {
+  jjuk: { name: 'common.zap', frame: 2 },
+  ppik: { name: 'common.shiver', frame: 0 },
+};
 
 /**
  * 효과 위치 표시(ADR-0065 5절, #206). 규칙 `show` 안 이 자리에서 그 규칙 `do`의 이벤트(`item`·`place`·`gauge`)를 낸다.
@@ -281,9 +290,9 @@ export type PuzzleEvent =
   | { type: 'release'; char: CharacterId; from: string; to: string }
   /** 규칙 효과 `move`로 자리가 바뀜(시소 발사 등). 걷기가 아니라 순간 배치다. */
   | { type: 'place'; char: CharacterId; from: string; to: string; via?: string }
-  | { type: 'anim'; target: string; name: string; with?: true; startle?: CharacterId[] }
+  | { type: 'anim'; target: string; name: string; with?: true; startle?: CharacterId[]; flinch?: CharacterId[] }
   | { type: 'say'; speaker: string; text: string | string[] }
-  | { type: 'fx'; effect: string; target: string; with?: true; startle?: CharacterId[] }
+  | { type: 'fx'; effect: string; target: string; with?: true; startle?: CharacterId[]; flinch?: CharacterId[] }
   | { type: 'gauge'; delta: number; value: number }
   | { type: 'item'; op: 'give' | 'take'; item: string }
   | { type: 'faint'; to: Record<CharacterId, string> }
