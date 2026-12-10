@@ -24,8 +24,9 @@ describe('frames.ts 설계 show 줄 (#1440 ⓐ 맞대기)', () => {
     expect(r.lines).toContain('fx snap_text@gap');
     expect(r.lines).toContain('fx clatter_text@gap');
     expect(r.lines).toContain('anim gap.lean_fall');
-    // say 줄은 말풍선 끈 사진에서 안 보이는 게 맞아서 뺀다.
-    expect(r.lines.every((l) => l.startsWith('anim ') || l.startsWith('fx '))).toBe(true);
+    // say 줄은 말풍선 끈 사진에서 안 보이는 게 맞아서 뺀다. `flinch` 줄은 얼굴이 사진에 보여서 남는다
+    // (#1440: 화면 데이터에 `flinch`를 달면 이 줄이 생긴다).
+    expect(r.lines.every((l) => /^(anim|fx|flinch) /.test(l))).toBe(true);
   });
 
   it('빨래방 선제 길은 다른 규칙(gap_hook_keep)이고 열쇠 떨어짐 줄이 있다', () => {
