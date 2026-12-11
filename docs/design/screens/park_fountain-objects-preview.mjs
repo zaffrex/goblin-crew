@@ -399,11 +399,11 @@ for (const [name, k, at] of [['입구 대기', 'watch', GUEST_AT], ['재회 만�
   check(missing.length === 0, `화면 JSON의 재킷 P5 anim이 시트에 있다${missing.length ? `: 없음 ${missing.join(', ')}` : ''}`);
 }
 
-// ── 비둘기 (#526): 바닥 자리 `floor`가 맡는 물건. 화면 JSON은 fx가 아니라 anim으로 부른다.
+// ── 비둘기 (#526): 바닥 자리 `floor`와 핫스팟 `pigeons`(#838)가 맡는 물건. 화면 JSON은 fx가 아니라 anim으로 부른다.
 // S2(#802)에서 옛 `pigeons_up`(40px 퍼덕)은 지웠다. 나는 칸은 아래 S2 절이 본다.
 {
   const P = meta.objects.find((o) => o.key === 'pigeons');
-  check(Boolean(P) && P.ids.length === 1 && P.ids[0] === 'floor', '비둘기 물건은 바닥 자리 floor 하나만 맡는다(핫스팟이 아니라 클릭 대상 아님)');
+  check(Boolean(P) && P.ids.join() === 'floor,pigeons', '비둘기 물건은 바닥 자리 floor와 핫스팟 pigeons를 맡는다(#838부터 클릭 대상)');
   const turn = A['floor.pigeons_turn'];
   check(Boolean(turn) && !A['floor.pigeons_up'], '시트에 floor.pigeons_turn이 있고 옛 pigeons_up은 없다');
   const raw = JSON.stringify(screen);
