@@ -1,8 +1,8 @@
 // 물건 사슬 검사(ADR-1031 2절 C1·C2·C4(b)·C7). 실패 검사라 reportErrors에 들어간다.
 import { describe, expect, it } from 'vitest';
 import {
-  CHAIN_EXEMPT, CHAIN_TUTORIAL, NODE_WARN, PICK_MAX, chainErrors, chainShape, chainSummary, chainWarnings, checkScreen, formatReport, reportErrors,
-  type ChainShape,
+  CHAIN_EXEMPT, CHAIN_TUTORIAL, NODE_WARN, PICK_MAX, abilityShare, abilityWarnings, chainErrors, chainShape, chainSummary, chainWarnings, checkScreen,
+  formatReport, reportErrors, type ChainShape,
 } from './check';
 import type { RuleDef, ScreenData } from './types';
 
@@ -248,5 +248,33 @@ describe('chain shape warnings (ADR-1031 C6·C4(a)·nodes)', () => {
     s.hotspots.soap!.present = { flags: { 'soap.wet': true, 'soap.used': false } };
     rule(s, 'load_soap').when = { item: 'soap' };
     expect(chainShape(s).depths).toEqual([1, 0, 2, 1, 1, 2, 3]);
+  });
+});
+
+// M5 능력 비율 경고(ADR-0018 1절 M5). 경고라 reportErrors에 안 들어간다.
+describe('ability share warning (ADR-0018 M5)', () => {
+  it('counts ability verbs only over solution; the fixture is stretch 2 · stomp 1 · squeak 2 / 5', () => {
+    const s = generalScreen();
+    // `item` 두 번(넣기)은 분모에 안 센다.
+    expect(abilityShare(s)).toEqual({ uses: { stretch: 2, stomp: 1, squeak: 2 }, total: 5 });
+    const r = checkScreen(s);
+    expect(r.abilityWarnings).toEqual([]);
+    expect(formatReport(s, r)).toContain('  M5 능력 동사 stretch 2 · stomp 1 · squeak 2 / 5, 최대 40%');
+  });
+
+  it('exactly half passes (화면 2 v2 squeak 3/6), over half warns and stays out of reportErrors', () => {
+    const at = (uses: Partial<Record<'stretch' | 'stomp' | 'squeak', number>>) => {
+      const u = { stretch: 0, stomp: 0, squeak: 0, ...uses };
+      return { uses: u, total: u.stretch + u.stomp + u.squeak };
+    };
+    expect(abilityWarnings(at({ stretch: 2, stomp: 1, squeak: 3 }))).toEqual([]);
+    expect(abilityWarnings(at({ stretch: 1, stomp: 1, squeak: 3 }))).toEqual(['M5 squeak 3/5 = 60% > 50%']);
+    // ADR-0018 근거 줄의 예: 능력 2개 화면 stomp 2 + squeak 1 = 67%.
+    expect(abilityWarnings(at({ stomp: 2, squeak: 1 }))).toEqual(['M5 stomp 2/3 = 67% > 50%']);
+    expect(abilityWarnings(at({}))).toEqual([]);
+
+    // 경고는 실패가 아니다(ADR-0018 "CI 판정 구분").
+    const r = checkScreen(generalScreen());
+    expect(reportErrors({ ...r, abilityWarnings: ['M5 squeak 3/5 = 60% > 50%'] })).toEqual([]);
   });
 });

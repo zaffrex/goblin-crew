@@ -3,7 +3,7 @@
 
 import { explore, requiredAbilitiesBoth, type BfsHost, type ExploreResult, type PathStep } from './bfs';
 import { initialState, step } from './step';
-import type { Action, CharacterId, CharactersData, ChainKind, PuzzleState, RuleDef, ScreenData } from './types';
+import type { AbilityVerb, Action, CharacterId, CharactersData, ChainKind, PuzzleState, RuleDef, ScreenData } from './types';
 import { characterDef } from '../characters';
 import { PICKER, hotspotPresent } from './types';
 
@@ -60,6 +60,10 @@ export interface ScreenReport {
   shape: ChainShape;
   /** C6·C4(a)·node-count warnings (not CI failures, #1361). */
   chainWarnings: string[];
+  /** ADR-0018 M5 ability-verb counts over `solution` (report line). */
+  abilities: AbilityShare;
+  /** ADR-0018 M5 warning (not a CI failure): one ability over half of the ability verbs. */
+  abilityWarnings: string[];
   /** Hotspot `variants` rows that are never the first match in any reached state (failures). Empty when truncated. */
   variantErrors: string[];
 }
@@ -358,6 +362,43 @@ export function chainWarnings(screen: ScreenData, s: ChainShape, nodes: number):
   return out;
 }
 
+// --- M5 능력 비율 경고(ADR-0018 1절 M5, 결정 ab081f61. 실패 아님) ---
+
+const ABILITIES: readonly AbilityVerb[] = ['stretch', 'stomp', 'squeak'];
+/** M5 한 능력 상한 = 분자/분모(절반). 소수 비교를 피하려고 정수로 둔다. 경계(딱 절반)는 통과다. */
+export const ABILITY_SHARE_MAX: readonly [number, number] = [1, 2];
+
+export interface AbilityShare {
+  /** 능력별 `solution` 행동 수. */
+  uses: Record<AbilityVerb, number>;
+  /** 분모 = 능력 동사 수. `move`·`item`·`look`·`hand`는 안 센다(ADR-0018 M5). */
+  total: number;
+}
+
+/**
+ * M5 셈: 커밋된 `solution`의 동사를 그대로 센다. BFS 최단 경로가 아니라 `solution`이다(ADR-0018 1절, 규칙 순서에 안 흔들리게).
+ * 리플레이하지 않는다. `solution`이 막히면 `solutionProblems`가 이미 실패로 잡는다.
+ */
+export function abilityShare(screen: ScreenData): AbilityShare {
+  const uses = { stretch: 0, stomp: 0, squeak: 0 } as Record<AbilityVerb, number>;
+  for (const a of screen.solution ?? []) if ((ABILITIES as readonly string[]).includes(a.verb)) uses[a.verb as AbilityVerb]++;
+  return { uses, total: ABILITIES.reduce((n, v) => n + uses[v], 0) };
+}
+
+/** M5 경고: 한 능력이 능력 동사의 절반을 넘으면. 모든 화면(튜토리얼·`CHAIN_EXEMPT` 포함)에 건다. ADR-0018에 예외가 없다. */
+export function abilityWarnings(a: AbilityShare): string[] {
+  const [n, d] = ABILITY_SHARE_MAX;
+  return ABILITIES.filter((v) => a.uses[v] * d > a.total * n).map(
+    (v) => `M5 ${v} ${a.uses[v]}/${a.total} = ${Math.round((100 * a.uses[v]) / a.total)}% > ${Math.round((100 * n) / d)}%`,
+  );
+}
+
+export function formatAbilities(a: AbilityShare): string {
+  const top = Math.max(...ABILITIES.map((v) => a.uses[v]));
+  const pct = a.total > 0 ? Math.round((100 * top) / a.total) : 0;
+  return `  M5 능력 동사 ${ABILITIES.map((v) => `${v} ${a.uses[v]}`).join(' · ')} / ${a.total}, 최대 ${pct}%`;
+}
+
 export function formatShape(screen: ScreenData, s: ChainShape): string {
   const pct = s.clicks > 0 ? Math.round((100 * s.pickerClicks) / s.clicks) : 0;
   const exempt = CHAIN_EXEMPT.includes(screen.id) ? ' (CHAIN_EXEMPT: 경고 안 냄)' : '';
@@ -430,6 +471,7 @@ export function checkScreen(screen: ScreenData, characters?: CharactersData, max
   const req = requiredAbilitiesBoth(host, ['stretch', 'stomp', 'squeak'], maxStates);
   const chain = chainSummary(screen, characters);
   const shape = chainShape(screen, characters);
+  const abilities = abilityShare(screen);
   return {
     explore: full,
     damageWarnings: damageWarnings(full),
@@ -441,6 +483,8 @@ export function checkScreen(screen: ScreenData, characters?: CharactersData, max
     chainErrors: chainErrors(screen, chain),
     shape,
     chainWarnings: chainWarnings(screen, shape, full.stateCount),
+    abilities,
+    abilityWarnings: abilityWarnings(abilities),
     variantErrors: full.truncated ? [] : variantErrors(screen, flagSeen.values()),
   };
 }
@@ -464,6 +508,8 @@ export function formatReport(screen: ScreenData, r: ScreenReport): string {
   for (const p of r.chainErrors) lines.push(`  사슬: ${p}`);
   lines.push(formatShape(screen, r.shape));
   for (const w of r.chainWarnings) lines.push(`  경고(사슬 모양): ${w}`);
+  lines.push(formatAbilities(r.abilities));
+  for (const w of r.abilityWarnings) lines.push(`  경고(능력 비율): ${w}`);
   for (const p of r.variantErrors) lines.push(`  변형: ${p}`);
   return lines.join('\n');
 }
