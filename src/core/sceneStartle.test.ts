@@ -237,3 +237,19 @@ describe('놀람 뒤 얼굴 flinch (#1440 안건 5, 대기열 빌 때까지 · �
     expect(seen).toBe(true);
   });
 });
+
+describe('시작 연출(onEnter) 줄의 startle·flinch (#1440, #1470과 같은 길)', () => {
+  it('createScene이 onEnter anim·fx 줄의 startle·flinch를 이벤트에 그대로 넘긴다(안 단 줄에는 키가 없다)', () => {
+    const onEnter: ScreenData['onEnter'] = [
+      { anim: ['alarm_clock', 'spring'], startle: ['jjuk', 'ppik'], flinch: ['jjuk'] },
+      { fx: ['pan_text', 'bag'], with: true, startle: ['mukjik'] },
+      { anim: ['keeper', 'swat_quick'] },
+    ];
+    const s = createScene({ ...data, screen: { ...screen, onEnter } });
+    expect(s.queue.slice(0, 3)).toEqual([
+      { type: 'anim', target: 'alarm_clock', name: 'spring', startle: ['jjuk', 'ppik'], flinch: ['jjuk'] },
+      { type: 'fx', effect: 'pan_text', target: 'bag', with: true, startle: ['mukjik'] },
+      { type: 'anim', target: 'keeper', name: 'swat_quick' },
+    ]);
+  });
+});

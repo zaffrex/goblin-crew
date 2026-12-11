@@ -567,13 +567,13 @@ export function createScene(data: SceneData): SceneState {
   };
   // onEnter는 상태를 바꾸지 않는 연출이다(ADR-0065 5절). say 화자는 캐릭터 ID만 온다.
   for (const item of data.screen.onEnter ?? []) {
-    // `with` 묶음(ADR-0065 5절, #1470)은 `step` `showEvents`와 같은 모양으로 넘긴다(안 단 줄에는 키가 없다).
-    if ('anim' in item) {
-      const ev: PlayEvent = { type: 'anim', target: item.anim[0], name: item.anim[1] };
-      s.queue.push(item.with ? { ...ev, with: true } : ev);
-    } else if ('fx' in item) {
-      const ev: PlayEvent = { type: 'fx', effect: item.fx[0], target: item.fx[1] };
-      s.queue.push(item.with ? { ...ev, with: true } : ev);
+    // `with` 묶음(ADR-0065 5절, #1470)과 곁 놀람 `startle`·`flinch`(#1440)는 `step` `showEvents`와 같은 모양으로 넘긴다(안 단 줄에는 키가 없다).
+    if ('anim' in item || 'fx' in item) {
+      const ev: PlayEvent = 'anim' in item ? { type: 'anim', target: item.anim[0], name: item.anim[1] } : { type: 'fx', effect: item.fx[0], target: item.fx[1] };
+      if (item.with) ev.with = true;
+      if (item.startle) ev.startle = [...item.startle];
+      if (item.flinch) ev.flinch = [...item.flinch];
+      s.queue.push(ev);
     }
     else s.queue.push({ type: 'say', speaker: item.say[0], text: pickText(item.say[1], 1) });
   }
