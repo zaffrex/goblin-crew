@@ -78,6 +78,10 @@ describe('frames.ts 설계 show 줄 (#1440 ⓐ 맞대기)', () => {
       expect(lineShots(['anim magpie.snatch'], [span('anim magpie.snatch', 180, 413)], shots)).toEqual([{ files: ['f01.png'], ms: 233 }]);
       // 마지막 장 도중이면 다음 장이 없으니 한 장.
       expect(lineShots(['anim z.z'], [span('anim z.z', 330, null)], shots)).toEqual([{ files: ['f02.png'], ms: null }]);
+      // 창 안에 시작해 다음 장 전에 끝난 50ms 줄: 두 장을 달고 gone(뒤 장엔 없음, #1477 Luna 재리뷰 구멍).
+      expect(lineShots(['fx blink@gap'], [span('fx blink@gap', 120, 170)], shots)).toEqual([{ files: ['f00.png', 'f01.png'], ms: 50, gone: true }]);
+      // 다음 장 찍기 직전에 끝나도 gone이다(end = next.at).
+      expect(lineShots(['fx blink@gap'], [span('fx blink@gap', 120, 200)], shots)).toEqual([{ files: ['f00.png', 'f01.png'], ms: 80, gone: true }]);
       // 1틱 줄이 찍기 직전 틱에 돌았으면 그 장 하나(빨래방 gap.lean_fall).
       expect(lineShots(['anim gap.lean_fall'], [span('anim gap.lean_fall', 111, 128)], shots)).toEqual([{ files: ['f00.png'], ms: 17 }]);
     });
@@ -115,6 +119,20 @@ describe('frames.ts 설계 show 줄 (#1440 ⓐ 맞대기)', () => {
         '☐ `anim q.r` (찍기 끝난 뒤)',
       ]);
       expect(showLinesCell({ source: 'r', lines: ['anim a.b'] }, [{ files: ['f05.png', 'f06.png'], ms: 17 }])).toBe('r<br>☐ `anim a.b` ▶f05/f06 (1칸 줄, 끝 모습)');
+    });
+
+    it('표 칸: 두 장인데 뒤 장 전에 끝난 줄은 ⚠로 "앞 장에 없으면 사이로 지나감", 1칸 줄은 ⚠ 없이 (#1477 Luna 재리뷰)', () => {
+      const cell = showLinesCell({ source: 'r', lines: ['fx blink@x', 'anim hop.x', 'fx tick@x'] }, [
+        { files: ['f20.png', 'f21.png'], ms: 50, gone: true },
+        { files: ['f30.png', 'f31.png'], ms: 60, gone: true },
+        { files: ['f40.png', 'f41.png'], ms: 17, gone: true },
+      ]);
+      expect(cell.split('<br>')).toEqual([
+        'r',
+        '☐ `fx blink@x` ▶f20/f21 ⚠f21엔 없음(50ms 줄, f20에 없으면 사이로 지나감)',
+        '☐ `anim hop.x` ▶f30/f31 ⚠f31엔 끝 모습만(60ms 줄, f30에 없으면 사이로 지나감)',
+        '☐ `fx tick@x` ▶f40/f41 (1칸 줄)',
+      ]);
     });
 
     it('모음 ▶ 사진은 처음 보일 수 있는 한두 장과, 사이로 지나간 줄의 뒤 사진이다', () => {

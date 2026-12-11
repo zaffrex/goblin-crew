@@ -73,9 +73,15 @@ export const ONE_CELL_MS = 34;
  *   두 장을 단다(둘 중 하나에 처음 보인다). 확대해서 열 장이다. `ms`는 그 줄이 돈 시간(찍기 끝까지 돌았으면 null).
  * - `{ gap }`: 어느 사진에도 안 걸리고 사진 사이로 지나간 줄. 뒤 사진(`gap[1]`)에는 끝 모습만(anim) 있거나 아무것도 없다(fx).
  * - `'after'`: 찍기가 끝난 뒤 시작. `'none'`: 브라우저에서 그 줄이 안 돎.
+ *   두 장인데 다음 사진 찍기 전(`end <= next.at`)에 끝난 줄은 `gone`을 단다. 앞 장에 없으면 뒤 장에도 없어서(anim은 끝 모습만)
+ *   사이로 지나간 줄이다(#1477 Luna 재리뷰 "35~60ms 줄이 두 장 다에서 빠질 수 있다").
  * 같은 글의 줄이 여럿이면 순서대로 짝짓는다. 설계 줄의 ` +with`는 떼고 맞댄다.
  */
-export type LineShot = { files: [string] | [string, string]; ms: number | null } | { gap: [string | null, string]; ms: number } | 'after' | 'none';
+export type LineShot =
+  | { files: [string] | [string, string]; ms: number | null; gone?: true }
+  | { gap: [string | null, string]; ms: number }
+  | 'after'
+  | 'none';
 
 export function lineShots(lines: string[], plays: PlaySpan[], shots: ShotAt[]): LineShot[] {
   const used = new Set<number>();
@@ -94,7 +100,8 @@ export function lineShots(lines: string[], plays: PlaySpan[], shots: ShotAt[]): 
     if (sh.at < end) {
       const next = shots[j + 1];
       // 찍기 직전 틱까지 이미 시작했으면 그 사진에 있다. 아니면 이 사진과 다음 사진 중 하나에 처음 보인다.
-      return { files: p.from <= sh.at || !next ? [sh.file] : [sh.file, next.file], ms };
+      if (p.from <= sh.at || !next) return { files: [sh.file], ms };
+      return end <= next.at ? { files: [sh.file, next.file], ms, gone: true } : { files: [sh.file, next.file], ms };
     }
     return { gap: [shots[j - 1]?.file ?? null, shots[j]!.file], ms: ms! };
   });
@@ -107,8 +114,11 @@ function shotNote(line: string, h: LineShot): string {
   if (h === 'after') return ' (찍기 끝난 뒤)';
   const fx = line.startsWith('fx ');
   if ('files' in h) {
+    const [a, b] = h.files.map(short);
     const one = h.ms !== null && h.ms <= ONE_CELL_MS ? ` (1칸 줄${fx ? '' : ', 끝 모습'})` : '';
-    return ` ▶${h.files.map(short).join('/')}${one}`;
+    // 두 장인데 뒤 장 전에 끝난 줄: 앞 장에 없으면 사이로 지나간 것이다. 1칸 줄은 원래 그래서 ⚠를 안 단다.
+    const gone = h.gone && !one ? ` ⚠${b}엔 ${fx ? '없음' : '끝 모습만'}(${h.ms}ms 줄, ${a}에 없으면 사이로 지나감)` : '';
+    return ` ▶${[a, b].filter(Boolean).join('/')}${one}${gone}`;
   }
   const [a, b] = h.gap.map((f) => short(f ?? 'before')) as [string, string];
   // 원래 1칸인 줄은 사이로 지나가는 게 정상이라 ⚠를 안 단다. ⚠는 그보다 긴데 빠진 줄에만.
