@@ -45,7 +45,7 @@ export const BAG_LEGEND = { t: C.tan, W: C.white, c: C.cotton, l: C.woodL, d: C.
 export const BAG_BENCH_AT = [388, 164];
 /** N3 바닥(설계 G4: 상자 아래 끝 y 201 이상). 몸 아래 끝 200 + 외곽선 201. 가로는 N1과 같은 x라 "그대로 떨어졌다". */
 export const BAG_FLOOR_AT = [388, 188];
-/** N2 떨어지는 중: N1과 N3 사이 가운데(위 끝 176). 오른쪽으로 1px 밀리고 기운다. 떨어짐 24px = 한 칸(설계 G3 "21px/칸 안"은 첫 셈, 그림은 24). */
+/** N2 떨어지는 중: N1과 N3 사이 가운데(위 끝 176). 오른쪽으로 1px 밀리고 기운다. 칸 사이 떨어짐 12px씩(N1 → N2 → N3 합 24px)이라 설계 G3 "21px/칸 안"을 지킨다. */
 export const BAG_FALL_AT = [389, 176];
 /** N4 터짐 상자(16×9). 가운데 x 394 = N3 가운데. 아래 끝 201 = N3과 같다. */
 export const BAG_BURST_AT = [386, 193];

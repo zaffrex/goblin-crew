@@ -3,7 +3,7 @@
 // 캐릭터는 안 그린다(부리 점 (201, 170)은 설계 1-2절 6번 실측값).
 // 실행: node docs/design/screens/park_fountain-wind-preview.mjs
 // 출력(같은 폴더): park_fountain-wind-4x.png  순서: N8 기둥 칸 0 | N9 기둥 칸 1 | N7 꼭대기 부스러기(기둥 뒤)
-// 검사(어기면 종료 코드 1): 기둥 자리(x 195~208, 위 끝이 N7 높이), 재킷 상자와 안 겹침, 색 white·lint만,
+// 검사(어기면 종료 코드 1): 기둥 자리(x 194~207, 위 끝이 N7 높이), anchor x = 폭의 반(좌우 뒤집어도 같은 자리), 재킷 상자와 안 겹침, 색 white·lint만,
 //   실제 뒤 배경·빨래방 띠 네 개(prop-fx 검사와 같은 셈) 위 명도 차, 곧은 줄 길이(장대처럼 안 읽힘),
 //   N7이 돌우산 경사 바로 위(하늘 위에만 찍힘, 아래 줄이 돔에 닿음), 재킷 왼쪽 밖, 하늘·돔·ズッシー 머리 위 명도 차.
 
@@ -60,13 +60,14 @@ const share = (vals, ref) => vals.filter((v) => Math.abs(v - ref) >= 30).length 
 const ox = BEAK[0] - WIND_COLUMN_ANCHOR[0], oy = BEAK[1] - WIND_COLUMN_ANCHOR[1];
 const frames = [0, 1].map((k) => drawWindColumn(k));
 check(WIND_COLUMN_FX.pin === 'source' && WIND_COLUMN_FX.ms.join() === '100,260' && !WIND_COLUMN_FX.loop, `wind_column 메타 pin source · ms 100·260(가로 wind와 같음, H5 +0) · loop 없음`);
+check(WIND_COLUMN_ANCHOR[0] * 2 === WIND_COLUMN.w, `anchor x ${WIND_COLUMN_ANCHOR[0]} = 폭 ${WIND_COLUMN.w}의 반 (왼쪽 보기 w − ax = ${WIND_COLUMN.w - WIND_COLUMN_ANCHOR[0]}, 같은 자리)`);
 check(oy + WIND_COLUMN.h - 1 === BEAK[1], `기둥 아래 끝 y ${oy + WIND_COLUMN.h - 1} = 부리 ${BEAK[1]}`);
 const BANDS = { dusk: Y[C.dusk], cotton: Y[C.cotton], plum: Y[C.plum], woodL: Y[C.woodL] };
 frames.forEach((f, k) => {
   const px = pixels(f);
   const xs = px.map(([x]) => x + ox), ys = px.map(([, y]) => y + oy);
   const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
-  check(x0 >= 194 && x1 <= 209, `N${8 + k} 가로 ${x0}~${x1} (설계 약 195~207)`);
+  check(x0 >= 194 && x1 <= 209, `N${8 + k} 가로 ${x0}~${x1} (설계 약 195~207, 부리 가운데 194~207)`);
   check(y0 >= TOP_CRUMBS_AT[1] && y0 <= TOP_CRUMBS_AT[1] + TOP_CRUMBS.h, `N${8 + k} 위 끝 y ${y0}가 N7 높이(${TOP_CRUMBS_AT[1]}~${TOP_CRUMBS_AT[1] + TOP_CRUMBS.h - 1}) 안 · 높이 ${y1 - y0 + 1}px (설계 약 128)`);
   const inJacket = px.filter(([x, y]) => x + ox >= JACKET_BOX[0] && x + ox < JACKET_BOX[0] + JACKET_BOX[2] && y + oy >= JACKET_BOX[1] && y + oy < JACKET_BOX[1] + JACKET_BOX[3]).length;
   check(inJacket === 0, `N${8 + k} 재킷 상자 안 픽셀 ${inJacket} = 0`);
