@@ -210,7 +210,7 @@ function initialState(screen: ScreenData): PuzzleState;
   - 놀람 뒤 얼굴: 칸은 `types.ts` `FLINCH_FACE` 한 곳(쭉이 `common.zap` 칸 2, 삑이 `common.shiver` 칸 1, 묵직이 없음). 새 그림 칸 0. 놓는 때는 붙든 마지막 장(#189)과 같다: 그 사람 걷기·자기 연출, 기절, 대기열이 빌 때.
   - 줄마다 적는다. 같은 물건이라도 이긴 길(선제 길)에는 `flinch`를 안 단다. `startle`만 있고 `flinch`가 없는 줄은 막지 않는다(일부러 뺀 줄과 못 가른다). 빼먹음은 화면 데이터 PR 본문 표(`startle` 줄 | `flinch` 누구 | 다음 대사 맞나)로 리뷰에서 본다.
   - 쓸 수 있는 곳(`validate.ts`, 오류 코드 `show-startle`·`show-flinch`): `startle`은 `anim`·`fx` 줄에만, 대상이 **물건**인 줄에만(캐릭터·`self`·`@자리` 금지), 캐릭터 ID 1개 이상·겹침 금지. `flinch`는 같은 줄 `startle` 안의 사람만, `FLINCH_FACE`에 칸이 있는 사람만, 겹침 금지.
-  - 어느 줄에 다는지(큰 웃음 자리 수 등)는 이 절이 아니라 ADR-0761과 회고 #4 결론을 따른다. **[회고 #4 결론 뒤 채움]**
+  - 어느 줄에 다는지는 이 절이 아니라 ADR-0761과 회고 #4 결론(#1440, 2026-12-11)을 따른다. 그 결론: `startle`은 눈을 반전 쪽으로 끄는 화살표이고 웃긴 칸으로 세지 않는다(B'). 빨래방·까치 둥지는 큰 웃음 1자리에만 단다(안건 5 ②). `flinch`는 반전 때문에 하려던 일이나 가진 것을 잃은 **당한 사람**이 있는 줄에만 달고, 없으면 해당 없음이다. 그 줄에서 곁 사람에게 같이 단 `flinch`(빨래방 삑이 `shiver`)는 막지 않지만, 웃음 셈에서는 당한 사람 얼굴로 세지 않는다(Luna #1440 12/11).
 
 **힌트 ② 카운터**(ADR-0018 F3): UI가 `source`와 `target`으로 센다. `hotspotFallback`이 같은 `target`에서 2번이면 그 대상의 `hintAbility`로 힌트 대사. `characterFallback`(공통 반응, 예: `look`)은 세지 않는다(#66 5절). 코어는 카운터를 모른다.
 
@@ -299,7 +299,7 @@ function initialState(screen: ScreenData): PuzzleState;
   - (d) 얼굴을 사람 표로 늘 붙이기(㉮): 선제 길(이긴 쪽)에도 붙는다.
   - (e) "`startle`만 있고 `flinch` 없음" 경고: 빨래방 `gap_hook_keep`처럼 일부러 뺀 줄에서 헛경고(1/2)라 안 넣었다.
 - **리스크**: 얼굴이 2~3초 멈춰 있으면 원래 지나가는 칸(삑이 `shiver` 칸 1)이 정지해 보일 수 있다. 연출이 긴 화면이면 얼굴이 오래 남는다. 코어 PR 사진(D1 + M3)과 화면 데이터 PR 사진에서 본다. 대기열이 먼저 비면 놀람이 끝날 때까지 busy라 입력 잠김이 남은 틱만큼 는다(지금 두 화면 데이터는 +0).
-- **구현**: 코어 PR 하나(`types.ts` `ShowItem`·`PuzzleEvent`·`FLINCH_FACE`, `step.ts` 이벤트로 넘기기, `scene.ts` `startleHops`·`cutStartle`·`onEnter` 넘기기, `validate.ts` `show-startle`·`show-flinch`, 재생 도구 `playingLines` `flinch` 줄, 테스트 `src/core/sceneStartle.test.ts`·`tests/content/validate.test.ts`·`tests/art/adr0761-timing.test.ts`). **[회고 #4 결론 뒤: 두 화면 데이터 같은 PR 여부]**
+- **구현**: 코어 PR 하나(`types.ts` `ShowItem`·`PuzzleEvent`·`FLINCH_FACE`, `step.ts` 이벤트로 넘기기, `scene.ts` `startleHops`·`cutStartle`·`onEnter` 넘기기, `validate.ts` `show-startle`·`show-flinch`, 재생 도구 `playingLines` `flinch` 줄, 테스트 `src/core/sceneStartle.test.ts`·`tests/content/validate.test.ts`·`tests/art/adr0761-timing.test.ts`). 두 화면 데이터(빨래방 `gap_hook`·`gap_hook_keep` `カシャン`, 까치 둥지 `fly_down`)도 같은 PR에 넣는다(회고 #4 안건 5 ②). 시간 테스트와 사진 리뷰를 한 번에 끝내려는 것이다.
 
 ### 개정 기록: 2026-11-22 `approach.from` 지금 선 자리별 예외 (#688)
 - **문제**: 화면 1 둥지의 `approach`는 `{ "default": "floor", "squeak": "stay" }`다. 그래서 시소 끝에 선 쭉이가 둥지에 `stretch`를 쓰면 판에서 뛰어내려 장대 밑 바닥으로 걸어간 뒤 뻗는다. 플레이어가 맞춰 둔 셋업(시소 위 쭉이)이 풀리고, 높이 단서 줄이 시소와 이어지지 않는다(#603 5·7·8회차 세 번, 8회차 Mia "`飛べたら`가 누가 어떻게 날아오른다는 건지 모르겠다"). `approach`는 대상과 동사로만 정해져서 "어디에 선 사람이냐"를 쓸 방법이 없다.
