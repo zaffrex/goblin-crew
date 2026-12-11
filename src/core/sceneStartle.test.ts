@@ -207,6 +207,20 @@ describe('놀람 뒤 얼굴 flinch (#1440 안건 5, 대기열 빌 때까지 · �
     expect(charEvent(s, 'ppik')).toBeNull();
   });
 
+  it('flinch: []는 키가 없는 줄과 같다: 얼굴 칸 없음, 대기열 길이 그대로다', () => {
+    const plain = run(ready(), [anim('alarm_clock', 'spring', ['jjuk', 'ppik'])]);
+    const s = ready();
+    let faces = 0;
+    const end = run(s, [anim('alarm_clock', 'spring', ['jjuk', 'ppik'], [])], () => {
+      for (const id of ['jjuk', 'ppik', 'mukjik'] as const) {
+        const name = charEvent(s, id)?.name;
+        if (name === 'common.zap' || name === 'common.shiver') faces++;
+      }
+    });
+    expect(end).toBe(plain);
+    expect(faces).toBe(0);
+  });
+
   it('재생 도구 훅: 얼굴이 처음 보이는 틱부터 `flinch <사람>` 한 줄, 깡충 → 붙듦으로 넘어가도 같은 키다', () => {
     const s = ready();
     const first: Record<string, number> = {};
