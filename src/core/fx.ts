@@ -61,6 +61,7 @@ export const FX_STYLE: Readonly<Record<string, { color: FxColor; height: number 
   beep_text: { color: 'lint', height: 6 },
   snap_text: { color: 'yelL', height: 8 },
   clatter_text: { color: 'white', height: 8 },
+  pan_text: { color: 'yelL', height: 10 },
 };
 
 /**

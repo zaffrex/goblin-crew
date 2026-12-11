@@ -1,7 +1,7 @@
 // 화면 2 `park_fountain` v2 빵 봉지 칸 미리보기·검사 (#802, 설계 park_fountain-v2.md 6절 N1~N4·N6). 원본: art/scenes/park_fountain.bag.mjs
 // 완성 배경(public/scenes/park_fountain-bg.png) 위 벤치 둘레를 잘라 칸마다 4배로 늘어놓는다. 캐릭터는 안 그린다(자리 숫자로만 본다).
 // 실행: node docs/design/screens/park_fountain-bag-preview.mjs
-// 출력(같은 폴더): park_fountain-bag-4x.png  순서: N1 등받이 | N2 떨어지는 중 | N3 바닥 | N4 터짐 | N6 부스러기(바닥)
+// 출력(같은 폴더): park_fountain-bag-4x.png  순서: N1 등받이 | N2 떨어지는 중 | N3 바닥 | N4 터짐 | N6 부스러기(바닥) | N4 + N5 パン！ 시작 | 끝
 // 검사(어기면 종료 코드 1): 설계 G4 자리(N1 x 388~400·등받이에 걸침, N3 아래 끝 ≥ 201), 신문·ズッシー 머리·プピ 머리와 띄움,
 //   봉지 주색 tan과 뒤 배경(울타리·벤치·흙)의 명도 차 ≥ 30, 신문 색(white·lint·cotton)과 주색이 다름, N2가 N1과 N3 사이,
 //   N6가 carry 상한(20×20) 안, `パン！` 고정 점이 N3 위 끝 가운데.
@@ -19,6 +19,7 @@ import {
   bagOnBench, bagOnFloor, bagFalling, bagBurst, crumbsOnFloor,
 } from '../../../art/scenes/park_fountain.bag.mjs';
 import { CARRY_MAX } from '../../../art/scene-build.mjs';
+import { buildFxText } from '../../../art/ui/fx-text-build.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(HERE, '../../..');
@@ -119,10 +120,23 @@ check(paper >= 2 && bread >= 8, `N6 종이 조각(tan) ${paper} ≥ 2 · 빵(yel
 // ── パン！ 고정 점
 check(PAN_TEXT_SPOT.x === b3o.x + BAG.w / 2 && PAN_TEXT_SPOT.y === BAG_FLOOR_AT[1], `パン！ 고정 점 (${PAN_TEXT_SPOT.x}, ${PAN_TEXT_SPOT.y}) = N3 위 끝 가운데`);
 
+// ── N5 `パン！` 글자 칸(시트 원본 art/ui/fx-text.mjs `pan_text`)을 고정 점에 놓은 자리
+// src/core/fxText.ts `fxTextAt`과 같은 셈: 칸 아래 끝 = at.y − TEXT_LIFT(4) − floor(t / 6), x = at.x − floor(w/2). 시작 칸(t 0)과 끝 칸(t 29)을 본다.
+const TEXT_LIFT = 4, RISE_EVERY = 6, FX_LAST = 29;
+const pan = buildFxText().items.find((it) => it.name === 'pan_text').img;
+const panAt = (t) => ({ x: PAN_TEXT_SPOT.x - Math.floor(pan.w / 2), y: PAN_TEXT_SPOT.y - TEXT_LIFT - Math.floor(t / RISE_EVERY) - pan.h });
+const p0 = panAt(0), pEnd = panAt(FX_LAST);
+check(pan.h === 12, `パン！ 칸 ${pan.w}×${pan.h} (10px 글자 + 외곽선 2)`);
+check(b4.y - (p0.y + pan.h) <= 12, `パン！ 시작 칸 아래 끝 ${p0.y + pan.h - 1}과 N4 살 위 끝 ${b4.y} 사이 ${b4.y - (p0.y + pan.h)}px ≤ 12 (터진 자리에서 뜬 소리로 읽힘)`);
+check(p0.x <= b4body.x && p0.x + pan.w - 1 >= b4body.x1, `パン！ 가로 ${p0.x}~${p0.x + pan.w - 1}가 N4 몸 ${b4body.x}~${b4body.x1}을 덮음(소리 낸 물건 바로 위)`);
+check(pEnd.y >= 150, `パン！ 끝 칸(t ${FX_LAST}) 위 끝 ${pEnd.y} ≥ 150 (미리보기 크롭 안)`);
+const withPan = (t) => (s) => { bagBurst(s); const at = panAt(t); s.blit(pan, at.x, at.y); };
+
 // ── 미리보기 PNG
 const CROP = { x: 346, y: 150, w: 72, h: 56 };
 const SCALE = 4, GAP = 2;
-const panels = [bagOnBench, bagFalling, bagOnFloor, bagBurst, crumbsOnFloor];
+// 마지막 둘: N4 + パン！ 시작 칸(t 0) | 끝 칸(t 29)
+const panels = [bagOnBench, bagFalling, bagOnFloor, bagBurst, crumbsOnFloor, withPan(0), withPan(FX_LAST)];
 const out = new Image(panels.length * (CROP.w + GAP) - GAP, CROP.h, C.ink);
 panels.forEach((draw, i) => {
   const s = new Image(480, 270); s.blit(bg, 0, 0); draw(s);
