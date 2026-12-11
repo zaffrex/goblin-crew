@@ -10,14 +10,17 @@ import type { FrameCase } from './cases/types.ts';
 export interface CaseShowLines {
   /** 맞은 반응: 규칙 ID(`rule:<id>`), 폴백·걷기는 `step` source 그대로. 행동 없는 사례는 `onEnter`. */
   source: string;
-  /** 그림 줄. `anim <대상>.<이름>` / `fx <효과>@<대상>`, 같은 틱 시작이면 뒤에 ` +with`. */
+  /**
+   * 그림 줄. `anim <대상>.<이름>` / `fx <효과>@<대상>`, 같은 틱 시작이면 뒤에 ` +with`.
+   * 그 줄에 `flinch`가 있으면 바로 뒤에 사람마다 `flinch <사람>`(놀람 뒤 얼굴이 처음 보이는 때, 줄 시작 약 0.45초 뒤, #1440).
+   */
   lines: string[];
 }
 
-function lineOf(e: PuzzleEvent): string | null {
-  if (e.type === 'anim') return `anim ${e.target}.${e.name}${e.with ? ' +with' : ''}`;
-  if (e.type === 'fx') return `fx ${e.effect}@${e.target}${e.with ? ' +with' : ''}`;
-  return null;
+function linesOf(e: PuzzleEvent): string[] {
+  if (e.type !== 'anim' && e.type !== 'fx') return [];
+  const head = e.type === 'anim' ? `anim ${e.target}.${e.name}` : `fx ${e.effect}@${e.target}`;
+  return [`${head}${e.with ? ' +with' : ''}`, ...(e.flinch ?? []).map((id) => `flinch ${id}`)];
 }
 
 /**
@@ -27,8 +30,8 @@ function lineOf(e: PuzzleEvent): string | null {
 export function caseShowLines(screen: ScreenData, characters: CharactersData, c: FrameCase): CaseShowLines {
   if (!c.action) {
     const lines = (screen.onEnter ?? []).flatMap((item) => {
-      if ('anim' in item) return [lineOf({ type: 'anim', target: item.anim[0], name: item.anim[1], ...(item.with ? { with: true as const } : {}) })!];
-      if ('fx' in item) return [lineOf({ type: 'fx', effect: item.fx[0], target: item.fx[1], ...(item.with ? { with: true as const } : {}) })!];
+      if ('anim' in item) return linesOf({ type: 'anim', target: item.anim[0], name: item.anim[1], ...(item.with ? { with: true as const } : {}) });
+      if ('fx' in item) return linesOf({ type: 'fx', effect: item.fx[0], target: item.fx[1], ...(item.with ? { with: true as const } : {}) });
       return [];
     });
     return { source: 'onEnter', lines };
@@ -37,7 +40,7 @@ export function caseShowLines(screen: ScreenData, characters: CharactersData, c:
   for (const a of c.pre ?? []) s = step(screen, s, a, characters).state;
   const r = step(screen, s, c.action, characters);
   const source = r.source === 'rule' ? `rule:${r.ruleId}` : r.source;
-  return { source, lines: r.events.map(lineOf).filter((l): l is string => l !== null) };
+  return { source, lines: r.events.flatMap(linesOf) };
 }
 
 /** 브라우저에서 잰 그림 줄 하나(`__gcPlaying` 훅을 rAF마다 본 것). 시각은 페이지 `performance.now()` ms. */
