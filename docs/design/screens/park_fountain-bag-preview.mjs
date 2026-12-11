@@ -99,7 +99,7 @@ const b2 = bboxOf(layer(bagFalling));
 const b2body = bboxOf(bodyOf(layer(bagFalling), [C.ink, C.lint]));
 check(b2body.y > b1.y && b2body.y < BAG_FLOOR_AT[1], `N2 몸 위 끝 ${b2body.y}가 N1(${b1.y})과 N3(${BAG_FLOOR_AT[1]}) 사이`);
 check(b2.x >= 380 && b2.x1 <= 404, `N2 상자 x ${b2.x}~${b2.x1} 벤치 오른쪽 안(380~404)`);
-check(BAG_FALL_AT[1] - BAG_BENCH_AT[1] <= 24 && BAG_FLOOR_AT[1] - BAG_FALL_AT[1] <= 24, `칸 사이 낙하 ${BAG_FALL_AT[1] - BAG_BENCH_AT[1]}·${BAG_FLOOR_AT[1] - BAG_FALL_AT[1]}px ≤ 24`);
+check(BAG_FALL_AT[1] - BAG_BENCH_AT[1] <= 21 && BAG_FLOOR_AT[1] - BAG_FALL_AT[1] <= 21, `칸 사이 낙하 ${BAG_FALL_AT[1] - BAG_BENCH_AT[1]}·${BAG_FLOOR_AT[1] - BAG_FALL_AT[1]}px ≤ 21 (설계 G3 "21px/칸 안")`);
 
 // ── N4 터짐
 const b4 = bboxOf(layer(bagBurst));
