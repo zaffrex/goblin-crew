@@ -394,6 +394,36 @@ describe('validateScreen', () => {
     expect(codes(after)).toEqual(['show-with']);
   });
 
+  it('checks show line startle (#1440)', () => {
+    const enter = (show: unknown[]) => mutate((s) => (s.onEnter = show));
+    expect(enter([{ anim: ['magpie', 'ruffle'], startle: ['jjuk', 'mukjik'] }]).errors).toEqual([]);
+    expect(enter([{ anim: ['magpie', 'ruffle'] }, { anim: ['nest', 'shake'], with: true, startle: ['ppik'] }]).errors).toEqual([]);
+
+    expect(codes(enter([{ anim: ['magpie', 'ruffle'], startle: [] }]))).toEqual(['schema']);
+    expect(codes(enter([{ anim: ['magpie', 'ruffle'], startle: 'jjuk' }]))).toEqual(['schema']);
+    expect(codes(enter([{ anim: ['magpie', 'ruffle'], startle: ['moon'] }]))).toEqual(['show-startle']);
+    expect(codes(enter([{ anim: ['magpie', 'ruffle'], startle: ['jjuk', 'jjuk'] }]))).toEqual(['show-startle']);
+    expect(codes(enter([{ say: ['ppik', 'magpie_nest.enter'], startle: ['jjuk'] }]))).toEqual(['show-startle']);
+    // 물건 대상 fx 줄에는 단다(소리 글자에 놀람, #1440 Luna 12/9 선제 길 순서). 캐릭터 대상 fx는 안 된다.
+    expect(enter([{ fx: ['dust', 'magpie'], startle: ['jjuk'] }]).errors).toEqual([]);
+    expect(codes(enter([{ fx: ['dust', 'mukjik'], startle: ['jjuk'] }]))).toEqual(['show-startle']);
+    // 캐릭터 연출 줄에는 못 단다(그 사람 연출이 놀람 자세에 덮인다).
+    expect(codes(enter([{ anim: ['mukjik', 'common.stomp'], startle: ['jjuk'] }]))).toEqual(['show-startle']);
+  });
+
+  it('checks show line flinch (#1440)', () => {
+    const enter = (show: unknown[]) => mutate((s) => (s.onEnter = show));
+    expect(enter([{ anim: ['magpie', 'ruffle'], startle: ['jjuk', 'ppik'], flinch: ['jjuk', 'ppik'] }]).errors).toEqual([]);
+    expect(enter([{ fx: ['dust', 'magpie'], startle: ['jjuk'], flinch: ['jjuk'] }]).errors).toEqual([]);
+    // startle만 있고 flinch가 없는 줄은 막지 않는다(선제 길처럼 일부러 뺌).
+    expect(enter([{ anim: ['magpie', 'ruffle'], startle: ['jjuk'] }]).errors).toEqual([]);
+    expect(codes(enter([{ anim: ['magpie', 'ruffle'], startle: ['jjuk'], flinch: [] }]))).toEqual(['schema']);
+    expect(codes(enter([{ anim: ['magpie', 'ruffle'], startle: ['jjuk'], flinch: ['ppik'] }]))).toEqual(['show-flinch']);
+    expect(codes(enter([{ anim: ['magpie', 'ruffle'], flinch: ['jjuk'] }]))).toEqual(['show-flinch']);
+    expect(codes(enter([{ anim: ['magpie', 'ruffle'], startle: ['mukjik'], flinch: ['mukjik'] }]))).toEqual(['show-flinch']);
+    expect(codes(enter([{ anim: ['magpie', 'ruffle'], startle: ['jjuk'], flinch: ['jjuk', 'jjuk'] }]))).toEqual(['show-flinch']);
+  });
+
   it('fallbacks may only change the gauge', () => {
     expect(codes(mutate((s) => (s.fallbacks.nest.stretch = { do: { set: { 'nest.key_taken': true } } })))).toEqual(['unknown-key']);
     expect(codes(mutate((s) => (s.fallbacks.moon = { look: {} })))).toEqual(['ref-target']);

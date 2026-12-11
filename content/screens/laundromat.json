@@ -453,7 +453,7 @@
         { "anim": ["magpie", "peek"] },
         { "anim": ["magpie", "snatch"] },
         { "anim": ["gap", "lean_fall"] },
-        { "fx": ["clatter_text", "gap"] },
+        { "fx": ["clatter_text", "gap"], "startle": ["jjuk", "mukjik", "ppik"], "flinch": ["jjuk", "ppik"] },
         { "say": ["jjuk", "laundromat.gap_hook_steal"] },
         { "anim": ["magpie", "fly_basket"] }
       ],
@@ -475,7 +475,7 @@
         { "say": ["jjuk", "laundromat.gap_hook"] },
         { "anim": ["gap", "lean_fall"] },
         { "anim": ["gap", "key_fall"] },
-        { "fx": ["clatter_text", "gap"] }
+        { "fx": ["clatter_text", "gap"], "startle": ["jjuk", "mukjik", "ppik"] }
       ],
       "note": "R4_keep(선제 순서). 까치가 이미 100엔을 물어 안 온다. 열쇠는 자기 떨어짐 anim(object key)으로 벽 밑 바닥에"
     },

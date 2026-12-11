@@ -162,14 +162,25 @@ function showEvents(show: readonly RuleShowItem[] | undefined, s: PuzzleState, a
     if (isDoHere(item)) continue;
     if ('anim' in item) {
       const target = resolveWho(item.anim[0], s, actor);
-      if (target !== undefined) out.push(item.with ? { type: 'anim', target, name: item.anim[1], with: true } : { type: 'anim', target, name: item.anim[1] });
+      if (target !== undefined) {
+        const ev: PuzzleEvent = item.with ? { type: 'anim', target, name: item.anim[1], with: true } : { type: 'anim', target, name: item.anim[1] };
+        // 곁 놀람(#1440): UI 연출이라 상태·BFS는 안 읽는다. 이벤트에 그대로 넘긴다.
+        if (item.startle && ev.type === 'anim') ev.startle = [...item.startle];
+        if (item.flinch && ev.type === 'anim') ev.flinch = [...item.flinch];
+        out.push(ev);
+      }
     } else if ('say' in item) {
       const speaker = resolveWho(item.say[0], s, actor);
       const text = item.say[1];
       if (speaker !== undefined) out.push({ type: 'say', speaker, text: Array.isArray(text) ? [...text] : text });
     } else {
       const target = resolveWho(item.fx[1], s, actor);
-      if (target !== undefined) out.push(item.with ? { type: 'fx', effect: item.fx[0], target, with: true } : { type: 'fx', effect: item.fx[0], target });
+      if (target !== undefined) {
+        const ev: PuzzleEvent = item.with ? { type: 'fx', effect: item.fx[0], target, with: true } : { type: 'fx', effect: item.fx[0], target };
+        if (item.startle && ev.type === 'fx') ev.startle = [...item.startle];
+        if (item.flinch && ev.type === 'fx') ev.flinch = [...item.flinch];
+        out.push(ev);
+      }
     }
   }
   return out;

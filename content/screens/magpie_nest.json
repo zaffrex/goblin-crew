@@ -414,6 +414,10 @@
           "anim": [
             "magpie",
             "fly_down"
+          ],
+          "startle": [
+            "jjuk",
+            "mukjik"
           ]
         },
         {
