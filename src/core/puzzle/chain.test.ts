@@ -277,4 +277,17 @@ describe('ability share warning (ADR-0018 M5)', () => {
     const r = checkScreen(generalScreen());
     expect(reportErrors({ ...r, abilityWarnings: ['M5 squeak 3/5 = 60% > 50%'] })).toEqual([]);
   });
+
+  it('a no-rule ability click in solution is counted, is not a solution problem, and trips the length warning instead', () => {
+    // 규칙 없는 능력 클릭은 폴백으로 끝나 `solutionProblems`(invalid·blocked만)에 안 잡힌다.
+    // M5는 `solution` 동사를 그대로 세고, ADR-0018 M5 "길이가 최단과 같은지도 본다"가 막는 곳은 길이 경고다.
+    const s = generalScreen();
+    const [first, ...rest] = s.solution!;
+    s.solution = [first!, { char: 'mukjik', verb: 'stomp', target: 'bucket' }, ...rest];
+    expect(abilityShare(s)).toEqual({ uses: { stretch: 2, stomp: 2, squeak: 2 }, total: 6 });
+    const r = checkScreen(s);
+    expect(r.solutionProblems).toEqual([]);
+    expect(r.solutionWarnings).toEqual([expect.stringContaining('solution 8수 > 최단 7수')]);
+    expect(r.abilityWarnings).toEqual([]);
+  });
 });
