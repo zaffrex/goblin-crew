@@ -453,7 +453,7 @@
         { "anim": ["magpie", "peek"] },
         { "anim": ["magpie", "snatch"] },
         { "anim": ["gap", "lean_fall"] },
-        { "fx": ["clatter_text", "gap"] },
+        { "fx": ["clatter_text", "gap"], "startle": ["jjuk", "mukjik", "ppik"], "flinch": ["jjuk", "ppik"] },
         { "say": ["jjuk", "laundromat.gap_hook_steal"] },
         { "anim": ["magpie", "fly_basket"] }
       ],
