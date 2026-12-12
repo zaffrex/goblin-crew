@@ -1030,6 +1030,24 @@ ANIMS['floor.pigeons_splash_down'] = {
   frames: [...pigeonsPic.perchClimb.slice(0, -1).reverse(), pigeonsPic.hop],
 };
 
+// v2 T7 `crumbs_pigeons`(#802, 설계 park_fountain-v2.md 4절 T7 "무리 칸 2개"): ノビー가 든 빵을 내밀면 셋이 장대 끝에 펄쩍 달려든다.
+// ノビー는 비둘기 오른쪽(발 x 285, 핫스팟 `standX.item`)에 서서 왼쪽을 보고, 장대를 세워 빵을 (261..271, 174..180)에 든다.
+// 그래서 셋 다 오른쪽(ノビー 쪽)을 보게 돌린다. 칸 a = 놀람 모양, 칸 b = 날개 든 모양. 둘 다 있는 모양을 옮겨 찍은 칸이라 손그림 0, R1 +2.
+// 장대 바로 밑 셋째가 b에서 빵 바로 밑(머리 y 184, 빵 아래 끝 180과 3px)까지 솟아야 "장대 끝에 달려듦"이 1배에서 읽힌다.
+// 첫 판(셋 다 2~6px만 뜸)은 빵과 20px 넘게 떨어져 "제자리 깡충"으로 보였다(#1499 Luna 사진). 셋째 x는 장대(약 264~270) 왼쪽으로 비켜 몸이 안 가린다.
+// 첫째·둘째는 멀어서 다가가며 6~10px 뜬다. 칸당 이동 ≤ 16px라 G3(21px) 안이다. 옛 "앞 3칸 거꾸로"는 "도망"으로 읽혀 버렸다(설계 고침 1).
+/** 새마다 [[a x, a y, a 땅 그림자], [b x, b y]] (모양 왼쪽 위, 쉬는 자리 PIGEONS_AT 기준 첫째 196,206 / 둘째 240,212 / 셋째 258,204) */
+const LUNGE = [[[201, 204, 'hop'], [206, 198]], [[245, 210, 'hop'], [250, 202]], [[258, 196, false], [256, 181]]];
+Object.assign(pigeonsPic, {
+  lungeA: flockAt((i) => ['startle', ...LUNGE[i][0].slice(0, 2), true, LUNGE[i][0][2]]),
+  lungeB: flockAt((i) => ['up', ...LUNGE[i][1], true, false]),
+});
+// 장대가 뻗은 동안(`common.stretch` 1번 칸부터, 화면 JSON `with: { frame: 1 }`) 퍼덕퍼덕 두 번 → 날개 든 칸을 붙든다(hold).
+// 650ms = stretch 1·2번 칸 합이라 장대가 다 뻗은 채 끝나고, 이어지는 `pull_back` 0번 칸(집게 다묾) 동안 새는 장대 끝에 매달린 채다.
+ANIMS['floor.pigeons_lunge'] = { ms: [100, 150, 100, 300], frames: [pigeonsPic.lungeA, pigeonsPic.lungeB, pigeonsPic.lungeA, pigeonsPic.lungeB], hold: true };
+// `pull_back` 1번 칸(장대를 접어 당김, `with: { frame: 1 }`)에 셋이 허탕 치고 툭 떨어진다: 놀람 자리 → 제자리 놀람 → 쉼. 새 칸 0.
+ANIMS['floor.pigeons_miss'] = { ms: [100, 200, 100], frames: [pigeonsPic.lungeA, pigeonsPic.hop, pigeonsPic.rest] };
+
 // v2 ★ 2번 `bag_pop`(#802, 설계 park_fountain-v2.md 3절 순서 ⓡ″): パン！에 셋이 펄쩍. 있는 칸만 다시 쓴다(새 칸 0).
 // 놀람(2px 뜸) → 돌아봄 → 놀람 → 쉼, 칸마다 200ms(합 800ms). 설계 frames [41, 40, 41, 5]는 main 시트 번호이고 같은 칸이다.
 ANIMS['floor.pigeons_hop'] = { ms: [200, 200, 200, 200], frames: [pigeonsPic.hop, pigeonsPic.turn, pigeonsPic.hop, pigeonsPic.rest] };
