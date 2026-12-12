@@ -987,9 +987,65 @@
         389,
         49
       ]
+    },
+    {
+      "src": [
+        44,
+        274,
+        11,
+        6
+      ],
+      "at": [
+        24,
+        10
+      ]
+    },
+    {
+      "src": [
+        55,
+        274,
+        11,
+        6
+      ],
+      "at": [
+        16,
+        -8
+      ]
+    },
+    {
+      "src": [
+        66,
+        274,
+        11,
+        6
+      ],
+      "at": [
+        4,
+        -18
+      ]
+    },
+    {
+      "src": [
+        77,
+        274,
+        11,
+        6
+      ],
+      "at": [
+        -6,
+        -3
+      ]
     }
   ],
   "objects": [
+    {
+      "key": "crumbs_head",
+      "ids": [],
+      "default": {
+        "frame": null,
+        "layer": "back"
+      }
+    },
     {
       "key": "statue",
       "ids": [
@@ -1777,6 +1833,48 @@
         100
       ],
       "layer": "back"
+    },
+    "crumbs.head": {
+      "object": "crumbs_head",
+      "frames": [
+        82,
+        83,
+        84,
+        85
+      ],
+      "ms": [
+        50,
+        50,
+        60,
+        140
+      ],
+      "layer": "front",
+      "hold": true,
+      "anchor": {
+        "char": "mukjik",
+        "point": "head"
+      }
+    },
+    "crumbs_rim.head": {
+      "object": "crumbs_head",
+      "frames": [
+        82,
+        83,
+        84,
+        85
+      ],
+      "ms": [
+        50,
+        50,
+        60,
+        140
+      ],
+      "layer": "front",
+      "hold": true,
+      "anchor": {
+        "char": "mukjik",
+        "point": "head"
+      }
     }
   }
 }

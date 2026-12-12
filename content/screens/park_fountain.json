@@ -348,10 +348,11 @@
       "show": [
         { "anim": ["mukjik", "common.stomp"] },
         { "fx": ["stomp_text", "mukjik"] },
+        { "anim": ["crumbs", "head"] },
         { "anim": ["floor", "pigeons_turn"] },
         { "say": ["mukjik", ["park_fountain.crumbs_stomp", "park_fountain.crumbs_stomp_again"]] }
       ],
-      "note": "T5. 머리 위 부스러기(N7 옮겨 찍기)는 다음 시트 PR"
+      "note": "T5. 쿵에 부스러기 한 줌이 튀어 ズッシー 머리에 앉고(crumbs.head, 머리 위 anchor·hold) 비둘기 셋이 일제히 쳐다봄. 대기열이 비면 털려 사라짐"
     },
     {
       "id": "crumbs_puff_ground",
@@ -507,10 +508,11 @@
       "show": [
         { "anim": ["mukjik", "common.stomp"] },
         { "fx": ["stomp_text", "mukjik"] },
+        { "anim": ["crumbs_rim", "head"] },
         { "anim": ["floor", "pigeons_turn"] },
         { "say": ["mukjik", ["park_fountain.crumbs_stomp", "park_fountain.crumbs_stomp_again"]] }
       ],
-      "note": "T5와 같음(머리에 앉았다 털려 테두리로)"
+      "note": "T5와 같음(머리에 앉았다 털려 테두리로). crumbs_rim.head = crumbs.head와 같은 칸"
     },
     {
       "id": "jacket_take",
