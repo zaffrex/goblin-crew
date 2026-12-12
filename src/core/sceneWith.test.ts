@@ -140,3 +140,73 @@ describe('연출 줄 with: true (#1440, scene.ts startWith)', () => {
     expect(w.end).toBeLessThan(seq.end);
   });
 });
+
+// `with: { frame: n }`(ADR-0065 5절 2026-12-12 개정, #802 T6): 앞 캐릭터 연출의 n번 칸이 시작되는 틱에 같이 시작한다.
+// 칸 신호(`cue`)가 그 줄을 먼저 꺼내지 않는다. 쭉이 `common.reach_wobble`은 ms [300, 200, 200, 450], 신호 [0, 1]이다.
+describe('연출 줄 with: { frame } (#802, scene.ts holdLater·fireLater)', () => {
+  const wobble = anim('jjuk', 'common.reach_wobble');
+  const atFrame = (target: string, name: string, frame: number): PlayEvent => ({ type: 'anim', target, name, with: { frame } });
+  const msTo = (frame: number): number => {
+    const a = sprites.jjuk.anims['common.reach_wobble'];
+    if (!a || !('ms' in a)) throw new Error('시트에 common.reach_wobble 없음');
+    return a.ms.slice(0, frame).reduce((x, y) => x + y, 0);
+  };
+  const ticks = (ms: number): number => Math.ceil(ms / (1000 / 60));
+
+  it('3번 칸이 시작되는 틱에 뜨고, 0·1번 칸 신호는 그 줄을 안 꺼낸다', () => {
+    // 칸 지정이 없으면 0번 신호가 바로 꺼낸다(Luna #1499: 장대가 자랄 때 부스러기가 같이 떨어짐).
+    // 관리인 탁(300ms = 18틱)은 T6 부스러기 떨어짐(300ms)과 길이가 같다.
+    const cued = play([wobble, anim('keeper', 'swat_quick')]);
+    expect(cued.first['keeper.swat_quick']).toBe(cued.first['jjuk.common.reach_wobble']);
+
+    const r = play([wobble, atFrame('keeper', 'swat_quick', 3)]);
+    expect(msTo(3)).toBe(700);
+    expect(r.first['keeper.swat_quick']! - r.first['jjuk.common.reach_wobble']!).toBe(ticks(msTo(3)));
+    // 3번 칸(450ms) 안에서 끝나니 전체 길이는 칸 신호로 뜬 때와 같다(대기열 +0틱).
+    expect(r.end).toBe(cued.end);
+  });
+
+  it('뒤에 이어진 with: true 줄은 칸 지정 줄과 같은 틱에 뜨고, 다음 줄은 둘 다 끝나야 시작한다', () => {
+    const say: PlayEvent = { type: 'say', speaker: 'jjuk', text: 'park_fountain.keeper_wake' };
+    const r = play([wobble, atFrame('alarm_clock', 'spring', 3), anim('duck', 'flap', true), say]);
+    expect(r.first['duck.flap']).toBe(r.first['alarm_clock.spring']);
+    // 오리 퍼덕(41틱)이 연출 끝(69틱)을 넘으니 말풍선은 오리가 끝난 뒤다.
+    expect(r.first.say! - r.first['duck.flap']!).toBeGreaterThanOrEqual(41);
+    expect(r.first.say! - r.first['jjuk.common.reach_wobble']!).toBeGreaterThan(ticks(msTo(4)));
+  });
+
+  it('줄 순번(seq)은 대기열 순서 그대로다: 칸 지정 줄을 꺼낸 뒤 다른 신호가 뒤 줄을 먼저 띄워도 그림 시점이 안 섞인다', () => {
+    const s = ready();
+    s.queue.push(wobble, atFrame('alarm_clock', 'spring', 3), { type: 'say', speaker: 'jjuk', text: 'park_fountain.keeper_wake' });
+    const seqs: Record<string, number> = {};
+    for (let n = 0; n < 3000 && isBusy(s); n++) {
+      sceneTick(data, s);
+      for (const p of [s.current, ...s.overlays]) if (p) seqs[key(p.ev)] ??= p.seq;
+    }
+    expect(seqs['jjuk.common.reach_wobble']! < seqs['alarm_clock.spring']!).toBe(true);
+    expect(seqs['alarm_clock.spring']! < seqs.say!).toBe(true);
+  });
+
+  it('step은 { frame }을 새 객체로 이벤트에 넘긴다', () => {
+    const sc = JSON.parse(JSON.stringify(screen)) as ScreenData;
+    sc.fallbacks!.fountain!.squeak = { show: [{ anim: ['ppik', 'common.squeeze_chicken'] }, { anim: ['duck', 'flap'], with: { frame: 1 } }] };
+    const res = step(sc, initialState(sc), { char: 'ppik', verb: 'squeak', target: 'fountain' });
+    const ev = res.events.find((e) => e.type === 'anim' && e.target === 'duck');
+    expect(ev).toEqual({ type: 'anim', target: 'duck', name: 'flap', with: { frame: 1 } });
+    const line = sc.fallbacks!.fountain!.squeak!.show![1] as { with: { frame: number } };
+    expect(ev && ev.type === 'anim' && ev.with).not.toBe(line.with);
+  });
+
+  it('시트에 그 칸이 없으면(시트 없는 장면) with: true처럼 바로 같이 시작한다', () => {
+    const d: SceneData = { ...data, sprites: undefined };
+    const s = createScene(d);
+    for (let i = 0; i < 3000 && isBusy(s); i++) sceneTick(d, s);
+    s.queue.push(wobble, atFrame('alarm_clock', 'spring', 3));
+    const first: Record<string, number> = {};
+    for (let n = 1; n < 3000 && isBusy(s); n++) {
+      sceneTick(d, s);
+      for (const p of [s.current, ...s.overlays]) if (p && !(key(p.ev) in first)) first[key(p.ev)] = n;
+    }
+    expect(first['alarm_clock.spring']).toBe(first['jjuk.common.reach_wobble']);
+  });
+});

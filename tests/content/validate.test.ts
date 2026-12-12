@@ -411,6 +411,23 @@ describe('validateScreen', () => {
     expect(codes(after)).toEqual(['show-with']);
   });
 
+  it('checks show line with: { frame } (start at a frame of the previous character anim, ADR-0065 5절 2026-12-12)', () => {
+    const enter = (lines: unknown[]) => mutate((s) => (s.onEnter = lines));
+    expect(enter([{ anim: ['jjuk', 'common.reach_wobble'] }, { anim: ['nest', 'shake'], with: { frame: 3 } }]).errors).toEqual([]);
+    // 칸 지정 줄 뒤 with: true 줄은 그 줄과 묶인다.
+    expect(enter([{ anim: ['jjuk', 'common.reach_wobble'] }, { anim: ['nest', 'shake'], with: { frame: 3 } }, { fx: ['dust', 'basket'], with: true }]).errors).toEqual([]);
+
+    // 값: 1 이상 정수 하나만(0은 with: true와 같아서 막는다).
+    for (const bad of [{ frame: 0 }, { frame: 1.5 }, { frame: '3' }, {}, { frame: 3, extra: 1 }]) {
+      expect(codes(enter([{ anim: ['jjuk', 'common.reach_wobble'] }, { anim: ['nest', 'shake'], with: bad }]))).toEqual(['schema']);
+    }
+    // 앞 줄이 캐릭터 연출이 아니면(물건 anim, 칸 지정 줄 앞 with 줄) 셀 칸이 없다.
+    expect(codes(enter([{ anim: ['magpie', 'ruffle'] }, { anim: ['nest', 'shake'], with: { frame: 1 } }]))).toEqual(['show-with']);
+    expect(codes(enter([{ anim: ['jjuk', 'common.reach_wobble'] }, { anim: ['magpie', 'ruffle'], with: true }, { anim: ['nest', 'shake'], with: { frame: 2 } }]))).toEqual(['show-with']);
+    // 캐릭터 대상 줄에는 못 단다(with: true와 같다).
+    expect(codes(enter([{ anim: ['jjuk', 'common.reach_wobble'] }, { anim: ['mukjik', 'common.stomp'], with: { frame: 1 } }]))).toEqual(['show-with']);
+  });
+
   it('checks show line startle (#1440)', () => {
     const enter = (show: unknown[]) => mutate((s) => (s.onEnter = show));
     expect(enter([{ anim: ['magpie', 'ruffle'], startle: ['jjuk', 'mukjik'] }]).errors).toEqual([]);
