@@ -974,6 +974,18 @@ function lentOut(s: SceneState, item: string): boolean {
 }
 
 /**
+ * 든 물건 배지에 그릴 물건(설계 6-4-6a절). `carried()`와 같은 때를 따르되, 하나 다르다:
+ * 대상 그림 속으로 나간(`lent`) 물건이 이 행동에서 `take`돼 손에 안 돌아오면(퍼즐 손이 이미 그 물건이 아님) 나간 틱부터 뺀다.
+ * 화면에 하나·배지에 하나로 두 개처럼 보이던 틈을 막는다(화면 2 T6 약 0.4초, PR #1499 Luna 12/12). 손에 돌아오는 `lent`(`gap_dry`)는 그대로 둔다.
+ */
+export function badgeItem(data: SceneData, s: SceneState): string | null {
+  const c = carried(data, s);
+  if (c === null) return null;
+  if (c.at === null && s.puzzle.hands !== c.item && lentOut(s, c.item)) return null;
+  return c.item;
+}
+
+/**
  * 이번 프레임 쭉이가 손에 들고 그리는 물건과 얹을 점(ADR-1031 5절, `spriteCarry`). null이면 손에 그리는 물건이 없다
  * (빈손, 또는 집기·내려놓기 연출의 `carry: null` 칸 = 물건이 제자리에 있음).
  * `at`이 null이면 들고는 있지만 얹을 점이 없다(시트 없음): 제자리에서는 빼고 손에도 안 그린다.

@@ -27,7 +27,7 @@ import { CONTENT_VERSION, saveOnCard, startFromSave } from './core/progress';
 import { LocalSaveStore, probeStorage } from './core/save/store';
 import type { SaveData } from './core/save/schema';
 import orderJson from '../content/screens/order.json';
-import { activeFx, activeMarkerVisible, boardDrop, carried, charPose, headAnchor, charWalking, createScene, currentBubble, dismissFaintCut, drawOrder, speakerFaceBox, stepOffBubbleBox, gaugeDrop, introHoverScene, isBusy, isHanging, sceneArtView, shownFlags, sceneLayout, playingLines, mouseHoverThroughSay, sceneTap, sceneTick, selectsDuringSay, takeHeldTap, takeWalkStart, tapContext, type SceneData, type SceneState } from './core/scene';
+import { activeFx, activeMarkerVisible, badgeItem, boardDrop, carried, charPose, headAnchor, charWalking, createScene, currentBubble, dismissFaintCut, drawOrder, speakerFaceBox, stepOffBubbleBox, gaugeDrop, introHoverScene, isBusy, isHanging, sceneArtView, shownFlags, sceneLayout, playingLines, mouseHoverThroughSay, sceneTap, sceneTick, selectsDuringSay, takeHeldTap, takeWalkStart, tapContext, type SceneData, type SceneState } from './core/scene';
 import { spentTable } from './core/hintSpent';
 import { animFrameBox, carriedFrame, carriedKeepBox, carriedPlace, carriedProp, coveredIds, placedShifts, liftPlaced, headKeepBoxes, headPlaces, litFrames, loopStarts, pictureKeepBoxes, sceneDraws, type HeadPlaced, type LoopStarts, type SceneDraws, type SceneView } from './core/sceneArt';
 import { internalToScreen, screenToInternal, type Point, type Rect } from './core/viewport';
@@ -604,7 +604,7 @@ function onSettled(): void {
 }
 
 /**
- * 매 틱(`onSettled` 뒤라 쉴 때면 호버 라벨이 이미 다시 재졌다). 배지 물건은 장대 끝 그림과 같은 `carried()`를 따르고,
+ * 매 틱(`onSettled` 뒤라 쉴 때면 호버 라벨이 이미 다시 재졌다). 배지 물건은 장대 끝 그림과 같은 `carried()`를 따르되 `take`로 나간 물건은 나간 틱부터 뺀다(`badgeItem`),
  * 집기 연출이 끝나 손이 확정되는 틱에 집기 알림 `{item}を持った`를 띄운다(설계 6-4-6a절 2). 글 키(`ui.picked`)가 없으면 안 띄운다.
  * 손이 비고 그 물건이 바닥에 놓인 틱에는 내려놓기 알림 `{item}をおろした`(`ui.put_done`, #1243 묶음 8). 글 키가 없으면 안 띄운다.
  * 이름은 라벨과 같은 화면 이름 글(`variants[].name` 반영)이다.
@@ -612,7 +612,7 @@ function onSettled(): void {
 function pollHeld(): void {
   const { data, scene } = session;
   if (heldWatch.scene !== scene) heldWatch = { scene, w: createHeldWatch(scene) };
-  const { picked, put } = watchHands(heldWatch.w, carried(data, scene)?.item ?? null, settledHands(scene), scene.tick, scene.placed);
+  const { picked, put } = watchHands(heldWatch.w, badgeItem(data, scene), settledHands(scene), scene.tick, scene.placed);
   const item = picked ?? put;
   if (item === null || scene.cleared || flow.phase !== 'play') return;
   const name = t(`${data.screen.id}.name.${hotspotNameId(data.screen, scene.puzzle, item)}`);
