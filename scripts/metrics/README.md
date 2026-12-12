@@ -26,3 +26,12 @@ node scripts/metrics/replay-misses.ts origin/main --tool edit --as-of case   # �
 `--tool edit`(진마씨 12/9): 고르기는 고칠 때만 불려서 고침 뒤엔 이걸로 센다. 사례마다 🔁 받은 커밋 diff를 Edit `old_string`(앞뒤 줄 + `-` 줄)·`new_string`(앞뒤 줄 + `+` 줄)으로 나눠 보내고, 새 파일이면 Write `content`로 보낸다. `--input`을 안 주면 diff 입력이다. 그 파일 diff가 비면 빈 Edit이 가고, 고침 쪽은 고르지 않고 지금 순서로 보여 준다.
 `--as-of case`(진마씨 12/12): 사례마다 🔁 시각(`reviewedAt`, 없으면 `reviewedCommit` 커밋 시각) 뒤에 생긴 기록을 지우고 돌린다. 기록이 생긴 시각 = 파일이 처음 들어온 커밋 시각, 제목이 `ADR-NNNN`인 옮겨 적기는 ADR 파일 시각. 기대 결정도 따로 봐주지 않고, 빠지면 `기록 없음(당시)`. 얕은 클론이면 시각을 못 읽어 그 실행의 모든 사례를 안 자른다(`git rev-parse --is-shallow-repository`, 표에 `당시 시각 모름(안 자름)`).
 결정 상태는 ref의 트리를 origin 없는 임시 저장소에 풀어 읽는다. 실제 실행은 checkout + origin/main 결정을 합치는 점이 다르다.
+
+## Beaket 고르기 셈 (#1520, #89 1주 시작점)
+
+```
+node scripts/metrics/picks.ts [--json] [--since <ISO>]   # 기본 since = 12/12 13:47 KST(#1500 머지)
+```
+
+`agent.yml` 실행의 artifact `beaket-events-<role>-<run_id>`(30일)를 받아 `picked`·`pick-failed`(reason별)를 실행별로 세고, 첫 `picked`의 `at`(KST 포함)과 "고르기 안 돎"·"1주" 구간 합을 낸다. 첫 성공 전이면 `아직 0`이다. 구간은 이벤트 `at` 기준 [시작, 끝)이다.
+팀 실행 판정: 팀 정기·이벤트 실행도 전부 `gh workflow run`이라 run의 `event`는 늘 `workflow_dispatch`다. 그래서 `triggering_actor`가 `github-actions[bot]`인 실행만 팀 실행으로 세고, 사람 계정이 누른 수동 재현·QA는 뺀다.
