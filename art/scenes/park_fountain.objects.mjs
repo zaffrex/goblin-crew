@@ -1110,7 +1110,7 @@ OBJECTS.statue = {
 // 손님이 맨 앞이어야 재회 자리(290,188)에서 테두리(y 180~198)가 손님 머리를 덮지 않는다. 파일에서 그린 순서와 달라서 여기서 다시 줄 세운다.
 // ═════════════ v2 빵 봉지·부스러기 (#802, 설계 docs/design/screens/park_fountain-v2.md 2·6절) ═════════════
 // 칸은 park_fountain.bag.mjs(N1·N3·N6)·park_fountain.wind.mjs(N7)에 이미 그려 둔 것을 정적 모습으로만 붙인다(새 칸 0).
-// 움직임: `bag.fall`·`bag.pop`·`floor.pigeons_hop`·`crumbs_rim.drop`·`crumbs_rim.rise`는 아래(새 칸 0). 바람 기둥 `wind_column`은 성질 효과 시트(art/ui/prop-fx.mjs).
+// 움직임: `bag.fall`·`bag.pop`·`floor.pigeons_hop`·`crumbs_rim.drop`·`crumbs_rim.rise`·`crumbs.toss`는 아래(새 칸 0). 바람 기둥 `wind_column`은 성질 효과 시트(art/ui/prop-fx.mjs).
 // 봉지: 등받이 N1 → `bag.down`이면 바닥 N3. 터지면(`bag.burst`) 핫스팟이 없어져 안 그린다(결정 3652cc6f `absent`).
 OBJECTS.bag = { draw: bagOnBench, states: [{ when: { flags: { 'bag.down': true } }, draw: bagOnFloor }] };
 // 바닥 부스러기 더미 N6. 장대 끝·배지도 같은 칸(carry, 설계 6절 N6 "바닥·장대 끝·테두리").
@@ -1152,6 +1152,20 @@ ANIMS['crumbs_rim.rise'] = {
   ms: [50, 50, 50, 50, 50, 50, 50],
   frames: [...CRUMBS_RISE_AT.map(([x, y]) => (img) => crumbs(img, x, y)), topCrumbsOnDome],
   hold: true,
+};
+
+// T8 `crumbs_puff_ground`(プピ 삑 × 바닥 부스러기): 세로 바람 기둥 칸 1에 겹쳐 시작해 바닥 더미가 꼭대기 높이까지 곧게 솟았다가
+// 받칠 데가 없어 그대로 제자리에 떨어진다(설계 #1437 5절 T8 "바람은 꼭대기 높이까지, 위에 받칠 데가 없으면 떨어진다"). 새로 그린 칸 0.
+// 솟기: 바닥 (389,196)에서 21px씩 일곱 높이(G3 21px/칸 안, 칸마다 50ms). 맨 위 y 49는 6번 꼭대기 N6(y 48)과 같은 높이라 "같은 높이까지"가 맞는다.
+// 맨 위 칸은 150ms 머문다(까마득히 떠 있는 박자). 떨어지기는 같은 일곱 자리를 거꾸로 다시 써서 R1 칸이 +0이다(시트는 같은 그림·같은 자리를 한 칸으로 합침).
+// 위에서 100ms → 50ms씩이라 처음엔 느리게 떨어지다 빨라진다. 끝 칸 = `crumbs` 바닥 멈춘 모습(기본 칸)이라 끝날 때 안 튄다.
+// 대상 물건(`crumbs`)의 자기 anim이라 재생 동안 바닥 멈춘 모습은 안 그린다(4-2절 (a)). 내려놓은 자리면 `placedShifts`가 칸을 다 같이 옮긴다.
+// 합 솟기 50×6 + 150, 떨어지기 100 + 50×5, 바닥 100 = 900ms(54틱). 정답 길 밖 반응이라 H5 셈 밖.
+export const CRUMBS_TOSS_AT = [[389, 175], [389, 154], [389, 133], [389, 112], [389, 91], [389, 70], [389, 49]];
+const tossUp = CRUMBS_TOSS_AT.map(([x, y]) => (img) => crumbs(img, x, y));
+ANIMS['crumbs.toss'] = {
+  ms: [50, 50, 50, 50, 50, 50, 150, 100, 50, 50, 50, 50, 50, 100],
+  frames: [...tossUp, ...tossUp.slice(0, -1).reverse(), crumbsOnFloor],
 };
 
 for (const k of ['statue', 'crumbs_top', 'duck', 'jacket', 'water', 'fountain', 'crumbs_rim', 'pigeons', 'keeper', 'alarm_clock', 'guest', 'bag', 'crumbs']) {

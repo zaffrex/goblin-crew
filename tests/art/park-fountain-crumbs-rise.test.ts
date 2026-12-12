@@ -65,3 +65,45 @@ describe('park_fountain v2 6번 부스러기 솟기 (#802)', () => {
     expect(bad).toEqual([]);
   });
 });
+
+// T8 `crumbs_puff_ground`(プピ 삑 × 바닥 부스러기): 바닥 더미가 꼭대기 높이까지 솟았다가 제자리로 떨어진다(`crumbs.toss`, #802 Luna #1499).
+// toss가 시작된 뒤 끝날 때까지 매 틱, 바닥 멈춘 칸은 0개(자기 anim이라 안 그림)이고 부스러기는 딱 1개다(둘로 보임·깜빡임 없음).
+// 끝난 뒤에는 바닥 멈춘 칸 1개로 돌아온다. 상태는 안 바뀐다(정답 길 밖 반응).
+describe('park_fountain v2 T8 바닥 부스러기 솟았다 떨어짐 (#802)', () => {
+  const sol = data.screen.solution ?? [];
+  const at = sol.findIndex((a) => a.target === 'crumbs' && a.verb === 'stretch');
+  it.runIf(at > 0)('toss 동안 부스러기는 매 틱 1개, 끝나면 바닥 멈춘 모습 1개', () => {
+    const art = data.art!;
+    const floor = objectOf(art, 'crumbs')!.default.frame as number;
+    const toss = art.anims['crumbs.toss']!;
+    const tossFrames = new Set<number>(toss.frames);
+    const s = createScene(data);
+    while (stillBusy(s)) sceneTick(data, s);
+    for (let i = 0; i < at; i++) tap(s, sol[i]!);
+    const drawn = (): number[] => {
+      const d = sceneDraws(art, sceneArtView(data, s));
+      return [...d.back.filter((f): f is number => typeof f === 'number'), ...d.front, ...d.overlays.map((o) => o.frame)];
+    };
+    const flags = JSON.stringify(s.puzzle.flags);
+    const bad: string[] = [];
+    let n = 0, tossAt = -1, tossEnd = -1, top = 999;
+    tap(s, { char: 'ppik', verb: 'squeak', target: 'crumbs' }, () => {
+      n++;
+      const playing = s.overlays.some((o) => o.ev.type === 'anim' && o.ev.target === 'crumbs' && o.ev.name === 'toss')
+        || (s.current?.ev.type === 'anim' && s.current.ev.target === 'crumbs' && s.current.ev.name === 'toss');
+      if (tossAt < 0 && playing) tossAt = n;
+      if (tossAt < 0 || tossEnd > 0) return;
+      if (!playing) { tossEnd = n; return; }
+      const f = drawn();
+      const onFloor = f.filter((x) => x === floor).length, flying = f.filter((x) => tossFrames.has(x) && x !== floor);
+      for (const x of flying) top = Math.min(top, art.frames[x]!.at[1]);
+      if (onFloor + flying.length !== 1) bad.push(`틱 ${n}: 바닥 ${onFloor}, 나는 ${flying.length}`);
+    });
+    expect(tossAt).toBeGreaterThan(0);
+    expect(bad).toEqual([]);
+    // 꼭대기 높이(6번 꼭대기 N6 y 48 근처)까지 간다.
+    expect(top).toBeLessThanOrEqual(50);
+    expect(drawn().filter((x) => x === floor).length).toBe(1);
+    expect(JSON.stringify(s.puzzle.flags)).toBe(flags);
+  });
+});
