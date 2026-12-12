@@ -398,7 +398,7 @@ var require_directives = __commonJS({
         return tag[0] === "!" ? tag : `!<${tag}>`;
       }
       toString(doc) {
-        const lines = this.yaml.explicit ? [`%YAML ${this.yaml.version || "1.2"}`] : [];
+        const lines2 = this.yaml.explicit ? [`%YAML ${this.yaml.version || "1.2"}`] : [];
         const tagEntries = Object.entries(this.tags);
         let tagNames;
         if (doc && tagEntries.length > 0 && identity.isNode(doc.contents)) {
@@ -414,9 +414,9 @@ var require_directives = __commonJS({
           if (handle === "!!" && prefix === "tag:yaml.org,2002:")
             continue;
           if (!doc || tagNames.some((tn) => tn.startsWith(prefix)))
-            lines.push(`%TAG ${handle} ${prefix}`);
+            lines2.push(`%TAG ${handle} ${prefix}`);
         }
-        return lines.join("\n");
+        return lines2.join("\n");
       }
     };
     Directives.defaultYaml = { explicit: false, version: "1.2" };
@@ -1849,8 +1849,8 @@ var require_Pair = __commonJS({
         return new _Pair(key, value);
       }
       toJSON(_, ctx) {
-        const pair = ctx?.mapAsMap ? /* @__PURE__ */ new Map() : {};
-        return addPairToJSMap.addPairToJSMap(ctx, pair, this);
+        const pair2 = ctx?.mapAsMap ? /* @__PURE__ */ new Map() : {};
+        return addPairToJSMap.addPairToJSMap(ctx, pair2, this);
       }
       toString(ctx, onComment, onChompKeep) {
         return ctx?.doc ? stringifyPair.stringifyPair(this, ctx, onComment, onChompKeep) : JSON.stringify(this);
@@ -1877,22 +1877,22 @@ var require_stringifyCollection = __commonJS({
       const { indent, options: { commentString } } = ctx;
       const itemCtx = Object.assign({}, ctx, { indent: itemIndent, type: null });
       let chompKeep = false;
-      const lines = [];
+      const lines2 = [];
       for (let i = 0; i < items.length; ++i) {
         const item = items[i];
         let comment2 = null;
         if (identity.isNode(item)) {
           if (!chompKeep && item.spaceBefore)
-            lines.push("");
-          addCommentBefore(ctx, lines, item.commentBefore, chompKeep);
+            lines2.push("");
+          addCommentBefore(ctx, lines2, item.commentBefore, chompKeep);
           if (item.comment)
             comment2 = item.comment;
         } else if (identity.isPair(item)) {
           const ik = identity.isNode(item.key) ? item.key : null;
           if (ik) {
             if (!chompKeep && ik.spaceBefore)
-              lines.push("");
-            addCommentBefore(ctx, lines, ik.commentBefore, chompKeep);
+              lines2.push("");
+            addCommentBefore(ctx, lines2, ik.commentBefore, chompKeep);
           }
         }
         chompKeep = false;
@@ -1901,15 +1901,15 @@ var require_stringifyCollection = __commonJS({
           str2 += stringifyComment.lineComment(str2, itemIndent, commentString(comment2));
         if (chompKeep && comment2)
           chompKeep = false;
-        lines.push(blockItemPrefix + str2);
+        lines2.push(blockItemPrefix + str2);
       }
       let str;
-      if (lines.length === 0) {
+      if (lines2.length === 0) {
         str = flowChars.start + flowChars.end;
       } else {
-        str = lines[0];
-        for (let i = 1; i < lines.length; ++i) {
-          const line = lines[i];
+        str = lines2[0];
+        for (let i = 1; i < lines2.length; ++i) {
+          const line = lines2[i];
           str += line ? `
 ${indent}${line}` : "\n";
         }
@@ -1932,22 +1932,22 @@ ${indent}${line}` : "\n";
       });
       let reqNewline = false;
       let linesAtValue = 0;
-      const lines = [];
+      const lines2 = [];
       for (let i = 0; i < items.length; ++i) {
         const item = items[i];
         let comment = null;
         if (identity.isNode(item)) {
           if (item.spaceBefore)
-            lines.push("");
-          addCommentBefore(ctx, lines, item.commentBefore, false);
+            lines2.push("");
+          addCommentBefore(ctx, lines2, item.commentBefore, false);
           if (item.comment)
             comment = item.comment;
         } else if (identity.isPair(item)) {
           const ik = identity.isNode(item.key) ? item.key : null;
           if (ik) {
             if (ik.spaceBefore)
-              lines.push("");
-            addCommentBefore(ctx, lines, ik.commentBefore, false);
+              lines2.push("");
+            addCommentBefore(ctx, lines2, ik.commentBefore, false);
             if (ik.comment)
               reqNewline = true;
           }
@@ -1964,12 +1964,12 @@ ${indent}${line}` : "\n";
         if (comment)
           reqNewline = true;
         let str = stringify.stringify(item, itemCtx, () => comment = null);
-        reqNewline || (reqNewline = lines.length > linesAtValue || str.includes("\n"));
+        reqNewline || (reqNewline = lines2.length > linesAtValue || str.includes("\n"));
         if (i < items.length - 1) {
           str += ",";
         } else if (ctx.options.trailingComma) {
           if (ctx.options.lineWidth > 0) {
-            reqNewline || (reqNewline = lines.reduce((sum, line) => sum + line.length + 2, 2) + (str.length + 2) > ctx.options.lineWidth);
+            reqNewline || (reqNewline = lines2.reduce((sum, line) => sum + line.length + 2, 2) + (str.length + 2) > ctx.options.lineWidth);
           }
           if (reqNewline) {
             str += ",";
@@ -1977,35 +1977,35 @@ ${indent}${line}` : "\n";
         }
         if (comment)
           str += stringifyComment.lineComment(str, itemIndent, commentString(comment));
-        lines.push(str);
-        linesAtValue = lines.length;
+        lines2.push(str);
+        linesAtValue = lines2.length;
       }
       const { start, end } = flowChars;
-      if (lines.length === 0) {
+      if (lines2.length === 0) {
         return start + end;
       } else {
         if (!reqNewline) {
-          const len = lines.reduce((sum, line) => sum + line.length + 2, 2);
+          const len = lines2.reduce((sum, line) => sum + line.length + 2, 2);
           reqNewline = ctx.options.lineWidth > 0 && len > ctx.options.lineWidth;
         }
         if (reqNewline) {
           let str = start;
-          for (const line of lines)
+          for (const line of lines2)
             str += line ? `
 ${indentStep}${indent}${line}` : "\n";
           return `${str}
 ${indent}${end}`;
         } else {
-          return `${start}${fcPadding}${lines.join(" ")}${fcPadding}${end}`;
+          return `${start}${fcPadding}${lines2.join(" ")}${fcPadding}${end}`;
         }
       }
     }
-    function addCommentBefore({ indent, options: { commentString } }, lines, comment, chompKeep) {
+    function addCommentBefore({ indent, options: { commentString } }, lines2, comment, chompKeep) {
       if (comment && chompKeep)
         comment = comment.replace(/^\n+/, "");
       if (comment) {
         const ic = stringifyComment.indentComment(commentString(comment), indent);
-        lines.push(ic.trimStart());
+        lines2.push(ic.trimStart());
       }
     }
     exports.stringifyCollection = stringifyCollection;
@@ -2075,14 +2075,14 @@ var require_YAMLMap = __commonJS({
        * @param overwrite - If not set `true`, using a key that is already in the
        *   collection will throw. Otherwise, overwrites the previous value.
        */
-      add(pair, overwrite) {
+      add(pair2, overwrite) {
         let _pair;
-        if (identity.isPair(pair))
-          _pair = pair;
-        else if (!pair || typeof pair !== "object" || !("key" in pair)) {
-          _pair = new Pair.Pair(pair, pair?.value);
+        if (identity.isPair(pair2))
+          _pair = pair2;
+        else if (!pair2 || typeof pair2 !== "object" || !("key" in pair2)) {
+          _pair = new Pair.Pair(pair2, pair2?.value);
         } else
-          _pair = new Pair.Pair(pair.key, pair.value);
+          _pair = new Pair.Pair(pair2.key, pair2.value);
         const prev = findPair(this.items, _pair.key);
         const sortEntries = this.schema?.sortMapEntries;
         if (prev) {
@@ -2643,11 +2643,11 @@ var require_binary = __commonJS({
         if (type !== Scalar.Scalar.QUOTE_DOUBLE) {
           const lineWidth = Math.max(ctx.options.lineWidth - ctx.indent.length, ctx.options.minContentWidth);
           const n = Math.ceil(str.length / lineWidth);
-          const lines = new Array(n);
+          const lines2 = new Array(n);
           for (let i = 0, o = 0; i < n; ++i, o += lineWidth) {
-            lines[i] = str.substr(o, lineWidth);
+            lines2[i] = str.substr(o, lineWidth);
           }
-          str = lines.join(type === Scalar.Scalar.BLOCK_LITERAL ? "\n" : " ");
+          str = lines2.join(type === Scalar.Scalar.BLOCK_LITERAL ? "\n" : " ");
         }
         return stringifyString.stringifyString({ comment, type, value: str }, ctx, onComment, onChompKeep);
       }
@@ -2673,16 +2673,16 @@ var require_pairs = __commonJS({
           else if (identity.isMap(item)) {
             if (item.items.length > 1)
               onError("Each pair must have its own sequence indicator");
-            const pair = item.items[0] || new Pair.Pair(new Scalar.Scalar(null));
+            const pair2 = item.items[0] || new Pair.Pair(new Scalar.Scalar(null));
             if (item.commentBefore)
-              pair.key.commentBefore = pair.key.commentBefore ? `${item.commentBefore}
-${pair.key.commentBefore}` : item.commentBefore;
+              pair2.key.commentBefore = pair2.key.commentBefore ? `${item.commentBefore}
+${pair2.key.commentBefore}` : item.commentBefore;
             if (item.comment) {
-              const cn = pair.value ?? pair.key;
+              const cn = pair2.value ?? pair2.key;
               cn.comment = cn.comment ? `${item.comment}
 ${cn.comment}` : item.comment;
             }
-            item = pair;
+            item = pair2;
           }
           seq.items[i] = identity.isPair(item) ? item : new Pair.Pair(item);
         }
@@ -2763,13 +2763,13 @@ var require_omap = __commonJS({
         const map2 = /* @__PURE__ */ new Map();
         if (ctx?.onCreate)
           ctx.onCreate(map2);
-        for (const pair of this.items) {
+        for (const pair2 of this.items) {
           let key, value;
-          if (identity.isPair(pair)) {
-            key = toJS.toJS(pair.key, "", ctx);
-            value = toJS.toJS(pair.value, key, ctx);
+          if (identity.isPair(pair2)) {
+            key = toJS.toJS(pair2.key, "", ctx);
+            value = toJS.toJS(pair2.value, key, ctx);
           } else {
-            key = toJS.toJS(pair, "", ctx);
+            key = toJS.toJS(pair2, "", ctx);
           }
           if (map2.has(key))
             throw new Error("Ordered maps must not include duplicate keys");
@@ -2985,24 +2985,24 @@ var require_set = __commonJS({
         this.tag = _YAMLSet.tag;
       }
       add(key) {
-        let pair;
+        let pair2;
         if (identity.isPair(key))
-          pair = key;
+          pair2 = key;
         else if (key && typeof key === "object" && "key" in key && "value" in key && key.value === null)
-          pair = new Pair.Pair(key.key, null);
+          pair2 = new Pair.Pair(key.key, null);
         else
-          pair = new Pair.Pair(key, null);
-        const prev = YAMLMap.findPair(this.items, pair.key);
+          pair2 = new Pair.Pair(key, null);
+        const prev = YAMLMap.findPair(this.items, pair2.key);
         if (!prev)
-          this.items.push(pair);
+          this.items.push(pair2);
       }
       /**
        * If `keepPair` is `true`, returns the Pair matching `key`.
        * Otherwise, returns the value of that Pair's key.
        */
       get(key, keepPair) {
-        const pair = YAMLMap.findPair(this.items, key);
-        return !keepPair && identity.isPair(pair) ? identity.isScalar(pair.key) ? pair.key.value : pair.key : pair;
+        const pair2 = YAMLMap.findPair(this.items, key);
+        return !keepPair && identity.isPair(pair2) ? identity.isScalar(pair2.key) ? pair2.key.value : pair2.key : pair2;
       }
       set(key, value) {
         if (typeof value !== "boolean")
@@ -3327,35 +3327,35 @@ var require_stringifyDocument = __commonJS({
     var stringify = require_stringify();
     var stringifyComment = require_stringifyComment();
     function stringifyDocument(doc, options) {
-      const lines = [];
+      const lines2 = [];
       let hasDirectives = options.directives === true;
       if (options.directives !== false && doc.directives) {
         const dir2 = doc.directives.toString(doc);
         if (dir2) {
-          lines.push(dir2);
+          lines2.push(dir2);
           hasDirectives = true;
         } else if (doc.directives.docStart)
           hasDirectives = true;
       }
       if (hasDirectives)
-        lines.push("---");
+        lines2.push("---");
       const ctx = stringify.createStringifyContext(doc, options);
       const { commentString } = ctx.options;
       if (doc.commentBefore) {
-        if (lines.length !== 1)
-          lines.unshift("");
+        if (lines2.length !== 1)
+          lines2.unshift("");
         const cs = commentString(doc.commentBefore);
-        lines.unshift(stringifyComment.indentComment(cs, ""));
+        lines2.unshift(stringifyComment.indentComment(cs, ""));
       }
       let chompKeep = false;
       let contentComment = null;
       if (doc.contents) {
         if (identity.isNode(doc.contents)) {
           if (doc.contents.spaceBefore && hasDirectives)
-            lines.push("");
+            lines2.push("");
           if (doc.contents.commentBefore) {
             const cs = commentString(doc.contents.commentBefore);
-            lines.push(stringifyComment.indentComment(cs, ""));
+            lines2.push(stringifyComment.indentComment(cs, ""));
           }
           ctx.forceBlockIndent = !!doc.comment;
           contentComment = doc.contents.comment;
@@ -3364,36 +3364,36 @@ var require_stringifyDocument = __commonJS({
         let body = stringify.stringify(doc.contents, ctx, () => contentComment = null, onChompKeep);
         if (contentComment)
           body += stringifyComment.lineComment(body, "", commentString(contentComment));
-        if ((body[0] === "|" || body[0] === ">") && lines[lines.length - 1] === "---") {
-          lines[lines.length - 1] = `--- ${body}`;
+        if ((body[0] === "|" || body[0] === ">") && lines2[lines2.length - 1] === "---") {
+          lines2[lines2.length - 1] = `--- ${body}`;
         } else
-          lines.push(body);
+          lines2.push(body);
       } else {
-        lines.push(stringify.stringify(doc.contents, ctx));
+        lines2.push(stringify.stringify(doc.contents, ctx));
       }
       if (doc.directives?.docEnd) {
         if (doc.comment) {
           const cs = commentString(doc.comment);
           if (cs.includes("\n")) {
-            lines.push("...");
-            lines.push(stringifyComment.indentComment(cs, ""));
+            lines2.push("...");
+            lines2.push(stringifyComment.indentComment(cs, ""));
           } else {
-            lines.push(`... ${cs}`);
+            lines2.push(`... ${cs}`);
           }
         } else {
-          lines.push("...");
+          lines2.push("...");
         }
       } else {
         let dc = doc.comment;
         if (dc && chompKeep)
           dc = dc.replace(/^\n+/, "");
         if (dc) {
-          if ((!chompKeep || contentComment) && lines[lines.length - 1] !== "")
-            lines.push("");
-          lines.push(stringifyComment.indentComment(commentString(dc), ""));
+          if ((!chompKeep || contentComment) && lines2[lines2.length - 1] !== "")
+            lines2.push("");
+          lines2.push(stringifyComment.indentComment(commentString(dc), ""));
         }
       }
-      return lines.join("\n") + "\n";
+      return lines2.join("\n") + "\n";
     }
     exports.stringifyDocument = stringifyDocument;
   }
@@ -3977,7 +3977,7 @@ var require_util_map_includes = __commonJS({
       if (uniqueKeys === false)
         return false;
       const isEqual = typeof uniqueKeys === "function" ? uniqueKeys : (a, b) => a === b || identity.isScalar(a) && identity.isScalar(b) && a.value === b.value;
-      return items.some((pair) => isEqual(pair.key, search));
+      return items.some((pair2) => isEqual(pair2.key, search));
     }
     exports.mapIncludes = mapIncludes;
   }
@@ -4063,10 +4063,10 @@ var require_resolve_block_map = __commonJS({
           if (ctx.schema.compat)
             utilFlowIndentCheck.flowIndentCheck(bm.indent, value, onError);
           offset = valueNode.range[2];
-          const pair = new Pair.Pair(keyNode, valueNode);
+          const pair2 = new Pair.Pair(keyNode, valueNode);
           if (ctx.options.keepSourceTokens)
-            pair.srcToken = collItem;
-          map2.items.push(pair);
+            pair2.srcToken = collItem;
+          map2.items.push(pair2);
         } else {
           if (implicitKey)
             onError(keyNode.range, "MISSING_CHAR", "Implicit map keys need to be followed by map values");
@@ -4076,10 +4076,10 @@ var require_resolve_block_map = __commonJS({
             else
               keyNode.comment = valueProps.comment;
           }
-          const pair = new Pair.Pair(keyNode);
+          const pair2 = new Pair.Pair(keyNode);
           if (ctx.options.keepSourceTokens)
-            pair.srcToken = collItem;
-          map2.items.push(pair);
+            pair2.srcToken = collItem;
+          map2.items.push(pair2);
         }
       }
       if (commentEnd && commentEnd < offset)
@@ -4330,18 +4330,18 @@ var require_resolve_flow_collection = __commonJS({
             else
               keyNode.comment = valueProps.comment;
           }
-          const pair = new Pair.Pair(keyNode, valueNode);
+          const pair2 = new Pair.Pair(keyNode, valueNode);
           if (ctx.options.keepSourceTokens)
-            pair.srcToken = collItem;
+            pair2.srcToken = collItem;
           if (isMap2) {
             const map2 = coll;
             if (utilMapIncludes.mapIncludes(ctx, map2.items, keyNode))
               onError(keyStart, "DUPLICATE_KEY", "Map keys must be unique");
-            map2.items.push(pair);
+            map2.items.push(pair2);
           } else {
             const map2 = new YAMLMap.YAMLMap(ctx.schema);
             map2.flow = true;
-            map2.items.push(pair);
+            map2.items.push(pair2);
             const endRange = (valueNode ?? keyNode).range;
             map2.range = [keyNode.range[0], endRange[1], endRange[2]];
             coll.items.push(map2);
@@ -4455,17 +4455,17 @@ var require_resolve_block_scalar = __commonJS({
       if (!header2)
         return { value: "", type: null, comment: "", range: [start, start, start] };
       const type = header2.mode === ">" ? Scalar.Scalar.BLOCK_FOLDED : Scalar.Scalar.BLOCK_LITERAL;
-      const lines = scalar.source ? splitLines(scalar.source) : [];
-      let chompStart = lines.length;
-      for (let i = lines.length - 1; i >= 0; --i) {
-        const content = lines[i][1];
+      const lines2 = scalar.source ? splitLines(scalar.source) : [];
+      let chompStart = lines2.length;
+      for (let i = lines2.length - 1; i >= 0; --i) {
+        const content = lines2[i][1];
         if (content === "" || content === "\r")
           chompStart = i;
         else
           break;
       }
       if (chompStart === 0) {
-        const value2 = header2.chomp === "+" && lines.length > 0 ? "\n".repeat(Math.max(1, lines.length - 1)) : "";
+        const value2 = header2.chomp === "+" && lines2.length > 0 ? "\n".repeat(Math.max(1, lines2.length - 1)) : "";
         let end2 = start + header2.length;
         if (scalar.source)
           end2 += scalar.source.length;
@@ -4475,7 +4475,7 @@ var require_resolve_block_scalar = __commonJS({
       let offset = scalar.offset + header2.length;
       let contentStart = 0;
       for (let i = 0; i < chompStart; ++i) {
-        const [indent, content] = lines[i];
+        const [indent, content] = lines2[i];
         if (content === "" || content === "\r") {
           if (header2.indent === 0 && indent.length > trimIndent)
             trimIndent = indent.length;
@@ -4495,17 +4495,17 @@ var require_resolve_block_scalar = __commonJS({
         }
         offset += indent.length + content.length + 1;
       }
-      for (let i = lines.length - 1; i >= chompStart; --i) {
-        if (lines[i][0].length > trimIndent)
+      for (let i = lines2.length - 1; i >= chompStart; --i) {
+        if (lines2[i][0].length > trimIndent)
           chompStart = i + 1;
       }
       let value = "";
       let sep2 = "";
       let prevMoreIndented = false;
       for (let i = 0; i < contentStart; ++i)
-        value += lines[i][0].slice(trimIndent) + "\n";
+        value += lines2[i][0].slice(trimIndent) + "\n";
       for (let i = contentStart; i < chompStart; ++i) {
-        let [indent, content] = lines[i];
+        let [indent, content] = lines2[i];
         offset += indent.length + content.length + 1;
         const crlf = content[content.length - 1] === "\r";
         if (crlf)
@@ -4542,8 +4542,8 @@ var require_resolve_block_scalar = __commonJS({
         case "-":
           break;
         case "+":
-          for (let i = chompStart; i < lines.length; ++i)
-            value += "\n" + lines[i][0].slice(trimIndent);
+          for (let i = chompStart; i < lines2.length; ++i)
+            value += "\n" + lines2[i][0].slice(trimIndent);
           if (value[value.length - 1] !== "\n")
             value += "\n";
           break;
@@ -4618,10 +4618,10 @@ var require_resolve_block_scalar = __commonJS({
       const first = split[0];
       const m = first.match(/^( *)/);
       const line0 = m?.[1] ? [m[1], first.slice(m[1].length)] : ["", first];
-      const lines = [line0];
+      const lines2 = [line0];
       for (let i = 1; i < split.length; i += 2)
-        lines.push([split[i], split[i + 1]]);
-      return lines;
+        lines2.push([split[i], split[i + 1]]);
+      return lines2;
     }
     exports.resolveBlockScalar = resolveBlockScalar;
   }
@@ -9246,14 +9246,14 @@ function toDotPath(_path) {
   return segs.join("");
 }
 function prettifyError(error62) {
-  const lines = [];
+  const lines2 = [];
   const issues = [...error62.issues].sort((a, b) => (a.path ?? []).length - (b.path ?? []).length);
   for (const issue2 of issues) {
-    lines.push(`\u2716 ${issue2.message}`);
+    lines2.push(`\u2716 ${issue2.message}`);
     if (issue2.path?.length)
-      lines.push(`  \u2192 at ${toDotPath(issue2.path)}`);
+      lines2.push(`  \u2192 at ${toDotPath(issue2.path)}`);
   }
-  return lines.join("\n");
+  return lines2.join("\n");
 }
 
 // node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/core/parse.js
@@ -10088,9 +10088,9 @@ var Doc = class {
       return;
     }
     const content = arg;
-    const lines = content.split("\n").filter((x) => x);
-    const minIndent = Math.min(...lines.map((x) => x.length - x.trimStart().length));
-    const dedented = lines.map((x) => x.slice(minIndent)).map((x) => " ".repeat(this.indent * 2) + x);
+    const lines2 = content.split("\n").filter((x) => x);
+    const minIndent = Math.min(...lines2.map((x) => x.length - x.trimStart().length));
+    const dedented = lines2.map((x) => x.slice(minIndent)).map((x) => " ".repeat(this.indent * 2) + x);
     for (const line of dedented) {
       this.content.push(line);
     }
@@ -27323,10 +27323,10 @@ var lineOf = (doc, path, lineAt) => {
   let line = 1;
   for (const key of path) {
     if ((0, import_yaml.isMap)(node2)) {
-      const pair = node2.items.find((p) => (0, import_yaml.isScalar)(p.key) && p.key.value === key);
-      if (!pair || !(0, import_yaml.isScalar)(pair.key) || !pair.key.range) break;
-      line = lineAt(pair.key.range[0]);
-      node2 = pair.value;
+      const pair2 = node2.items.find((p) => (0, import_yaml.isScalar)(p.key) && p.key.value === key);
+      if (!pair2 || !(0, import_yaml.isScalar)(pair2.key) || !pair2.key.range) break;
+      line = lineAt(pair2.key.range[0]);
+      node2 = pair2.value;
     } else if ((0, import_yaml.isSeq)(node2) && typeof key === "number") {
       const item = node2.items[key];
       if (!(0, import_yaml.isNode)(item) || !item.range) break;
@@ -27337,13 +27337,13 @@ var lineOf = (doc, path, lineAt) => {
   return line;
 };
 var parseRecord = (text4, path) => {
-  const lines = text4.replaceAll("\r\n", "\n").split("\n");
-  const close = lines.indexOf("---", 1);
-  if (lines[0] !== "---" || close === -1) {
+  const lines2 = text4.replaceAll("\r\n", "\n").split("\n");
+  const close = lines2.indexOf("---", 1);
+  if (lines2[0] !== "---" || close === -1) {
     return { issues: [{ path, line: 1, rule: "field", message: "the frontmatter must open and close with ---" }] };
   }
   const lineCounter = new import_yaml.LineCounter();
-  const doc = (0, import_yaml.parseDocument)(lines.slice(1, close).join("\n"), { lineCounter, prettyErrors: false });
+  const doc = (0, import_yaml.parseDocument)(lines2.slice(1, close).join("\n"), { lineCounter, prettyErrors: false });
   const lineAt = (offset) => lineCounter.linePos(offset).line + 1;
   if (doc.errors.length > 0) {
     return { issues: doc.errors.map((e) => ({ path, line: lineAt(e.pos[0]), rule: "field", message: e.message })) };
@@ -27367,7 +27367,7 @@ var parseRecord = (text4, path) => {
     return { id, supersedes, fieldLines, issues };
   }
   return {
-    record: { ...parsed.data, body: lines.slice(close + 1).join("\n") },
+    record: { ...parsed.data, body: lines2.slice(close + 1).join("\n") },
     id,
     supersedes,
     bodyLine: close + 2,
@@ -27400,7 +27400,7 @@ var sectionsOf = (body) => {
       found2.set(key, { offset, lines: open2 });
     }
   }
-  return new Map([...found2].map(([key, { offset, lines }]) => [key, { offset, text: lines.join("\n").trim() }]));
+  return new Map([...found2].map(([key, { offset, lines: lines2 }]) => [key, { offset, text: lines2.join("\n").trim() }]));
 };
 var fieldOrder = Object.keys(frontmatter.shape);
 var renderRecord = (record2) => {
@@ -27826,6 +27826,133 @@ var repoPath = (root, path) => {
   return inside(root, path) ?? inside(root, realPath(path));
 };
 
+// plugin/lib/agent-read/pick.ts
+import { execFileSync as execFileSync2 } from "node:child_process";
+var pickAbove = 3;
+var pickMost = 3;
+var pickTimeoutMs = 8e3;
+var changeLimit = 8e3;
+var lines = (text4, mark) => text4.split("\n").map((line) => `${mark}${line}`).join("\n");
+var pair = (oldText, newText) => typeof oldText === "string" && typeof newText === "string" ? `${lines(oldText, "-")}
+${lines(newText, "+")}` : void 0;
+var changeText = ({ tool_name, tool_input }) => {
+  if (!tool_input) return void 0;
+  if (tool_name === "Edit") return pair(tool_input.old_string, tool_input.new_string);
+  if (tool_name === "Write") return typeof tool_input.content === "string" ? lines(tool_input.content, "+") : void 0;
+  if (tool_name === "MultiEdit" && Array.isArray(tool_input.edits)) {
+    const parts = tool_input.edits.map(
+      (edit) => edit && typeof edit === "object" ? pair(edit.old_string, edit.new_string) : void 0
+    );
+    return parts.every((part) => part !== void 0) && parts.length > 0 ? parts.join("\n") : void 0;
+  }
+  return void 0;
+};
+var shortIds = (candidates) => {
+  const short2 = candidates.map(({ record: record2 }) => record2.id.slice(0, 8));
+  return new Set(short2).size === short2.length ? short2 : candidates.map(({ record: record2 }) => record2.id);
+};
+var firstLine = ({ record: record2 }) => (sectionsOf(record2.body).get("decision")?.text ?? "").split("\n").map((line) => line.trim()).find((line) => line.length > 0) ?? "";
+var pickSystem = "You pick which recorded team decisions a code change must follow. Answer only with decision ids, one per line, or NONE.";
+var fitChange = (change, limit = changeLimit) => {
+  if (change.length <= limit) return change;
+  const lines2 = change.split("\n");
+  const markOf = (line) => line.startsWith("+") ? "+" : "-";
+  const size = (mark) => lines2.filter((line) => markOf(line) === mark).reduce((total, line) => total + line.length + 1, 0);
+  const half = Math.floor(limit / 2);
+  const removed = size("-");
+  const roomRemoved = removed <= half ? removed : Math.max(half, limit - size("+"));
+  const room = { "-": roomRemoved, "+": limit - roomRemoved };
+  const used = { "-": 0, "+": 0 };
+  const kept = [];
+  for (const line of lines2) {
+    const mark = markOf(line);
+    const left = room[mark] - used[mark];
+    if (left <= 1) continue;
+    const cut = line.length + 1 <= left ? line : line.slice(0, left - 1);
+    used[mark] += line.length + 1 <= left ? line.length + 1 : left;
+    kept.push(cut);
+  }
+  return kept.join("\n");
+};
+var pickPrompt = (path, change, candidates, designs = []) => {
+  const ids2 = shortIds(candidates);
+  const list = candidates.map((decision, n) => {
+    const rule = firstLine(decision);
+    return `${ids2[n]} | ${decision.record.title}${rule ? ` | ${rule}` : ""}`;
+  }).join("\n");
+  return `An agent is about to change the file ${path}` + (designs.length > 0 ? `, a design document for ${designs.join(", ")}` : "") + `. Below is the change (lines removed start with -, lines added with +), then the recorded team decisions that apply to ${designs.length > 0 ? "that file or to the code it designs" : "that file"}.
+Pick up to 3 decisions this change most needs to follow: the ones whose rules this change touches and could break. Ignore decisions about parts of the file or product this change does not touch.
+Answer with the ids, one per line, most important first, nothing else. If none of them is touched by this change, answer NONE.
+
+<change>
+${fitChange(change)}
+</change>
+
+<decisions>
+${list}
+</decisions>`;
+};
+var readPick = (answer, candidates) => {
+  const words = answer.split("\n").map((line) => line.trim().replace(/^(?:[-*]|\d+[.)])\s+/, "")).filter((line) => line.length > 0);
+  if (words.length === 1 && words[0].toUpperCase() === "NONE") return { ok: true, picked: [] };
+  const ids2 = shortIds(candidates);
+  const picked = [];
+  for (const word of words) {
+    const at = ids2.indexOf(word);
+    if (at < 0) return { ok: false, reason: "unreadable answer" };
+    if (!picked.includes(candidates[at])) picked.push(candidates[at]);
+  }
+  if (picked.length === 0) return { ok: false, reason: "empty answer" };
+  return { ok: true, picked: picked.slice(0, pickMost) };
+};
+var askClaude = (system, prompt, timeoutMs) => {
+  const out = execFileSync2(
+    "claude",
+    [
+      "-p",
+      "--model",
+      "haiku",
+      "--output-format",
+      "json",
+      "--tools",
+      "",
+      "--setting-sources",
+      "",
+      "--strict-mcp-config",
+      "--no-session-persistence",
+      "--effort",
+      "low",
+      "--system-prompt",
+      system
+    ],
+    {
+      input: prompt,
+      encoding: "utf8",
+      timeout: timeoutMs,
+      stdio: ["pipe", "pipe", "ignore"],
+      env: { ...process.env, BEAKET_PICK: "0" }
+    }
+  );
+  const result = JSON.parse(out);
+  if (result.is_error || typeof result.result !== "string") throw new Error("claude answered with an error");
+  return result.result;
+};
+var pickOff = () => process.env.BEAKET_PICK === "0";
+var hasContent = (change) => change.split("\n").some((line) => line.slice(1).trim().length > 0);
+var pickDecisions = (path, change, candidates, ask = askClaude, designs = []) => {
+  if (pickOff()) return { ok: false, reason: "off" };
+  if (!hasContent(change)) return { ok: false, reason: "empty change" };
+  let answer;
+  try {
+    answer = ask(pickSystem, pickPrompt(path, change, candidates, designs), pickTimeoutMs);
+  } catch (error62) {
+    const code = error62.code;
+    const reason = code === "ENOENT" ? "no claude" : code === "ETIMEDOUT" ? "timeout" : "call failed";
+    return { ok: false, reason };
+  }
+  return readPick(answer, candidates);
+};
+
 // plugin/lib/agent-read/search.ts
 var isActive = ({ record: record2 }) => record2.status === "accepted";
 var searchDecisions = (known, { query, topic, include_inactive = false, limit = 10 }) => {
@@ -27881,6 +28008,7 @@ var addSeen = (cwd, session, decisions) => {
   writeJson(path, value);
 };
 var designsKey = (path) => `designs:${path}`;
+var titlesKey = (path) => `titles:${path}`;
 var addSeenKeys = (cwd, session, keys) => {
   if (keys.length === 0) return;
   const path = fileOf2(cwd, session);
@@ -27932,15 +28060,99 @@ ${titleLine(decision)}`;
 - and ${rest} more: check_paths on ${designed.path} lists them all.`;
   return { text: text4, ids: decisions.slice(0, listed).map(({ record: record2 }) => record2.id) };
 };
-var showDecisions = (cwd, session, paths2, rule) => {
+var titlesText = (path, decisions) => {
+  let text4 = `Beaket: ${decisions.length} recorded decisions govern ${path}. When you change it, Beaket shows in full the ones your change touches. get_decision gives any of them now:`;
+  let listed = 0;
+  for (const decision of decisions) {
+    const line = `
+${titleLine(decision)}`;
+    if (text4.length + line.length + 80 > contextLimit) break;
+    text4 += line;
+    listed++;
+  }
+  const rest = decisions.length - listed;
+  if (rest > 0) text4 += `
+- and ${rest} more: check_paths on ${path} lists them all.`;
+  return text4;
+};
+var pickedDesignedText = (designed, picked, room) => {
+  let text4 = `
+
+Beaket: ${designed.path} designs ${designed.code.join(", ")}, and your change touches these recorded decisions that govern that code. Follow them, or say in the design that it overturns one, naming its title and the first 8 characters of its id.`;
+  const shown = [];
+  for (const decision of picked) {
+    const part = `
+
+${entry(decision)}`;
+    if (text4.length + part.length > room) break;
+    text4 += part;
+    shown.push(decision);
+  }
+  return shown.length > 0 ? { text: text4, shown } : void 0;
+};
+var showDecisions = (cwd, session, paths2, rule, arrival) => {
   const seen2 = new Set(Object.keys(readSeen(cwd, session)));
   const known = loadKnownDecisions(cwd);
   const covering = decisionsCovering(known, paths2);
+  const root = repoRoot(cwd);
+  const designs = readDesigns(root);
+  const designedOf = (path) => designs.length > 0 ? decisionsDesigned(
+    root,
+    known,
+    designs,
+    path,
+    new Set((covering.get(path) ?? []).map(({ record: record2 }) => record2.id))
+  ) : void 0;
   const unseen = /* @__PURE__ */ new Map();
   for (const path of paths2) {
     for (const decision of covering.get(path) ?? []) {
       const { id } = decision.record;
       if (!seen2.has(id) && !unseen.has(id)) unseen.set(id, { path, decision });
+    }
+  }
+  let titles = "";
+  let titleIds = [];
+  const one = paths2.length === 1 && arrival.kind !== "shell" && !pickOff();
+  if (one && arrival.kind === "read" && unseen.size > pickAbove) {
+    const [path] = paths2;
+    if (!seen2.has(titlesKey(path))) {
+      titles = titlesText(
+        path,
+        [...unseen.values()].map(({ decision }) => decision)
+      );
+      titleIds = [...unseen.keys()];
+    }
+    unseen.clear();
+  }
+  const designedFor = /* @__PURE__ */ new Map();
+  let pickedDesigned = [];
+  if (one && arrival.kind === "edit") {
+    const [path] = paths2;
+    const designed = designedOf(path);
+    if (designed) designedFor.set(path, designed);
+    const designedCandidates = (designed?.decisions ?? []).filter(({ record: record2 }) => !seen2.has(record2.id));
+    const own3 = [...unseen.values()].map(({ decision }) => decision);
+    const candidates = [...own3, ...designedCandidates];
+    if (candidates.length > pickAbove) {
+      const start = Date.now();
+      const pick2 = pickDecisions(path, arrival.change, candidates, void 0, designed?.code);
+      const ms = Date.now() - start;
+      if (pick2.ok) {
+        const ids2 = pick2.picked.map(({ record: record2 }) => record2.id);
+        logEvent(cwd, {
+          event: "picked",
+          session,
+          path,
+          ids: ids2,
+          candidates: candidates.length,
+          ...designedCandidates.length > 0 ? { designed: designedCandidates.length } : {},
+          ms
+        });
+        for (const id of unseen.keys()) if (!ids2.includes(id)) unseen.delete(id);
+        pickedDesigned = pick2.picked.filter((decision) => designedCandidates.includes(decision));
+      } else {
+        logEvent(cwd, { event: "pick-failed", session, path, reason: pick2.reason, ms });
+      }
     }
   }
   const most = header([...new Set([...unseen.values()].map(({ path }) => path))].join(", "), rule).length;
@@ -27954,30 +28166,47 @@ ${entry(decision)}`;
     text4 += part;
     shown.set(path, [...shown.get(path) ?? [], decision]);
   }
-  const root = repoRoot(cwd);
-  const designs = readDesigns(root);
-  const used = shown.size > 0 ? header([...shown.keys()].join(", "), rule).length + text4.length : 0;
+  const used = shown.size > 0 ? header([...shown.keys()].join(", "), rule).length + text4.length : titles.length;
   let designedPart = "";
+  const designedShown = [];
   const listedFor = [];
   if (designs.length > 0) {
     for (const path of paths2) {
+      if (!designedFor.has(path) && seen2.has(designsKey(path))) continue;
+      const designed = designedFor.has(path) ? designedFor.get(path) : designedOf(path);
+      if (!designed) continue;
+      let shownHere = [];
+      if (pickedDesigned.length > 0) {
+        const part2 = pickedDesignedText(designed, pickedDesigned, contextLimit - used - designedPart.length);
+        if (part2) {
+          designedPart += part2.text;
+          shownHere = part2.shown;
+          designedShown.push({ path, decisions: part2.shown });
+        }
+      }
       if (seen2.has(designsKey(path))) continue;
-      const ownIds = new Set((covering.get(path) ?? []).map(({ record: record2 }) => record2.id));
-      const designed = decisionsDesigned(root, known, designs, path, ownIds);
-      const part = designed && designedText(designed, contextLimit - used - designedPart.length);
+      const rest = { ...designed, decisions: designed.decisions.filter((decision) => !shownHere.includes(decision)) };
+      const part = rest.decisions.length > 0 && designedText(rest, contextLimit - used - designedPart.length);
       if (!part) continue;
       designedPart += part.text;
       listedFor.push({ path, ids: part.ids });
     }
   }
-  if (shown.size === 0 && listedFor.length === 0) return void 0;
-  addSeen(cwd, session, [...shown.values()].flat());
-  addSeenKeys(cwd, session, listedFor.map(({ path }) => designsKey(path)));
+  if (shown.size === 0 && listedFor.length === 0 && designedShown.length === 0 && !titles) return void 0;
+  addSeen(cwd, session, [...[...shown.values()].flat(), ...designedShown.flatMap(({ decisions }) => decisions)]);
+  addSeenKeys(cwd, session, [
+    ...titles ? [titlesKey(paths2[0])] : [],
+    ...listedFor.map(({ path }) => designsKey(path))
+  ]);
+  if (titles) logEvent(cwd, { event: "titles-listed", session, ids: titleIds, path: paths2[0] });
   for (const [path, decisions] of shown) {
     logEvent(cwd, { event: "shown", session, ids: decisions.map(({ record: record2 }) => record2.id), path });
   }
+  for (const { path, decisions } of designedShown) {
+    logEvent(cwd, { event: "shown", session, ids: decisions.map(({ record: record2 }) => record2.id), path, designed: true });
+  }
   for (const { path, ids: ids2 } of listedFor) logEvent(cwd, { event: "design-listed", session, ids: ids2, path });
-  const own2 = shown.size > 0 ? `${header([...shown.keys()].join(", "), rule)}${text4}` : "";
+  const own2 = shown.size > 0 ? `${header([...shown.keys()].join(", "), rule)}${text4}` : titles;
   return withContext("PostToolUse", `${own2}${designedPart}`.replace(/^\n\n/, ""));
 };
 var afterFileTool = (cwd, input2, rule = followRule) => {
@@ -27987,7 +28216,10 @@ var afterFileTool = (cwd, input2, rule = followRule) => {
     return void 0;
   }
   const path = repoPath(repoRoot(cwd), resolve(cwd, file2));
-  return path ? showDecisions(cwd, session, [path], rule) : void 0;
+  if (!path) return void 0;
+  if (input2.tool_name === "Read") return showDecisions(cwd, session, [path], rule, { kind: "read" });
+  const change = changeText(input2);
+  return showDecisions(cwd, session, [path], rule, change ? { kind: "edit", change } : { kind: "shell" });
 };
 var withoutHeredocs = (command2) => {
   const kept = [];
@@ -28032,7 +28264,7 @@ var afterShellCommand = (cwd, input2, rule = followRule) => {
   if (!session || typeof command2 !== "string" || input2.tool_name !== "Bash" || !inRepository2(cwd)) return void 0;
   const root = repoRoot(cwd);
   const paths2 = filesInCommand(root, input2.cwd ?? cwd, command2);
-  return paths2.length > 0 ? showDecisions(cwd, session, paths2, rule) : void 0;
+  return paths2.length > 0 ? showDecisions(cwd, session, paths2, rule, { kind: "shell" }) : void 0;
 };
 var afterReply = (cwd, input2) => {
   const session = input2.session_id;
@@ -28176,11 +28408,11 @@ var readTool = (definition, schema, answer) => ({
   call: (args, context2) => {
     const input2 = schema.safeParse(args);
     if (!input2.success) {
-      const lines = input2.error.issues.map(
+      const lines2 = input2.error.issues.map(
         (issue2) => `${issue2.path.map(String).join(".") || "arguments"}: ${issue2.message}`
       );
       return text2(`The arguments do not read:
-${lines.join("\n")}`, true);
+${lines2.join("\n")}`, true);
     }
     try {
       beaketDir(context2.cwd);
@@ -28231,7 +28463,7 @@ var getTool = readTool(
     if ("error" in found2) return found2.error;
     const { record: record2, text: text4 } = found2.known;
     const next = supersededBy(read2.known, record2.id);
-    const lines = [
+    const lines2 = [
       ...record2.supersedes ? [`Supersedes: ${titleOf(read2.known, record2.supersedes)}`] : [],
       ...next ? [`Superseded by: ${titleOf(read2.known, next.record.id)}`] : [],
       ...record2.related?.length ? [`Related: ${record2.related.map((id) => titleOf(read2.known, id)).join(", ")}`] : [],
@@ -28240,9 +28472,9 @@ var getTool = readTool(
     const file2 = `${fileNote(read2, found2.known)}:
 
 ${text4.trimEnd()}`;
-    return { text: lines.length > 0 ? `${file2}
+    return { text: lines2.length > 0 ? `${file2}
 
-${lines.join("\n")}` : file2, returned: [found2.known] };
+${lines2.join("\n")}` : file2, returned: [found2.known] };
   }
 );
 var checkTool = readTool(
@@ -28510,10 +28742,10 @@ var readEvents = (paths2) => {
 };
 
 // plugin/lib/metrics/history.ts
-import { execFileSync as execFileSync2 } from "node:child_process";
+import { execFileSync as execFileSync3 } from "node:child_process";
 import { basename as basename7 } from "node:path";
 var isPointer = (record2) => /^See `[^`]+`\.?$/.test(sectionsOf(record2.body).get("reason")?.text ?? "");
-var git2 = (root, ...args) => execFileSync2("git", ["-C", root, ...args], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] });
+var git2 = (root, ...args) => execFileSync3("git", ["-C", root, ...args], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] });
 var decisionsHistory = (cwd) => {
   let root;
   try {
@@ -28543,9 +28775,9 @@ var decisionsHistory = (cwd) => {
   } catch {
   }
   const touched = log.split("\0").filter(Boolean).flatMap((chunk) => {
-    const [head, ...lines] = chunk.trim().split("\n");
+    const [head, ...lines2] = chunk.trim().split("\n");
     const [commit, at] = head.split(" ");
-    return lines.flatMap((line) => {
+    return lines2.flatMap((line) => {
       const [status2, path] = line.split("	");
       const record2 = path?.split("/").length === 2 && isRecordName(basename7(path));
       return record2 && (status2 === "A" || status2 === "M") ? [{ commit, at, path, added: status2 === "A" }] : [];
@@ -28594,14 +28826,14 @@ var short = (id) => id.slice(0, 8);
 var named = (id, titles) => [short(id), titles.get(id)].filter(Boolean).join(" ");
 var renderTables = (totals2, notes) => {
   const { weeks } = totals2;
-  const lines = [
+  const lines2 = [
     "# Beaket metrics",
     "",
     `Weeks start on Monday, ${totals2.timeZone}. Records are those on ${notes.ref}.`,
     ""
   ];
-  const section = (title, body) => lines.push(`## ${title}`, "", ...body, "");
-  if (weeks.length === 0) lines.push("No events or records in the range.", "");
+  const section = (title, body) => lines2.push(`## ${title}`, "", ...body, "");
+  if (weeks.length === 0) lines2.push("No events or records in the range.", "");
   else {
     section("Reuse", [
       ...table(
@@ -28713,8 +28945,8 @@ var renderTables = (totals2, notes) => {
     totals2.unknownIds > 0 && `- ${totals2.unknownIds} id${totals2.unknownIds === 1 ? "" : "s"} in the events ${totals2.unknownIds === 1 ? "has" : "have"} no record on ${notes.ref}`,
     notes.unreadable.length > 0 && `- not readable as records: ${notes.unreadable.join(", ")}`
   ].filter((line) => typeof line === "string");
-  if (left.length > 0) lines.push(...left, "");
-  return lines.join("\n");
+  if (left.length > 0) lines2.push(...left, "");
+  return lines2.join("\n");
 };
 var renderJson = (totals2, { ref, skipped, unreadable }) => `${JSON.stringify({ ...totals2, ref, skipped, unreadable }, null, 2)}
 `;
