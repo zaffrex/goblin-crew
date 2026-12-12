@@ -88,17 +88,26 @@ const afterClear = new Set(); // exitFlag가 참일 때만 쓰는 위치: 클리
 const cond = new Map(); // 이름 → 그 상자가 쓰이는 플래그 조건 { flag: bool }
 for (const [id, h] of Object.entries(L.hotspots)) {
   boxes.push([id, box(h.box)]);
-  // 기본 상자는 어떤 variants 줄도 안 맞을 때만 쓴다. 한 플래그짜리 줄은 그 반대 값을 조건으로 둔다
+  // 핫스팟 `present.flags`는 기본 상자·variants 상자 둘 다에 걸린다(결정 3652cc6f: 있음/없음은 variants와 따로)
+  const present = h.present?.flags ?? {};
+  // 기본 상자는 어떤 variants 줄도 안 맞을 때만 쓴다. 한 플래그짜리 줄은 그 반대 값을 조건으로 둔다.
+  // 같은 플래그에 값이 다른 한 플래그 줄이 둘 이상이면 그 플래그는 조건에서 뺀다(덮어쓰면 틀린 skip이 난다, #1498 Ben 리뷰)
   const base = {};
+  const mixed = new Set();
   for (const v of h.variants ?? []) {
     const ks = Object.keys(v.when.flags);
-    if (ks.length === 1) base[ks[0]] = !v.when.flags[ks[0]];
+    if (ks.length !== 1) continue;
+    const [f] = ks;
+    const want = !v.when.flags[f];
+    if (f in base && base[f] !== want) mixed.add(f);
+    base[f] = want;
   }
-  cond.set(id, base);
+  for (const f of mixed) delete base[f];
+  cond.set(id, { ...base, ...present });
   for (const v of h.variants ?? []) {
     const name = `${id}(${Object.keys(v.when.flags).join(',')})`;
     boxes.push([name, box(v.box)]);
-    cond.set(name, v.when.flags);
+    cond.set(name, { ...present, ...v.when.flags });
     if (v.when.flags[SCREEN.exitFlag] === true) afterClear.add(name);
   }
 }
@@ -118,7 +127,7 @@ for (let i = 0; i < boxes.length; i++)
       continue;
     }
     if (exclusive(a, b) && overlap(ba, bb)) {
-      console.log(`skip ${a} ↔ ${b} 겹침: 같은 플래그의 다른 값에서만 쓰는 두 위치라 한 화면에 같이 없다`);
+      console.log(`skip ${a} ↔ ${b} 겹침: 같은 플래그의 다른 값에서만 쓰는(present·variants) 두 위치라 한 화면에 같이 없다`);
       continue;
     }
     ok(!overlap(ba, bb), `${a} ↔ ${b} 히트 상자 안 겹침`);
