@@ -8,6 +8,8 @@
 //   node scripts/metrics/replay-misses.ts <ref|before> [--cases file.json] [--json] [--input path|diff] [--tool read|edit]
 //   --tool edit 는 diff를 Edit old_string/new_string(새 파일은 Write content)으로 나눠 보낸다. --input 을 안 주면 diff 입력이다.
 //   --input 은 사례의 input 필드를 덮어쓴다(옛 path 기준 점수와 diff 기준 점수를 나란히 남길 때).
+//   --as-of case 는 사례마다 🔁 시각(reviewedAt, 없으면 reviewedCommit 시각) 뒤에 생긴 기록을 임시 저장소에서 지운다(#1501).
+//     결정이 생긴 시각 = 기록 파일이 ref 이력에 처음 들어온 커밋 시각. 제목이 ADR-NNNN으로 시작하면 docs/adr/NNNN-*.md 시각.
 //   ref   = git 어느 ref든(origin/main, 브랜치, 커밋). `before` = 사례마다 그 PR 머지 직전 main("당시").
 // 결정 상태는 그 ref의 트리를 빈 임시 저장소에 풀어서 읽는다(origin이 없어서 지금의 origin/main 결정이 섞이지 않는다).
 // 알려진 차이: 실제 실행은 checkout + origin/main 결정을 합친다. 재생은 ref 하나만 본다.
@@ -35,6 +37,8 @@ export interface Case {
   match?: 'all' | 'any';
   /** 사람이 적는 C 칸(검사로 막힘). 예: "H5 검사 #1298" */
   blockedByCheck?: string;
+  /** 🔁 받은 시각(ISO). 있으면 reviewedCommit을 못 받아도 `--as-of case`가 돈다(#1501) */
+  reviewedAt?: string;
 }
 
 export type InputMode = 'path' | 'diff';
@@ -79,9 +83,10 @@ export const matches = (e: Expect, rec: { id: string; title: string }) =>
   (e.id !== undefined && rec.id.startsWith(e.id)) || (e.titleRe !== undefined && new RegExp(e.titleRe).test(rec.title));
 
 interface Rec { id: string; title: string }
+export interface RecFile extends Rec { path: string }
 
-/** 이 ref의 decisions/ 에서 id·제목을 읽는다(기대가 ref에 있는지 구분하려고). */
-export function recordsIn(dir: string): Rec[] {
+/** 이 ref의 decisions/ 에서 경로·id·제목을 읽는다. */
+export function recordFiles(dir: string): RecFile[] {
   let out: string;
   try {
     out = execFileSync('git', ['-C', dir, 'ls-files', '--others', '--exclude-standard', '-z', '--', 'decisions/*.md'], { encoding: 'utf8' });
@@ -90,8 +95,62 @@ export function recordsIn(dir: string): Rec[] {
     const t = readFileSync(join(dir, p), 'utf8');
     const id = /^id:\s*(\S+)/m.exec(t)?.[1];
     const title = /^title:\s*(.+)$/m.exec(t)?.[1];
-    return id && title ? [{ id, title: title.replace(/^['"]|['"]$/g, '') }] : [];
+    return id && title ? [{ path: p, id, title: title.replace(/^['"]|['"]$/g, '') }] : [];
   });
+}
+
+/** 이 ref의 decisions/ 에서 id·제목을 읽는다(기대가 ref에 있는지 구분하려고). */
+export function recordsIn(dir: string): Rec[] {
+  return recordFiles(dir).map(({ id, title }) => ({ id, title }));
+}
+
+/**
+ * 결정이 생긴 시각(#1501). 기록 파일이 ref 이력에 처음 들어온 커밋 시각(epoch 초).
+ * 제목이 `ADR-NNNN`으로 시작하는 기록은 ADR 옮겨 적기라 `docs/adr/NNNN-*.md`가 처음 들어온 시각을 쓴다.
+ * 이력에서 못 찾으면 undefined(자르지 않고 남긴다).
+ */
+export function firstAdded(root: string, ref: string): Map<string, number> {
+  const out = new Map<string, number>();
+  let text: string;
+  try {
+    text = execFileSync('git', ['-C', root, 'log', ref, '--diff-filter=A', '--name-only', '--format=@@%ct', '--', 'decisions', 'docs/adr'], { encoding: 'utf8', maxBuffer: 64 * 1024 ** 2, stdio: QUIET });
+  } catch { return out; }
+  let t = 0;
+  for (const l of text.split('\n')) {
+    if (l.startsWith('@@')) { t = Number(l.slice(2)); continue; }
+    if (!l) continue;
+    const prev = out.get(l);
+    if (prev === undefined || t < prev) out.set(l, t);
+  }
+  return out;
+}
+
+export function birthOf(r: RecFile, added: Map<string, number>): number | undefined {
+  const adr = /^ADR-(\d{4})\b/.exec(r.title)?.[1];
+  if (adr) {
+    const ts = [...added].filter(([p]) => p.startsWith(`docs/adr/${adr}-`)).map(([, v]) => v);
+    if (ts.length) return Math.min(...ts);
+  }
+  return added.get(r.path);
+}
+
+/** 사례 🔁 시각(epoch 초). reviewedAt이 있으면 그것, 없으면 reviewedCommit 커밋 시각. 둘 다 없으면 undefined. */
+export function caseTime(root: string, c: Case): number | undefined {
+  if (c.reviewedAt) {
+    const ms = Date.parse(c.reviewedAt);
+    if (!Number.isNaN(ms)) return Math.floor(ms / 1000);
+  }
+  if (c.reviewedCommit && ensureCommit(root, c.reviewedCommit, c.pr)) {
+    try {
+      return Number(execFileSync('git', ['-C', root, 'show', '-s', '--format=%ct', c.reviewedCommit], { encoding: 'utf8', stdio: QUIET }).trim());
+    } catch { /* 아래로 */ }
+  }
+  return undefined;
+}
+
+/** 사례 🔁 시각 뒤에 생긴 기록의 경로. 생긴 시각을 모르면 남긴다. 기대 결정도 따로 봐주지 않는다. */
+export function laterThan(recs: RecFile[], added: Map<string, number>, at: number): string[] {
+  return recs.filter((r) => { const b = birthOf(r, added); return b !== undefined && b > at; }).map((r) => r.path);
 }
 
 const hasCommit = (root: string, sha: string) =>
@@ -241,6 +300,8 @@ export interface Result {
   inputNote: string;
   /** 기대마다 */
   items: { label: string; inRef: boolean; shown: boolean; rank?: number; hookRank?: number }[];
+  /** --as-of case: 사례 🔁 시각 뒤에 생겨서 뺀 기록 수. 안 쓰면 undefined, 시각을 몰라 못 잘랐으면 -1 */
+  dropped?: number;
   a: boolean;
   /** 점수(#1359, Ⓑ): 기대(match=any면 하나)가 훅이 그 파일에 처음 띄운 HOOK_TOP개 안 */
   h: boolean;
@@ -254,9 +315,19 @@ export function count<T>(c: Pick<Case, 'match'>, items: T[], ok: (i: T) => boole
   return c.match === 'any' ? items.some(ok) : items.every(ok);
 }
 
-export function runCase(root: string, plugin: string, c: Case, ref: string, tool: HookTool = 'read'): Result {
+export function runCase(root: string, plugin: string, c: Case, ref: string, tool: HookTool = 'read', asOf = false): Result {
   const dir = checkoutRef(root, ref);
   try {
+    let dropped: number | undefined;
+    if (asOf) {
+      const at = caseTime(root, c);
+      if (at === undefined) dropped = -1;
+      else {
+        const gone = laterThan(recordFiles(dir), firstAdded(root, ref), at);
+        for (const p of gone) rmSync(join(dir, p), { force: true });
+        dropped = gone.length;
+      }
+    }
     const records = recordsIn(dir);
     const session = `replay-${c.key}-${process.pid}`;
     const input: InputMode = c.input ?? 'path';
@@ -291,6 +362,7 @@ export function runCase(root: string, plugin: string, c: Case, ref: string, tool
       ref: ref.slice(0, 9),
       input,
       inputNote: input === 'diff' ? diffSummary(diffs, source) : '-',
+      dropped,
       items,
       a: count(c, items, (i) => i.shown),
       h: count(c, items, (i) => i.hookRank !== undefined && i.hookRank <= HOOK_TOP),
@@ -304,14 +376,17 @@ export function runCase(root: string, plugin: string, c: Case, ref: string, tool
 }
 
 export function table(rs: Result[]): string {
+  const asOf = rs.some((r) => r.dropped !== undefined);
   const rows = rs.map((r) => {
     const miss = r.items.filter((i) => !i.inRef).map((i) => i.label);
-    const note = miss.length ? ` (그 시점 기록 없음: ${miss.join(', ')})` : '';
-    return `| ${r.key} | ${r.origin} | ${r.ref} | ${r.input} ${r.inputNote} | ${r.a ? '통과' : '실패'}${note} | ${r.hr} | ${r.b} | ${r.c} |`;
+    const note = miss.length ? ` (${r.dropped === undefined ? '그 시점 기록 없음' : '기록 없음(당시)'}: ${miss.join(', ')})` : '';
+    const cut = r.dropped === undefined ? '' : r.dropped < 0 ? ' 당시 시각 모름(안 자름)' : ` 뺀 기록 ${r.dropped}`;
+    return `| ${r.key} | ${r.origin} | ${r.ref}${cut} | ${r.input} ${r.inputNote} | ${r.a ? '통과' : '실패'}${note} | ${r.hr} | ${r.b} | ${r.c} |`;
   });
   const pass = rs.filter((r) => r.a);
   const orig = rs.filter((r) => r.origin === 'original');
   return [
+    ...(asOf ? ['당시 기준(as-of case): 사례마다 🔁 시각 뒤에 생긴 기록을 뺐다. ADR 옮겨 적기는 ADR 파일 시각으로 센다.', ''] : []),
     '| 사례 | 구분 | ref | 입력(방식 지문 글자수) | A 자동 노출 | 훅 순위(≤3 점수) | B 찾아보기 순위(설계 목록 포함) | C 검사로 막힘 |',
     '|---|---|---|---|---|---|---|---|',
     ...rows,
@@ -329,13 +404,16 @@ export function main(argv: string[]): number {
   if (force !== undefined && force !== 'path' && force !== 'diff') { console.error('--input 은 path 또는 diff'); return 2; }
   const ci = argv.indexOf('--cases');
   const casesFile = ci >= 0 ? argv[ci + 1] : join(import.meta.dirname, 'replay-cases.json');
+  const ai = argv.indexOf('--as-of');
+  const asOfArg = ai >= 0 ? argv[ai + 1] : undefined;
+  if (ai >= 0 && asOfArg !== 'case') { console.error('--as-of 는 case'); return 2; }
   const ti = argv.indexOf('--tool');
   const tool = (ti >= 0 ? argv[ti + 1] : 'read') as HookTool;
   if (tool !== 'read' && tool !== 'edit') { console.error('--tool 은 read 또는 edit'); return 2; }
   // 고친 내용을 보내야 고르기가 빈 입력이 안 된다(진마씨 12/9): --tool edit는 --input을 안 주면 diff다. read 기준선은 그대로 사례의 input.
   const input = force ?? (tool === 'edit' ? 'diff' : undefined);
-  const ref = args.find((a) => a !== casesFile && a !== force && a !== (ti >= 0 ? argv[ti + 1] : undefined));
-  if (!ref) { console.error('쓰는 법: replay-misses.ts <ref|before> [--cases file.json] [--json] [--input path|diff] [--tool read|edit]'); return 2; }
+  const ref = args.find((a) => a !== casesFile && a !== force && a !== (ti >= 0 ? argv[ti + 1] : undefined) && a !== asOfArg);
+  if (!ref) { console.error('쓰는 법: replay-misses.ts <ref|before> [--cases file.json] [--json] [--input path|diff] [--tool read|edit] [--as-of case]'); return 2; }
   const root = repoRoot();
   const plugin = resolve(root, '.github/beaket/plugin/beaket.mjs');
   const { cases } = JSON.parse(readFileSync(casesFile, 'utf8')) as { cases: Case[] };
@@ -343,7 +421,7 @@ export function main(argv: string[]): number {
   for (const c of cases) {
     const r = ref === 'before' ? beforeRef(root, c) : ref;
     if (!r) { console.error(`${c.key}: 머지 직전 ref를 못 찾음(mergeCommit 없음/이력에 없음)`); return 1; }
-    results.push(runCase(root, plugin, input ? { ...c, input } : c, r, tool));
+    results.push(runCase(root, plugin, input ? { ...c, input } : c, r, tool, ai >= 0));
   }
   console.log(argv.includes('--json') ? JSON.stringify(results, null, 2) : table(results));
   return 0;
