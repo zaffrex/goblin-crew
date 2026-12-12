@@ -21,10 +21,11 @@ const ROOT = join(import.meta.dirname, '..', '..');
 const load = (...p: string[]): unknown => JSON.parse(readFileSync(join(ROOT, ...p), 'utf8'));
 const sprites = Object.fromEntries(CHARACTERS.map((c) => [c.id, parseSpriteMeta(load('public', 'sprites', `${c.id}-base.json`))])) as Record<CharacterId, SpriteMeta>;
 const masks = Object.fromEntries(CHARACTERS.map((c) => [c.id, pngAlpha(join(ROOT, 'public', 'sprites', sprites[c.id].image))])) as Record<CharacterId, AlphaMask>;
+const art = parseSceneArt(load('public', 'scenes', 'park_fountain-objects.json'));
 const data: SceneData = {
   screen: load('content', 'screens', 'park_fountain.json') as ScreenData,
   characters: load('content', 'characters.json') as CharactersData,
-  art: parseSceneArt(load('public', 'scenes', 'park_fountain-objects.json')),
+  art,
   sprites,
   texts: Object.fromEntries(Object.entries(load('content', 'text', 'ja.json') as Record<string, unknown>).filter((e): e is [string, string] => typeof e[1] === 'string')),
   propFx: parsePropFxMeta(load('public', 'ui', 'prop-fx.json')),
@@ -84,11 +85,11 @@ describe('park_fountain v2 ★ 봉지 터짐 가림 (#802)', () => {
     const s = createScene(data);
     while (stillBusy(s)) sceneTick(data, s);
     tap(s, sol[0]!);
-    const pic = new Set<number>([...data.art.anims['bag.pop']!.frames, objectOf(data.art, 'crumbs')!.default.frame as number]);
+    const pic = new Set<number>([...art.anims['bag.pop']!.frames, objectOf(art, 'crumbs')!.default.frame as number]);
     const bad: string[] = [];
     let n = 0, popAt = -1;
     const count = (): number => {
-      const d = sceneDraws(data.art, sceneArtView(data, s));
+      const d = sceneDraws(art, sceneArtView(data, s));
       return [...d.back.filter((f): f is number => typeof f === 'number'), ...d.front, ...d.overlays.map((o) => o.frame)].filter((f) => pic.has(f)).length;
     };
     tap(s, sol[1]!, () => {
