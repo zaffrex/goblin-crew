@@ -1847,6 +1847,17 @@
       "layer": "back",
       "hold": true
     },
+    "crumbs_rim.land": {
+      "object": "crumbs_rim",
+      "frames": [
+        6
+      ],
+      "ms": [
+        50
+      ],
+      "layer": "back",
+      "hold": true
+    },
     "crumbs_rim.rise": {
       "object": "crumbs_rim",
       "frames": [
