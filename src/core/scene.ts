@@ -11,7 +11,7 @@ import { hintSpent } from './hintSpent';
 import { hitTest, type HitBox } from './hit';
 import { inHudZone } from './hud';
 import type { AlphaMask } from './alpha';
-import { hotspotBox, hotspotHintOff, hotspotWalksUp, hudTargets, placedBox, tap, type DrawnBody, type Intent, type Placements, type TapContext, type UiState } from './interact';
+import { hotspotBox, hotspotHintOff, hotspotWalksUp, hotspotWalkUpX, hudTargets, placedBox, tap, type DrawnBody, type Intent, type Placements, type TapContext, type UiState } from './interact';
 import { animObject, animOf, animTicks, coverFrames, frameOpaqueAt, restingBox, tiltDrop, timedIndex, type SceneAnim, type SceneArtMeta, type SceneObject, type SceneView } from './sceneArt';
 import { FX_TICKS, fxTextSpot, fxTicks } from './fx';
 import { sourceCueMs, sourceFx, sourceTotalMs, type PropFxMeta } from './propFx';
@@ -1042,6 +1042,7 @@ function targetBox(screen: ScreenData, puzzle: PuzzleState, id: string, placed?:
  * 그 밖의 자리(`hold` 고리 등)는 null.
  * 원거리 동사(`TURN_VERBS`: `squeak`·`look`)와 대상 `approach`가 `stay`인 동사는 걷지 않는다(x = 지금 x) — 대상 쪽으로 돌아서기만 한다.
  * 예외: 대상의 첫 일치 변형 `walkUp`에 있는 원거리 동사는 `stretch`·`hand`처럼 걸어간다(#1158, 빨래방 `washer` 낀 동전 × `squeak`).
+ * 그 변형에 `walkUpX`가 있으면 설 곳은 그 x다(#802, 화면 2 봉지 × `squeak`). 아래 규칙보다 먼저고, 높은 대상 내려서기(y)는 그대로 본다.
  * `face`가 null이면 대상 가운데가 설 곳과 ±2px 안이라 방향을 바꾸지 않는다.
  * - `stretch`: 높은 대상이면 `reachPoint` x, 없으면 상자 가운데 x. 바닥 대상이면 아래 줄과 같다(땅의 까치에 겹쳐 서지 않게, PR #221 Luna).
  * - `stomp`·`hand`·`item`: 높은 대상(상자 아래쪽이 `HIGH_TARGET_LINE` 위)은 상자 가운데 x, 바닥 대상은 가까운 쪽 가장자리 옆
@@ -1069,7 +1070,9 @@ export function approachPoint(
   let x: number;
   const rp = data.screen.hotspots[action.target]?.reachPoint;
   const high = box.top + box.height <= HIGH_TARGET_LINE;
+  const upX = stays ? undefined : hotspotWalkUpX(data.screen, puzzle, action.target, action.verb);
   if (stays) x = from.x;
+  else if (upX !== undefined) x = upX;
   else if (action.verb === 'stretch' && rp) x = rp[0];
   else if (high) x = mid;
   else {
