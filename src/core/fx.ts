@@ -61,6 +61,7 @@ export const FX_STYLE: Readonly<Record<string, { color: FxColor; height: number 
   beep_text: { color: 'lint', height: 6 },
   snap_text: { color: 'yelL', height: 8 },
   clatter_text: { color: 'white', height: 8 },
+  pan_text: { color: 'yelL', height: 10 },
 };
 
 /**
@@ -88,6 +89,12 @@ export type FxTextSpot = { x: number; y: number } | 'actor' | 'feet';
  * - `park_fountain:stomp_text@mukjik`(#553): 묵직이 머리 위 끝은 이 화면에서 분수대 테두리 윗면·수면 높이(y 약 163~176)라,
  *   `tealM` 글자가 물빛에 묻혀 블라인드 판정에서 "분수에서 소리가 났나?"로 읽혔다. 몸 왼쪽 발치에 띄운다(`'feet'`).
  *   오른쪽 발치는 흙길 쿵의 `ぼふっ` 자리라 비워 둔다. 화면 1은 뒤가 하늘·벽이라 머리 위 그대로다(판정 2 통과 판).
+ * - `laundromat:snap_text@gap`·`laundromat:clatter_text@gap`(#1460): 대상 `gap`은 같은 규칙(`gap_hook`·`gap_hook_keep`)이
+ *   `key.in`을 켜서 `step` 직후 없어진다(`present`). 상자가 없으면 기본 자리(그림 위 끝 가운데)도 없어 글자가 안 그려졌다.
+ *   그래서 고정 점이다(고정 점은 상자를 안 본다). `ピシッ` 27×10은 벽에 선 옷걸이(`gap.lean` 칸 172,205 25×37) 위 끝 가운데:
+ *   at (185, 205) → 칸 x 172~198, y 191~201(4틱 올라 187). ノビー 오른쪽 끝(x 150)·ズッシー 왼쪽 끝(218/245) 사이 벽이다.
+ *   `カシャン` 33×10은 쓰러진 옷걸이(`gap.lean_fall` 칸 158,240 40×6) 위: at (178, 240) → 칸 x 162~194, y 226~236(올라 222).
+ *   열쇠 문 까치(`magpie.snatch` 끝 칸 185,197, 아래 끝 216)와 6px 띄운다. 사라지는 대상의 글자는 `tests/content/fx-anchor-present.test.ts`가 막는다.
  */
 export const FX_TEXT_SPOT: Readonly<Record<string, FxTextSpot>> = {
   nest: { x: 188, y: 46 },
@@ -95,6 +102,8 @@ export const FX_TEXT_SPOT: Readonly<Record<string, FxTextSpot>> = {
   'gon_text@fountain': { x: 266, y: 198 },
   'poof_text@mukjik': { x: 266, y: 248 },
   'park_fountain:stomp_text@mukjik': 'feet',
+  'laundromat:snap_text@gap': { x: 185, y: 205 },
+  'laundromat:clatter_text@gap': { x: 178, y: 240 },
 };
 
 /** 이 글자(효과·대상)의 자리 예외. `화면:효과@대상` → `효과@대상` → `대상` 순서다. 없으면 null. */

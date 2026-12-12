@@ -7,6 +7,7 @@ import { CHARACTERS } from '../characters';
 import { WALK_AREA, walkAreaOf } from '../config';
 import {
   CHAIN_KINDS,
+  FLINCH_FACE,
   FLOOR,
   HELD_FALLBACK,
   HELD_TARGET_FALLBACK,
@@ -322,14 +323,31 @@ const EVENT_EFFECT_KEYS = ['give', 'take', 'move', 'gauge'] as const satisfies r
 function showList(c: Checker, ctx: ValidateContext, raw: unknown, path: string, scope: ShowScope, doHere?: DoHereScope): void {
   if (raw === undefined) return;
   let marked: string | undefined;
+  // `with` 묶음(#1440): 앞 줄 종류와 지금 묶음에 든 물건.
+  let prevKind: string | undefined;
+  let bundle = new Set<string>();
   c.arr(raw, path).forEach((item, i) => {
     const p = `${path}[${i}]`;
-    if (!isObj(item) || Object.keys(item).filter((k) => k !== 'note').length !== 1) {
+    const kinds = isObj(item) ? Object.keys(item).filter((k) => k !== 'note' && k !== 'with' && k !== 'startle' && k !== 'flinch') : [];
+    if (!isObj(item) || kinds.length !== 1) {
       c.err(p, 'schema', '연출 한 줄은 anim·say·fx 중 하나만 가진 객체');
+      prevKind = undefined;
       return;
     }
-    const [kind] = Object.keys(item).filter((k) => k !== 'note');
+    const [kind] = kinds;
     const v = item[kind as string];
+    const before = prevKind;
+    prevKind = kind;
+    if (item.startle !== undefined) checkStartle(c, item.startle, `${p}.startle`, kind!, v);
+    if (item.flinch !== undefined) checkFlinch(c, item.flinch, `${p}.flinch`, item.startle);
+    if (item.with !== undefined) {
+      checkWith(c, item.with, `${p}.with`, kind!, v, before, bundle);
+    } else if (Array.isArray(v)) {
+      const obj = kind === 'anim' ? v[0] : kind === 'fx' ? v[1] : undefined;
+      bundle = new Set(typeof obj === 'string' ? [obj] : []);
+    } else {
+      bundle = new Set();
+    }
     if (kind === 'do') {
       if (!doHere) c.err(`${p}.do`, 'do-here', '효과 위치 표시 { "do": "here" }는 규칙(rules[].show)에서만 쓸 수 있다');
       else if (v !== 'here') c.err(`${p}.do`, 'schema', '효과 위치 표시 값은 "here"만');
@@ -360,6 +378,83 @@ function showList(c: Checker, ctx: ValidateContext, raw: unknown, path: string, 
       c.err(`${p}.${kind}`, 'unknown-key', `모르는 연출: ${kind}`);
     }
   });
+}
+
+/**
+ * 곁 놀람 `startle`(#1440 안건 5): 큰 웃음 물건 anim·fx 줄이 시작하는 틱에 제자리에서 뜰 사람.
+ * 값은 캐릭터 ID 배열(1개 이상, 겹침 금지), 물건 anim·물건 대상 fx 줄에만(캐릭터 연출·캐릭터 대상 fx·`self`·`@자리`·`say` 금지).
+ * fx 줄은 소리 글자에 놀라게 할 때 쓴다(#1440 Luna 12/9: 선제 길은 `lean_fall`과 `カシャン` 사이 12틱).
+ */
+function checkStartle(c: Checker, v: unknown, path: string, kind: string, line: unknown): void {
+  if (kind !== 'anim' && kind !== 'fx') {
+    c.err(path, 'show-startle', `startle은 anim·fx 줄에만(이 줄: ${kind})`);
+    return;
+  }
+  if (!Array.isArray(v) || v.length === 0) {
+    c.err(path, 'schema', 'startle은 캐릭터 ID 1개 이상 배열');
+    return;
+  }
+  const seen = new Set<string>();
+  v.forEach((id, i) => {
+    if (typeof id !== 'string' || !(CHAR_IDS as readonly string[]).includes(id)) c.err(`${path}[${i}]`, 'show-startle', `startle은 캐릭터 ID만: ${String(id)}`);
+    else if (seen.has(id)) c.err(`${path}[${i}]`, 'show-startle', `startle에 같은 사람이 두 번: ${id}`);
+    else seen.add(id);
+  });
+  const obj: unknown = Array.isArray(line) ? line[kind === 'fx' ? 1 : 0] : undefined;
+  if (typeof obj === 'string' && (obj === 'self' || obj.startsWith('@') || (CHAR_IDS as readonly string[]).includes(obj))) {
+    c.err(path, 'show-startle', `startle은 물건 줄에만(캐릭터 줄: ${obj})`);
+  }
+}
+
+/**
+ * 놀람 뒤 얼굴 `flinch`(#1440 안건 5): 같은 줄 `startle`에 적은 사람 중 당한·겁먹은 얼굴로 대기열이 빌 때까지 서 있을 사람.
+ * 줄마다 적는다(선제 길처럼 이긴 쪽에는 안 단다). 값은 캐릭터 ID 배열(1개 이상, 겹침 금지), 같은 줄 `startle` 안, `FLINCH_FACE`에 칸이 있는 사람만.
+ * `startle`만 있고 `flinch`가 없는 줄은 막지 않는다(빨래방 `gap_hook_keep`처럼 일부러 뺀 줄과 못 가른다).
+ */
+function checkFlinch(c: Checker, v: unknown, path: string, startle: unknown): void {
+  if (!Array.isArray(v) || v.length === 0) {
+    c.err(path, 'schema', 'flinch는 캐릭터 ID 1개 이상 배열');
+    return;
+  }
+  const jumps = Array.isArray(startle) ? (startle as unknown[]) : [];
+  const seen = new Set<string>();
+  v.forEach((id, i) => {
+    const q = `${path}[${i}]`;
+    if (typeof id !== 'string' || !(CHAR_IDS as readonly string[]).includes(id)) c.err(q, 'show-flinch', `flinch는 캐릭터 ID만: ${String(id)}`);
+    else if (seen.has(id)) c.err(q, 'show-flinch', `flinch에 같은 사람이 두 번: ${id}`);
+    else if (!jumps.includes(id)) c.err(q, 'show-flinch', `flinch는 같은 줄 startle에 있는 사람만: ${id}`);
+    else if (!FLINCH_FACE[id as CharacterId]) c.err(q, 'show-flinch', `놀람 뒤 얼굴 칸이 없는 사람: ${id}`);
+    if (typeof id === 'string') seen.add(id);
+  });
+}
+
+/**
+ * 연출 줄 `with: true`(#1440): 앞 줄과 같은 틱에 겹쳐 시작하는 물건 줄.
+ * 값은 `true`만, 물건 anim·물건 대상 fx 줄에만(캐릭터·`self`·`@자리` 금지), 앞 줄이 anim·fx일 때만(첫 줄·`say`·`do` 뒤 금지), 한 묶음에 같은 물건 두 번 금지.
+ * 규칙은 ADR-0065 5절 "같이 시작 `with: true`"(2026-12-09 개정).
+ */
+function checkWith(c: Checker, w: unknown, path: string, kind: string, v: unknown, before: string | undefined, bundle: Set<string>): void {
+  if (w !== true) {
+    c.err(path, 'schema', 'with 값은 true만');
+    return;
+  }
+  if (kind !== 'anim' && kind !== 'fx') {
+    c.err(path, 'show-with', `with는 anim·fx 줄에만(이 줄: ${kind})`);
+    return;
+  }
+  if (before !== 'anim' && before !== 'fx') {
+    c.err(path, 'show-with', before === undefined ? 'with는 첫 줄에 못 쓴다(같이 시작할 앞 줄이 없다)' : `with는 anim·fx 줄 뒤에만(앞 줄: ${before})`);
+    return;
+  }
+  if (!Array.isArray(v)) return;
+  const obj: unknown = kind === 'anim' ? v[0] : v[1];
+  if (typeof obj !== 'string') return;
+  if (obj === 'self' || obj.startsWith('@') || (CHAR_IDS as readonly string[]).includes(obj)) {
+    c.err(path, 'show-with', `with는 물건 줄에만(캐릭터 연출은 차례로 돈다): ${obj}`);
+    return;
+  }
+  if (bundle.has(obj)) c.err(path, 'show-with', `한 with 묶음에 같은 물건이 두 번: ${obj}`);
+  bundle.add(obj);
 }
 
 /**

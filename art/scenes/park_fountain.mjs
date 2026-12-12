@@ -9,7 +9,7 @@
 import { C } from '../lib/pixel.mjs';
 import { hash, rng, bay, fill, ellipse, line, stamp, darker, tuft, daisy, clover, pebble } from '../lib/texture.mjs';
 import { OBJECTS, ANIMS } from './park_fountain.objects.mjs';
-import { statue, statueDrips } from './park_fountain.statue.mjs';
+import { statue } from './park_fountain.statue.mjs';
 
 export const W = 480, H = 270;
 /** 흙길 시작(걷기 영역 위 끝 200보다 2px 위). 아래로는 다 걷는 바닥이다. */
@@ -390,7 +390,6 @@ export const SCENE = {
     keeperHouse(img);
     pond(img);
     statue(img);
-    statueDrips(img);
     lamp(img);
     entrance(img);
     path(img);

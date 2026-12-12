@@ -56,4 +56,16 @@ describe('frameFallbacks', () => {
       }),
     ).toEqual(['fx:stomp_text', 'fx:ting_text']);
   });
+  it('자리 상자가 없어 안 그린 fx는 시트 상태와 상관없이 fx:이름:noanchor(#1462)', () => {
+    expect(
+      frameFallbacks({
+        ...done,
+        fx: [
+          { effect: 'snap_text', sheet: 'loading', drawn: false, noAnchor: true },
+          { effect: 'splash', sheet: 'ready', drawn: false, noAnchor: true },
+          { effect: 'stomp_text', sheet: 'ready', drawn: true },
+        ],
+      }),
+    ).toEqual(['fx:snap_text:noanchor', 'fx:splash:noanchor']);
+  });
 });

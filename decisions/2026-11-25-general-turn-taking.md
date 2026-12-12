@@ -2,7 +2,7 @@
 schema: 1
 id: 45638bed-d3f5-41bf-b84f-99f69355c247
 title: '#goblin-general 잡담은 "답 먼저, 새 글은 차례로" 규칙으로 한 역할의 독백을 막는다'
-status: accepted
+status: superseded
 accepted_via: pr-merge
 decided_at: 2026-11-25
 owner: "@zaffrex"

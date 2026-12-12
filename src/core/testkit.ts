@@ -1,5 +1,6 @@
 // 테스트 전용 도우미. 게임 코드(main.ts·engine)는 import하지 않는다.
-import { isBusy, type SceneState } from './scene';
+import type { CharacterId } from './characters';
+import { isBusy, type Hop, type SceneState } from './scene';
 
 /**
  * 한 판에서 쉬지 않고 이어진 busy 물음의 상한. 20,000틱 = 333초라 지금 테스트의 가장 긴 연출(클리어 646틱)보다 30배 넘게 크다.
@@ -25,4 +26,26 @@ export function stillBusy(s: SceneState): boolean {
   }
   streak.set(s, n);
   return true;
+}
+
+/** 곁 놀람(`startle`, #1440) 깡충 사진. 틱(또는 탭) 바로 앞에 찍고 `startleCut`에 넘긴다. */
+export function startleSnap(s: SceneState): Map<CharacterId, Hop> {
+  const out = new Map<CharacterId, Hop>();
+  for (const [id, h] of Object.entries(s.hops) as [CharacterId, Hop | undefined][]) {
+    if (h?.kind === 'startle') out.set(id, h);
+  }
+  return out;
+}
+
+/**
+ * 사진 뒤 틱(탭)에서 다 돌기 전에 없어진 곁 놀람의 사람(공중·붙들기에서 끊김, 발이 툭 떨어짐).
+ * 다 돈 놀람은 없어지는 틱에 `t = crouch + air + land`라 안 센다. 같은 사람의 새 깡충이 생겨도 옛 깡충 기준으로 본다.
+ */
+export function startleCut(s: SceneState, snap: Map<CharacterId, Hop>): CharacterId[] {
+  const out: CharacterId[] = [];
+  for (const [id, h] of snap) {
+    if (s.hops[id] === h) continue;
+    if (h.t < h.crouch + h.air + h.land) out.push(id);
+  }
+  return out;
 }

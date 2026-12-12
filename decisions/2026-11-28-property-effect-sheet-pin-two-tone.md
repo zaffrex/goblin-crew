@@ -2,7 +2,7 @@
 schema: 1
 id: 682a4a40-c2ff-4c3a-9498-39993b155926
 title: 성질 효과는 물건 위에 얹는 공통 시트 prop-fx(pin 메타)로 그리고, 따뜻함은 pink 김, 색은 두 단 짝으로 빨래방 띠 위 명도 차를 지킨다
-status: accepted
+status: superseded
 accepted_via: pr-merge
 decided_at: 2026-11-28
 owner: "@zaffrex"

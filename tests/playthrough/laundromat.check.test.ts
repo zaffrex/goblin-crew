@@ -38,6 +38,10 @@ describe('laundromat BFS check', () => {
     expect(r.shape).toEqual({ clicks: 10, pickerClicks: 6, depth: 6, width: 2, depths: [1, 1, 2, 3, 2, 4, 1, 5, 5, 6] });
     expect(r.chainWarnings).toEqual([]);
   });
+  it('keeps every ability at half or less of the ability verbs (ADR-0018 M5)', () => {
+    expect(r.abilities).toEqual({ uses: { stretch: 3, stomp: 3, squeak: 1 }, total: 7 });
+    expect(r.abilityWarnings).toEqual([]);
+  });
   it('replays the solution', () => {
     expect(r.solutionProblems).toEqual([]);
   });

@@ -65,7 +65,3 @@ export function statue(bg) {
   R(bg, 222, 39, 4, 2, S.mid); bg.set(222, 39, S.light); // 꼭지
 }
 
-/** 처마 끝 물방울 자국(우산이 젖어 있다: 분수가 이 우산 위로 뿜는다). 효과 픽셀이라 물건 시트에서는 외곽선 밖이다. */
-export function statueDrips(bg) {
-  for (const x of [196, 252]) { bg.set(x, 54, C.tealM); bg.set(x, 56, C.tealL); }
-}
