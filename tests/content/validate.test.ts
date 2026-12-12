@@ -283,6 +283,18 @@ describe('validateScreen', () => {
     expect(set(464)).toEqual(at('spot-area'));
   });
 
+  it('hotspot stepOffCover is a number between 0 and 1 exclusive (#802 #1499 T6)', () => {
+    const set = (v: unknown) =>
+      mutate((s) => {
+        s.hotspots.magpie.stepOffCover = v;
+      }).errors;
+    const at = [expect.objectContaining({ code: 'schema', path: 'hotspots.magpie.stepOffCover' })];
+    expect(set(0.25)).toEqual([]);
+    expect(set(0)).toEqual(at);
+    expect(set(1)).toEqual(at);
+    expect(set('0.25')).toEqual(at);
+  });
+
   it('variant standX maps walking verbs to an integer foot x inside the walk area (#802 #1499)', () => {
     const set = (x: unknown) =>
       mutate((s) => {

@@ -1168,10 +1168,17 @@ function stepOffPoint(
   const fell = high ? targetBox(data.screen, after, action.target, s.placed) : null;
   const dropped = fell !== null && fell.top + fell.height > HIGH_TARGET_LINE;
   const made = [...(dropped ? [fell] : []), ...heldLowBoxes(data, after, events)];
-  const low = [...(high ? lowPuzzleTargets(data, after, s.placed, action.target) : lowTargets(data, after, s.placed, action.target)), ...made];
+  // 덮어도 되는 대상(`stepOffCover`, #802 T6 Luna (다)): 피할 목록에서 빼고, 상자 폭의 그 비율까지만 덮게 따로 본다.
+  // 온 쪽 끝까지 찾는 갈래(높은 대상, 바닥에 낮은 그림 없음)에서만 쓴다. 가까운 곳 갈래는 96px 상한이 있어 띠 때문에 멀리 걷지 않고,
+  // 거기서 켜면 T4 시작 자리 ズッシー × 봉지 쿵이 반만 덮는 372(22px) 대신 동료 둘을 건너 301(93px)로 갔다.
+  const soft = high && !dropped && made.length === 0 ? coverableTargets(data, after, s.placed, action.target) : [];
+  const softIds = new Set(soft.map((c) => c.id));
+  const low = [...(high ? lowPuzzleTargets(data, after, s.placed, action.target, softIds) : lowTargets(data, after, s.placed, action.target, softIds)), ...made];
   const def = characterDef(char);
   const face = ap.face ?? s.walkers[char].facing;
-  if (!low.some((b) => boxesOverlap(characterHitBox(def, ap.x, ap.y, face), b))) return null;
+  const softOk = (body: HitBox): boolean => soft.every((c) => coverWidth(body, c.box) <= c.cover * c.box.width);
+  const apBody = characterHitBox(def, ap.x, ap.y, face);
+  if (!low.some((b) => boxesOverlap(apBody, b)) && softOk(apBody)) return null;
   const now = bodies(data, s);
   const mates: HitBox[] = [];
   for (const c of CHARACTERS) {
@@ -1185,7 +1192,7 @@ function stepOffPoint(
   const clear = (x: number, f: Facing): boolean => {
     const body = characterHitBox(def, x, ap.y, f);
     const grown = { left: body.left - APPROACH_GAP, top: body.top, width: body.width + 2 * APPROACH_GAP, height: body.height };
-    return !avoid.some((b) => boxesOverlap(grown, b)) && !mates.some((b) => boxesOverlap(body, b));
+    return !avoid.some((b) => boxesOverlap(grown, b)) && softOk(body) && !mates.some((b) => boxesOverlap(body, b));
   };
   const area = walkAreaOf(data.screen);
   const first: Facing = fromX < ap.x ? -1 : 1;
@@ -1251,16 +1258,30 @@ function heldLowBoxes(data: SceneData, after: PuzzleState, events: readonly Puzz
   return out;
 }
 
-/** 낮은 대상 뒤 비켜 서기(#1093 ⓔ)가 피하는 상자: 낮은 퍼즐 대상 + 그 밖의 낮은 핫스팟(장난감·배경 물건). `skip`은 뺀다. */
-function lowTargets(data: SceneData, puzzle: PuzzleState, placed: Placements, skip: string): HitBox[] {
-  const low = lowPuzzleTargets(data, puzzle, placed, skip);
+/** 낮은 대상 뒤 비켜 서기(#1093 ⓔ)가 피하는 상자: 낮은 퍼즐 대상 + 그 밖의 낮은 핫스팟(장난감·배경 물건). `skip`·`except`는 뺀다. */
+function lowTargets(data: SceneData, puzzle: PuzzleState, placed: Placements, skip: string, except?: ReadonlySet<string>): HitBox[] {
+  const low = lowPuzzleTargets(data, puzzle, placed, skip, except);
   const chain = chainTargets(data.screen);
   for (const [id, def] of Object.entries(data.screen.hotspots)) {
-    if (id === skip || def.hintAbility !== undefined || chain.has(id)) continue;
+    if (id === skip || except?.has(id) || def.hintAbility !== undefined || chain.has(id)) continue;
     const b = targetBox(data.screen, puzzle, id, placed);
     if (b && b.top + b.height > HIGH_TARGET_LINE) low.push(b);
   }
   return low;
+}
+
+/**
+ * 비켜 서기(`stepOffPoint`)에서 몸이 폭의 `stepOffCover` 비율까지 덮어도 되는 낮은 핫스팟의 지금 상자(#802 T6). `skip`(이번 대상)은 뺀다.
+ * 공원 v2 분수 테두리(192px)가 사슬 대상이 되자 테두리 띠를 다 비키느라 T6 ノビー 136px·6번 プピ 188px를 되돌아 걸었다.
+ */
+function coverableTargets(data: SceneData, puzzle: PuzzleState, placed: Placements, skip: string): { id: string; box: HitBox; cover: number }[] {
+  const out: { id: string; box: HitBox; cover: number }[] = [];
+  for (const [id, def] of Object.entries(data.screen.hotspots)) {
+    if (id === skip || def.stepOffCover === undefined) continue;
+    const b = targetBox(data.screen, puzzle, id, placed);
+    if (b && b.top + b.height > HIGH_TARGET_LINE) out.push({ id, box: b, cover: def.stepOffCover });
+  }
+  return out;
 }
 
 /**
@@ -1281,12 +1302,12 @@ function chainTargets(screen: ScreenData): ReadonlySet<string> {
  * 낮은 퍼즐 대상(`hintAbility` 있는 핫스팟·자리, 또는 물건 사슬 대상(`chainTargets`) 중 아래쪽이 `HIGH_TARGET_LINE` 아래인 것)의 지금 상자.
  * `skip`은 뺀다. 장난감·배경 물건(분수 테두리 등)은 둘 다 아니라서 안 든다.
  */
-function lowPuzzleTargets(data: SceneData, puzzle: PuzzleState, placed: Placements, skip?: string): HitBox[] {
+function lowPuzzleTargets(data: SceneData, puzzle: PuzzleState, placed: Placements, skip?: string, except?: ReadonlySet<string>): HitBox[] {
   const low: HitBox[] = [];
   const ids = [...Object.keys(data.screen.hotspots), ...Object.keys(data.screen.spots)];
   const chain = chainTargets(data.screen);
   for (const id of ids) {
-    if (id === skip) continue;
+    if (id === skip || except?.has(id)) continue;
     const def = data.screen.hotspots[id] ?? data.screen.spots[id];
     if (def?.hintAbility === undefined && !chain.has(id)) continue;
     const b = targetBox(data.screen, puzzle, id, placed);

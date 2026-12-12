@@ -333,6 +333,8 @@ ADR-0004 결정 5와 `m1-acceptance.md` "터치 재생은 탭 2번"을 구체화
 
 **개정 2026-12-13 (#802, **[FE Theo]**, [기록](../decisions/2026-12-13-step-off-half-covers-dropped-target.md))**: 위 "반까지만" 단계는 **방금 바닥에 내려온 대상**(높은 대상이 행동으로 내려옴, `hold` 물건 anim 마지막 칸 = 5-1-1절 개정 2026-12-03의 낮은 그림)도 놓인 물건과 같이 본다. 공원 v2 ズッシー × 등받이 봉지 쿵(1번 다른 길)은 시작 자리처럼 ノビー·プピ가 양옆에 붙어 있으면 다 비킨 곳이 96px 안에 없어, 떨어진 봉지 위(x 394)에 그대로 섰다. 그 뒤 プピ로 봉지를 누르면 ズッシー 전환이었다. 고친 뒤 시작 자리 x 372로 돌아가 봉지는 24px 중 7px만 덮는다. 테스트: `src/core/sceneStepOffDropped.test.ts`.
 
+**개정 2026-12-13 둘째 (#802 #1499, **[FE Theo]**, Luna (다), [기록](../decisions/2026-12-13-step-off-cover-fountain-band.md))**: 핫스팟 `stepOffCover`(0 초과 1 미만)를 단 대상은 높은 대상 뒤 "온 쪽 끝까지" 갈래에서 피할 목록에서 빠지고, 몸이 그 폭의 이 비율까지는 덮어도 된다. 공원 v2 분수 테두리(192px, 사슬 대상)에만 0.25를 단다. T6 ノビー 136 → 59px, 6번 プピ 188 → 0px(220에 남음). 테두리 빵·오리는 그대로 피한다. 가까운 곳 갈래와 빨래방·튜토리얼은 그대로다. 테스트: `tests/art/park-fountain-step-off-cover.test.ts`.
+
 ## 5-2. 걷기 건너뛰기: 같은 곳을 다시 누르면 바로 도착 (#38, M2 p1)
 
 - 추가: **[디자이너 Luna]**, 2026-11-21. L1 기록 [`2026-11-21-walk-skip-retap-instant`](../decisions/2026-11-21-walk-skip-retap-instant.md). 배경은 [`2026-11-19-walk-speed-keep-90`](../decisions/2026-11-19-walk-speed-keep-90.md)(걷기 속도 90px/s 유지, 탐색 이동은 이 절로 줄인다)

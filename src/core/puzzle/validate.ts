@@ -111,7 +111,7 @@ const SPOT_KEYS = fieldsOf<SpotDef>({
   approach: true,
   hintAbility: true,
 });
-const HOTSPOT_KEYS = fieldsOf<HotspotDef>({ box: true, approach: true, variants: true, present: true, hintAbility: true, reachPoint: true });
+const HOTSPOT_KEYS = fieldsOf<HotspotDef>({ box: true, approach: true, variants: true, present: true, hintAbility: true, reachPoint: true, stepOffCover: true });
 const VARIANT_KEYS = fieldsOf<HotspotVariant>({ when: true, box: true, approach: true, name: true, hint: true, walkUp: true, walkUpX: true, walkUpBeak: true, standX: true });
 const RULE_KEYS = fieldsOf<RuleDef>({ id: true, target: true, verb: true, when: true, do: true, show: true, chain: true, putHint: true });
 const COND_KEYS = fieldsOf<Condition>({ who: true, at: true, flags: true, has: true, lacks: true, item: true, occupied: true, holds: true });
@@ -689,6 +689,9 @@ export function validateScreen(raw: unknown, ctx: ValidateContext): ValidationRe
     if (h.hintAbility !== undefined) ability(h.hintAbility, `${p}.hintAbility`, hid);
     if (h.reachPoint !== undefined && !(Array.isArray(h.reachPoint) && h.reachPoint.length === 2 && h.reachPoint.every(isNum))) {
       c.err(`${p}.reachPoint`, 'schema', 'reachPoint는 [x, y]');
+    }
+    if (h.stepOffCover !== undefined && !(isNum(h.stepOffCover) && h.stepOffCover > 0 && h.stepOffCover < 1)) {
+      c.err(`${p}.stepOffCover`, 'schema', 'stepOffCover는 0 초과 1 미만 숫자(덮어도 되는 폭 비율)');
     }
     if (h.variants !== undefined) {
       c.arr(h.variants, `${p}.variants`).forEach((v, i) => {

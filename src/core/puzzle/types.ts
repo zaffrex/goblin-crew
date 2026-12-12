@@ -174,6 +174,12 @@ export interface HotspotDef {
   present?: { flags: Record<string, boolean> };
   hintAbility?: AbilityVerb;
   reachPoint?: [number, number];
+  /**
+   * 행동 뒤 비켜 서기(`stepOffPoint`, #862)에서 몸이 이 대상 상자 폭의 이 비율까지는 덮어도 된다(0 초과 1 미만, #802 #1499 T6).
+   * 없으면 예전처럼 사슬·퍼즐 대상이면 `APPROACH_GAP`까지 비킨다. UI 연출 전용이라 `step`·BFS·세이브는 안 읽는다.
+   * 넓은 띠 대상(공원 v2 분수 테두리 192px)이 사슬 대상이 되면 띠를 다 비키느라 136~188px를 되돌아 걸었다.
+   */
+  stepOffCover?: number;
   note?: string;
 }
 
