@@ -8,7 +8,7 @@ import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Action, CharacterId, CharactersData, ScreenData } from '../../src/core/puzzle/types';
-import { carried, createScene, cuedArtView, isBusy, runAction, sceneArtView, sceneTick, type SceneData } from '../../src/core/scene';
+import { badgeItem, carried, createScene, cuedArtView, isBusy, runAction, sceneArtView, sceneTick, type SceneData } from '../../src/core/scene';
 import { parseSceneArt } from '../../src/core/sceneArt';
 import { parseSpriteMeta, type SpriteMeta } from '../../src/core/sprite';
 
@@ -86,5 +86,23 @@ describe('든 물건이 대상 그림 속에 나가 있는 동안 손에서 뺀�
     const t = sceneAfter(2);
     runAction(data, t, { char: 'jjuk', verb: 'stretch', target: 'gap' }, null);
     expect(t.lent).toBeUndefined();
+  });
+
+  it('배지: 손에 돌아오는 gap_dry는 내내 수건, take하는 gap_drag는 손에서 빠진 틱부터 빈다 (#1499 Luna 12/12)', () => {
+    // 배지가 장대 끝 그림(`carried()`)만 따르면 `gap_drag`에서 수건이 틈 그림으로 나간 뒤에도 장대 연출 끝까지 배지에 남았다(화면에 하나·배지에 하나).
+    const badges = (n: number): string[] => {
+      const s = sceneAfter(n);
+      runAction(data, s, GAP, null);
+      const out: string[] = [];
+      for (let k = 0; isBusy(s) && k < 5000; k++) {
+        const h = carried(data, s);
+        const line = `hand=${h?.at ? 'drawn' : h ? 'hidden' : 'none'} badge=${badgeItem(data, s) ?? '-'}`;
+        if (out.at(-1) !== line) out.push(line);
+        sceneTick(data, s);
+      }
+      return out;
+    };
+    expect(badges(3)).toEqual(['hand=drawn badge=towel', 'hand=hidden badge=towel', 'hand=drawn badge=towel']);
+    expect(badges(SOLUTION.length - 1)).toEqual(['hand=drawn badge=towel', 'hand=hidden badge=-', 'hand=none badge=-']);
   });
 });

@@ -1,5 +1,5 @@
 // 든 물건 배지·집기 알림의 때(설계 6-4-6a절, #1098). UI 상태라 퍼즐 판정·BFS·세이브와 무관하다.
-// 배지는 장대 끝 그림과 같은 때(`carried()`)를 따르고, 알림은 손이 "확정"되는 때(쭉이 첫 연출 끝, `handsShown`이 풀림)에 한 번 뜬다.
+// 배지는 장대 끝 그림과 같은 때(`carried()`, `take`로 대상 그림 속에 나간 물건은 그 틱부터 뺌 = `scene.ts` `badgeItem`)를 따르고, 알림은 손이 "확정"되는 때(쭉이 첫 연출 끝, `handsShown`이 풀림)에 한 번 뜬다.
 // 둘은 18틱(0.30초) 어긋난다: `carried()`는 `common.pick` 1번 칸에서 바뀌고, `handsShown`은 연출 끝에 풀린다(PR #1100 리뷰).
 
 import { HELD_BADGE_LIT_TICKS, PUT_HINT_BLINK_TICKS, PUT_HINT_PHASE_TICKS } from './hud';
@@ -36,7 +36,7 @@ export interface HandsChange {
 }
 
 /**
- * 매 틱 부른다. `badgeItem`은 `carried()?.item`(장대 끝 그림과 같은 판정, 대상 그림 속에 나가 있는 `lent` 동안에도 든 물건).
+ * 매 틱 부른다. `badgeItem`은 `scene.ts` `badgeItem()`(장대 끝 그림과 같은 판정, 대상 그림 속에 나가 있는 `lent` 동안에도 든 물건. 단 그 행동이 `take`해 손에 안 돌아오면 나간 틱부터 null).
  * 배지 물건이 바뀌면 `since`를 새로 잰다. 확정된 손이 빈손이 아닌 다른 물건으로 바뀐 틱이면 `picked`(집기 알림).
  * 확정된 손이 물건 → 빈손으로 바뀐 틱에 그 물건이 `placed`(바닥에 놓인 물건 자리, `SceneState.placed`)에 있으면 `put`(내려놓기 알림).
  * `take`로 손이 빈 경우는 물건이 화면에서 사라져 `placed`에 없으니 null이다.
