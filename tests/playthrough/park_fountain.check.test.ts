@@ -23,10 +23,12 @@ describe('park_fountain BFS check', () => {
     // character (capacity 3). The spot has no box, so in play only mukjik's stomp on `fountain` walks there.
     // 180 -> 140, 36 -> 28 with the S2 rules (#802): `jacket.on_hand` now needs `fountain.off` first, so the
     // (water on, jacket on hand) states are gone and there is one solution order instead of two.
-    expect(r.explore.stateCount).toBe(140);
-    expect(r.explore.shortestLength).toBe(3);
-    expect(r.explore.safeShortestLength).toBe(3);
-    expect(r.explore.foldedCount).toBe(28);
+    // 140 -> 420, 3 -> 7, 28 -> 84 with the v2 item chain (#802, design `park_fountain-v2.md`, #1437): bag fall/pop,
+    // crumbs carried to the rim, three new flags. 7 = the design's 7-click solution; 420 matches the 12/11 trial run.
+    expect(r.explore.stateCount).toBe(420);
+    expect(r.explore.shortestLength).toBe(7);
+    expect(r.explore.safeShortestLength).toBe(7);
+    expect(r.explore.foldedCount).toBe(84);
   });
   it('requires all three abilities', () => {
     expect(r.requiredAbilities).toEqual({ stretch: true, stomp: true, squeak: true });
