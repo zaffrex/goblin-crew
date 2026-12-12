@@ -1278,7 +1278,7 @@ function lowPuzzleTargets(data: SceneData, puzzle: PuzzleState, placed: Placemen
  * 도착하면 행동하는 쪽을 본다(`stepOff` 착지 돌아서기를 같이 쓴다). 걷기는 탭한 틱에 시작해 행동하는 쪽 걷기와 나란히 간다.
  * 퍼즐 상태·BFS·세이브·`approachPoint`는 그대로다. 화면 3: ズッシー × 3번 건조기 설 곳(몸 x 303~342)이 プピ 시작 자리(x 301~334)를 덮었다.
  */
-function makeRoom(data: SceneData, s: SceneState, action: Action, events: readonly PuzzleEvent[], ap: { x: number; y: number; face: Facing | null }): void {
+function makeRoom(data: SceneData, s: SceneState, prev: PuzzleState, action: Action, events: readonly PuzzleEvent[], ap: { x: number; y: number; face: Facing | null }): void {
   if (events.some((e) => e.type === 'faint')) return;
   const char = action.char;
   const actor = characterHitBox(characterDef(char), ap.x, ap.y, ap.face ?? (ap.x > s.walkers[char].x ? 1 : -1));
@@ -1287,12 +1287,17 @@ function makeRoom(data: SceneData, s: SceneState, action: Action, events: readon
   const low = lowPuzzleTargets(data, s.puzzle, s.placed);
   // 이번 행동 대상도 피한다(#1086): 빨래방 v2 `gap`은 든 물건 대상이라 `hintAbility`가 없어서, 쭉이 × 틈 때 ズッシー(수건 쿵 자리 x 132)가
   // 틈·열쇠 위(x 100)로 비켜 서서 클리어 그림(수건이 열쇠를 덮어 끌어옴)을 가렸다. 높은 대상은 바닥 몸과 안 겹치니 낮을 때만 넣는다.
-  const tb = targetBox(data.screen, s.puzzle, action.target, s.placed);
-  if (tb && tb.top + tb.height > HIGH_TARGET_LINE) low.push(tb);
+  // 대상 상자는 행동 앞과 뒤 둘 다 본다(#1499): 공원 v2 ★ 봉지는 이 행동으로 `present`가 꺼져 뒤 상자가 없다. 행동 앞 상자가 터지는 그림 자리다.
+  const shown: HitBox[] = [];
+  for (const st of [prev, s.puzzle]) {
+    const tb = targetBox(data.screen, st, action.target, s.placed);
+    if (tb && tb.top + tb.height > HIGH_TARGET_LINE && !shown.some((b) => b.left === tb.left && b.top === tb.top && b.width === tb.width && b.height === tb.height)) shown.push(tb);
+  }
   // 이번 행동이 붙들 그림(`hold` 물건 anim 마지막 칸, #1181)도 피하고, 그 자리에 서 있는 동료도 비킨다.
   // 빨래방 v3: R3 뒤 ズッシー(x 186, 몸 164~203)가 R4 기댄 옷걸이(172~197) 자리에 서 있어서 끌어올 때 옷걸이·까치를 다 가렸다.
   const held = heldLowBoxes(data, s.puzzle, events);
-  low.push(...held);
+  shown.push(...held);
+  low.push(...shown);
   const items = placedNow(data, s);
   const placed: Partial<Record<CharacterId, HitBox>> = {};
   for (const c of CHARACTERS) {
@@ -1325,11 +1330,31 @@ function makeRoom(data: SceneData, s: SceneState, action: Action, events: readon
     // 놓인 물건(#1293 Luna): 비켜 선 몸도 놓인 물건을 폭의 반 넘게 덮지 않는다(`standAside`·`stepOffPoint`와 같은 기준).
     // 빨래방 쭉이 × 까치 `stretch` 때 ズッシー가 262 → 208로 비켜 서며 바닥 열쇠를 29·32px(폭 38) 덮었다. 그런 곳이 없으면 예전 순서 그대로다.
     const itemsOk = (x: number): boolean => bodiesAt(x).every((b) => items.every((t) => coverWidth(b, t) * 2 <= t.width));
-    const x =
-      nearest((x) => freeOfMates(x) && freeOfTargets(x) && itemsOk(x)) ??
-      nearest((x) => freeOfMates(x) && freeOfTargets(x)) ??
-      nearest((x) => freeOfMates(x) && itemsOk(x)) ??
-      nearest(freeOfMates);
+    // 가는 길(#1499 Luna): 지금 몸에서 설 곳 몸까지 쓸고 지나는 상자가 이번 행동이 보여 줄 낮은 그림(행동 대상·`hold` 마지막 칸)을 안 지나는 곳을
+    // `STEP_OFF_LOW_MAX`(96px) 안에서 먼저 찾는다(몸·대상·물건·길 → 몸·물건·길 → 예전 네 갈래). 거리 상한이 없으면 공원 v2에서 분수대 왼쪽 x 111까지 225px를 걷는다.
+    // 공원 v2 ★ ズッシー × 바닥 봉지: 왼쪽은 분수대(사슬 대상)에 막혀 ノビー가 336 → 462로 봉지 앞을 건너다 쿵 신호 틱에 터지는 칸을 머리로 가렸다.
+    // 그런 곳이 없으면 예전 순서 그대로다.
+    const start = characterHitBox(def, o.x, o.y, o.facing);
+    const pathOk = (x: number): boolean =>
+      Math.abs(x - o.x) <= STEP_OFF_LOW_MAX &&
+      bodiesAt(x).every((b) => {
+        const left = Math.min(start.left, b.left);
+        const sweep = { left, top: Math.min(start.top, b.top), width: Math.max(start.left + start.width, b.left + b.width) - left, height: Math.max(start.height, b.height) };
+        return !shown.some((t) => boxesOverlap(sweep, t));
+      });
+    const tiers: ((x: number) => boolean)[] = [
+      (x) => freeOfMates(x) && freeOfTargets(x) && itemsOk(x),
+      (x) => freeOfMates(x) && freeOfTargets(x),
+      (x) => freeOfMates(x) && itemsOk(x),
+      freeOfMates,
+    ];
+    let x: number | null = null;
+    // 길 조건은 놓인 물건 조건(#1293)보다 뒤다: 물건을 덮지 않는 갈래(1·3번)에만 붙인다.
+    const withPath = [tiers[0]!, tiers[2]!].map((t) => (x: number) => t(x) && pathOk(x));
+    for (const ok of shown.length > 0 ? [...withPath, ...tiers] : tiers) {
+      x = nearest(ok);
+      if (x !== null) break;
+    }
     if (x === null) continue;
     const to = { x, y: o.y };
     walkTo(o, to, area);
@@ -1453,7 +1478,7 @@ export function runAction(data: SceneData, s: SceneState, action: Action, to: Po
     const spot = prev.at[action.char]!;
     s.floorTo[action.char] = { x: ap.x, y: ap.y };
     s.queue.push(ap.face === null ? { type: 'walk', char: action.char, from: spot, to: spot } : { type: 'walk', char: action.char, from: spot, to: spot, face: ap.face });
-    makeRoom(data, s, action, events, ap);
+    makeRoom(data, s, prev, action, events, ap);
   } else if (ap?.face != null) {
     w.facing = ap.face;
   }
