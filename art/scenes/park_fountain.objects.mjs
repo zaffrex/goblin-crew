@@ -1172,8 +1172,9 @@ ANIMS['crumbs_rim.drop'] = {
 
 // 5번 `crumbs_rim`(ノビー가 장대 끝 부스러기를 물 꺼진 테두리에 둠): 테두리 멈춘 모습과 같은 칸 하나를 붙든다(새 칸 0, #1531).
 // 쭉이 `common.put` 끝 칸(2번, 200ms)은 `carry: null`(제자리)인데, take로 사라지는 부스러기엔 제자리가 없어 그 칸 동안
-// 옛 플래그로 바닥 더미가 벤치 밑에 다시 그려졌다(Luna #1531 f005·f006). 화면 JSON이 `with: { frame: 2 }`로 그 칸에 띄운다.
-// 자기 anim이라 그 틱에 테두리 빵이 보이고(4-2절 (a)), 붙든 동안 손 부스러기는 `lendHand`가 뺀다(T6 `drop`과 같은 꼴).
+// 옛 플래그로 바닥 더미가 벤치 밑에 다시 그려졌다(Luna #1531 f005·f006). 화면 JSON이 `with: { frame: 1 }`로 1번 칸부터 띄운다.
+// 끝 칸(2번)에 띄우면 1번 칸(carry가 발치 높이)에서 장대 끝 빵이 바닥까지 내려갔다가 테두리로 약 56px 튀었다(Luna #1532 f015).
+// 자기 anim이라 그 틱에 테두리 빵이 보이고(4-2절 (a)), 붙든 동안 손 부스러기는 `lendHand`가 뺀다(T6 `drop`과 같은 꼴). 끝 칸은 hold가 덮는다.
 ANIMS['crumbs_rim.land'] = { ms: [50], frames: [(img) => crumbs(img, ...CRUMBS_RIM_AT)], hold: true };
 
 // 6번 `crumbs_puff_top`: 세로 바람 기둥(`wind_column`) 칸 1에 겹쳐 시작해 테두리 부스러기가 기둥을 타고 꼭대기로 솟는다(새 칸 0).

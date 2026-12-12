@@ -2,8 +2,9 @@
 // 매 틱 화면에 부스러기가 딱 하나이고, 4번에서 집어 간 바닥 자리(N6 `crumbs` 멈춘 모습)에는 다시 안 생긴다.
 // - `common.put` 끝 칸(2번)은 `carry: null`(제자리)이다. take로 사라지는 물건엔 제자리가 없어서, 전에는 그 칸 200ms 동안
 //   옛 플래그(`bag.burst` ∧ ¬`crumbs.on_rim`)로 바닥 더미가 벤치 밑에 다시 그려졌다(#1531 f005·f006 유령).
-// - 그래서 테두리 빵 `crumbs_rim.land`(멈춘 모습과 같은 칸, hold)를 `with: { frame: 2 }`로 그 칸에 띄운다. 자기 anim이라 그 틱에
-//   테두리 빵이 보이고(4-2절 (a)), `lendHand`가 붙든 동안 손 부스러기를 뺀다(결정 a34e5f39, T6과 같은 꼴).
+// - 그래서 테두리 빵 `crumbs_rim.land`(멈춘 모습과 같은 칸, hold)를 `with: { frame: 1 }`로 1번 칸부터 띄운다. 자기 anim이라 그 틱에
+//   테두리 빵이 보이고(4-2절 (a)), `lendHand`가 붙든 동안 손 부스러기를 뺀다(결정 a34e5f39, T6과 같은 꼴). 끝 칸은 hold가 덮는다.
+//   2번 칸에 띄우면 1번 칸(carry 발치 높이)에서 빵이 바닥까지 내려갔다가 테두리로 약 56px 튀었다(Luna #1532 f015).
 // - ノビー는 `fountain` 물 꺼짐 변형 `standX: { item: 223 }`에 서서, 장대 끝 부스러기가 테두리 빵 가운데 근처에서 내려간다(#1531 2번).
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
@@ -70,6 +71,25 @@ describe('park_fountain v2 5번 테두리에 부스러기 두기 (#1531)', () =>
     expect(putAt).toBeGreaterThan(0);
     expect(bad).toEqual([]);
     expect(s.puzzle.flags['crumbs.on_rim']).toBe(true);
+  });
+
+  it('common.put 동안 장대 끝 빵은 0번 칸 높이에서 안 내려간다 (#1532 Luna f015)', () => {
+    const s = createScene(data);
+    while (stillBusy(s)) sceneTick(data, s);
+    for (const a of data.screen.solution!.slice(0, 4)) tap(s, a);
+    const ys: number[] = [];
+    let started = false;
+    tap(s, STEP5, () => {
+      const ev = s.current?.ev;
+      // `with`로 겹친 `land`가 대기열 앞으로 오면 `current`는 put이 아니게 되니, put 시작부터 행동 끝까지 본다.
+      if (ev?.type === 'anim' && ev.name === 'common.put') started = true;
+      if (!started) return;
+      const at = carried(data, s)?.at;
+      if (at) ys.push(at.y);
+    });
+    // 0번 칸에서만 장대 끝에 보이고, 1번 칸(carry 발치 높이)부터는 `crumbs_rim.land`가 붙들어 손 빵이 빠진다.
+    expect(ys.length).toBeGreaterThan(0);
+    expect([...new Set(ys)]).toEqual([ys[0]]);
   });
 
   it('ノビー는 테두리 빵 오른쪽(발 x 223)에 서서 놓는다', () => {

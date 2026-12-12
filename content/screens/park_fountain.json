@@ -379,9 +379,9 @@
       "do": { "set": { "crumbs.on_rim": true }, "take": ["crumbs"] },
       "show": [
         { "anim": ["jjuk", "common.put"] },
-        { "anim": ["crumbs_rim", "land"], "with": { "frame": 2 } }
+        { "anim": ["crumbs_rim", "land"], "with": { "frame": 1 } }
       ],
-      "note": "v2 5번. 물 꺼진 테두리에 부스러기를 둔다(위치가 퍼즐이라 put 아니라 쓰기 규칙 + take, ADR-1031 4절). crumbs_rim.land는 테두리 멈춘 모습 한 칸(hold)을 common.put 끝 칸(2번, carry null)에 띄운다: 안 띄우면 그 200ms 동안 take된 부스러기가 옛 플래그로 벤치 밑 바닥 자리에 다시 그려졌다(#1531 Luna)"
+      "note": "v2 5번. 물 꺼진 테두리에 부스러기를 둔다(위치가 퍼즐이라 put 아니라 쓰기 규칙 + take, ADR-1031 4절). crumbs_rim.land는 테두리 멈춘 모습 한 칸(hold)을 common.put 1번 칸에 띄운다: 끝 칸(2번, carry null)에만 띄우면 1번 칸에서 장대 끝 빵이 발치 바닥까지 내려갔다가 테두리로 약 56px 튀었고, 안 띄우면 끝 칸 200ms 동안 take된 부스러기가 옛 플래그로 벤치 밑 바닥 자리에 다시 그려졌다(#1531 Luna). 1번 칸부터 붙들어 끝 칸 유령도 덮는다"
     },
     {
       "id": "crumbs_drop_rim",
