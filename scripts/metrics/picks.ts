@@ -158,12 +158,52 @@ export function roleOf(title: string): string {
   return title.split(' · ')[0] ?? 'unknown';
 }
 
-function fetchInputs(since: string) {
-  const out = execFileSync('gh', [
-    'api', '--paginate', `repos/{owner}/{repo}/actions/workflows/agent.yml/runs?per_page=100&created=>=${since}`,
-    '-q', '.workflow_runs[] | {id, created_at, display_title, triggering_actor: {login: .triggering_actor.login}}',
-  ], { encoding: 'utf8', maxBuffer: 256 * 1024 * 1024 });
-  const runs = out.split('\n').filter(Boolean).map((l) => JSON.parse(l) as ApiRun);
+/** created 필터를 쓰면 GitHub는 1000개까지만 주고 오류 없이 멈춘다(#1525). 그래서 하루 창으로 나눠 받는다. */
+export const WINDOW_MS = 86_400_000;
+export const RUNS_API_CAP = 1000;
+
+/** [since, now)을 `step` 길이 창으로 나눈다. 창은 [from, to) 반열림이라 겹침·빠짐이 없다. 초 단위로 내린다(API 해상도). */
+export function splitWindows(since: string, now: string, step = WINDOW_MS): { from: string; to: string }[] {
+  const a = Math.floor(Date.parse(since) / 1000) * 1000;
+  const b = Math.ceil(Date.parse(now) / 1000) * 1000;
+  const out: { from: string; to: string }[] = [];
+  for (let t = a; t < b; t += step) {
+    out.push({ from: new Date(t).toISOString().replace('.000Z', 'Z'), to: new Date(Math.min(t + step, b)).toISOString().replace('.000Z', 'Z') });
+  }
+  return out;
+}
+
+/** API의 `created=A..B`는 양끝 포함이라 [from, to)의 끝은 1초 뺀다. */
+export function createdRange(w: { from: string; to: string }): string {
+  return `${w.from}..${new Date(Date.parse(w.to) - 1000).toISOString().replace('.000Z', 'Z')}`;
+}
+
+/** 받은 수가 total_count와 다르거나 창이 1000을 넘으면 throw. 조용히 잘리는 것보다 낫다. */
+export function assertComplete(range: string, total: number, got: number): void {
+  if (total > RUNS_API_CAP) throw new Error(`runs ${range}: total_count ${total} > ${RUNS_API_CAP}, 창을 더 잘게 나눠야 한다`);
+  if (got !== total) throw new Error(`runs ${range}: total_count ${total} != 받은 ${got}`);
+}
+
+function fetchRuns(since: string, now: string): ApiRun[] {
+  const all: ApiRun[] = [];
+  const seen = new Set<number>();
+  for (const w of splitWindows(since, now)) {
+    const range = createdRange(w);
+    const url = `repos/{owner}/{repo}/actions/workflows/agent.yml/runs?per_page=100&created=${range}`;
+    const total = Number(execFileSync('gh', ['api', url, '-q', '.total_count'], { encoding: 'utf8' }).trim());
+    const out = execFileSync('gh', [
+      'api', '--paginate', url,
+      '-q', '.workflow_runs[] | {id, created_at, display_title, triggering_actor: {login: .triggering_actor.login}}',
+    ], { encoding: 'utf8', maxBuffer: 256 * 1024 * 1024 });
+    const runs = out.split('\n').filter(Boolean).map((l) => JSON.parse(l) as ApiRun);
+    assertComplete(range, total, runs.length);
+    for (const r of runs) if (!seen.has(r.id)) { seen.add(r.id); all.push(r); }
+  }
+  return all;
+}
+
+function fetchInputs(since: string, now: string) {
+  const runs = fetchRuns(since, now);
   const dir = mkdtempSync(join(tmpdir(), 'picks-'));
   const inputs: { meta: RunMeta; events: BeaketEvent[] }[] = [];
   try {
@@ -190,6 +230,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const args = process.argv.slice(2);
   const si = args.indexOf('--since');
   const since = si >= 0 ? (args[si + 1] ?? FIXED_AT) : FIXED_AT;
-  const rep = buildReport(fetchInputs(since), since, new Date().toISOString());
+  const now = new Date().toISOString();
+  const rep = buildReport(fetchInputs(since, now), since, now);
   console.log(args.includes('--json') ? JSON.stringify(rep, null, 2) : renderTable(rep));
 }
