@@ -77,9 +77,11 @@ describe('frames.ts 사례 (#466 2부)', () => {
     }
   }
 
-  it('park_fountain: 0절 단서 표 줄(주 ①~③, 보조 ①~③)과 9절 진입·대기가 다 있다', () => {
+  it('park_fountain v2: 설계 1절 정답 길 1~7, 4절 첫 시도 T1~T9, 9절 진입·대기가 다 있다', () => {
     const ids = CASES_BY_SCREEN.park_fountain!.map((c) => c.id);
-    for (const p of ['clue-main-1', 'clue-main-2', 'clue-main-3', 'clue-aux-1', 'clue-aux-2', 'clue-aux-3', 'enter', 'idle']) {
+    const steps = [1, 2, 3, 4, 5, 6, 7].map((n) => `aha-${n}-`);
+    const tries = [1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => `try-t${n}-`);
+    for (const p of ['enter', 'idle', ...steps, ...tries]) {
       expect(ids.some((id) => id.startsWith(p)), p).toBe(true);
     }
   });

@@ -1182,7 +1182,9 @@ function stepOffPoint(
   // 다 비킨 곳이 없을 때(빨래방 바닥은 대상이 촘촘하다, #1289): 설 곳 몸이 놓인 물건을 폭의 반 넘게 덮으면, 동료 몸과 안 겹치고
   // 놓인 물건은 반까지만 덮는 가장 가까운 x(같으면 온 쪽, `STEP_OFF_LOW_MAX` 안)로 비킨다. 바닥 걷기 `standAside`(#1283)와 같은 기준이다.
   // 놓인 물건이 없거나 반 이하로 덮으면 예전처럼 안 비킨다.
-  const items = placedNow(data, s);
+  // 방금 바닥에 내려온 대상(`made`, 공원 v2 ズッシー × 등받이 봉지 쿵)도 같은 "반까지만" 기준으로 본다(#802): 시작 자리처럼
+  // 양옆에 동료가 붙어 있으면 다 비킨 곳이 96px 안에 없어서, 떨어진 봉지 위에 그대로 서 봉지를 누르면 ズッシー로 전환됐다.
+  const items = [...placedNow(data, s), ...made];
   const itemsOk = (x: number, f: Facing): boolean => {
     const body = characterHitBox(def, x, ap.y, f);
     return items.every((b) => coverWidth(body, b) * 2 <= b.width);
