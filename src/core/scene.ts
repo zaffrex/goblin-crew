@@ -11,14 +11,14 @@ import { hintSpent } from './hintSpent';
 import { hitTest, type HitBox } from './hit';
 import { inHudZone } from './hud';
 import type { AlphaMask } from './alpha';
-import { hotspotBox, hotspotHintOff, hotspotWalksUp, hotspotWalkUpBeak, hotspotWalkUpX, hudTargets, placedBox, tap, type DrawnBody, type Intent, type Placements, type TapContext, type UiState } from './interact';
+import { hotspotBox, hotspotHintOff, hotspotStandX, hotspotWalksUp, hotspotWalkUpBeak, hotspotWalkUpX, hudTargets, placedBox, tap, type DrawnBody, type Intent, type Placements, type TapContext, type UiState } from './interact';
 import { animObject, animOf, animTicks, coverFrames, frameOpaqueAt, restingBox, tiltDrop, timedIndex, type SceneAnim, type SceneArtMeta, type SceneObject, type SceneView } from './sceneArt';
 import { FX_TICKS, fxTextSpot, fxTicks } from './fx';
 import { sourceCueMs, sourceFx, sourceTotalMs, type PropFxMeta } from './propFx';
 import { sayText, seenSayKey } from './sayText';
 import { cueMs, spriteBeakReach, spriteBox, spriteCarry, spriteFacing, spriteFrame, spriteHit, spriteOpaqueAt, type Pose, type SpriteAnim, type SpriteMeta } from './sprite';
 import { approachFor, copyWith, initialState, step } from './puzzle/step';
-import { FLINCH_FACE, GAUGE_MAX, HELD_TARGET_FALLBACK, PICKER, TURN_VERBS, hotspotPresent, type Action, type CharactersData, type PuzzleEvent, type PuzzleState, type ScreenData, type StepSource, type Verb } from './puzzle/types';
+import { APPROACH_VERBS as APPROACH_VERB_LIST, FLINCH_FACE, GAUGE_MAX, HELD_TARGET_FALLBACK, PICKER, TURN_VERBS, hotspotPresent, type Action, type CharactersData, type PuzzleEvent, type PuzzleState, type ScreenData, type StepSource, type Verb } from './puzzle/types';
 import type { Point } from './viewport';
 import { clampToArea, createWalker, stepWalker, walkTo, type Facing, type Walker } from './walk';
 
@@ -998,8 +998,8 @@ export function carried(data: SceneData, s: SceneState): { item: string; at: Poi
   return { item, at: c };
 }
 
-/** 설계 5-1절: 바닥에서 대상 앞까지 걸어가는 동사. `move`는 `step`이 `walk`를 내서 뺀다. */
-const APPROACH_VERBS: ReadonlySet<Verb> = new Set<Verb>(['stretch', 'stomp', 'hand', 'item']);
+/** 설계 5-1절: 바닥에서 대상 앞까지 걸어가는 동사(목록은 `types.ts` `APPROACH_VERBS`, 검사와 같이 읽는다). */
+const APPROACH_VERBS: ReadonlySet<Verb> = new Set<Verb>(APPROACH_VERB_LIST);
 /** 이만큼 가까우면 이미 설 곳이다(걷지 않음). 대상 가운데가 이만큼 가까우면 방향을 정하지 않는다(5-1절 ±2px). */
 const APPROACH_SLOP = 2;
 /** 바닥 대상 옆에 설 때 몸 상자와 대상 상자 사이 가로 틈(5-1절). */
@@ -1052,6 +1052,7 @@ function targetBox(screen: ScreenData, puzzle: PuzzleState, id: string, placed?:
  * 원거리 동사(`TURN_VERBS`: `squeak`·`look`)와 대상 `approach`가 `stay`인 동사는 걷지 않는다(x = 지금 x) — 대상 쪽으로 돌아서기만 한다.
  * 예외: 대상의 첫 일치 변형 `walkUp`에 있는 원거리 동사는 `stretch`·`hand`처럼 걸어간다(#1158, 빨래방 `washer` 낀 동전 × `squeak`).
  * 그 변형에 `walkUpX`가 있으면 설 곳은 그 x다(#802, 화면 2 봉지 × `squeak`). 아래 규칙보다 먼저고, 높은 대상 내려서기(y)는 그대로 본다.
+ * 원래 걷는 동사는 같은 변형 `standX`의 그 동사 x가 같은 자리다(#802, 화면 2 테두리 빵 × `stomp` 219, #1499).
  * 그 변형에 `walkUpBeak`가 있으면 부리 점(`spriteBeakReach`)이 대상 상자 가운데 x에 오게, 온 쪽에서 대상을 보고 선다
  * (#802 T8, 놓인 빵 × `squeak`: 바람 기둥 안에서 빵이 솟게). 시트가 없으면 아래 규칙 그대로.
  * `face`가 null이면 대상 가운데가 설 곳과 ±2px 안이라 방향을 바꾸지 않는다.
@@ -1081,7 +1082,7 @@ export function approachPoint(
   let x: number;
   const rp = data.screen.hotspots[action.target]?.reachPoint;
   const high = box.top + box.height <= HIGH_TARGET_LINE;
-  const upX = stays ? undefined : hotspotWalkUpX(data.screen, puzzle, action.target, action.verb);
+  const upX = stays ? undefined : (hotspotWalkUpX(data.screen, puzzle, action.target, action.verb) ?? hotspotStandX(data.screen, puzzle, action.target, action.verb));
   const reach = stays || upX !== undefined ? null : beakReach(data, puzzle, action);
   if (stays) x = from.x;
   else if (upX !== undefined) x = upX;

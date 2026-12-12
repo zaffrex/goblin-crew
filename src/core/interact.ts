@@ -177,6 +177,15 @@ export function hotspotWalkUpBeak(screen: Pick<ScreenData, 'hotspots'>, puzzle: 
   return v?.walkUp?.includes(verb) === true && v.walkUpBeak === true;
 }
 
+/**
+ * 원래 걷는 동사가 이 상태에서 설 발 x(#802, 변형 `standX`). 같은 첫 일치 `variants`의 `standX`에 그 동사가 있을 때만, 아니면 undefined.
+ * 퍼즐 판정은 안 읽는다.
+ */
+export function hotspotStandX(screen: Pick<ScreenData, 'hotspots'>, puzzle: PuzzleState, id: string, verb: Verb): number | undefined {
+  const v = screen.hotspots[id]?.variants?.find((variant) => flagsMatch(puzzle, variant.when.flags));
+  return v?.standX?.[verb];
+}
+
 /** 상자를 크기 그대로, 아래 가운데가 `at`에 오게 옮긴다. 가로는 `at.x − 폭/2` 반올림(`carriedPlace`와 같은 셈). */
 export function placedBox(box: HitBox, at: Point): HitBox {
   return { left: Math.round(at.x - box.width / 2), top: at.y - box.height, width: box.width, height: box.height };

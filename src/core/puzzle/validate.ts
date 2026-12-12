@@ -6,6 +6,7 @@
 import { CHARACTERS } from '../characters';
 import { WALK_AREA, walkAreaOf } from '../config';
 import {
+  APPROACH_VERBS,
   CHAIN_KINDS,
   FLINCH_FACE,
   FLOOR,
@@ -111,7 +112,7 @@ const SPOT_KEYS = fieldsOf<SpotDef>({
   hintAbility: true,
 });
 const HOTSPOT_KEYS = fieldsOf<HotspotDef>({ box: true, approach: true, variants: true, present: true, hintAbility: true, reachPoint: true });
-const VARIANT_KEYS = fieldsOf<HotspotVariant>({ when: true, box: true, approach: true, name: true, hint: true, walkUp: true, walkUpX: true, walkUpBeak: true });
+const VARIANT_KEYS = fieldsOf<HotspotVariant>({ when: true, box: true, approach: true, name: true, hint: true, walkUp: true, walkUpX: true, walkUpBeak: true, standX: true });
 const RULE_KEYS = fieldsOf<RuleDef>({ id: true, target: true, verb: true, when: true, do: true, show: true, chain: true, putHint: true });
 const COND_KEYS = fieldsOf<Condition>({ who: true, at: true, flags: true, has: true, lacks: true, item: true, occupied: true, holds: true });
 const EFFECT_KEYS = fieldsOf<Effect>({ set: true, pick: true, put: true, give: true, take: true, move: true, gauge: true });
@@ -715,6 +716,18 @@ export function validateScreen(raw: unknown, ctx: ValidateContext): ValidationRe
           if (v.walkUpBeak !== true) c.err(`${vp}.walkUpBeak`, 'schema', 'walkUpBeak는 true만');
           else if (!Array.isArray(v.walkUp) || !v.walkUp.includes('squeak')) c.err(`${vp}.walkUpBeak`, 'schema', 'walkUpBeak는 walkUp에 squeak이 있는 변형에만');
           else if (v.walkUpX !== undefined) c.err(`${vp}.walkUpBeak`, 'schema', 'walkUpBeak와 walkUpX는 같이 쓰지 않는다');
+        }
+        // 원래 걷는 동사의 발 x(#802 #1499): walkUpX와 같은 이유로 걷기 영역 밖이면 오류.
+        if (v.standX !== undefined) {
+          if (!isObj(v.standX) || Object.keys(v.standX).length === 0) c.err(`${vp}.standX`, 'schema', 'standX는 비지 않은 { 동사: 발 x } 맵');
+          else {
+            for (const [verb, x] of Object.entries(v.standX)) {
+              const sp = `${vp}.standX.${verb}`;
+              if (!(APPROACH_VERBS as readonly string[]).includes(verb)) c.err(sp, 'schema', `standX 키는 걷는 동사(${APPROACH_VERBS.join('/')})만: ${verb}`);
+              else if (!isInt(x)) c.err(sp, 'schema', 'standX 값은 정수(발 x)');
+              else if (x < area.left || x > area.right) c.err(sp, 'spot-area', `standX ${x}가 걷기 영역 밖이다(${areaText()})`);
+            }
+          }
         }
       });
     }

@@ -13,6 +13,11 @@ export const VERBS: readonly Verb[] = ['move', 'look', 'hand', 'stretch', 'stomp
  * 핫스팟 변형 `walkUp`이 상태별로 이 중 일부를 걷게 한다(#1158). 엔진(`approachPoint`)과 검사(`validate`)가 같은 목록을 읽는다.
  */
 export const TURN_VERBS: readonly Verb[] = ['squeak', 'look'];
+/**
+ * 바닥에서 대상 앞까지 걸어가는 동사(설계 5-1절). `move`는 `step`이 `walk`를 내서 뺀다.
+ * 엔진(`approachPoint`)과 검사(`validate`의 변형 `standX` 키)가 같은 목록을 읽는다.
+ */
+export const APPROACH_VERBS: readonly Verb[] = ['stretch', 'stomp', 'hand', 'item'];
 
 /** 내부 좌표 사각형 [x, y, w, h]. */
 export type Box = [number, number, number, number];
@@ -147,6 +152,13 @@ export interface HotspotVariant {
    * `walkUpX`와 같이 쓰지 않는다. 퍼즐 판정·세이브는 안 읽는다(UI 연출만).
    */
   walkUpBeak?: true;
+  /**
+   * 원래 걷는 동사(`APPROACH_VERBS`)가 이 상태에서 설 발 x, 동사별(#802, 화면 2 v2 테두리 빵 × `stomp` 발 x 219, Luna #1499).
+   * 높은 대상 가운데 밑·바닥 대상 가장자리 옆 규칙으로 서면 그림이 다른 대상을 가릴 때 쓴다. `walkUpX`의 원래 걷는 동사 판이다.
+   * 볼 방향(대상 가운데 쪽)·높은 대상 내려서기(y)·걷기 영역 자르기는 그대로다. `reachPoint`보다 먼저다.
+   * 키는 `APPROACH_VERBS`만, 값은 정수·화면 걷기 영역 x 안. 퍼즐 판정·세이브는 안 읽는다(UI 연출만). `box`와 같은 첫 일치 변형에서 읽는다.
+   */
+  standX?: Partial<Record<Verb, number>>;
 }
 
 export interface HotspotDef {

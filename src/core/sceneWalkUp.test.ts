@@ -201,3 +201,31 @@ describe('화면 2 v2 T8 바닥 빵 × プピ (walkUpBeak, Luna #1499 (가), #80
     expect(approachPoint(plainPark, burst(), sq, { x: 460, y: 244 })?.x).toBe(427);
   });
 });
+
+describe('화면 2 v2 테두리 빵 × ズッシー 쿵 (standX 219, Luna #1499, #802)', () => {
+  const park: SceneData = { screen: parkJson as unknown as ScreenData, characters };
+  const st = { char: 'mukjik', verb: 'stomp', target: 'crumbs_rim' } as const;
+  const onRim = () => {
+    const s = initialState(park.screen);
+    s.flags['crumbs.on_rim'] = true;
+    return s;
+  };
+
+  it('어디서 와도 발 x 219에 서서 왼쪽(빵 상자 가운데 211)을 본다', () => {
+    for (const x of [40, 211, 300, 460]) {
+      const p = approachPoint(park, onRim(), st, { x, y: 244 });
+      expect([x, p?.x, p?.face]).toEqual([x, 219, -1]);
+    }
+  });
+
+  it('standX에 없는 동사는 그대로다: 장대는 높은 대상 가운데 밑(211), プピ는 walkUpX 220', () => {
+    expect(approachPoint(park, onRim(), { ...st, char: 'jjuk', verb: 'stretch' }, { x: 300, y: 244 })?.x).toBe(211);
+    expect(approachPoint(park, onRim(), { ...st, char: 'ppik', verb: 'squeak' }, { x: 300, y: 244 })?.x).toBe(220);
+  });
+
+  it('step은 standX를 안 읽는다: 지우고 돌려도 같은 상태', () => {
+    const plain = JSON.parse(JSON.stringify(park.screen)) as ScreenData;
+    delete plain.hotspots.crumbs_rim!.variants![0]!.standX;
+    expect(step(park.screen, onRim(), st, characters).state).toEqual(step(plain, onRim(), st, characters).state);
+  });
+});

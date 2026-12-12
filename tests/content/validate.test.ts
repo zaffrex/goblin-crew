@@ -283,6 +283,22 @@ describe('validateScreen', () => {
     expect(set(464)).toEqual(at('spot-area'));
   });
 
+  it('variant standX maps walking verbs to an integer foot x inside the walk area (#802 #1499)', () => {
+    const set = (x: unknown) =>
+      mutate((s) => {
+        s.hotspots.magpie.variants[0].standX = x;
+      }).errors;
+    const at = (code: string, key = '') => [expect.objectContaining({ code, path: `hotspots.magpie.variants[0].standX${key}` })];
+    expect(set({ stomp: 200 })).toEqual([]);
+    expect(set({ stomp: 200, stretch: 150 })).toEqual([]);
+    expect(set({})).toEqual(at('schema'));
+    expect(set(200)).toEqual(at('schema'));
+    expect(set({ squeak: 200 })).toEqual(at('schema', '.squeak'));
+    expect(set({ move: 200 })).toEqual(at('schema', '.move'));
+    expect(set({ stomp: 200.5 })).toEqual(at('schema', '.stomp'));
+    expect(set({ stomp: 15 })).toEqual(at('spot-area', '.stomp'));
+  });
+
   it('checks box size, screen bounds, and warns on HUD overlap', () => {
     expect(codes(mutate((s) => (s.hotspots.basket.box = [144, 212, 20, 24])))).toEqual(['box-small']);
     expect(codes(mutate((s) => (s.hotspots.basket.box = [470, 212, 24, 24])))).toEqual(['box-offscreen']);

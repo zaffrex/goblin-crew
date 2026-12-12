@@ -38,3 +38,12 @@
 - 검사(`schema`): `true`만, `walkUp`에 `squeak`이 있는 변형에만, `walkUpX`와 같이 쓰지 않는다.
 - 첫 적용: 화면 2 v2 `crumbs`(T8). 바닥 빵 가운데 394 → 오른쪽에서 오면 발 413, 왼쪽에서 오면 375. 발 413에서 프피 픽셀이 빵 그림을 덮는 수는 0이다.
 - 기록: `decisions/2026-12-12-hotspot-variant-walkup-beak.md`.
+
+## 개정 2026-12-13: 원래 걷는 동사의 발 x `standX` (#1499 Luna `rim-stomp`)
+- 이 결정은 "원래 걷는 동사(`stretch`·`hand`·`stomp`·`item`)는 `walkUpX`를 안 읽는다"였다. 그건 그대로 두고, 원래 걷는 동사용 필드를 따로 더한다.
+- 배경: 화면 2 v2 테두리 빵(`crumbs_rim`, 높은 대상)을 ズッシー로 쿵 하면 상자 가운데 밑(발 x 211)에 선다. 거기서는 흙길 비둘기 첫째(x 196~204)가 머리·어깨 뒤에 숨어 "셋이 일제히 돌아봄"이 둘로 읽혔다. Luna가 시트 알파로 재 보니 발 x 217~221, 왼쪽 보기면 셋 다 보인다(219 추천, #1499 2026-12-13 코멘트 표).
+- 선택지: (가) `walkUpX`를 원래 걷는 동사에도 읽게 → 같은 변형의 プピ 6번 x 220과 값이 하나로 묶여 따로 못 맞춘다. (나) `approach`에 서는 자리 → `step`이 `at`을 바꿔 BFS 노드가 는다(위 C와 같은 이유). (다) 변형에 동사별 맵 `standX: { 동사: x }`. 필드 1개, UI 전용.
+- **결정: (다).** `HotspotVariant.standX?: Partial<Record<Verb, number>>`. 키는 `APPROACH_VERBS`(`types.ts`로 옮김, 엔진·검사가 같은 목록)만, 값은 정수·걷기 영역 x 안(`schema`/`spot-area`). 같은 첫 일치 변형에서 읽는다(`hotspotStandX`). `approachPoint`에서 `walkUpX`와 같은 자리(바닥/높은 대상 규칙·`reachPoint`보다 먼저)이고, 볼 방향·내려서기 y·영역 자르기는 그대로다. `step`·BFS·세이브는 안 읽는다.
+- 첫 적용: `crumbs_rim` `crumbs.on_rim` 변형 `standX: { "stomp": 219 }`. 돌려 보니 어디서 와도 발 (219, 244)·왼쪽 보기다. `sceneReactCover`의 몸 상자 셈은 45%(몸 상자 202..241이 비둘기 칸 상자 앞을 덮음)라 KNOWN에 넣었다. 실루엣 기준은 Luna 표대로 셋 다 보인다. 사진 확인은 Luna.
+- 다시 볼 조건: `walkUpX`·`standX` 손 숫자가 화면 셋을 넘으면 위 조건과 같이 계산 규칙을 다시 본다.
+- 기록: `decisions/2026-12-12-hotspot-variant-stand-x.md`.

@@ -26,7 +26,12 @@ const MIN_VISIBLE = 0.5;
  * 알고 있는 가림(이슈가 열려 있는 것). 키는 `화면 사람 특기 대상 → anim`.
  * 고쳐지면 아래 "아직 가려진다" 테스트가 실패하니 그때 이 줄을 지운다.
  */
-const KNOWN: Record<string, string> = {};
+const KNOWN: Record<string, string> = {
+  // #1499: ズッシー가 발 x 219(standX)에서 왼쪽을 보고 테두리 빵을 쿵 한다. 몸 상자(202..241)가 비둘기 칸 상자(196..268)
+  // 앞쪽을 덮어 상자 셈으로는 45%다. 시트 알파로 잰 실루엣은 비둘기 셋이 서 있기·쿵 칸 8~11에서 다 보인다
+  // (첫째 100%, 둘째 칸 9만 92%, Luna #1499 표). 사진 확인 뒤에도 셋이 다 보이면 그대로 둔다.
+  'park_fountain mukjik stomp crumbs_rim → floor.pigeons_turn': '#1499',
+};
 
 const characters = charactersJson as CharactersData;
 const sprites = { jjuk: parseSpriteMeta(jjukJson), mukjik: parseSpriteMeta(mukjikJson), ppik: parseSpriteMeta(ppikJson) };

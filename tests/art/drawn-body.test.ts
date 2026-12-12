@@ -421,8 +421,9 @@ describe('화면 2 앉은 ズッシー (2-1-4절)', () => {
   it('테두리 앞면 12점 중 ズッシー 칸 위 6점은 전환, 나머지 6점은 분수 (sceneSeat.test는 알파 없는 경우로 남김)', () => {
     const s = seated();
     const ctx = tapContext(fData, s);
-    const onBody = ['210,184', '220,184', '220,192', '230,184', '230,192', '240,184'];
-    for (const x of [210, 220, 230, 240]) {
+    // 자리 x 236(#1499에서 220 → 236). 점은 자리 기준 −10·0·+10·+20, 결과 무늬는 220 때와 같다.
+    const onBody = ['226,184', '236,184', '236,192', '246,184', '246,192', '256,184'];
+    for (const x of [226, 236, 246, 256]) {
       for (const y of [184, 192, 200]) {
         const r = resolveTap(ctx, ui('ppik'), { x, y }, 0);
         if (onBody.includes(`${x},${y}`)) expect(r, `${x},${y}`).toEqual({ kind: 'switch', char: 'mukjik', label: { verb: null, target: 'mukjik' } });
