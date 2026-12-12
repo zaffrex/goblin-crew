@@ -376,6 +376,7 @@
       "do": { "set": { "crumbs.on_rim": true }, "take": ["crumbs"] },
       "show": [
         { "anim": ["jjuk", "common.reach_wobble"] },
+        { "anim": ["crumbs_rim", "drop"], "with": { "frame": 3 } },
         { "say": ["jjuk", "park_fountain.crumbs_drop_rim"] }
       ],
       "note": "T6 = 5번 다른 길. 장대가 짧아 부들부들 → 테두리에 툭"

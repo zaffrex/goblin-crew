@@ -119,7 +119,7 @@ const H5_PLAIN: Record<string, string[] | { skip: string }> = {
   "park_fountain/bag_pop": ["anim:mukjik.common.stomp", "fx:stomp_text@mukjik", "anim:bag.pop", "fx:pan_text@crumbs"],
   "park_fountain/crumbs_pick": ["anim:jjuk.common.pick"],
   "park_fountain/crumbs_rim": ["anim:jjuk.common.put"],
-  "park_fountain/crumbs_drop_rim": ["anim:jjuk.common.reach_wobble", "say:park_fountain.crumbs_drop_rim#2"],
+  "park_fountain/crumbs_drop_rim": ["anim:jjuk.common.reach_wobble", "anim:crumbs_rim.drop", "say:park_fountain.crumbs_drop_rim#2"],
   "park_fountain/crumbs_puff_top": [
     "anim:ppik.common.squeeze_chicken",
     "fx:squeak_text@ppik",

@@ -28,11 +28,10 @@ const ALLOWED: Record<string, string[]> = {
   magpie_nest: [],
   // v2 JSON PR(#1499) 드래프트 동안. 다음 시트 커밋이 지운다.
   // - `bag:crumbs`: ★ `bag.pop`(N4 → N6) 끝 칸과 같은 자리 N6이 쿵 끝에 먼저 나타난다. 터짐 칸과 겹치는지 사진으로 보고 `bag.pop`을 줄이거나 보이는 때를 미룬다.
-  // - `fountain:crumbs_rim`·`jacket:crumbs_rim`: 테두리에 놓기·떨구기(5번·T6) 부스러기 내려앉는 칸이 아직 없다.
+  // - `fountain:crumbs_rim`: 테두리에 놓기(5번) 부스러기 내려앉는 칸이 아직 없다. T6 `jacket:crumbs_rim`은 `crumbs_rim.drop`(with frame 3)으로 풀렸다.
   park_fountain: [
     'bag:crumbs 나타남 @ mukjik.common.stomp',
     'fountain:crumbs_rim 나타남 @ jjuk.common.put',
-    'jacket:crumbs_rim 나타남 @ jjuk.common.reach_wobble',
   ],
   // v3(#1181): 시트 PR 2/3이 열쇠 자기 anim(R4 `gap.key_fall`·R6 `magpie.key_drop`, object key)을 붙여 허용 줄이 없어졌다.
   laundromat: [],

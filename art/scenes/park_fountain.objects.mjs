@@ -1127,6 +1127,17 @@ ANIMS['bag.fall'] = { ms: [100, 100], frames: [bagFalling, bagOnFloor] };
 // 재생 중인 물건 anim이 `absent`보다 먼저다(결정 3652cc6f). 끝 칸은 `crumbs` 바닥 모습과 같은 자리·같은 칸이라 넘어갈 때 안 튄다.
 ANIMS['bag.pop'] = { ms: [200, 200], frames: [bagBurst, crumbsOnFloor] };
 
+// T6 `crumbs_drop_rim`: 장대 끝(재킷까지 모자란 최대 높이)에서 부스러기가 굴러떨어져 테두리에 툭. N6을 네 높이에 찍는다(재킷 fallHigh·fallLow 방식, 새 칸 0, Luna #1499).
+// 떨어질수록 빨라지게 12·17·21·21px(G3 21px/칸 안), 칸마다 50ms(ADR-0007 5절), 테두리 칸 100ms, 합 300ms(18틱). 끝 칸 = crumbs_rim 멈춘 모습.
+// hold: 끝난 뒤 3번 칸 남은 150ms 동안 든 부스러기가 서 있기 갈고리 점에 다시 그려지지 않게 붙든다(손에서 뺌 `lendHand`는 그 물건 anim이 돌거나 붙든 동안만 본다).
+// 화면 JSON이 `with: { frame: 3 }`로 `common.reach_wobble` 3번 칸(장대 끝 부스러기가 사라지는 칸)에 띄운다(ADR-0065 5절 2026-12-12 개정).
+export const CRUMBS_DROP_AT = [[202, 103], [201, 115], [200, 132], [199, 153]];
+ANIMS['crumbs_rim.drop'] = {
+  ms: [50, 50, 50, 50, 100],
+  frames: [...CRUMBS_DROP_AT.map(([x, y]) => (img) => crumbs(img, x, y)), (img) => crumbs(img, ...CRUMBS_RIM_AT)],
+  hold: true,
+};
+
 for (const k of ['statue', 'crumbs_top', 'duck', 'jacket', 'water', 'fountain', 'crumbs_rim', 'pigeons', 'keeper', 'alarm_clock', 'guest', 'bag', 'crumbs']) {
   const v = OBJECTS[k];
   delete OBJECTS[k];
