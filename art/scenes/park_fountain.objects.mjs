@@ -1110,7 +1110,7 @@ OBJECTS.statue = {
 // 손님이 맨 앞이어야 재회 자리(290,188)에서 테두리(y 180~198)가 손님 머리를 덮지 않는다. 파일에서 그린 순서와 달라서 여기서 다시 줄 세운다.
 // ═════════════ v2 빵 봉지·부스러기 (#802, 설계 docs/design/screens/park_fountain-v2.md 2·6절) ═════════════
 // 칸은 park_fountain.bag.mjs(N1·N3·N6)·park_fountain.wind.mjs(N7)에 이미 그려 둔 것을 정적 모습으로만 붙인다(새 칸 0).
-// 움직임: `bag.fall`·`bag.pop`·`floor.pigeons_hop`은 아래(새 칸 0). `crumbs_rim.rise`·바람 기둥 `wind_column`은 다음 커밋.
+// 움직임: `bag.fall`·`bag.pop`·`floor.pigeons_hop`·`crumbs_rim.drop`·`crumbs_rim.rise`는 아래(새 칸 0). 바람 기둥 `wind_column`은 성질 효과 시트(art/ui/prop-fx.mjs).
 // 봉지: 등받이 N1 → `bag.down`이면 바닥 N3. 터지면(`bag.burst`) 핫스팟이 없어져 안 그린다(결정 3652cc6f `absent`).
 OBJECTS.bag = { draw: bagOnBench, states: [{ when: { flags: { 'bag.down': true } }, draw: bagOnFloor }] };
 // 바닥 부스러기 더미 N6. 장대 끝·배지도 같은 칸(carry, 설계 6절 N6 "바닥·장대 끝·테두리").
@@ -1137,6 +1137,20 @@ export const CRUMBS_DROP_AT = [[202, 103], [201, 115], [200, 132], [199, 153]];
 ANIMS['crumbs_rim.drop'] = {
   ms: [50, 50, 50, 50, 100],
   frames: [...CRUMBS_DROP_AT.map(([x, y]) => (img) => crumbs(img, x, y)), (img) => crumbs(img, ...CRUMBS_RIM_AT)],
+  hold: true,
+};
+
+// 6번 `crumbs_puff_top`: 세로 바람 기둥(`wind_column`) 칸 1에 겹쳐 시작해 테두리 부스러기가 기둥을 타고 꼭대기로 솟는다(새 칸 0).
+// N6을 여섯 높이에 찍고(21px씩, 설계 G3 21px/칸 안, 칸마다 50ms = ADR-0007 5절), 마지막 9px는 꼭대기 N7로 내려앉는다. 합 350ms(21틱).
+// x는 테두리 199에서 기둥 가운데(약 201)로 1px씩 붙는다. 맨 위 N6 아래 끝(48 + 6 = 54)이 N7(39~42) 밑이라 겹쳐 튀지 않는다.
+// 대상 물건(`crumbs_rim`)의 자기 anim이라 테두리 빵은 이 anim 시작 틱에 사라진다(4-2절 (a)). 장식 물건 `crumbs_top`(`object`)로 두면
+// 테두리 빵이 `squeeze_chicken` 끝(약 0.7초 뒤)까지 남아 솟는 빵과 둘로 보였다(#1499 Luna 틱 추적: 솟기 t19, 테두리 사라짐 t61).
+// hold: `crumbs_top`은 자기 anim이 없어 `squeeze_chicken` 끝에야 N7이 보인다. 이 anim은 그보다 약 21틱 먼저 끝나서,
+// 붙들지 않으면 그 사이 꼭대기 빵이 0개로 깜빡인다. 끝 칸이 `crumbs_top` 멈춘 모습과 같은 칸·같은 자리라 겹쳐도 그림 변화 0(`bag.pop`과 같은 꼴).
+export const CRUMBS_RISE_AT = [[199, 153], [200, 132], [200, 111], [201, 90], [201, 69], [201, 48]];
+ANIMS['crumbs_rim.rise'] = {
+  ms: [50, 50, 50, 50, 50, 50, 50],
+  frames: [...CRUMBS_RISE_AT.map(([x, y]) => (img) => crumbs(img, x, y)), topCrumbsOnDome],
   hold: true,
 };
 

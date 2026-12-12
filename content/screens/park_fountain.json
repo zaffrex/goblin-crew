@@ -47,7 +47,7 @@
     "duck": { "box": [175, 156, 24, 24], "hintAbility": "squeak", "note": "정답 대상(S2 duck_alarm, #802). 힌트 ②는 プピ(오리를 울리는 건 プピ 소리뿐). 연못 물 위 그림 181,167,14×9(외곽선 포함 180,166,16×11, 퍼덕 칸은 3px 뜸). 처음 자리(y 158)는 뒤 덤불 앞이라 떠 보이지 않아 9px 내렸다. 상자 아래 끝 180 = 테두리 위 끝이라 테두리(fountain) 상자와 안 겹친다" },
     "bag": { "box": [382, 156, 24, 24], "hintAbility": "squeak", "present": { "flags": { "bag.burst": false } }, "variants": [{ "when": { "flags": { "bag.down": true } }, "box": [382, 182, 24, 24] }, { "when": { "flags": { "bag.down": false } }, "walkUp": ["squeak"], "walkUpX": 433 }], "note": "v2 1·2번(#802, 설계 #1437 2절). 등받이 봉지 N1(388,164 12×14)·바닥 봉지 N3(388,188, 아래 끝 201). 터지면(bag.burst) 없어지고 crumbs가 나온다. pan_text는 crumbs 대상 + 고정 점(fx.ts FX_TEXT_SPOT). bag.pop과 같은 with 묶음이라 bag 대상은 show-with 오류(한 묶음에 같은 물건 두 번)" },
     "crumbs": { "box": [382, 184, 24, 24], "hintAbility": "stretch", "present": { "flags": { "bag.burst": true, "crumbs.on_rim": false, "jacket.on_hand": false } }, "note": "v2 4번 들 물건(쭉이 pick). 바닥 더미 N6(389,196 11×6, 아래 끝 201). 상자 아래 끝 208 = 그림 아래 끝 + 7(결정 8378859a)" },
-    "crumbs_rim": { "box": [199, 158, 24, 24], "hintAbility": "squeak", "present": { "flags": { "crumbs.on_rim": true, "jacket.on_hand": false } }, "note": "v2 5번 뒤 테두리 부스러기(설계 2절 Theo 안 A: 따로 핫스팟, 다시 못 집음). 그림 199,174 11×6(테두리 위 끝 180 위). 오리 상자(마지막 픽셀 x 198)와 안 겹치게 x 199부터(처음 198은 1px 겹쳤음, 배치 검사)" },
+    "crumbs_rim": { "box": [199, 158, 24, 24], "hintAbility": "squeak", "present": { "flags": { "crumbs.on_rim": true, "jacket.on_hand": false } }, "variants": [{ "when": { "flags": { "crumbs.on_rim": true } }, "walkUp": ["squeak"], "walkUpX": 220 }], "note": "6번 プピ는 발 x 220에 걸어가 왼쪽을 보고 분다(설계 2절 고침 2, 부리 약 (201,170) → 세로 기둥이 N7 y 44에 닿음, walkUpX #1508). v2 5번 뒤 테두리 부스러기(설계 2절 Theo 안 A: 따로 핫스팟, 다시 못 집음). 그림 199,174 11×6(테두리 위 끝 180 위). 오리 상자(마지막 픽셀 x 198)와 안 겹치게 x 199부터(처음 198은 1px 겹쳤음, 배치 검사)" },
     "guest": {
       "box": [438, 176, 24, 56],
       "variants": [{ "when": { "flags": { "jacket.taken": true } }, "box": [288, 188, 24, 56] }],
@@ -479,13 +479,13 @@
       "show": [
         { "anim": ["ppik", "common.squeeze_chicken"] },
         { "fx": ["squeak_text", "ppik"] },
-        { "fx": ["wind", "ppik"] },
+        { "fx": ["wind_column", "ppik"] },
         { "anim": ["crumbs_rim", "rise"] },
         { "anim": ["floor", "pigeons_perch"] },
         { "anim": ["jacket", "slide"] },
         { "say": ["mukjik", "park_fountain.drop"] }
       ],
-      "note": "v2 6번(sound.puff 두 번째, C5). 바람 기둥 → 부스러기 꼭대기(N7) → 비둘기가 빵을 따라 꼭대기 → 재킷 밀려 손으로. 세로 기둥 wind_column은 다음 시트 PR(지금은 가로 wind)"
+      "note": "v2 6번(sound.puff 두 번째, C5). 바람 기둥 → 부스러기 꼭대기(N7) → 비둘기가 빵을 따라 꼭대기 → 재킷 밀려 손으로. 세로 기둥 wind_column 칸 1에 crumbs_rim.rise가 겹쳐 시작(결정 c1e980a8), rise는 테두리 빵 자기 anim(시작 틱에 테두리에서 사라짐) + hold로 꼭대기 N7을 붙듦"
     },
     {
       "id": "crumbs_rim_poke",

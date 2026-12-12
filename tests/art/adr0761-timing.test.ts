@@ -124,7 +124,7 @@ const H5_PLAIN: Record<string, string[] | { skip: string }> = {
   "park_fountain/crumbs_puff_top": [
     "anim:ppik.common.squeeze_chicken",
     "fx:squeak_text@ppik",
-    "fx:wind@ppik",
+    "fx:wind_column@ppik",
     "anim:crumbs_rim.rise",
     "anim:floor.pigeons_perch",
     "anim:jacket.slide",

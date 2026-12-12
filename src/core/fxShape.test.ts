@@ -153,11 +153,12 @@ describe('park_fountain 글자 아닌 fx (#483 Luna가 찾은 5개 + hop)', () =
   // `ripple`은 S2(#802)에서 쓰는 곳(`fountain_stomp_done` 연못 물결)이 없어졌다. 화면 2가 안 써도 fx 표와 위 모양 검사는 그대로 둔다.
   // v2(#802)는 봉지 불기에 바람 `wind_up`(결정 88992705)과 옆 바람 `wind`를 쓴다. 둘 다 모양 함수가 아니라 prop-fx 시트(`pin: source`)가
   // 그린다. core는 `public/ui/`를 못 읽어서(결정 1f6a4f7b) 이름을 여기 적고, 시트에 있는지는 `tests/art/prop-fx.test.ts`가 본다.
-  const SOURCE_FX = ['wind', 'wind_up'];
+  // 6번 `crumbs_puff_top`은 세로 바람 기둥 `wind_column`(결정 5161087e, 칸은 art/scenes/park_fountain.wind.mjs)이다.
+  const SOURCE_FX = ['wind', 'wind_column', 'wind_up'];
   it('hop·nod·rattle·splash는 여기서 그리고, 바람은 prop-fx 시트가 그려서 임시 별로 남는 글자 아닌 fx가 없다', () => {
     const names = new Set(fxNamesOf(parkJson));
     const notText = [...names].filter((n) => !FX_STYLE[n]).sort();
-    expect(notText).toEqual(['hop', 'nod', 'rattle', 'splash', 'wind', 'wind_up']);
+    expect(notText).toEqual(['hop', 'nod', 'rattle', 'splash', 'wind', 'wind_column', 'wind_up']);
     expect(notText.filter((n) => !drawnByShape(n) && !SOURCE_FX.includes(n))).toEqual([]);
   });
 });
