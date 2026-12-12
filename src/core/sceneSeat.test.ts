@@ -3,6 +3,9 @@ import { describe, expect, it } from 'vitest';
 import charactersJson from '../../content/characters.json';
 import screenJson from '../../content/screens/park_fountain.json';
 import artJson from '../../public/scenes/park_fountain-objects.json';
+// 재킷이 쿵 세 번(오리 → 재킷 → 테두리) 만에 손에 내려오는 판은 v1이다. 그 줄은 얼려 둔 v1 화면으로 본다(testdata/README.md, #802).
+import screenV1Json from './testdata/park_fountain-v1.screen.json';
+import artV1Json from './testdata/park_fountain-v1.objects.json';
 import jjukJson from '../../public/sprites/jjuk-base.json';
 import mukjikJson from '../../public/sprites/mukjik-base.json';
 import ppikJson from '../../public/sprites/ppik-base.json';
@@ -19,34 +22,35 @@ screen.hotspots.fountain!.approach = { default: 'floor', stomp: 'fountain_seat' 
 
 const sprites = { jjuk: parseSpriteMeta(jjukJson), mukjik: parseSpriteMeta(mukjikJson), ppik: parseSpriteMeta(ppikJson) };
 const data: SceneData = { screen, characters: charactersJson as CharactersData, art: parseSceneArt(artJson), sprites };
+const dataV1: SceneData = { screen: screenV1Json as unknown as ScreenData, characters: charactersJson as CharactersData, art: parseSceneArt(artV1Json), sprites };
 
-function settle(s: SceneState): void {
-  for (let i = 0; i < 5000 && isBusy(s); i++) sceneTick(data, s);
+function settle(s: SceneState, d: SceneData = data): void {
+  for (let i = 0; i < 5000 && isBusy(s); i++) sceneTick(d, s);
   expect(isBusy(s)).toBe(false);
 }
 /**
  * 묵직이를 테두리 앞 자리에 앉힌 장면. S2(#802)부터 테두리 앉기는 미끼라 재킷을 안 내린다. 그래서 먼저 정답 길 둘
  * (프피 × 오리로 물 끄기 → 흙길 쿵으로 재킷을 손에)을 지나 `jacket.on_hand`를 켜고, 그다음 앉는다(`decoy.fountain_sit`).
  */
-function seated(): SceneState {
-  const s = createScene(data);
-  settle(s);
+function seated(d: SceneData = data): SceneState {
+  const s = createScene(d);
+  settle(s, d);
   for (const a of [
     { char: 'ppik', verb: 'squeak', target: 'duck' },
     { char: 'mukjik', verb: 'stomp', target: 'jacket' },
     { char: 'mukjik', verb: 'stomp', target: 'fountain' },
   ] as const) {
-    runAction(data, s, a, null);
-    settle(s);
+    runAction(d, s, a, null);
+    settle(s, d);
   }
   expect(s.puzzle.at.mukjik).toBe('fountain_seat');
   expect([s.walkers.mukjik.x, s.walkers.mukjik.y]).toEqual([220, 200]);
   return s;
 }
 /** 묵직이 `common.stomp`이 시작될 때의 발 위치·방향. */
-function stompAt(s: SceneState): [number, number, number] {
+function stompAt(s: SceneState, d: SceneData = data): [number, number, number] {
   for (let i = 0; i < 5000; i++) {
-    sceneTick(data, s);
+    sceneTick(d, s);
     const ev = s.current?.ev;
     if (ev?.type === 'anim' && ev.target === 'mukjik' && ev.name === 'common.stomp') break;
   }
@@ -56,10 +60,10 @@ function stompAt(s: SceneState): [number, number, number] {
 
 describe('fountain_seat에서 바닥 대상으로 떠나기 (#517)', () => {
   it('앉은 뒤 재킷(손 위, 249..273) 쿵: 바닥 y로 내려가며 상자 가운데 x 261까지 걷는다', () => {
-    const s = seated();
+    const s = seated(dataV1);
     expect(s.puzzle.flags['jacket.on_hand']).toBe(true);
-    runAction(data, s, { char: 'mukjik', verb: 'stomp', target: 'jacket' }, null);
-    expect(stompAt(s).slice(0, 2)).toEqual([261, 244]);
+    runAction(dataV1, s, { char: 'mukjik', verb: 'stomp', target: 'jacket' }, null);
+    expect(stompAt(s, dataV1).slice(0, 2)).toEqual([261, 244]);
   });
 
   it('앉은 뒤 손님 쿵: 바닥에서 했을 때와 같은 설 곳(419, 244)·방향(오른쪽)', () => {

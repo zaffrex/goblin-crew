@@ -82,9 +82,15 @@ function setupOf(id: string): Setup | null {
   return { d, objects, art };
 }
 
+/**
+ * 대기열이 비고, 엔진 걷기(대사 없는 행동의 비켜 서기 `stepOffIdle` 포함)까지 다 선 판. 비켜 서기 걷기는 busy가 아니라서
+ * `isBusy`만 보면 행동 자리에 선 채로 잰다(#802 공원: ノビー × 관리인 뒤 x 73 → 34로 비키는데 73에서 재서 실패 7건).
+ */
+const walking = (s: SceneState): boolean => s.stepOffIdle !== null || CHARACTERS.some((c) => s.walkers[c.id].target !== null);
 const drain = (d: SceneData, s: SceneState): void => {
-  for (let k = 0; isBusy(s) && k < 20_000; k++) sceneTick(d, s);
+  for (let k = 0; (isBusy(s) || walking(s)) && k < 20_000; k++) sceneTick(d, s);
   expect(isBusy(s)).toBe(false);
+  expect(walking(s)).toBe(false);
 };
 
 /** 쭉이가 물건을 든 채 닿는 클리어 전 퍼즐 상태마다 처음부터 가는 행동 목록(BFS 최단). 같은 (든 물건, 플래그)는 하나만. */

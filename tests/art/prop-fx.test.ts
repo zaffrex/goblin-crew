@@ -33,7 +33,7 @@ function pixels([x0, y0, w, h]: [number, number, number, number]) {
 
 describe('prop-fx sheet', () => {
   it('젖음·따뜻함·반짝·바람이 2칸씩, ms 수 = 칸 수, 기준점이 칸 안', () => {
-    expect(Object.keys(meta.anims).sort()).toEqual(['shine', 'warm', 'wet', 'wind', 'wind_up']);
+    expect(Object.keys(meta.anims).sort()).toEqual(['shine', 'warm', 'wet', 'wind', 'wind_column', 'wind_up']);
     for (const [name, a] of Object.entries(meta.anims)) {
       expect(a.frames.length, name).toBe(2);
       expect(a.ms.length, name).toBe(a.frames.length);

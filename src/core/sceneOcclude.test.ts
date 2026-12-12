@@ -110,7 +110,8 @@ describe('높은 대상 앞 내려서기 (#575)', () => {
   it('화면 2 작은 높은 대상(오리·자명종·재킷): 발 y 200~252 어디서 와도 얼굴 그림 위 끝이 그림 아래 끝에서 3px 넘게 떨어진다 (#585)', () => {
     const s = createScene(park);
     const small = highTargets(park).filter((t) => (restingBox(park.art!, t, s.puzzle.flags)?.height ?? 99) <= 24);
-    expect(small.sort()).toEqual(['alarm_clock', 'duck', 'jacket']);
+    // v2(#802): 등받이 봉지(`bag`)·테두리 부스러기(`crumbs_rim`)도 작은 높은 대상이다.
+    expect(small.sort()).toEqual(['alarm_clock', 'bag', 'crumbs_rim', 'duck', 'jacket']);
     for (const target of small) {
       const art = restingBox(park.art!, target, s.puzzle.flags)!;
       for (const char of CHARS)

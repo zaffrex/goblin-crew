@@ -15,6 +15,8 @@
 import { C, Image, EMPTY } from '../lib/pixel.mjs';
 import { stamp, outlined, line, fill, bay, hash } from '../lib/texture.mjs';
 import { statue } from './park_fountain.statue.mjs';
+import { bagOnBench, bagOnFloor, bagFalling, bagBurst, crumbs, crumbsOnFloor } from './park_fountain.bag.mjs';
+import { topCrumbsOnDome } from './park_fountain.wind.mjs';
 
 const W = 480, H = 270;
 
@@ -1027,6 +1029,10 @@ ANIMS['floor.pigeons_splash_down'] = {
   frames: [...pigeonsPic.perchClimb.slice(0, -1).reverse(), pigeonsPic.hop],
 };
 
+// v2 ★ 2번 `bag_pop`(#802, 설계 park_fountain-v2.md 3절 순서 ⓡ″): パン！에 셋이 펄쩍. 있는 칸만 다시 쓴다(새 칸 0).
+// 놀람(2px 뜸) → 돌아봄 → 놀람 → 쉼, 칸마다 200ms(합 800ms). 설계 frames [41, 40, 41, 5]는 main 시트 번호이고 같은 칸이다.
+ANIMS['floor.pigeons_hop'] = { ms: [200, 200, 200, 200], frames: [pigeonsPic.hop, pigeonsPic.turn, pigeonsPic.hop, pigeonsPic.rest] };
+
 // ═════════════ 오리 (duck, 히트 175,156 24×24 / 그림 181,167 14×9 + 외곽선, P9) ═════════════
 // 공원 연못의 カモ(설계 6절 이름표). 집오리·장난감 오리가 아니라 갈색 암컷 청둥오리: 몸은 woodL·wood에 woodD 얼룩,
 // 눈선 woodD, 노랑 부리, 날개 끝 보라 거울깃 + 흰 테두리(작아도 "오리"를 나르는 표시). 녹색 머리 수컷은 뒤 덤불(grn)에 머리가 묻혀서 뺐다.
@@ -1102,7 +1108,53 @@ OBJECTS.statue = {
 // ═════════════ 그리는 순서 (설계 1-4절, 뒤 → 앞) ═════════════
 // back 목록은 OBJECTS 키 순서다(형식 6절). 동상(맨 뒤: 손 재킷·물줄기·오리가 그 앞) → 오리(연못 물 위, 동상보다 앞이지만 물줄기·테두리 뒤) → 재킷 → 물줄기(재킷 앞을 지나감) → 테두리 앞면 → 비둘기(흙길이라 테두리 앞, 날아오르면 흰 돌 앞) → 창(관리인·커튼) → 자명종 → 손님.
 // 손님이 맨 앞이어야 재회 자리(290,188)에서 테두리(y 180~198)가 손님 머리를 덮지 않는다. 파일에서 그린 순서와 달라서 여기서 다시 줄 세운다.
-for (const k of ['statue', 'duck', 'jacket', 'water', 'fountain', 'pigeons', 'keeper', 'alarm_clock', 'guest']) {
+// ═════════════ v2 빵 봉지·부스러기 (#802, 설계 docs/design/screens/park_fountain-v2.md 2·6절) ═════════════
+// 칸은 park_fountain.bag.mjs(N1·N3·N6)·park_fountain.wind.mjs(N7)에 이미 그려 둔 것을 정적 모습으로만 붙인다(새 칸 0).
+// 움직임: `bag.fall`·`bag.pop`·`floor.pigeons_hop`·`crumbs_rim.drop`·`crumbs_rim.rise`는 아래(새 칸 0). 바람 기둥 `wind_column`은 성질 효과 시트(art/ui/prop-fx.mjs).
+// 봉지: 등받이 N1 → `bag.down`이면 바닥 N3. 터지면(`bag.burst`) 핫스팟이 없어져 안 그린다(결정 3652cc6f `absent`).
+OBJECTS.bag = { draw: bagOnBench, states: [{ when: { flags: { 'bag.down': true } }, draw: bagOnFloor }] };
+// 바닥 부스러기 더미 N6. 장대 끝·배지도 같은 칸(carry, 설계 6절 N6 "바닥·장대 끝·테두리").
+OBJECTS.crumbs = { draw: crumbsOnFloor, carry: crumbsOnFloor };
+// 테두리 부스러기: 같은 N6 칸을 분수 테두리 위(아래 끝 179 = 테두리 위 끝 180 바로 위, 가운데 x 204)에 찍는다.
+export const CRUMBS_RIM_AT = [199, 174];
+OBJECTS.crumbs_rim = { draw: (img) => crumbs(img, ...CRUMBS_RIM_AT) };
+// 꼭대기 부스러기 N7: 핫스팟 없는 장식 물건(결정 0d74c83f). 6번 뒤(`jacket.on_hand`)부터 돌우산 왼쪽 경사에 남는다.
+OBJECTS.crumbs_top = { ids: [], draw: null, states: [{ when: { flags: { 'jacket.on_hand': true } }, draw: topCrumbsOnDome }] };
+
+// 1번 `bag_puff`·T4 `bag_shake`: 등받이 N1(이미 보임) → N2 떨어지는 중 → N3 바닥. 칸 사이 12px(설계 G3 21px 안). 끝 칸이 `bag.down` 멈춘 모습과 같아 hold 없음.
+ANIMS['bag.fall'] = { ms: [100, 100], frames: [bagFalling, bagOnFloor] };
+// 2번 ★ `bag_pop`: N4 터짐 → N6 부스러기 더미. 합 400ms(24틱, 설계 6절 N4 "400ms 이하"). 같은 규칙이 `bag.burst`로 봉지를 없애지만
+// 재생 중인 물건 anim이 `absent`보다 먼저다(결정 3652cc6f). 끝 칸은 `crumbs` 바닥 모습과 같은 자리·같은 칸이라 넘어갈 때 안 튄다.
+// hold: `crumbs`는 이 행동에 자기 anim이 없어 보이는 플래그가 첫 캐릭터 연출(`common.stomp`) 끝에야 바뀐다. 칸 신호로 뜬 이 anim은
+// 그보다 약 200ms 먼저 끝나서, 붙들지 않으면 그 사이 부스러기가 0개로 깜빡였다(#1499 Luna 50ms 사진 f011~f013). 겹치는 동안은 같은 칸·같은 자리라 그림 변화 0.
+ANIMS['bag.pop'] = { ms: [200, 200], frames: [bagBurst, crumbsOnFloor], hold: true };
+
+// T6 `crumbs_drop_rim`: 장대 끝(재킷까지 모자란 최대 높이)에서 부스러기가 굴러떨어져 테두리에 툭. N6을 네 높이에 찍는다(재킷 fallHigh·fallLow 방식, 새 칸 0, Luna #1499).
+// 떨어질수록 빨라지게 12·17·21·21px(G3 21px/칸 안), 칸마다 50ms(ADR-0007 5절), 테두리 칸 100ms, 합 300ms(18틱). 끝 칸 = crumbs_rim 멈춘 모습.
+// hold: 끝난 뒤 3번 칸 남은 150ms 동안 든 부스러기가 서 있기 갈고리 점에 다시 그려지지 않게 붙든다(손에서 뺌 `lendHand`는 그 물건 anim이 돌거나 붙든 동안만 본다).
+// 화면 JSON이 `with: { frame: 3 }`로 `common.reach_wobble` 3번 칸(장대 끝 부스러기가 사라지는 칸)에 띄운다(ADR-0065 5절 2026-12-12 개정).
+export const CRUMBS_DROP_AT = [[202, 103], [201, 115], [200, 132], [199, 153]];
+ANIMS['crumbs_rim.drop'] = {
+  ms: [50, 50, 50, 50, 100],
+  frames: [...CRUMBS_DROP_AT.map(([x, y]) => (img) => crumbs(img, x, y)), (img) => crumbs(img, ...CRUMBS_RIM_AT)],
+  hold: true,
+};
+
+// 6번 `crumbs_puff_top`: 세로 바람 기둥(`wind_column`) 칸 1에 겹쳐 시작해 테두리 부스러기가 기둥을 타고 꼭대기로 솟는다(새 칸 0).
+// N6을 여섯 높이에 찍고(21px씩, 설계 G3 21px/칸 안, 칸마다 50ms = ADR-0007 5절), 마지막 9px는 꼭대기 N7로 내려앉는다. 합 350ms(21틱).
+// x는 테두리 199에서 기둥 가운데(약 201)로 1px씩 붙는다. 맨 위 N6 아래 끝(48 + 6 = 54)이 N7(39~42) 밑이라 겹쳐 튀지 않는다.
+// 대상 물건(`crumbs_rim`)의 자기 anim이라 테두리 빵은 이 anim 시작 틱에 사라진다(4-2절 (a)). 장식 물건 `crumbs_top`(`object`)로 두면
+// 테두리 빵이 `squeeze_chicken` 끝(약 0.7초 뒤)까지 남아 솟는 빵과 둘로 보였다(#1499 Luna 틱 추적: 솟기 t19, 테두리 사라짐 t61).
+// hold: `crumbs_top`은 자기 anim이 없어 `squeeze_chicken` 끝에야 N7이 보인다. 이 anim은 그보다 약 21틱 먼저 끝나서,
+// 붙들지 않으면 그 사이 꼭대기 빵이 0개로 깜빡인다. 끝 칸이 `crumbs_top` 멈춘 모습과 같은 칸·같은 자리라 겹쳐도 그림 변화 0(`bag.pop`과 같은 꼴).
+export const CRUMBS_RISE_AT = [[199, 153], [200, 132], [200, 111], [201, 90], [201, 69], [201, 48]];
+ANIMS['crumbs_rim.rise'] = {
+  ms: [50, 50, 50, 50, 50, 50, 50],
+  frames: [...CRUMBS_RISE_AT.map(([x, y]) => (img) => crumbs(img, x, y)), topCrumbsOnDome],
+  hold: true,
+};
+
+for (const k of ['statue', 'crumbs_top', 'duck', 'jacket', 'water', 'fountain', 'crumbs_rim', 'pigeons', 'keeper', 'alarm_clock', 'guest', 'bag', 'crumbs']) {
   const v = OBJECTS[k];
   delete OBJECTS[k];
   OBJECTS[k] = v;
