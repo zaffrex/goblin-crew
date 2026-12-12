@@ -23,6 +23,7 @@ import {
   type RuleShowItem,
   type ScreenData,
   type SpotDef,
+  type WithStart,
   type StepResult,
   type StepSource,
   type Verb,
@@ -155,6 +156,11 @@ function resolveWho(who: string, s: PuzzleState, actor: CharacterId): string | u
   return who;
 }
 
+/** `with` 값을 이벤트로 넘긴다(칸 지정은 새 객체로, 화면 데이터를 이벤트가 붙잡지 않게). */
+export function copyWith(w: WithStart): WithStart {
+  return w === true ? true : { frame: w.frame };
+}
+
 /** 연출을 이벤트로 바꾼다. 효과 위치 표시(`do`)는 연출이 아니라 건너뛴다(위치는 `applyRule`이 정한다). */
 function showEvents(show: readonly RuleShowItem[] | undefined, s: PuzzleState, actor: CharacterId): PuzzleEvent[] {
   const out: PuzzleEvent[] = [];
@@ -163,7 +169,7 @@ function showEvents(show: readonly RuleShowItem[] | undefined, s: PuzzleState, a
     if ('anim' in item) {
       const target = resolveWho(item.anim[0], s, actor);
       if (target !== undefined) {
-        const ev: PuzzleEvent = item.with ? { type: 'anim', target, name: item.anim[1], with: true } : { type: 'anim', target, name: item.anim[1] };
+        const ev: PuzzleEvent = item.with ? { type: 'anim', target, name: item.anim[1], with: copyWith(item.with) } : { type: 'anim', target, name: item.anim[1] };
         // 곁 놀람(#1440): UI 연출이라 상태·BFS는 안 읽는다. 이벤트에 그대로 넘긴다.
         if (item.startle && ev.type === 'anim') ev.startle = [...item.startle];
         if (item.flinch && ev.type === 'anim') ev.flinch = [...item.flinch];
@@ -176,7 +182,7 @@ function showEvents(show: readonly RuleShowItem[] | undefined, s: PuzzleState, a
     } else {
       const target = resolveWho(item.fx[1], s, actor);
       if (target !== undefined) {
-        const ev: PuzzleEvent = item.with ? { type: 'fx', effect: item.fx[0], target, with: true } : { type: 'fx', effect: item.fx[0], target };
+        const ev: PuzzleEvent = item.with ? { type: 'fx', effect: item.fx[0], target, with: copyWith(item.with) } : { type: 'fx', effect: item.fx[0], target };
         if (item.startle && ev.type === 'fx') ev.startle = [...item.startle];
         if (item.flinch && ev.type === 'fx') ev.flinch = [...item.flinch];
         out.push(ev);

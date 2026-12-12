@@ -325,6 +325,8 @@ function showList(c: Checker, ctx: ValidateContext, raw: unknown, path: string, 
   let marked: string | undefined;
   // `with` 묶음(#1440): 앞 줄 종류와 지금 묶음에 든 물건.
   let prevKind: string | undefined;
+  // `with: { frame }`(2026-12-12 개정): 바로 앞 줄이 캐릭터 연출인가.
+  let prevCharAnim = false;
   let bundle = new Set<string>();
   c.arr(raw, path).forEach((item, i) => {
     const p = `${path}[${i}]`;
@@ -337,11 +339,13 @@ function showList(c: Checker, ctx: ValidateContext, raw: unknown, path: string, 
     const [kind] = kinds;
     const v = item[kind as string];
     const before = prevKind;
+    const beforeCharAnim = prevCharAnim;
     prevKind = kind;
+    prevCharAnim = kind === 'anim' && Array.isArray(v) && typeof v[0] === 'string' && isCharTarget(v[0]);
     if (item.startle !== undefined) checkStartle(c, item.startle, `${p}.startle`, kind!, v);
     if (item.flinch !== undefined) checkFlinch(c, item.flinch, `${p}.flinch`, item.startle);
     if (item.with !== undefined) {
-      checkWith(c, item.with, `${p}.with`, kind!, v, before, bundle);
+      checkWith(c, item.with, `${p}.with`, kind!, v, before, beforeCharAnim, bundle);
     } else if (Array.isArray(v)) {
       const obj = kind === 'anim' ? v[0] : kind === 'fx' ? v[1] : undefined;
       bundle = new Set(typeof obj === 'string' ? [obj] : []);
@@ -428,14 +432,21 @@ function checkFlinch(c: Checker, v: unknown, path: string, startle: unknown): vo
   });
 }
 
+/** 캐릭터 대상(캐릭터 ID·`self`·`@자리`). `with` 줄은 이 대상에 못 단다. */
+function isCharTarget(t: string): boolean {
+  return t === 'self' || t.startsWith('@') || (CHAR_IDS as readonly string[]).includes(t);
+}
+
 /**
- * 연출 줄 `with: true`(#1440): 앞 줄과 같은 틱에 겹쳐 시작하는 물건 줄.
- * 값은 `true`만, 물건 anim·물건 대상 fx 줄에만(캐릭터·`self`·`@자리` 금지), 앞 줄이 anim·fx일 때만(첫 줄·`say`·`do` 뒤 금지), 한 묶음에 같은 물건 두 번 금지.
- * 규칙은 ADR-0065 5절 "같이 시작 `with: true`"(2026-12-09 개정).
+ * 연출 줄 `with`(#1440): 앞 줄과 같이 시작하는 물건 줄.
+ * 값은 `true` 또는 `{ "frame": n }`. 물건 anim·물건 대상 fx 줄에만(캐릭터·`self`·`@자리` 금지), 앞 줄이 anim·fx일 때만(첫 줄·`say`·`do` 뒤 금지), 한 묶음에 같은 물건 두 번 금지.
+ * `{ "frame": n }`은 n이 1 이상 정수이고, 바로 앞 줄이 캐릭터 연출일 때만(그 연출 n번 칸이 시작되는 틱에 뜬다). 칸 수 안인지는 시트를 읽는 `tests/art/show-with-frame.test.ts`가 본다.
+ * 규칙은 ADR-0065 5절 "같이 시작 `with`"(2026-12-09 개정, `frame`은 2026-12-12 개정).
  */
-function checkWith(c: Checker, w: unknown, path: string, kind: string, v: unknown, before: string | undefined, bundle: Set<string>): void {
-  if (w !== true) {
-    c.err(path, 'schema', 'with 값은 true만');
+function checkWith(c: Checker, w: unknown, path: string, kind: string, v: unknown, before: string | undefined, beforeCharAnim: boolean, bundle: Set<string>): void {
+  const frame = isObj(w) ? w.frame : undefined;
+  if (w !== true && !(isObj(w) && Object.keys(w).length === 1 && typeof frame === 'number' && Number.isInteger(frame) && frame >= 1)) {
+    c.err(path, 'schema', 'with 값은 true 또는 { "frame": 1 이상 정수 }만');
     return;
   }
   if (kind !== 'anim' && kind !== 'fx') {
@@ -446,10 +457,14 @@ function checkWith(c: Checker, w: unknown, path: string, kind: string, v: unknow
     c.err(path, 'show-with', before === undefined ? 'with는 첫 줄에 못 쓴다(같이 시작할 앞 줄이 없다)' : `with는 anim·fx 줄 뒤에만(앞 줄: ${before})`);
     return;
   }
+  if (w !== true && !beforeCharAnim) {
+    c.err(path, 'show-with', 'with { frame }은 캐릭터 연출 바로 뒤에만(그 연출의 칸을 센다)');
+    return;
+  }
   if (!Array.isArray(v)) return;
   const obj: unknown = kind === 'anim' ? v[0] : v[1];
   if (typeof obj !== 'string') return;
-  if (obj === 'self' || obj.startsWith('@') || (CHAR_IDS as readonly string[]).includes(obj)) {
+  if (isCharTarget(obj)) {
     c.err(path, 'show-with', `with는 물건 줄에만(캐릭터 연출은 차례로 돈다): ${obj}`);
     return;
   }

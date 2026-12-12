@@ -17,11 +17,17 @@ export const TURN_VERBS: readonly Verb[] = ['squeak', 'look'];
 /** 내부 좌표 사각형 [x, y, w, h]. */
 export type Box = [number, number, number, number];
 
+/**
+ * 같이 시작(ADR-0065 5절 `with`): `true`는 바로 앞 줄과 같은 틱. `{ frame: n }`은 바로 앞 **캐릭터 연출**의 n번 칸(0부터)이
+ * 시작되는 틱(2026-12-12 개정, #802 T6 부스러기 떨어짐). 둘 다 UI 연출이라 상태·BFS·세이브는 안 읽는다.
+ */
+export type WithStart = true | { frame: number };
+
 /** 연출 한 줄(ADR-0065 5절 `show`). 상태를 바꾸지 않는다. */
 export type ShowItem =
-  | { anim: [target: string, name: string]; with?: true; startle?: CharacterId[]; flinch?: CharacterId[] }
+  | { anim: [target: string, name: string]; with?: WithStart; startle?: CharacterId[]; flinch?: CharacterId[] }
   | { say: [speaker: string, text: string | string[]] }
-  | { fx: [effect: string, target: string]; with?: true; startle?: CharacterId[]; flinch?: CharacterId[] };
+  | { fx: [effect: string, target: string]; with?: WithStart; startle?: CharacterId[]; flinch?: CharacterId[] };
 
 /**
  * 놀람 뒤 얼굴(#1440 안건 5, Luna 표 12/10): show 줄 `flinch`에 적은 사람이 곁 놀람 착지 칸부터 대기열이 빌 때까지 붙드는 칸.
@@ -297,9 +303,9 @@ export type PuzzleEvent =
   | { type: 'release'; char: CharacterId; from: string; to: string }
   /** 규칙 효과 `move`로 자리가 바뀜(시소 발사 등). 걷기가 아니라 순간 배치다. */
   | { type: 'place'; char: CharacterId; from: string; to: string; via?: string }
-  | { type: 'anim'; target: string; name: string; with?: true; startle?: CharacterId[]; flinch?: CharacterId[] }
+  | { type: 'anim'; target: string; name: string; with?: WithStart; startle?: CharacterId[]; flinch?: CharacterId[] }
   | { type: 'say'; speaker: string; text: string | string[] }
-  | { type: 'fx'; effect: string; target: string; with?: true; startle?: CharacterId[]; flinch?: CharacterId[] }
+  | { type: 'fx'; effect: string; target: string; with?: WithStart; startle?: CharacterId[]; flinch?: CharacterId[] }
   | { type: 'gauge'; delta: number; value: number }
   | { type: 'item'; op: 'give' | 'take'; item: string }
   | { type: 'faint'; to: Record<CharacterId, string> }

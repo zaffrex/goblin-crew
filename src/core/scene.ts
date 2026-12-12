@@ -17,7 +17,7 @@ import { FX_TICKS, fxTextSpot, fxTicks } from './fx';
 import { sourceCueMs, sourceFx, sourceTotalMs, type PropFxMeta } from './propFx';
 import { sayText, seenSayKey } from './sayText';
 import { cueMs, spriteBox, spriteCarry, spriteFacing, spriteFrame, spriteHit, spriteOpaqueAt, type Pose, type SpriteAnim, type SpriteMeta } from './sprite';
-import { approachFor, initialState, step } from './puzzle/step';
+import { approachFor, copyWith, initialState, step } from './puzzle/step';
 import { FLINCH_FACE, GAUGE_MAX, HELD_TARGET_FALLBACK, PICKER, TURN_VERBS, hotspotPresent, type Action, type CharactersData, type PuzzleEvent, type PuzzleState, type ScreenData, type StepSource, type Verb } from './puzzle/types';
 import type { Point } from './viewport';
 import { clampToArea, createWalker, stepWalker, walkTo, type Facing, type Walker } from './walk';
@@ -180,6 +180,11 @@ export interface Playing {
   cues?: number[];
   /** `with` 묶음 줄(ADR-0065 5절, #1440)이 `current`와 같이 시작했다: 끝날 때까지 다음 대기열 줄을 막는다. */
   blocks?: true;
+  /**
+   * `with: { frame }` 줄(ADR-0065 5절 2026-12-12 개정): 이 캐릭터 연출이 시작될 때 대기열에서 꺼내 둔 묶음.
+   * `t`(이 연출 시작 뒤 틱)에 닿으면 순번(`seq`, 꺼낼 때 대기열 순서로 잡아 둠) 그대로 같이 시작하고 다음 줄을 막는다.
+   */
+  later?: { t: number; lines: { ev: PlayEvent; seq: number }[] }[];
   /** `walk`의 남은 구간(#397). 앞 구간(걷기·깡충)이 끝나면 다음을 시작한다. 비면 도착이다. */
   legs?: WalkLeg[];
   /** `walk`가 끝날 때 설 점. 탭 건너뛰기가 여기로 바로 옮긴다(깡충까지 건너뜀, 1-5-2절). */
@@ -570,7 +575,7 @@ export function createScene(data: SceneData): SceneState {
     // `with` 묶음(ADR-0065 5절, #1470)과 곁 놀람 `startle`·`flinch`(#1440)는 `step` `showEvents`와 같은 모양으로 넘긴다(안 단 줄에는 키가 없다).
     if ('anim' in item || 'fx' in item) {
       const ev: PlayEvent = 'anim' in item ? { type: 'anim', target: item.anim[0], name: item.anim[1] } : { type: 'fx', effect: item.fx[0], target: item.fx[1] };
-      if (item.with) ev.with = true;
+      if (item.with) ev.with = copyWith(item.with);
       if (item.startle) ev.startle = [...item.startle];
       if (item.flinch) ev.flinch = [...item.flinch];
       s.queue.push(ev);
@@ -1633,8 +1638,8 @@ export function dismissFaintCut(s: SceneState): boolean {
 }
 
 /** 이벤트 하나를 시작한다. `seq`는 시작 순번. 보이는 플래그(4-2절 (a))도 여기서 바꾼다. */
-function start(data: SceneData, s: SceneState, ev: PlayEvent): Playing {
-  const seq = s.started++;
+function start(data: SceneData, s: SceneState, ev: PlayEvent, reserved?: number): Playing {
+  const seq = reserved ?? s.started++;
   const p = begin(data, s, ev, seq);
   commitShown(s, seq, 'start');
   if (s.putHint?.from === seq) s.putHint.since = s.tick;
@@ -2261,8 +2266,11 @@ export function sceneTick(data: SceneData, s: SceneState): void {
       s.current.t += 1;
     }
     fireCue(data, s, s.current);
+    fireLater(data, s, s.current);
     nextLeg(data, s, s.current);
     if (!finished(s, s.current)) return;
+    // 칸이 이 이벤트 길이 뒤에 오면(판 끝 쿵은 착지 칸에서 끝난다) 끝나는 틱에 띄운다. 줄을 버리지 않는다.
+    fireLater(data, s, s.current, true);
     endCurrent(s);
   }
 }
@@ -2275,11 +2283,41 @@ export function sceneTick(data: SceneData, s: SceneState): void {
  */
 function startWith(data: SceneData, s: SceneState, lead: Playing, out: Playing[], blocks: boolean): void {
   if (lead.ev.type !== 'anim' && lead.ev.type !== 'fx') return;
-  for (let next = s.queue[0]; next && (next.type === 'anim' || next.type === 'fx') && next.with; next = s.queue[0]) {
+  holdLater(data, s, lead);
+  for (let next = s.queue[0]; next && (next.type === 'anim' || next.type === 'fx') && next.with === true; next = s.queue[0]) {
     const p = start(data, s, s.queue.shift()!);
     if (blocks) p.blocks = true;
     out.push(p);
   }
+}
+
+/**
+ * `with: { frame: n }`(ADR-0065 5절 2026-12-12 개정, #802 T6): 방금 시작한 **캐릭터 연출** 바로 뒤 줄이 칸 지정이면,
+ * 그 줄과 뒤에 이어진 `with: true` 줄을 대기열에서 꺼내 그 연출 n번 칸이 시작되는 틱(`cue`와 같은 셈)에 띄울 묶음으로 둔다.
+ * 꺼낸 줄은 칸 신호가 못 집는다(신호 0번이 먼저 꺼내 장대 끝과 테두리에 부스러기가 둘 보이던 문제). 순번은 꺼낼 때 대기열 순서로 잡는다.
+ * 시트에 그 칸이 없으면(시트 없는 테스트 등) 칸 0으로 본다 = `with: true`처럼 지금 시작.
+ */
+function holdLater(data: SceneData, s: SceneState, lead: Playing): void {
+  const ev = lead.ev;
+  if (ev.type !== 'anim' || !isCharacter(ev.target)) return;
+  for (let next = s.queue[0]; next && (next.type === 'anim' || next.type === 'fx') && next.with !== undefined && next.with !== true; next = s.queue[0]) {
+    const ms = frameStartMs(data, ev.target, ev.name, next.with.frame);
+    const group = { t: (ms === null ? 0 : ceilTicks(ms)) + (lead.lead ?? 0), lines: [{ ev: s.queue.shift()!, seq: s.started++ }] };
+    for (let w = s.queue[0]; w && (w.type === 'anim' || w.type === 'fx') && w.with === true; w = s.queue[0]) group.lines.push({ ev: s.queue.shift()!, seq: s.started++ });
+    (lead.later ??= []).push(group);
+  }
+}
+
+/** 꺼내 둔 `with: { frame }` 묶음(`holdLater`)이 칸에 닿았으면(`all`이면 남은 것 전부) 같이 시작한다. `current` 뒤 묶음이라 다음 줄을 막는다. */
+function fireLater(data: SceneData, s: SceneState, p: Playing, all = false): void {
+  while (p.later && p.later.length > 0 && (all || p.t >= p.later[0]!.t)) {
+    for (const line of p.later.shift()!.lines) {
+      const q = start(data, s, line.ev, line.seq);
+      q.blocks = true;
+      s.overlays.push(q);
+    }
+  }
+  if (p.later?.length === 0) delete p.later;
 }
 
 /** 끝난 `current`를 내린다: 끝날 때 바뀌는 것(게이지·방향·본 대사·마지막 장·보이는 플래그)을 적용한다. */
@@ -2427,6 +2465,7 @@ function settle(s: SceneState): void {
  */
 function skipIntro(s: SceneState): void {
   for (const p of [...s.overlays, ...(s.current ? [s.current] : [])]) commitShown(s, p.seq, 'end');
+  for (const g of s.current?.later ?? []) for (const line of g.lines) commitShown(s, line.seq, 'end');
   s.current = null;
   s.queue = [];
   s.overlays = [];
