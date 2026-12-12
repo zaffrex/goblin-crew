@@ -2,7 +2,7 @@
 schema: 1
 id: a2ad6f01-f1cc-4f22-80c3-7cfe8a95eb30
 title: 바닥 걷기 도착점은 동료 몸과 안 겹치고 놓인 물건은 폭의 반 넘게 안 덮는 가장 가까운 x로 비켜 선다(y는 그대로)
-status: accepted
+status: superseded
 accepted_via: pr-merge
 decided_at: 2026-12-04
 owner: "@zaffrex"
