@@ -133,3 +133,17 @@ export function crumbs(img, x, y) {
   img.blit(body(CRUMBS_ROWS, BURST_LEGEND, CRUMBS.w, CRUMBS.h), x, y);
 }
 export function crumbsOnFloor(img) { crumbs(img, ...CRUMBS_FLOOR_AT); }
+
+/**
+ * T5 머리 위 한 줌: N6 더미에서 떼어 낸 작은 덩이(종이 조각 없음). 몸 5×2 + 외곽선 = 7×4.
+ * N6 통째(11×6)를 머리에 얹으면 바닥·테두리 더미가 그대로 남아서 "더미가 하나 더 생김"으로 읽혔다(#1499 Luna 사진, rim-stomp f026).
+ * 반만 한 크기로 줄여 "더미에서 한 줌 튀었다"로 읽게 한다. 노란 속살 + 외곽선이라 검은 머리카락 위에서도 보인다.
+ */
+export const CRUMBS_HANDFUL = { w: 7, h: 4 };
+export const CRUMBS_HANDFUL_ROWS = [
+  '.Yyd.',
+  'yYdyY',
+];
+export function crumbsHandful(img, x, y) {
+  img.blit(body(CRUMBS_HANDFUL_ROWS, BURST_LEGEND, CRUMBS_HANDFUL.w, CRUMBS_HANDFUL.h), x, y);
+}

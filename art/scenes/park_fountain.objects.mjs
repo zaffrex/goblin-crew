@@ -15,7 +15,7 @@
 import { C, Image, EMPTY } from '../lib/pixel.mjs';
 import { stamp, outlined, line, fill, bay, hash } from '../lib/texture.mjs';
 import { statue } from './park_fountain.statue.mjs';
-import { bagOnBench, bagOnFloor, bagFalling, bagBurst, crumbs, crumbsOnFloor } from './park_fountain.bag.mjs';
+import { bagOnBench, bagOnFloor, bagFalling, bagBurst, crumbs, crumbsOnFloor, crumbsHandful } from './park_fountain.bag.mjs';
 import { topCrumbsOnDome } from './park_fountain.wind.mjs';
 import { ANCHOR_ORIGIN } from '../scene-build.mjs';
 
@@ -1176,18 +1176,20 @@ ANIMS['crumbs.toss'] = {
 // 발 y가 걷기 띠 안에서 자유라 더미에서 정확히 출발하지는 못한다(형식 16절 "문에서 머리까지 날아가는 길은 anchor로 못 그린다"). 첫 칸을 더미 쪽 앞 아래에 두어 "튀어 올랐다"로 읽게 한다.
 // 칸은 설계 표(N7 점 무늬)가 아니라 **바닥 더미 N6 그대로**(yel 속살 + 외곽선)다. N7(woodL·wood)을 찍어 보니 ズッシー 검은 머리카락 위에서 1배로 거의 안 보였고,
 // 날아가는 갈색 점이 노란 더미에서 나온 것으로 안 읽혔다(#1499 Luna 사진). 설계 고침 1의 "즈시 머리 tan과 명도 차 46"은 머리를 tan으로 본 셈이라 틀렸다.
-// 끝 칸은 아래 3줄이 머리카락 윗선에 묻히고 위 3줄이 머리 실루엣 위로 솟아, 모자처럼 얹힌 더미로 읽힌다. 칸 사이 이동은 21px 안(설계 G3): 20·16·18px.
+// 2026-12-13 고침(#1499 Luna rim-stomp 사진): N6 통째(11×6)를 얹었더니 바닥·테두리 더미가 그대로 남아 "같은 더미가 하나 더"로 읽혔다.
+// 칸을 N6에서 떼어 낸 한 줌 `crumbsHandful`(7×4, yel 속살 + 외곽선)로 바꾼다. 길은 N6 때의 가운데·아래 끝을 그대로 두려고 (+2, +2) 옮겼다. 칸 수는 같다(R1 +0).
+// 끝 칸은 아래 2줄이 머리카락 윗선에 묻히고 위 2줄이 머리 실루엣 위로 솟아, 머리에 얹힌 한 줌으로 읽힌다. 칸 사이 이동은 21px 안(설계 G3): 20·16·18px.
 // 남는 시간: hold라 비둘기 일제히 쳐다봄·대사가 끝나 대기열이 빌 때까지 머리에 남고(빨래방 양말 `dryer_3.sock_head`와 같음), 그 뒤 사라진다 = 털어 냄.
 // 털어 내는 칸은 따로 안 그린다(R1이 설계 셈 약 65를 넘었다). 사진에서 "그냥 사라짐"이 거슬리면 머리 → 앞 아래 2칸을 L0로 더한다.
 const [HX, HY] = ANCHOR_ORIGIN;
-export const CRUMBS_HEAD_PATH = [[24, 10], [16, -8], [4, -18], [-6, -3]];
+export const CRUMBS_HEAD_PATH = [[26, 12], [18, -6], [6, -16], [-4, -1]];
 OBJECTS.crumbs_head = { ids: [], draw: null };
 ANIMS['crumbs.head'] = {
   object: 'crumbs_head',
   anchor: { char: 'mukjik', point: 'head' },
   hold: true,
   ms: [50, 50, 60, 140],
-  frames: CRUMBS_HEAD_PATH.map(([dx, dy]) => (img) => crumbs(img, HX + dx, HY + dy)),
+  frames: CRUMBS_HEAD_PATH.map(([dx, dy]) => (img) => crumbsHandful(img, HX + dx, HY + dy)),
 };
 // 테두리 빵 쿵도 같은 그림(머리 위 칸은 제자리와 상관없다). 같은 칸 번호를 쓴다(R1 +0).
 ANIMS['crumbs_rim.head'] = ANIMS['crumbs.head'];
