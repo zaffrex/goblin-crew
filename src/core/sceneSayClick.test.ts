@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import charactersJson from '../../content/characters.json';
 import nestJson from '../../content/screens/magpie_nest.json';
 import fountainJson from '../../content/screens/park_fountain.json';
+// 화면 2 v1(재킷이 손으로 내려오는 `drop` 대사) Mia 회차 재현은 얼려 둔 v1 화면으로 본다(testdata/README.md, #802).
+import fountainV1Json from './testdata/park_fountain-v1.screen.json';
 import { bodies, createScene, currentBubble, isBusy, mouseHoverThroughSay, sceneTap, sceneTick, takeHeldTap, TIMING, type SceneData, type SceneState } from './scene';
 import { hotspotBox } from './interact';
 import { CHAR_SLOTS } from './hud';
@@ -16,6 +18,7 @@ import { INTERNAL_HEIGHT, INTERNAL_WIDTH } from './config';
 const characters = charactersJson as CharactersData;
 const nest: SceneData = { screen: nestJson as unknown as ScreenData, characters };
 const fountain: SceneData = { screen: fountainJson as unknown as ScreenData, characters };
+const fountainV1: SceneData = { screen: fountainV1Json as unknown as ScreenData, characters };
 const center = (b: HitBox): Point => ({ x: b.left + b.width / 2, y: b.top + b.height / 2 });
 const MOUSE = 0;
 // core tsconfig에는 DOM 타입이 없다. Node 17+ 전역이라 실행은 된다. 말풍선이 떠 있는(busy) 판을 복사해야 해서 JSON 복사(Infinity·undefined 손실)는 안 쓴다.
@@ -160,27 +163,27 @@ describe('마우스, 행동 뒤 마지막 말풍선 클릭 (예외 넷 3, #601)'
     expect(s.puzzle.flags['fountain.off']).toBe(true);
   });
 
-  // S2(#802)부터 정답 순서가 하나(오리 → 흙길 쿵 → 집기)라, 집기 바로 앞 마지막 말풍선은 물 멈춤(fountain_off)이 아니라
+  // v1 S2(#802)부터 정답 순서가 하나(오리 → 흙길 쿵 → 집기)라, 집기 바로 앞 마지막 말풍선은 물 멈춤(fountain_off)이 아니라
   // 재킷이 손으로 내려온 대사(drop)다. Mia 회차의 상황(앞 단계 마지막 말풍선 중 쭉이로 바꿔 재킷 클릭)은 그대로 본다.
   it('park_fountain Mia 회차 재현: 재킷이 내려온 대사 중 쭉이로 바꿔 재킷 클릭 → 바로 집는다', () => {
-    const s = createScene(fountain);
-    idle(fountain, s);
-    click(fountain, s, center(CHAR_SLOTS.ppik));
-    click(fountain, s, at(fountain, s, 'duck'));
-    idle(fountain, s);
+    const s = createScene(fountainV1);
+    idle(fountainV1, s);
+    click(fountainV1, s, center(CHAR_SLOTS.ppik));
+    click(fountainV1, s, at(fountainV1, s, 'duck'));
+    idle(fountainV1, s);
     expect(s.puzzle.flags['fountain.off']).toBe(true);
-    click(fountain, s, center(CHAR_SLOTS.mukjik));
-    click(fountain, s, at(fountain, s, 'jacket'));
-    untilSay(fountain, s, 'park_fountain.drop');
+    click(fountainV1, s, center(CHAR_SLOTS.mukjik));
+    click(fountainV1, s, at(fountainV1, s, 'jacket'));
+    untilSay(fountainV1, s, 'park_fountain.drop');
     expect(s.puzzle.flags['jacket.on_hand']).toBe(true);
     expect(lastEvent(s)).toBe(true);
     // 얼굴 칸 전환은 말풍선 중에도 바로 된다(예외 셋). 말풍선은 그대로다.
-    click(fountain, s, center(CHAR_SLOTS.jjuk));
+    click(fountainV1, s, center(CHAR_SLOTS.jjuk));
     expect(s.ui.active).toBe('jjuk');
     expect(currentBubble(s)?.text).toBe('park_fountain.drop');
-    ticks(fountain, s, TIMING.saySkipAfter);
+    ticks(fountainV1, s, TIMING.saySkipAfter);
     // 전에는 이 클릭이 말풍선만 닫고 버려져서, 호버 라벨 「スーツの上着までのばす」만 남고 장대가 안 나갔다.
-    expect(click(fountain, s, at(fountain, s, 'jacket'))).toMatchObject({ kind: 'intent', intent: { kind: 'act', action: { char: 'jjuk', verb: 'stretch', target: 'jacket' } } });
+    expect(click(fountainV1, s, at(fountainV1, s, 'jacket'))).toMatchObject({ kind: 'intent', intent: { kind: 'act', action: { char: 'jjuk', verb: 'stretch', target: 'jacket' } } });
     expect(s.puzzle.flags['jacket.taken']).toBe(true);
   });
 });
@@ -264,24 +267,24 @@ describe('마지막 말풍선 중 마우스 호버 라벨 판정 (#776)', () => 
   });
 
   it('park_fountain Mia 순서: 재킷이 내려온 대사 중 쭉이로 바꾸면 재킷 위에 라벨이 뜨고, 격자 전체가 클릭 결과와 같다', () => {
-    const base = createScene(fountain);
-    idle(fountain, base);
-    click(fountain, base, center(CHAR_SLOTS.ppik));
-    click(fountain, base, at(fountain, base, 'duck'));
-    idle(fountain, base);
-    click(fountain, base, center(CHAR_SLOTS.mukjik));
-    click(fountain, base, at(fountain, base, 'jacket'));
-    untilSay(fountain, base, 'park_fountain.drop');
-    click(fountain, base, center(CHAR_SLOTS.jjuk));
-    expect(hover(fountain, base, at(fountain, base, 'jacket'))).toBe(false); // 잠금 전
-    ticks(fountain, base, TIMING.saySkipAfter);
-    expect(hover(fountain, base, at(fountain, base, 'jacket'))).toBe(true);
+    const base = createScene(fountainV1);
+    idle(fountainV1, base);
+    click(fountainV1, base, center(CHAR_SLOTS.ppik));
+    click(fountainV1, base, at(fountainV1, base, 'duck'));
+    idle(fountainV1, base);
+    click(fountainV1, base, center(CHAR_SLOTS.mukjik));
+    click(fountainV1, base, at(fountainV1, base, 'jacket'));
+    untilSay(fountainV1, base, 'park_fountain.drop');
+    click(fountainV1, base, center(CHAR_SLOTS.jjuk));
+    expect(hover(fountainV1, base, at(fountainV1, base, 'jacket'))).toBe(false); // 잠금 전
+    ticks(fountainV1, base, TIMING.saySkipAfter);
+    expect(hover(fountainV1, base, at(fountainV1, base, 'jacket'))).toBe(true);
     for (let y = 1; y < INTERNAL_HEIGHT; y += 6) {
       for (let x = 1; x < INTERNAL_WIDTH; x += 6) {
         const p = { x, y };
         const s = structuredClone(base);
-        const h = hover(fountain, s, p);
-        const r = click(fountain, s, p);
+        const h = hover(fountainV1, s, p);
+        const r = click(fountainV1, s, p);
         const acts = r.kind === 'intent' && (r.intent.kind === 'act' || r.intent.kind === 'switch') && currentBubble(s)?.text !== 'park_fountain.drop';
         expect({ p, h }).toEqual({ p, h: acts });
       }

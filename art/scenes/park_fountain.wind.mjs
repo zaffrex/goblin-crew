@@ -8,9 +8,9 @@
 // 바람 기둥은 성질 효과 시트(art/ui/prop-fx.mjs) 규칙을 따른다: white + lint 두 단, `pin: source`(결정 682a4a40·c1e980a8).
 // 곧은 선만은 바꿨다: 분수 위로 곧게 솟는 흰 줄은 물줄기로 읽혀서, 가는 줄을 굽이치게 한다(아래 WIND_COLUMN 주석).
 //
-// 아직 빌드에 연결하지 않았다. 설계 머지 뒤 화면 JSON PR에서
-//   - 바람 기둥은 `WIND_COLUMN_FX`를 PROP_FX 목록에 한 줄 더하고(`wind_column`),
-//   - 꼭대기 부스러기는 물건 시트의 장식 물건(`ids: []`) 모습 줄로 붙인다(결정 0d74c83f).
+// 빌드 연결(화면 JSON PR #1499):
+//   - 바람 기둥은 `WIND_COLUMN_FX`가 art/ui/prop-fx.mjs PROP_FX 목록에 들어가 있다(`wind_column`).
+//   - 꼭대기 부스러기는 물건 시트의 장식 물건 `crumbs_top`(`ids: []`) 모습 줄이고(결정 0d74c83f), 솟는 길은 `crumbs_rim.rise`다.
 // 미리보기·검사: node docs/design/screens/park_fountain-wind-preview.mjs
 
 import { C, Image } from '../lib/pixel.mjs';
@@ -46,7 +46,10 @@ export function topCrumbsOnDome(img) { topCrumbs(img, ...TOP_CRUMBS_AT); }
 
 // ───────────── N8·N9 세로 바람 기둥 ─────────────
 /**
- * 14×128. 기준 = 아래 가운데(부리), 위로 분다. anchor [7, 127]: 부리 (201, 170)이면 기둥은 x 194~207, y 43~170.
+ * 14×172. 기준 = 아래 가운데(부리), 위로 분다. anchor [7, 171]: 부리 (201, 214)이면 기둥은 x 194~207, y 43~214.
+ * 높이(#1499 Luna 실측): 6번 プピ는 `walkUpX` 220에 서지만 y는 걷기 띠(발 244)라, 삑 신호 칸 부리가 (201, 214)다.
+ * 설계 고침 2의 128px는 발을 y 200(`fountain_seat`)으로 짐작한 값이었고, 그 높이면 기둥 끝이 y 87에서 끊겨 빵이 마지막 44px를 혼자 날았다.
+ * T8(바닥 부스러기 × プピ)도 같은 걷기 띠에서 부니 위 끝이 같은 높이(꼭대기)에 온다.
  * x 7 = 폭 14의 반. 엔진은 왼쪽 보기를 `w − anchor x`로 뒤집으니(결정 c1e980a8) 반이어야 プピ가 어느 쪽을 봐도
  * 기둥 가운데가 부리에 온다(6이면 왼쪽 보기에서 2px 왼쪽으로 치우침, #1487 Theo 리뷰).
  * 위 끝 y 43이 N7 맨 아래 줄과 같은 높이라 "바람이 꼭대기 부스러기 자리까지 닿았다"로 읽힌다.
@@ -54,8 +57,8 @@ export function topCrumbsOnDome(img) { topCrumbs(img, ...TOP_CRUMBS_AT); }
  * 1px 가는 줄을 좌우로 1~2px 굽이치게 하고(세 줄의 굽이를 엇갈림), 줄을 마디로 끊는다. 물줄기는 곧고 굵고, 바람은 가늘고 휜다.
  * 색은 가로 `wind`와 같은 white + 오른쪽 lint 두 단. 칸 0 → 1에서 마디와 굽이가 같이 위로 6px 밀려 "올라간다".
  */
-export const WIND_COLUMN = { w: 14, h: 128 };
-export const WIND_COLUMN_ANCHOR = [7, 127];
+export const WIND_COLUMN = { w: 14, h: 172 };
+export const WIND_COLUMN_ANCHOR = [7, WIND_COLUMN.h - 1];
 
 /**
  * 굽이치는 세로 마디 줄 하나. 아래 `bottom`에서 위 `top`까지, 주기 len+gap마다 len px만 그린다(phase만큼 위로 밀림).
@@ -96,7 +99,7 @@ function windColumn(k) {
 export const drawWindColumn = windColumn;
 
 /**
- * prop-fx 목록에 붙일 한 줄(화면 JSON PR에서 art/ui/prop-fx.mjs PROP_FX에 더한다). 시간은 가로 `wind`와 같게 둬서 H5 셈 +0이다.
+ * prop-fx 목록에 붙은 한 줄(art/ui/prop-fx.mjs PROP_FX). 시간은 가로 `wind`와 같게 둬서 H5 셈 +0이다.
  * 부스러기가 올라가는 시간은 칸 1 동안 겹쳐 시작하는 물건 줄(결정 c1e980a8)이 맡는다.
  */
 export const WIND_COLUMN_FX = {

@@ -94,7 +94,9 @@ for (const [id, h] of Object.entries(L.hotspots)) {
   // 같은 플래그에 값이 다른 한 플래그 줄이 둘 이상이면 그 플래그는 조건에서 뺀다(덮어쓰면 틀린 skip이 난다, #1498 Ben 리뷰)
   const base = {};
   const mixed = new Set();
-  for (const v of h.variants ?? []) {
+  // 상자 없는 변형(이름·walkUp·standX만)은 기본 상자 자리를 안 바꾼다
+  const moved = (h.variants ?? []).filter((v) => v.box);
+  for (const v of moved) {
     const ks = Object.keys(v.when.flags);
     if (ks.length !== 1) continue;
     const [f] = ks;
@@ -104,7 +106,7 @@ for (const [id, h] of Object.entries(L.hotspots)) {
   }
   for (const f of mixed) delete base[f];
   cond.set(id, { ...base, ...present });
-  for (const v of h.variants ?? []) {
+  for (const v of moved) {
     const name = `${id}(${Object.keys(v.when.flags).join(',')})`;
     boxes.push([name, box(v.box)]);
     cond.set(name, { ...present, ...v.when.flags });

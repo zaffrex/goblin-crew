@@ -13,6 +13,11 @@ export const VERBS: readonly Verb[] = ['move', 'look', 'hand', 'stretch', 'stomp
  * 핫스팟 변형 `walkUp`이 상태별로 이 중 일부를 걷게 한다(#1158). 엔진(`approachPoint`)과 검사(`validate`)가 같은 목록을 읽는다.
  */
 export const TURN_VERBS: readonly Verb[] = ['squeak', 'look'];
+/**
+ * 바닥에서 대상 앞까지 걸어가는 동사(설계 5-1절). `move`는 `step`이 `walk`를 내서 뺀다.
+ * 엔진(`approachPoint`)과 검사(`validate`의 변형 `standX` 키)가 같은 목록을 읽는다.
+ */
+export const APPROACH_VERBS: readonly Verb[] = ['stretch', 'stomp', 'hand', 'item'];
 
 /** 내부 좌표 사각형 [x, y, w, h]. */
 export type Box = [number, number, number, number];
@@ -140,6 +145,20 @@ export interface HotspotVariant {
    * `stretch`·`hand` 같은 원래 걷는 동사와 `reachPoint`(장대 끝 점)는 안 읽는다. 퍼즐 판정·세이브도 안 읽는다(UI 연출만).
    */
   walkUpX?: number;
+  /**
+   * `walkUp`의 `squeak`으로 걸어갈 때 부리 점이 대상 상자 가운데 x에 오게 선다(#802, 화면 2 T8 바닥 빵 × `squeak`, Luna #1499).
+   * 놓인 물건처럼 자리가 바뀌는 대상이라 `walkUpX` 고정 x를 못 쓸 때 쓴다. 부리 거리는 캐릭터 시트 `beak`가 있는 연출의 첫 칸 신호 칸
+   * (`spriteBeakReach`)에서 잰다. 시트가 없으면 바닥/높은 대상 규칙 그대로. `true`만, `walkUp`에 `squeak`이 있는 같은 변형에만,
+   * `walkUpX`와 같이 쓰지 않는다. 퍼즐 판정·세이브는 안 읽는다(UI 연출만).
+   */
+  walkUpBeak?: true;
+  /**
+   * 원래 걷는 동사(`APPROACH_VERBS`)가 이 상태에서 설 발 x, 동사별(#802, 화면 2 v2 테두리 빵 × `stomp` 발 x 219, Luna #1499).
+   * 높은 대상 가운데 밑·바닥 대상 가장자리 옆 규칙으로 서면 그림이 다른 대상을 가릴 때 쓴다. `walkUpX`의 원래 걷는 동사 판이다.
+   * 볼 방향(대상 가운데 쪽)·높은 대상 내려서기(y)·걷기 영역 자르기는 그대로다. `reachPoint`보다 먼저다.
+   * 키는 `APPROACH_VERBS`만, 값은 정수·화면 걷기 영역 x 안. 퍼즐 판정·세이브는 안 읽는다(UI 연출만). `box`와 같은 첫 일치 변형에서 읽는다.
+   */
+  standX?: Partial<Record<Verb, number>>;
 }
 
 export interface HotspotDef {
@@ -155,6 +174,12 @@ export interface HotspotDef {
   present?: { flags: Record<string, boolean> };
   hintAbility?: AbilityVerb;
   reachPoint?: [number, number];
+  /**
+   * 행동 뒤 비켜 서기(`stepOffPoint`, #862)에서 몸이 이 대상 상자 폭의 이 비율까지는 덮어도 된다(0 초과 1 미만, #802 #1499 T6).
+   * 없으면 예전처럼 사슬·퍼즐 대상이면 `APPROACH_GAP`까지 비킨다. UI 연출 전용이라 `step`·BFS·세이브는 안 읽는다.
+   * 넓은 띠 대상(공원 v2 분수 테두리 192px)이 사슬 대상이 되면 띠를 다 비키느라 136~188px를 되돌아 걸었다.
+   */
+  stepOffCover?: number;
   note?: string;
 }
 

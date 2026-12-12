@@ -16,6 +16,7 @@
 
 import { Image, C } from '../lib/pixel.mjs';
 import { stamp } from '../lib/texture.mjs';
+import { WIND_COLUMN_FX } from '../scenes/park_fountain.wind.mjs';
 
 function fail(msg) {
   throw new Error(`[art] 성질 효과 ${msg}`);
@@ -157,13 +158,15 @@ function windUp(k) {
   return img;
 }
 
-/** 이름 → 칸 그리기·재생·기준. 새 칸 합 10(ADR-1031 5절 6 + 바람 2, #1052 리뷰 + 위로 부는 바람 2, #1093 ⑥). */
+/** 이름 → 칸 그리기·재생·기준. 새 칸 합 12(ADR-1031 5절 6 + 바람 2, #1052 리뷰 + 위로 부는 바람 2, #1093 ⑥ + 세로 바람 기둥 2, 화면 2 v2 #802). */
 export const PROP_FX = [
   { name: 'wet', draw: wet, ms: [600, 300], loop: true, anchor: [10, 4], pin: 'bottom', property: '젖음 ぬれた' },
   { name: 'warm', draw: warm, ms: [360, 360], loop: true, anchor: [8, 14], pin: 'top', property: '따뜻함 あったかい' },
   { name: 'shine', draw: shine, ms: [900, 220], loop: true, anchor: [4, 4], pin: 'top-right', property: '반짝 ピカピカ' },
   { name: 'wind', draw: wind, ms: [100, 260], loop: false, anchor: [0, 6], pin: 'source', property: 'sound.puff 바람' },
   { name: 'wind_up', draw: windUp, ms: [100, 260], loop: false, anchor: [0, 36], pin: 'source', property: 'sound.puff 바람(위로, 빨래방 ⑥ 투입 홈)' },
+  // 화면 2 v2 세로 바람 기둥 N8·N9(가는 줄 굽이, 결정 5161087e). 칸은 park_fountain.wind.mjs에 그려 둔 것(#1488), 여기선 목록에 붙이기만 한다(새 칸 0).
+  WIND_COLUMN_FX,
 ];
 
 const ALLOWED = new Set([C.white, C.lint, C.tealL, C.tealM, C.pink, C.pinkL, C.yelD, C.yel]);

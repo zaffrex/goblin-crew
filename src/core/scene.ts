@@ -11,14 +11,14 @@ import { hintSpent } from './hintSpent';
 import { hitTest, type HitBox } from './hit';
 import { inHudZone } from './hud';
 import type { AlphaMask } from './alpha';
-import { hotspotBox, hotspotHintOff, hotspotWalksUp, hotspotWalkUpX, hudTargets, placedBox, tap, type DrawnBody, type Intent, type Placements, type TapContext, type UiState } from './interact';
+import { hotspotBox, hotspotHintOff, hotspotStandX, hotspotWalksUp, hotspotWalkUpBeak, hotspotWalkUpX, hudTargets, placedBox, tap, type DrawnBody, type Intent, type Placements, type TapContext, type UiState } from './interact';
 import { animObject, animOf, animTicks, coverFrames, frameOpaqueAt, restingBox, tiltDrop, timedIndex, type SceneAnim, type SceneArtMeta, type SceneObject, type SceneView } from './sceneArt';
 import { FX_TICKS, fxTextSpot, fxTicks } from './fx';
 import { sourceCueMs, sourceFx, sourceTotalMs, type PropFxMeta } from './propFx';
 import { sayText, seenSayKey } from './sayText';
-import { cueMs, spriteBox, spriteCarry, spriteFacing, spriteFrame, spriteHit, spriteOpaqueAt, type Pose, type SpriteAnim, type SpriteMeta } from './sprite';
+import { cueMs, spriteBeakReach, spriteBox, spriteCarry, spriteFacing, spriteFrame, spriteHit, spriteOpaqueAt, type Pose, type SpriteAnim, type SpriteMeta } from './sprite';
 import { approachFor, copyWith, initialState, step } from './puzzle/step';
-import { FLINCH_FACE, GAUGE_MAX, HELD_TARGET_FALLBACK, PICKER, TURN_VERBS, hotspotPresent, type Action, type CharactersData, type PuzzleEvent, type PuzzleState, type ScreenData, type StepSource, type Verb } from './puzzle/types';
+import { APPROACH_VERBS as APPROACH_VERB_LIST, FLINCH_FACE, GAUGE_MAX, HELD_TARGET_FALLBACK, PICKER, TURN_VERBS, hotspotPresent, type Action, type CharactersData, type PuzzleEvent, type PuzzleState, type ScreenData, type StepSource, type Verb } from './puzzle/types';
 import type { Point } from './viewport';
 import { clampToArea, createWalker, stepWalker, walkTo, type Facing, type Walker } from './walk';
 
@@ -892,12 +892,15 @@ function deferHands(s: SceneState, before: string | undefined, events: readonly 
  * 든 물건을 대상에 쓰는 행동(`item`, 물건 ≠ 대상, 행동 앞 손 = 그 물건)이고, 뒤 손이 그 물건이거나 이 규칙이 그 물건을 `take`해 빈손이면
  * 그 행동 이벤트 범위와 대상의 물건 키를 적는다. 대상 물건 anim 이벤트가 없으면(세탁기 `towel_in`·`coin_stick`) 안 적는다.
  * 대상 그림이 그 물건을 그리는 동안(틈 밖으로 나간 수건) 손에서 빼려는 것이다. `take`로 손이 바뀌는 시점은 그대로 `deferHands`가 맡는다.
+ * `take`로 빈손이 되면 이 행동이 새로 나타나게 한 핫스팟(`present` 꺼짐 → 켜짐)의 물건 anim도 넣는다. 든 물건이 그 자리로 옮겨 가는 그림이라서다
+ * (공원 T6 `crumbs_drop_rim`: 대상은 재킷인데 부스러기는 테두리 `crumbs_rim.drop`으로 떨어진다, #802).
  * 순번은 `deferShown`과 같은 셈이다(걷기는 이미 대기열에 있고, 이 행동 이벤트가 그 뒤에 붙는다).
  */
 function lendHand(
   data: SceneData,
   s: SceneState,
   before: string | undefined,
+  flagsBefore: Readonly<Record<string, boolean>>,
   action: Action,
   ruleId: string | undefined,
   events: readonly PuzzleEvent[],
@@ -911,8 +914,9 @@ function lendHand(
   const took = s.puzzle.hands === undefined && (rule?.do?.take?.includes(action.item) ?? false);
   if (s.puzzle.hands !== action.item && !took) return;
   const objects = new Set<string>();
+  const appeared = (id: string): boolean => took && !hotspotPresent(data.screen, flagsBefore, id) && hotspotPresent(data.screen, s.puzzle.flags, id);
   for (const e of events) {
-    if (e.type !== 'anim' || e.target !== action.target) continue;
+    if (e.type !== 'anim' || (e.target !== action.target && !appeared(e.target))) continue;
     const o = animObject(data.art, e.target, e.name);
     if (o) objects.add(o.key);
   }
@@ -1006,8 +1010,8 @@ export function carried(data: SceneData, s: SceneState): { item: string; at: Poi
   return { item, at: c };
 }
 
-/** 설계 5-1절: 바닥에서 대상 앞까지 걸어가는 동사. `move`는 `step`이 `walk`를 내서 뺀다. */
-const APPROACH_VERBS: ReadonlySet<Verb> = new Set<Verb>(['stretch', 'stomp', 'hand', 'item']);
+/** 설계 5-1절: 바닥에서 대상 앞까지 걸어가는 동사(목록은 `types.ts` `APPROACH_VERBS`, 검사와 같이 읽는다). */
+const APPROACH_VERBS: ReadonlySet<Verb> = new Set<Verb>(APPROACH_VERB_LIST);
 /** 이만큼 가까우면 이미 설 곳이다(걷지 않음). 대상 가운데가 이만큼 가까우면 방향을 정하지 않는다(5-1절 ±2px). */
 const APPROACH_SLOP = 2;
 /** 바닥 대상 옆에 설 때 몸 상자와 대상 상자 사이 가로 틈(5-1절). */
@@ -1060,6 +1064,9 @@ function targetBox(screen: ScreenData, puzzle: PuzzleState, id: string, placed?:
  * 원거리 동사(`TURN_VERBS`: `squeak`·`look`)와 대상 `approach`가 `stay`인 동사는 걷지 않는다(x = 지금 x) — 대상 쪽으로 돌아서기만 한다.
  * 예외: 대상의 첫 일치 변형 `walkUp`에 있는 원거리 동사는 `stretch`·`hand`처럼 걸어간다(#1158, 빨래방 `washer` 낀 동전 × `squeak`).
  * 그 변형에 `walkUpX`가 있으면 설 곳은 그 x다(#802, 화면 2 봉지 × `squeak`). 아래 규칙보다 먼저고, 높은 대상 내려서기(y)는 그대로 본다.
+ * 원래 걷는 동사는 같은 변형 `standX`의 그 동사 x가 같은 자리다(#802, 화면 2 테두리 빵 × `stomp` 219, #1499).
+ * 그 변형에 `walkUpBeak`가 있으면 부리 점(`spriteBeakReach`)이 대상 상자 가운데 x에 오게, 온 쪽에서 대상을 보고 선다
+ * (#802 T8, 놓인 빵 × `squeak`: 바람 기둥 안에서 빵이 솟게). 시트가 없으면 아래 규칙 그대로.
  * `face`가 null이면 대상 가운데가 설 곳과 ±2px 안이라 방향을 바꾸지 않는다.
  * - `stretch`: 높은 대상이면 `reachPoint` x, 없으면 상자 가운데 x. 바닥 대상이면 아래 줄과 같다(땅의 까치에 겹쳐 서지 않게, PR #221 Luna).
  * - `stomp`·`hand`·`item`: 높은 대상(상자 아래쪽이 `HIGH_TARGET_LINE` 위)은 상자 가운데 x, 바닥 대상은 가까운 쪽 가장자리 옆
@@ -1087,9 +1094,11 @@ export function approachPoint(
   let x: number;
   const rp = data.screen.hotspots[action.target]?.reachPoint;
   const high = box.top + box.height <= HIGH_TARGET_LINE;
-  const upX = stays ? undefined : hotspotWalkUpX(data.screen, puzzle, action.target, action.verb);
+  const upX = stays ? undefined : (hotspotWalkUpX(data.screen, puzzle, action.target, action.verb) ?? hotspotStandX(data.screen, puzzle, action.target, action.verb));
+  const reach = stays || upX !== undefined ? null : beakReach(data, puzzle, action);
   if (stays) x = from.x;
   else if (upX !== undefined) x = upX;
+  else if (reach !== null) x = Math.round(from.x >= mid ? mid + reach : mid - reach);
   else if (action.verb === 'stretch' && rp) x = rp[0];
   else if (high) x = mid;
   else {
@@ -1101,6 +1110,13 @@ export function approachPoint(
   const face: Facing | null = Math.abs(mid - x) <= APPROACH_SLOP ? null : mid > x ? 1 : -1;
   const y = stays || !high ? from.y : clearOf(data, puzzle, action, box, x, from.y, face);
   return { x, y, face };
+}
+
+/** `walkUpBeak` 대상이면 그 캐릭터 시트의 부리 거리(오른쪽을 볼 때 발 → 부리, px). 아니거나 시트·부리 점이 없으면 null. */
+function beakReach(data: SceneData, puzzle: PuzzleState, action: Action): number | null {
+  if (!hotspotWalkUpBeak(data.screen, puzzle, action.target, action.verb)) return null;
+  const meta = data.sprites?.[action.char];
+  return meta ? spriteBeakReach(meta) : null;
 }
 
 /**
@@ -1152,10 +1168,17 @@ function stepOffPoint(
   const fell = high ? targetBox(data.screen, after, action.target, s.placed) : null;
   const dropped = fell !== null && fell.top + fell.height > HIGH_TARGET_LINE;
   const made = [...(dropped ? [fell] : []), ...heldLowBoxes(data, after, events)];
-  const low = [...(high ? lowPuzzleTargets(data, after, s.placed, action.target) : lowTargets(data, after, s.placed, action.target)), ...made];
+  // 덮어도 되는 대상(`stepOffCover`, #802 T6 Luna (다)): 피할 목록에서 빼고, 상자 폭의 그 비율까지만 덮게 따로 본다.
+  // 온 쪽 끝까지 찾는 갈래(높은 대상, 바닥에 낮은 그림 없음)에서만 쓴다. 가까운 곳 갈래는 96px 상한이 있어 띠 때문에 멀리 걷지 않고,
+  // 거기서 켜면 T4 시작 자리 ズッシー × 봉지 쿵이 반만 덮는 372(22px) 대신 동료 둘을 건너 301(93px)로 갔다.
+  const soft = high && !dropped && made.length === 0 ? coverableTargets(data, after, s.placed, action.target) : [];
+  const softIds = new Set(soft.map((c) => c.id));
+  const low = [...(high ? lowPuzzleTargets(data, after, s.placed, action.target, softIds) : lowTargets(data, after, s.placed, action.target, softIds)), ...made];
   const def = characterDef(char);
   const face = ap.face ?? s.walkers[char].facing;
-  if (!low.some((b) => boxesOverlap(characterHitBox(def, ap.x, ap.y, face), b))) return null;
+  const softOk = (body: HitBox): boolean => soft.every((c) => coverWidth(body, c.box) <= c.cover * c.box.width);
+  const apBody = characterHitBox(def, ap.x, ap.y, face);
+  if (!low.some((b) => boxesOverlap(apBody, b)) && softOk(apBody)) return null;
   const now = bodies(data, s);
   const mates: HitBox[] = [];
   for (const c of CHARACTERS) {
@@ -1169,7 +1192,7 @@ function stepOffPoint(
   const clear = (x: number, f: Facing): boolean => {
     const body = characterHitBox(def, x, ap.y, f);
     const grown = { left: body.left - APPROACH_GAP, top: body.top, width: body.width + 2 * APPROACH_GAP, height: body.height };
-    return !avoid.some((b) => boxesOverlap(grown, b)) && !mates.some((b) => boxesOverlap(body, b));
+    return !avoid.some((b) => boxesOverlap(grown, b)) && softOk(body) && !mates.some((b) => boxesOverlap(body, b));
   };
   const area = walkAreaOf(data.screen);
   const first: Facing = fromX < ap.x ? -1 : 1;
@@ -1179,7 +1202,9 @@ function stepOffPoint(
   // 다 비킨 곳이 없을 때(빨래방 바닥은 대상이 촘촘하다, #1289): 설 곳 몸이 놓인 물건을 폭의 반 넘게 덮으면, 동료 몸과 안 겹치고
   // 놓인 물건은 반까지만 덮는 가장 가까운 x(같으면 온 쪽, `STEP_OFF_LOW_MAX` 안)로 비킨다. 바닥 걷기 `standAside`(#1283)와 같은 기준이다.
   // 놓인 물건이 없거나 반 이하로 덮으면 예전처럼 안 비킨다.
-  const items = placedNow(data, s);
+  // 방금 바닥에 내려온 대상(`made`, 공원 v2 ズッシー × 등받이 봉지 쿵)도 같은 "반까지만" 기준으로 본다(#802): 시작 자리처럼
+  // 양옆에 동료가 붙어 있으면 다 비킨 곳이 96px 안에 없어서, 떨어진 봉지 위에 그대로 서 봉지를 누르면 ズッシー로 전환됐다.
+  const items = [...placedNow(data, s), ...made];
   const itemsOk = (x: number, f: Facing): boolean => {
     const body = characterHitBox(def, x, ap.y, f);
     return items.every((b) => coverWidth(body, b) * 2 <= b.width);
@@ -1233,16 +1258,30 @@ function heldLowBoxes(data: SceneData, after: PuzzleState, events: readonly Puzz
   return out;
 }
 
-/** 낮은 대상 뒤 비켜 서기(#1093 ⓔ)가 피하는 상자: 낮은 퍼즐 대상 + 그 밖의 낮은 핫스팟(장난감·배경 물건). `skip`은 뺀다. */
-function lowTargets(data: SceneData, puzzle: PuzzleState, placed: Placements, skip: string): HitBox[] {
-  const low = lowPuzzleTargets(data, puzzle, placed, skip);
+/** 낮은 대상 뒤 비켜 서기(#1093 ⓔ)가 피하는 상자: 낮은 퍼즐 대상 + 그 밖의 낮은 핫스팟(장난감·배경 물건). `skip`·`except`는 뺀다. */
+function lowTargets(data: SceneData, puzzle: PuzzleState, placed: Placements, skip: string, except?: ReadonlySet<string>): HitBox[] {
+  const low = lowPuzzleTargets(data, puzzle, placed, skip, except);
   const chain = chainTargets(data.screen);
   for (const [id, def] of Object.entries(data.screen.hotspots)) {
-    if (id === skip || def.hintAbility !== undefined || chain.has(id)) continue;
+    if (id === skip || except?.has(id) || def.hintAbility !== undefined || chain.has(id)) continue;
     const b = targetBox(data.screen, puzzle, id, placed);
     if (b && b.top + b.height > HIGH_TARGET_LINE) low.push(b);
   }
   return low;
+}
+
+/**
+ * 비켜 서기(`stepOffPoint`)에서 몸이 폭의 `stepOffCover` 비율까지 덮어도 되는 낮은 핫스팟의 지금 상자(#802 T6). `skip`(이번 대상)은 뺀다.
+ * 공원 v2 분수 테두리(192px)가 사슬 대상이 되자 테두리 띠를 다 비키느라 T6 ノビー 136px·6번 プピ 188px를 되돌아 걸었다.
+ */
+function coverableTargets(data: SceneData, puzzle: PuzzleState, placed: Placements, skip: string): { id: string; box: HitBox; cover: number }[] {
+  const out: { id: string; box: HitBox; cover: number }[] = [];
+  for (const [id, def] of Object.entries(data.screen.hotspots)) {
+    if (id === skip || def.stepOffCover === undefined) continue;
+    const b = targetBox(data.screen, puzzle, id, placed);
+    if (b && b.top + b.height > HIGH_TARGET_LINE) out.push({ id, box: b, cover: def.stepOffCover });
+  }
+  return out;
 }
 
 /**
@@ -1263,12 +1302,12 @@ function chainTargets(screen: ScreenData): ReadonlySet<string> {
  * 낮은 퍼즐 대상(`hintAbility` 있는 핫스팟·자리, 또는 물건 사슬 대상(`chainTargets`) 중 아래쪽이 `HIGH_TARGET_LINE` 아래인 것)의 지금 상자.
  * `skip`은 뺀다. 장난감·배경 물건(분수 테두리 등)은 둘 다 아니라서 안 든다.
  */
-function lowPuzzleTargets(data: SceneData, puzzle: PuzzleState, placed: Placements, skip?: string): HitBox[] {
+function lowPuzzleTargets(data: SceneData, puzzle: PuzzleState, placed: Placements, skip?: string, except?: ReadonlySet<string>): HitBox[] {
   const low: HitBox[] = [];
   const ids = [...Object.keys(data.screen.hotspots), ...Object.keys(data.screen.spots)];
   const chain = chainTargets(data.screen);
   for (const id of ids) {
-    if (id === skip) continue;
+    if (id === skip || except?.has(id)) continue;
     const def = data.screen.hotspots[id] ?? data.screen.spots[id];
     if (def?.hintAbility === undefined && !chain.has(id)) continue;
     const b = targetBox(data.screen, puzzle, id, placed);
@@ -1286,7 +1325,7 @@ function lowPuzzleTargets(data: SceneData, puzzle: PuzzleState, placed: Placemen
  * 도착하면 행동하는 쪽을 본다(`stepOff` 착지 돌아서기를 같이 쓴다). 걷기는 탭한 틱에 시작해 행동하는 쪽 걷기와 나란히 간다.
  * 퍼즐 상태·BFS·세이브·`approachPoint`는 그대로다. 화면 3: ズッシー × 3번 건조기 설 곳(몸 x 303~342)이 プピ 시작 자리(x 301~334)를 덮었다.
  */
-function makeRoom(data: SceneData, s: SceneState, action: Action, events: readonly PuzzleEvent[], ap: { x: number; y: number; face: Facing | null }): void {
+function makeRoom(data: SceneData, s: SceneState, prev: PuzzleState, action: Action, events: readonly PuzzleEvent[], ap: { x: number; y: number; face: Facing | null }): void {
   if (events.some((e) => e.type === 'faint')) return;
   const char = action.char;
   const actor = characterHitBox(characterDef(char), ap.x, ap.y, ap.face ?? (ap.x > s.walkers[char].x ? 1 : -1));
@@ -1295,12 +1334,17 @@ function makeRoom(data: SceneData, s: SceneState, action: Action, events: readon
   const low = lowPuzzleTargets(data, s.puzzle, s.placed);
   // 이번 행동 대상도 피한다(#1086): 빨래방 v2 `gap`은 든 물건 대상이라 `hintAbility`가 없어서, 쭉이 × 틈 때 ズッシー(수건 쿵 자리 x 132)가
   // 틈·열쇠 위(x 100)로 비켜 서서 클리어 그림(수건이 열쇠를 덮어 끌어옴)을 가렸다. 높은 대상은 바닥 몸과 안 겹치니 낮을 때만 넣는다.
-  const tb = targetBox(data.screen, s.puzzle, action.target, s.placed);
-  if (tb && tb.top + tb.height > HIGH_TARGET_LINE) low.push(tb);
+  // 대상 상자는 행동 앞과 뒤 둘 다 본다(#1499): 공원 v2 ★ 봉지는 이 행동으로 `present`가 꺼져 뒤 상자가 없다. 행동 앞 상자가 터지는 그림 자리다.
+  const shown: HitBox[] = [];
+  for (const st of [prev, s.puzzle]) {
+    const tb = targetBox(data.screen, st, action.target, s.placed);
+    if (tb && tb.top + tb.height > HIGH_TARGET_LINE && !shown.some((b) => b.left === tb.left && b.top === tb.top && b.width === tb.width && b.height === tb.height)) shown.push(tb);
+  }
   // 이번 행동이 붙들 그림(`hold` 물건 anim 마지막 칸, #1181)도 피하고, 그 자리에 서 있는 동료도 비킨다.
   // 빨래방 v3: R3 뒤 ズッシー(x 186, 몸 164~203)가 R4 기댄 옷걸이(172~197) 자리에 서 있어서 끌어올 때 옷걸이·까치를 다 가렸다.
   const held = heldLowBoxes(data, s.puzzle, events);
-  low.push(...held);
+  shown.push(...held);
+  low.push(...shown);
   const items = placedNow(data, s);
   const placed: Partial<Record<CharacterId, HitBox>> = {};
   for (const c of CHARACTERS) {
@@ -1333,11 +1377,31 @@ function makeRoom(data: SceneData, s: SceneState, action: Action, events: readon
     // 놓인 물건(#1293 Luna): 비켜 선 몸도 놓인 물건을 폭의 반 넘게 덮지 않는다(`standAside`·`stepOffPoint`와 같은 기준).
     // 빨래방 쭉이 × 까치 `stretch` 때 ズッシー가 262 → 208로 비켜 서며 바닥 열쇠를 29·32px(폭 38) 덮었다. 그런 곳이 없으면 예전 순서 그대로다.
     const itemsOk = (x: number): boolean => bodiesAt(x).every((b) => items.every((t) => coverWidth(b, t) * 2 <= t.width));
-    const x =
-      nearest((x) => freeOfMates(x) && freeOfTargets(x) && itemsOk(x)) ??
-      nearest((x) => freeOfMates(x) && freeOfTargets(x)) ??
-      nearest((x) => freeOfMates(x) && itemsOk(x)) ??
-      nearest(freeOfMates);
+    // 가는 길(#1499 Luna): 지금 몸에서 설 곳 몸까지 쓸고 지나는 상자가 이번 행동이 보여 줄 낮은 그림(행동 대상·`hold` 마지막 칸)을 안 지나는 곳을
+    // `STEP_OFF_LOW_MAX`(96px) 안에서 먼저 찾는다(몸·대상·물건·길 → 몸·물건·길 → 예전 네 갈래). 거리 상한이 없으면 공원 v2에서 분수대 왼쪽 x 111까지 225px를 걷는다.
+    // 공원 v2 ★ ズッシー × 바닥 봉지: 왼쪽은 분수대(사슬 대상)에 막혀 ノビー가 336 → 462로 봉지 앞을 건너다 쿵 신호 틱에 터지는 칸을 머리로 가렸다.
+    // 그런 곳이 없으면 예전 순서 그대로다.
+    const start = characterHitBox(def, o.x, o.y, o.facing);
+    const pathOk = (x: number): boolean =>
+      Math.abs(x - o.x) <= STEP_OFF_LOW_MAX &&
+      bodiesAt(x).every((b) => {
+        const left = Math.min(start.left, b.left);
+        const sweep = { left, top: Math.min(start.top, b.top), width: Math.max(start.left + start.width, b.left + b.width) - left, height: Math.max(start.height, b.height) };
+        return !shown.some((t) => boxesOverlap(sweep, t));
+      });
+    const tiers: ((x: number) => boolean)[] = [
+      (x) => freeOfMates(x) && freeOfTargets(x) && itemsOk(x),
+      (x) => freeOfMates(x) && freeOfTargets(x),
+      (x) => freeOfMates(x) && itemsOk(x),
+      freeOfMates,
+    ];
+    let x: number | null = null;
+    // 길 조건은 놓인 물건 조건(#1293)보다 뒤다: 물건을 덮지 않는 갈래(1·3번)에만 붙인다.
+    const withPath = [tiers[0]!, tiers[2]!].map((t) => (x: number) => t(x) && pathOk(x));
+    for (const ok of shown.length > 0 ? [...withPath, ...tiers] : tiers) {
+      x = nearest(ok);
+      if (x !== null) break;
+    }
     if (x === null) continue;
     const to = { x, y: o.y };
     walkTo(o, to, area);
@@ -1461,7 +1525,7 @@ export function runAction(data: SceneData, s: SceneState, action: Action, to: Po
     const spot = prev.at[action.char]!;
     s.floorTo[action.char] = { x: ap.x, y: ap.y };
     s.queue.push(ap.face === null ? { type: 'walk', char: action.char, from: spot, to: spot } : { type: 'walk', char: action.char, from: spot, to: spot, face: ap.face });
-    makeRoom(data, s, action, events, ap);
+    makeRoom(data, s, prev, action, events, ap);
   } else if (ap?.face != null) {
     w.facing = ap.face;
   }
@@ -1476,7 +1540,7 @@ export function runAction(data: SceneData, s: SceneState, action: Action, to: Po
   }
   deferShown(data, s, before, events);
   deferHands(s, prev.hands, events);
-  lendHand(data, s, prev.hands, action, r.ruleId, events);
+  lendHand(data, s, prev.hands, before, action, r.ruleId, events);
   markPutHint(data, s, prev.hands, action, r.source, r.ruleId, events);
   if (to) s.floorTo[action.char] = standAside(data, s, action.char, clampToArea(floorTarget(data, to), walkAreaOf(data.screen)));
   // 장대 대상 점: `reachPoint`, 없으면 대상 상자 아래 끝 가운데(#284: 고리 뻗기 실패는 집게가 고리 "바로 아래"에서 멈춘다).

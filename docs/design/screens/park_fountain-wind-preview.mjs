@@ -1,6 +1,6 @@
 // 화면 2 `park_fountain` v2 바람 기둥·꼭대기 부스러기 미리보기·검사 (#802, 설계 park_fountain-v2.md 6절 N7·N8·N9). 원본: art/scenes/park_fountain.wind.mjs
 // 물 꺼진 배경(public/scenes/park_fountain-bg.png, 물 효과는 안 그림) + 재킷(물건 시트 칸 2) 위에 칸을 얹고 분수 둘레를 잘라 4배로 늘어놓는다.
-// 캐릭터는 안 그린다(부리 점 (201, 170)은 설계 1-2절 6번 실측값).
+// 캐릭터는 안 그린다(부리 점 (201, 214)는 #1499 엔진 실측: 6번 プピ 발 (220, 244) 왼쪽 보기, 삑 신호 칸 부리 [43, 34]).
 // 실행: node docs/design/screens/park_fountain-wind-preview.mjs
 // 출력(같은 폴더): park_fountain-wind-4x.png  순서: N8 기둥 칸 0 | N9 기둥 칸 1 | N7 꼭대기 부스러기(기둥 뒤)
 // 검사(어기면 종료 코드 1): 기둥 자리(x 194~207, 위 끝이 N7 높이), anchor x = 폭의 반(좌우 뒤집어도 같은 자리), 재킷 상자와 안 겹침, 색 white·lint만,
@@ -50,7 +50,7 @@ const meta = JSON.parse(readFileSync(join(ROOT, 'public/scenes/park_fountain-obj
 const jacketObj = meta.objects.find((o) => o.ids.includes('jacket'));
 const jf = meta.frames[jacketObj.default.frame];
 const JACKET_BOX = [212, 27, 24, 24]; // 설계 6절 N7 "꼭지 위는 재킷 상자가 덮음"
-const BEAK = [201, 170]; // 설계 1-2절 6번 プピ 부리(발 (220, 200), 왼쪽 보기)
+const BEAK = [201, 214]; // 6번 プピ 부리(발 (220, 244) = walkUpX 220 + 걷기 띠, 왼쪽 보기). 설계 고침 2의 (201, 170)은 발 y 200 짐작값
 
 const problems = [];
 const check = (ok, msg) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${msg}`); if (!ok) problems.push(msg); };
@@ -68,7 +68,7 @@ frames.forEach((f, k) => {
   const xs = px.map(([x]) => x + ox), ys = px.map(([, y]) => y + oy);
   const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
   check(x0 >= 194 && x1 <= 209, `N${8 + k} 가로 ${x0}~${x1} (설계 약 195~207, 부리 가운데 194~207)`);
-  check(y0 >= TOP_CRUMBS_AT[1] && y0 <= TOP_CRUMBS_AT[1] + TOP_CRUMBS.h, `N${8 + k} 위 끝 y ${y0}가 N7 높이(${TOP_CRUMBS_AT[1]}~${TOP_CRUMBS_AT[1] + TOP_CRUMBS.h - 1}) 안 · 높이 ${y1 - y0 + 1}px (설계 약 128)`);
+  check(y0 >= TOP_CRUMBS_AT[1] && y0 <= TOP_CRUMBS_AT[1] + TOP_CRUMBS.h, `N${8 + k} 위 끝 y ${y0}가 N7 높이(${TOP_CRUMBS_AT[1]}~${TOP_CRUMBS_AT[1] + TOP_CRUMBS.h - 1}) 안 · 높이 ${y1 - y0 + 1}px (#1499 실측 약 172, 설계 고침 2의 128은 발 y 짐작값)`);
   const inJacket = px.filter(([x, y]) => x + ox >= JACKET_BOX[0] && x + ox < JACKET_BOX[0] + JACKET_BOX[2] && y + oy >= JACKET_BOX[1] && y + oy < JACKET_BOX[1] + JACKET_BOX[3]).length;
   check(inJacket === 0, `N${8 + k} 재킷 상자 안 픽셀 ${inJacket} = 0`);
   check(px.every(([, , c]) => c === C.white || c === C.lint), `N${8 + k} 색 white·lint만 (ink 외곽선 없음)`);

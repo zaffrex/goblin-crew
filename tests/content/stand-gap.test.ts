@@ -29,10 +29,13 @@ const MIN_STAND_GAP = 32;
  * 값이 바뀌어도 32 미만이면 통과한다(숫자는 사람이 읽는 기록이다).
  */
 const KNOWN: Readonly<Record<string, number>> = {
-  // 공원 분수 테두리 자리(220,200). 실제로 앉는 건 ズッシー뿐이고(UI는 stomp approach로만 감), 몸 상자는 서 있기 기준이다.
-  'park_fountain:fountain_seat>duck': 0, // 오리(175,156 24×24)가 ズッシー 몸 왼쪽 위 모서리와 맞닿음
+  // 공원 분수 테두리 자리(236,200, #1499에서 220 → 236). 실제로 앉는 건 ズッシー뿐이고(UI는 stomp approach로만 감),
+  // 몸 상자는 세 사람 × 두 방향 서 있기 기준이라 그림보다 넓다.
+  'park_fountain:fountain_seat>crumbs_rim': 0, // 테두리 빵 상자(199,158 24×24)와 ノビー 몸 상자가 맞닿음. 그림은 ズッシー 서 있기·앉기 칸과 2px 넘게 떨어짐(#1499 Luna 표)
   'park_fountain:fountain_seat>pigeons': 4, // 비둘기(196,204 72×24)가 발 바로 아래 4px
-  'park_fountain:fountain_seat>jacket': 16.6, // 동상 손 위 재킷(249,100), jacket.on_hand 상태
+  'park_fountain:fountain_seat>jacket': 12, // 동상 손 위 재킷(249,100), jacket.on_hand 상태
+  'park_fountain:fountain_seat>duck': 15, // 오리(175,156 24×24), 220일 땐 0
+  'park_fountain:fountain_seat>guest': 30, // 클리어(jacket.taken) 뒤 재회 자리 손님(288,188). 카드가 떠 있어 누를 일이 없다
   // 튜토리얼 시소 왼쪽 끝(220,214). 바구니(144,212 32×24)와 가로로 22px(ズッシー 오른쪽 볼 때).
   'magpie_nest:seesaw_left>basket': 22,
 };

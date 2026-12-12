@@ -471,6 +471,19 @@ export function spriteBeak(meta: SpriteMeta, pose: Pose, x: number, y: number, f
 }
 
 /**
+ * 오른쪽을 볼 때 발 x에서 부리 점까지 가로 거리(px, #802 T8 `walkUpBeak`). `beak`가 있는 첫 연출의 첫 칸 신호 칸(신호가 없으면 0번)으로 잰다.
+ * 바람이 그 칸 부리 점에서 시작하니(결정 c1e980a8) 그 칸이 "부는 자리"다. 왼쪽을 보면 같은 거리만큼 발 왼쪽이다(`spriteBeak` 뒤집기와 같음).
+ * 그런 연출이 없으면 null.
+ */
+export function spriteBeakReach(meta: SpriteMeta): number | null {
+  const a = Object.values(meta.anims).find((anim) => anim.beak !== undefined);
+  if (!a?.beak) return null;
+  const cue = a.cue === undefined ? 0 : Array.isArray(a.cue) ? (a.cue[0] ?? 0) : a.cue;
+  const point = a.beak[cue] ?? a.beak[0];
+  return point ? point[0] - meta.anchor[0] : null;
+}
+
+/**
  * 그린 칸에서 화면 정수 픽셀 (px, py)가 불투명인가(설계 2-1절 그림 칸, #736). 자리·뒤집기는 `drawSprite`와 같다.
  * (x, y)는 그리는 발 위치(판 높이 포함, 반올림 전). 왼쪽을 보면 칸 열 c가 화면 x = 발 x + anchor x − c − 1에 간다.
  */

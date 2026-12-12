@@ -80,9 +80,10 @@ export type FxTextSpot = { x: number; y: number } | 'actor' | 'feet';
  *   → `squeak_text` 폭 31·`TEXT_LIFT` 4로 at = (188, 46). 까치가 바닥에 내려온 뒤에도 같은 자리다.
  * - `clang_text@fountain`(#530 할 일 3, #528): 테두리는 192px로 넓어서 가운데(x 224)에 띄우면 장대가 친 모서리에서 약 90px 떨어져
  *   "효과가 있었는지 모르겠다"로 읽혔다. ノビー가 선 쪽 테두리 끝, 장대 집게 바로 옆에 띄운다. 같은 `fountain`의 `シャー`(물소리)는 그대로다.
- * - `gon_text@fountain`(#528 실패 1·2, Luna 결정 2안): 위 끝 가운데(224, 180)면 글자 칸(y 약 166~176)이 앉은 ズッシー(`fountain_seat` x 220)
+ * - `gon_text@fountain`(#528 실패 1·2, Luna 결정 2안): 위 끝 가운데(224, 180)면 글자 칸(y 약 166~176)이 앉은 ズッシー(`fountain_seat` x 220, 지금 236)
  *   가슴에 얹히고, `lav`가 어두운 동상 돌색과 섞여 "돌 덩어리"로 읽혔다. 단서 ②(흙은 `ぼふっ`)와 짝이 되게 엉덩이 오른쪽 테두리 흰 돌 위:
- *   `gon_text` 33×12·`TEXT_LIFT` 4로 시작 칸 x 250~283, y 182~194(테두리 앞면 y 180~198 안). 앉은 몸 오른쪽 끝(약 x 242)과 8px 띄운다.
+ *   `gon_text` 33×12·`TEXT_LIFT` 4로 시작 칸 x 266~299, y 182~194(테두리 앞면 y 180~198 안). 앉은 몸 오른쪽 끝(약 x 258)과 8px 띄운다.
+ *   자리 x를 220 → 236으로 옮기며(#1499, 테두리 빵 가림) 글자도 16px 같이 옮겼다.
  * - `poof_text@mukjik`(#526): 머리 위(테두리 윗면 높이)에 뜨면 블라인드 판정에서 "분수가 낸 소리"로 읽혔다. 흙길 쿵 자리(x 224, 발 y 244)의
  *   오른쪽 발치, 흙 위에 띄운다: `poof_text` 29×10·`TEXT_LIFT` 4로 시작 칸 x 252~281, y 234~244(발 아래 끝과 같은 높이),
  *   0.5초 동안 5px 뜬다. 몸 오른쪽 끝(약 x 246)과 6px 띄운다. `poof_text`는 이 화면 흙길 쿵에만 쓴다.
@@ -99,9 +100,10 @@ export type FxTextSpot = { x: number; y: number } | 'actor' | 'feet';
 export const FX_TEXT_SPOT: Readonly<Record<string, FxTextSpot>> = {
   nest: { x: 188, y: 46 },
   'clang_text@fountain': 'actor',
-  'gon_text@fountain': { x: 266, y: 198 },
+  'gon_text@fountain': { x: 282, y: 198 },
   'poof_text@mukjik': { x: 266, y: 248 },
   'park_fountain:stomp_text@mukjik': 'feet',
+  'park_fountain:pan_text@crumbs': { x: 394, y: 188 },
   'laundromat:snap_text@gap': { x: 185, y: 205 },
   'laundromat:clatter_text@gap': { x: 178, y: 240 },
 };

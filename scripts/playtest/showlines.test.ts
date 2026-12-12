@@ -208,7 +208,7 @@ describe('frames.ts 설계 show 줄 (#1440 ⓐ 맞대기)', () => {
       const screen = structuredClone(screenOf('park_fountain'));
       const line = screen.rules.find((r) => r.id === 'keeper_snooze')!.show!.find((x) => 'anim' in x && x.anim[0] === 'keeper')!;
       Object.assign(line, { startle: ['jjuk', 'ppik'], flinch: ['jjuk', 'ppik'] });
-      const c = caseOf('park_fountain', 'clue-aux-1-snooze');
+      const c = caseOf('park_fountain', 'try-t2-snooze');
       const lines = caseShowLines(screen, characters, c).lines;
       const at = lines.indexOf('anim keeper.swat');
       expect(lines.slice(at, at + 3)).toEqual(['anim keeper.swat', 'flinch jjuk', 'flinch ppik']);

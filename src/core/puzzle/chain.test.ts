@@ -167,7 +167,7 @@ describe('chain checks (ADR-1031 C1·C2·C4(b)·C7)', () => {
 
   it('exempt screens skip C1·C2·C4(b); the tutorial needs one pick on the solution instead', () => {
     const bare = { ...generalScreen(), rules: [], solution: [] } as ScreenData;
-    expect(errs({ ...bare, id: 'park_fountain' })).toEqual([]);
+    expect(errs({ ...bare, id: CHAIN_EXEMPT[0]! })).toEqual([]); // park_fountain은 v2(#802)에서 예외 목록을 나왔다
     const tutorial = { ...generalScreen(), id: CHAIN_TUTORIAL[0]! };
     expect(chainErrors(tutorial, { ...chainSummary(tutorial), picks: 0 })).toEqual([]); // 지금은 예외 목록에도 있다
     const notExempt = CHAIN_EXEMPT.filter((x) => x !== CHAIN_TUTORIAL[0]);
