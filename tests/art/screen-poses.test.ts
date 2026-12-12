@@ -143,7 +143,8 @@ function missingObjectAnims(screen: ScreenData): string[] | null {
 /** 화면별 아직 물건 시트에 없는 `대상.이름`. 그림 PR이 넣으면 줄을 지운다. 시트가 없는 화면은 안 본다. */
 const MISSING_OBJECT_ANIMS: Record<string, string[]> = {
   magpie_nest: [],
-  park_fountain: [],
+  // v2 JSON PR(#1499): 1번·★ anim(`bag.fall`·`bag.pop`·`floor.pigeons_hop`)은 붙였고, 테두리 부스러기가 바람에 오르는 칸은 다음 시트 커밋이 붙인다.
+  park_fountain: ['crumbs_rim.rise'],
   // v3 화면 JSON(#1181)이 먼저 들어가고 v3 새 anim은 시트 PR 1/3(R1~R3)·2/3(R4·R4'·R6·T7)·3/3(진입·셔터)이 다 붙였다.
   laundromat: [],
 };

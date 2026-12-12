@@ -783,6 +783,30 @@
         180,
         166
       ]
+    },
+    {
+      "src": [
+        357,
+        254,
+        13,
+        20
+      ],
+      "at": [
+        388,
+        170
+      ]
+    },
+    {
+      "src": [
+        370,
+        254,
+        18,
+        9
+      ],
+      "at": [
+        385,
+        193
+      ]
     }
   ],
   "objects": [
@@ -1389,6 +1413,22 @@
       ],
       "layer": "back"
     },
+    "floor.pigeons_hop": {
+      "object": "pigeons",
+      "frames": [
+        46,
+        45,
+        46,
+        7
+      ],
+      "ms": [
+        200,
+        200,
+        200,
+        200
+      ],
+      "layer": "back"
+    },
     "duck.peck": {
       "object": "duck",
       "frames": [
@@ -1452,6 +1492,30 @@
       "ms": [
         260,
         160
+      ],
+      "layer": "back"
+    },
+    "bag.fall": {
+      "object": "bag",
+      "frames": [
+        65,
+        16
+      ],
+      "ms": [
+        100,
+        100
+      ],
+      "layer": "back"
+    },
+    "bag.pop": {
+      "object": "bag",
+      "frames": [
+        66,
+        17
+      ],
+      "ms": [
+        200,
+        200
       ],
       "layer": "back"
     }

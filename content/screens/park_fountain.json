@@ -47,7 +47,7 @@
     "duck": { "box": [175, 156, 24, 24], "hintAbility": "squeak", "note": "정답 대상(S2 duck_alarm, #802). 힌트 ②는 プピ(오리를 울리는 건 プピ 소리뿐). 연못 물 위 그림 181,167,14×9(외곽선 포함 180,166,16×11, 퍼덕 칸은 3px 뜸). 처음 자리(y 158)는 뒤 덤불 앞이라 떠 보이지 않아 9px 내렸다. 상자 아래 끝 180 = 테두리 위 끝이라 테두리(fountain) 상자와 안 겹친다" },
     "bag": { "box": [382, 156, 24, 24], "hintAbility": "squeak", "present": { "flags": { "bag.burst": false } }, "variants": [{ "when": { "flags": { "bag.down": true } }, "box": [382, 182, 24, 24] }], "note": "v2 1·2번(#802, 설계 #1437 2절). 등받이 봉지 N1(388,164 12×14)·바닥 봉지 N3(388,188, 아래 끝 201). 터지면(bag.burst) 없어지고 crumbs가 나온다. pan_text는 crumbs 대상 + 고정 점(fx.ts FX_TEXT_SPOT). bag.pop과 같은 with 묶음이라 bag 대상은 show-with 오류(한 묶음에 같은 물건 두 번)" },
     "crumbs": { "box": [382, 184, 24, 24], "hintAbility": "stretch", "present": { "flags": { "bag.burst": true, "crumbs.on_rim": false, "jacket.on_hand": false } }, "note": "v2 4번 들 물건(쭉이 pick). 바닥 더미 N6(389,196 11×6, 아래 끝 201). 상자 아래 끝 208 = 그림 아래 끝 + 7(결정 8378859a)" },
-    "crumbs_rim": { "box": [198, 158, 24, 24], "hintAbility": "squeak", "present": { "flags": { "crumbs.on_rim": true, "jacket.on_hand": false } }, "note": "v2 5번 뒤 테두리 부스러기(설계 2절 Theo 안 A: 따로 핫스팟, 다시 못 집음). 그림 199,174 11×6(테두리 위 끝 180 위). 오리 상자(175..198)와 안 겹친다" },
+    "crumbs_rim": { "box": [199, 158, 24, 24], "hintAbility": "squeak", "present": { "flags": { "crumbs.on_rim": true, "jacket.on_hand": false } }, "note": "v2 5번 뒤 테두리 부스러기(설계 2절 Theo 안 A: 따로 핫스팟, 다시 못 집음). 그림 199,174 11×6(테두리 위 끝 180 위). 오리 상자(마지막 픽셀 x 198)와 안 겹치게 x 199부터(처음 198은 1px 겹쳤음, 배치 검사)" },
     "guest": {
       "box": [438, 176, 24, 56],
       "variants": [{ "when": { "flags": { "jacket.taken": true } }, "box": [288, 188, 24, 56] }],
