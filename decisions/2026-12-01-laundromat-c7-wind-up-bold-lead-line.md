@@ -2,7 +2,7 @@
 schema: 1
 id: 93b91e9a-7e1f-4715-8539-5ccaab84c903
 title: 빨래방 ⑥ wind_up은 칸 1 가운데 줄만 굵게(lint·white·white·lint) 그리고, 나머지는 결정 56f61512 그대로 둔다
-status: accepted
+status: superseded
 accepted_via: pr-merge
 decided_at: 2026-12-01
 owner: "@zaffrex"
