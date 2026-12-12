@@ -3,7 +3,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { count, diffRange, diffSummary, diffToChange, hookOrder, hookPayload, prDiff, matches, parseCheck, table, type Case, type Result } from './replay-misses.ts';
+import { birthOf, count, laterThan, diffRange, diffSummary, diffToChange, hookOrder, hookPayload, prDiff, matches, parseCheck, table, type Case, type Result } from './replay-misses.ts';
 
 describe('replay-misses (#1357)', () => {
   const D = ['diff --git a/a.md b/a.md', '--- a/a.md', '+++ b/a.md', '@@ -1,3 +1,3 @@', ' 앞', '-옛 줄', '+새 줄', ' 뒤', '@@ -9,2 +9,3 @@', ' 둘째', '+더한 줄', '\\ No newline at end of file', ''].join('\n');
@@ -156,5 +156,23 @@ describe('replay-misses (#1357)', () => {
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
+  });
+
+  it('as-of: 🔁 시각 뒤에 생긴 기록만 빠지고, ADR 옮겨 적기는 ADR 파일 시각으로 센다(#1501)', () => {
+    const recs = [
+      { path: 'decisions/old.md', id: 'a', title: '옛 기록' },
+      { path: 'decisions/new.md', id: 'b', title: '뒤에 생김' },
+      { path: 'decisions/copy.md', id: 'c', title: 'ADR-0761: 옮겨 적은 기록' },
+      { path: 'decisions/unknown.md', id: 'd', title: '이력에 없음' },
+    ];
+    const added = new Map([
+      ['decisions/old.md', 100],
+      ['decisions/new.md', 300],
+      ['decisions/copy.md', 900], // 옮겨 적은 날(사례 뒤)
+      ['docs/adr/0761-gag-beats.md', 50], // ADR 원본은 사례 앞
+    ]);
+    expect(birthOf(recs[2], added)).toBe(50);
+    expect(laterThan(recs, added, 200)).toEqual(['decisions/new.md']);
+    expect(laterThan(recs, added, 40)).toEqual(['decisions/old.md', 'decisions/new.md', 'decisions/copy.md']);
   });
 });
