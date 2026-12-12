@@ -102,13 +102,24 @@ const H5_PLAIN: Record<string, string[] | { skip: string }> = {
     "anim:keeper.clean_time",
     "anim:fountain.water_off",
   ],
-  // v2(#802, 설계 #1437 3절 "담백한 판" 칸). S2 pigeons_perch·pigeons_stomp_perch는 v2에서 상태를 안 바꿔(T9) 잴 규칙이 아니다.
-  "park_fountain/bag_puff": ["anim:ppik.common.squeeze_chicken", "fx:squeak_text@ppik", "fx:wind@ppik", "anim:bag.fall"],
-  "park_fountain/bag_shake": ["anim:mukjik.common.stomp", "fx:stomp_text@mukjik", "anim:bag.fall"],
+  // v2(#802, 설계 #1437 3절 "담백한 판" 칸, 고침 5: H5 넘은 넷은 대사 한 줄을 담백한 판에 남김 `say:키#줄`). S2 pigeons_perch·pigeons_stomp_perch는 v2에서 상태를 안 바꿔(T9) 잴 규칙이 아니다.
+  "park_fountain/bag_puff": [
+    "anim:ppik.common.squeeze_chicken",
+    "fx:squeak_text@ppik",
+    "fx:wind_up@ppik",
+    "anim:bag.fall",
+    "say:park_fountain.bag_puff#2",
+  ],
+  "park_fountain/bag_shake": [
+    "anim:mukjik.common.stomp",
+    "fx:stomp_text@mukjik",
+    "anim:bag.fall",
+    "say:park_fountain.bag_shake#1",
+  ],
   "park_fountain/bag_pop": ["anim:mukjik.common.stomp", "anim:bag.pop", "fx:pan_text@crumbs"],
   "park_fountain/crumbs_pick": ["anim:jjuk.common.pick"],
   "park_fountain/crumbs_rim": ["anim:jjuk.common.put"],
-  "park_fountain/crumbs_drop_rim": ["anim:jjuk.common.reach_wobble"],
+  "park_fountain/crumbs_drop_rim": ["anim:jjuk.common.reach_wobble", "say:park_fountain.crumbs_drop_rim#2"],
   "park_fountain/crumbs_puff_top": [
     "anim:ppik.common.squeeze_chicken",
     "fx:squeak_text@ppik",
@@ -116,6 +127,7 @@ const H5_PLAIN: Record<string, string[] | { skip: string }> = {
     "anim:crumbs_rim.rise",
     "anim:floor.pigeons_perch",
     "anim:jacket.slide",
+    "say:park_fountain.drop#2",
   ],
   // ── 화면 3 `laundromat`
   "laundromat/vend_coin": [

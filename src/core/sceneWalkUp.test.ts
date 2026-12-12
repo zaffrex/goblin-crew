@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 import charactersJson from '../../content/characters.json';
 // walkUp은 v2 빨래방 낀 동전이 처음 쓴 기능이라 얼려 둔 v2 화면으로 본다(testdata/README.md, #1181).
 import laundromatJson from './testdata/laundromat-v2.screen.json';
+import parkJson from '../../content/screens/park_fountain.json';
 import { explore } from './puzzle/bfs';
 import { screenHost } from './puzzle/check';
 import { initialState, step } from './puzzle/step';
@@ -140,5 +141,24 @@ describe('walkUp (#1158, 빨래방 ⑥)', () => {
     const ea = explore(screenHost(data.screen, characters));
     const eb = explore(screenHost(base, characters));
     expect([ea.stateCount, ea.foldedCount, ea.shortestLength]).toEqual([eb.stateCount, eb.foldedCount, eb.shortestLength]);
+  });
+});
+
+describe('화면 2 v2 1번 봉지 × プピ (walkUpX 433, 설계 park_fountain-v2.md 고침 5, #802)', () => {
+  const park: SceneData = { screen: parkJson as unknown as ScreenData, characters };
+  const sq = { char: 'ppik', verb: 'squeak', target: 'bag' } as const;
+
+  it('등받이 봉지는 어디서 와도 발 x 433에 서서 왼쪽(봉지)을 본다', () => {
+    const s = initialState(park.screen);
+    for (const x of [40, 300, 416, 433, 460]) {
+      const p = approachPoint(park, s, sq, { x, y: 244 });
+      expect([x, p?.x, p?.face]).toEqual([x, 433, -1]);
+    }
+  });
+
+  it('바닥에 떨어진 봉지(bag.down)는 walkUp 변형이 안 맞아 제자리에서 돌아서기만 한다', () => {
+    const s = initialState(park.screen);
+    s.flags['bag.down'] = true;
+    expect(approachPoint(park, s, sq, { x: 300, y: 244 })?.x).toBe(300);
   });
 });
