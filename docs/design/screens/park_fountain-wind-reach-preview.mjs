@@ -64,10 +64,10 @@ function drawFx(dst, name, frame, at) {
   const a = pfx.anims[name]; const [sx, sy, w, h] = a.frames[frame];
   const flip = at.facing === -1; const ax = flip ? w - a.anchor[0] : a.anchor[0];
   const x0 = Math.round(at.x - ax), y0 = Math.round(at.y - a.anchor[1]);
-  let n = 0, box = [Infinity, Infinity, -1, -1];
+  let box = [Infinity, Infinity, -1, -1];
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
     const c = pimg.get(sx + x, sy + y); if (c === EMPTY) continue;
-    const dx = flip ? w - 1 - x : x; const px = x0 + dx, py = y0 + y; dst.set(px, py, c); n++;
+    const dx = flip ? w - 1 - x : x; const px = x0 + dx, py = y0 + y; dst.set(px, py, c);
     box = [Math.min(box[0], px), Math.min(box[1], py), Math.max(box[2], px), Math.max(box[3], py)];
   }
   return box;
