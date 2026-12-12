@@ -167,7 +167,9 @@ describe('chain checks (ADR-1031 C1·C2·C4(b)·C7)', () => {
 
   it('exempt screens skip C1·C2·C4(b); the tutorial needs one pick on the solution instead', () => {
     const bare = { ...generalScreen(), rules: [], solution: [] } as ScreenData;
-    expect(errs({ ...bare, id: CHAIN_EXEMPT[0]! })).toEqual([]); // park_fountain은 v2(#802)에서 예외 목록을 나왔다
+    // 예외 목록을 돌며 본다(#1533, Ben #1499): `[0]!`은 목록이 비는 날 `undefined` id로 엉뚱하게 깨진다. park_fountain은 v2(#802)에서 나왔다.
+    for (const id of CHAIN_EXEMPT) expect(errs({ ...bare, id })).toEqual([]);
+    expect(errs({ ...bare, id: 'not_exempt' })).not.toEqual([]); // 같은 빈 판이 예외 밖에선 걸려야 위 줄이 빈 검사가 아니다
     const tutorial = { ...generalScreen(), id: CHAIN_TUTORIAL[0]! };
     expect(chainErrors(tutorial, { ...chainSummary(tutorial), picks: 0 })).toEqual([]); // 지금은 예외 목록에도 있다
     const notExempt = CHAIN_EXEMPT.filter((x) => x !== CHAIN_TUTORIAL[0]);

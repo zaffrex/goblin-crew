@@ -295,6 +295,27 @@ describe('validateScreen', () => {
     expect(set('0.25')).toEqual(at);
   });
 
+  it('stepOffCover on a hotspot step-off never avoids is a warning, not an error (#1533)', () => {
+    const warns = (id: string, edit?: (s: Record<string, any>) => void) => {
+      const r = mutate((s) => {
+        s.hotspots[id].stepOffCover = 0.25;
+        edit?.(s);
+      });
+      expect(r.errors).toEqual([]);
+      return r.warnings.filter((w) => w.code === 'step-off-cover-unused').map((w) => w.path);
+    };
+    const noHint = (s: Record<string, any>) => delete s.hotspots.nest.hintAbility;
+    expect(warns('basket')).toEqual(['hotspots.basket.stepOffCover']); // hintAbility 없음, 규칙 0개
+    expect(warns('nest', noHint)).toEqual(['hotspots.nest.stepOffCover']); // 규칙은 있지만 chain·pick 아님
+    expect(warns('nest')).toEqual([]); // hintAbility 있음
+    expect(
+      warns('nest', (s) => {
+        noHint(s);
+        s.rules.find((x: any) => x.id === 'hook_jjuk_nest_key').chain = 'use';
+      }),
+    ).toEqual([]); // chain 규칙 대상
+  });
+
   it('variant standX maps walking verbs to an integer foot x inside the walk area (#802 #1499)', () => {
     const set = (x: unknown) =>
       mutate((s) => {

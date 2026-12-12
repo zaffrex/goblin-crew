@@ -755,6 +755,16 @@ export function validateScreen(raw: unknown, ctx: ValidateContext): ValidationRe
   // 파티 아이템과 들 물건이 같은 ID면 `take`·`item`이 어느 쪽인지 모호하다(손과 items를 섞지 않는다, ADR-1031 3절).
   for (const id of pickIds) if (itemIds.has(id)) c.err('rules', 'hands-item-overlap', `들 물건과 파티 아이템이 같은 ID: ${id}`);
   for (const id of pickIds) itemIds.add(id);
+  // `stepOffCover`는 비켜 서기가 피하는 낮은 퍼즐 대상(`hintAbility` 또는 `chain`·`pick` 규칙 대상, `scene.ts` `lowPuzzleTargets`)에만 효과가 있다.
+  // 그 밖 핫스팟에 달면 아무 일도 없다. UI 전용이라 오류가 아니라 경고(#1533, Ben #1499).
+  const chainIds = new Set<string>();
+  ruleList.forEach((r) => {
+    if (isObj(r) && typeof r.target === 'string' && (r.chain !== undefined || (isObj(r.do) && r.do.pick === true))) chainIds.add(r.target);
+  });
+  for (const [hid, h, p] of hotspotEntries) {
+    if (!isObj(h) || h.stepOffCover === undefined || h.hintAbility !== undefined || chainIds.has(hid)) continue;
+    c.warn(`${p}.stepOffCover`, 'step-off-cover-unused', `${hid}는 hintAbility도 chain·pick 규칙도 없어 비켜 서기가 원래 안 피한다. stepOffCover가 아무것도 안 바꾼다`);
+  }
   const itemRef = (v: unknown, path: string): void => {
     if (!c.id(v, path)) return;
     if (!itemIds.has(v)) c.err(path, 'ref-item', `어디서도 얻을 수 없는 아이템: ${v}`);
