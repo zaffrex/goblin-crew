@@ -102,6 +102,7 @@ export const FX_TEXT_SPOT: Readonly<Record<string, FxTextSpot>> = {
   'gon_text@fountain': { x: 266, y: 198 },
   'poof_text@mukjik': { x: 266, y: 248 },
   'park_fountain:stomp_text@mukjik': 'feet',
+  'park_fountain:pan_text@crumbs': { x: 394, y: 188 },
   'laundromat:snap_text@gap': { x: 185, y: 205 },
   'laundromat:clatter_text@gap': { x: 178, y: 240 },
 };

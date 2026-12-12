@@ -15,6 +15,8 @@
 import { C, Image, EMPTY } from '../lib/pixel.mjs';
 import { stamp, outlined, line, fill, bay, hash } from '../lib/texture.mjs';
 import { statue } from './park_fountain.statue.mjs';
+import { bagOnBench, bagOnFloor, crumbs, crumbsOnFloor } from './park_fountain.bag.mjs';
+import { topCrumbsOnDome } from './park_fountain.wind.mjs';
 
 const W = 480, H = 270;
 
@@ -1102,7 +1104,20 @@ OBJECTS.statue = {
 // ═════════════ 그리는 순서 (설계 1-4절, 뒤 → 앞) ═════════════
 // back 목록은 OBJECTS 키 순서다(형식 6절). 동상(맨 뒤: 손 재킷·물줄기·오리가 그 앞) → 오리(연못 물 위, 동상보다 앞이지만 물줄기·테두리 뒤) → 재킷 → 물줄기(재킷 앞을 지나감) → 테두리 앞면 → 비둘기(흙길이라 테두리 앞, 날아오르면 흰 돌 앞) → 창(관리인·커튼) → 자명종 → 손님.
 // 손님이 맨 앞이어야 재회 자리(290,188)에서 테두리(y 180~198)가 손님 머리를 덮지 않는다. 파일에서 그린 순서와 달라서 여기서 다시 줄 세운다.
-for (const k of ['statue', 'duck', 'jacket', 'water', 'fountain', 'pigeons', 'keeper', 'alarm_clock', 'guest']) {
+// ═════════════ v2 빵 봉지·부스러기 (#802, 설계 docs/design/screens/park_fountain-v2.md 2·6절) ═════════════
+// 칸은 park_fountain.bag.mjs(N1·N3·N6)·park_fountain.wind.mjs(N7)에 이미 그려 둔 것을 정적 모습으로만 붙인다(새 칸 0).
+// 움직임(`bag.fall`·`bag.pop`·`crumbs_top.rise`·`floor.pigeons_hop`, 바람 기둥)은 다음 시트 PR이 붙인다(빨래방 v3 결정 5e098725와 같은 순서).
+// 봉지: 등받이 N1 → `bag.down`이면 바닥 N3. 터지면(`bag.burst`) 핫스팟이 없어져 안 그린다(결정 3652cc6f `absent`).
+OBJECTS.bag = { draw: bagOnBench, states: [{ when: { flags: { 'bag.down': true } }, draw: bagOnFloor }] };
+// 바닥 부스러기 더미 N6. 장대 끝·배지도 같은 칸(carry, 설계 6절 N6 "바닥·장대 끝·테두리").
+OBJECTS.crumbs = { draw: crumbsOnFloor, carry: crumbsOnFloor };
+// 테두리 부스러기: 같은 N6 칸을 분수 테두리 위(아래 끝 179 = 테두리 위 끝 180 바로 위, 가운데 x 204)에 찍는다.
+export const CRUMBS_RIM_AT = [199, 174];
+OBJECTS.crumbs_rim = { draw: (img) => crumbs(img, ...CRUMBS_RIM_AT) };
+// 꼭대기 부스러기 N7: 핫스팟 없는 장식 물건(결정 0d74c83f). 6번 뒤(`jacket.on_hand`)부터 돌우산 왼쪽 경사에 남는다.
+OBJECTS.crumbs_top = { ids: [], draw: null, states: [{ when: { flags: { 'jacket.on_hand': true } }, draw: topCrumbsOnDome }] };
+
+for (const k of ['statue', 'crumbs_top', 'duck', 'jacket', 'water', 'fountain', 'crumbs_rim', 'pigeons', 'keeper', 'alarm_clock', 'guest', 'bag', 'crumbs']) {
   const v = OBJECTS[k];
   delete OBJECTS[k];
   OBJECTS[k] = v;
