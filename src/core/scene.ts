@@ -11,12 +11,12 @@ import { hintSpent } from './hintSpent';
 import { hitTest, type HitBox } from './hit';
 import { inHudZone } from './hud';
 import type { AlphaMask } from './alpha';
-import { hotspotBox, hotspotHintOff, hotspotWalksUp, hotspotWalkUpX, hudTargets, placedBox, tap, type DrawnBody, type Intent, type Placements, type TapContext, type UiState } from './interact';
+import { hotspotBox, hotspotHintOff, hotspotWalksUp, hotspotWalkUpBeak, hotspotWalkUpX, hudTargets, placedBox, tap, type DrawnBody, type Intent, type Placements, type TapContext, type UiState } from './interact';
 import { animObject, animOf, animTicks, coverFrames, frameOpaqueAt, restingBox, tiltDrop, timedIndex, type SceneAnim, type SceneArtMeta, type SceneObject, type SceneView } from './sceneArt';
 import { FX_TICKS, fxTextSpot, fxTicks } from './fx';
 import { sourceCueMs, sourceFx, sourceTotalMs, type PropFxMeta } from './propFx';
 import { sayText, seenSayKey } from './sayText';
-import { cueMs, spriteBox, spriteCarry, spriteFacing, spriteFrame, spriteHit, spriteOpaqueAt, type Pose, type SpriteAnim, type SpriteMeta } from './sprite';
+import { cueMs, spriteBeakReach, spriteBox, spriteCarry, spriteFacing, spriteFrame, spriteHit, spriteOpaqueAt, type Pose, type SpriteAnim, type SpriteMeta } from './sprite';
 import { approachFor, copyWith, initialState, step } from './puzzle/step';
 import { FLINCH_FACE, GAUGE_MAX, HELD_TARGET_FALLBACK, PICKER, TURN_VERBS, hotspotPresent, type Action, type CharactersData, type PuzzleEvent, type PuzzleState, type ScreenData, type StepSource, type Verb } from './puzzle/types';
 import type { Point } from './viewport';
@@ -1052,6 +1052,8 @@ function targetBox(screen: ScreenData, puzzle: PuzzleState, id: string, placed?:
  * 원거리 동사(`TURN_VERBS`: `squeak`·`look`)와 대상 `approach`가 `stay`인 동사는 걷지 않는다(x = 지금 x) — 대상 쪽으로 돌아서기만 한다.
  * 예외: 대상의 첫 일치 변형 `walkUp`에 있는 원거리 동사는 `stretch`·`hand`처럼 걸어간다(#1158, 빨래방 `washer` 낀 동전 × `squeak`).
  * 그 변형에 `walkUpX`가 있으면 설 곳은 그 x다(#802, 화면 2 봉지 × `squeak`). 아래 규칙보다 먼저고, 높은 대상 내려서기(y)는 그대로 본다.
+ * 그 변형에 `walkUpBeak`가 있으면 부리 점(`spriteBeakReach`)이 대상 상자 가운데 x에 오게, 온 쪽에서 대상을 보고 선다
+ * (#802 T8, 놓인 빵 × `squeak`: 바람 기둥 안에서 빵이 솟게). 시트가 없으면 아래 규칙 그대로.
  * `face`가 null이면 대상 가운데가 설 곳과 ±2px 안이라 방향을 바꾸지 않는다.
  * - `stretch`: 높은 대상이면 `reachPoint` x, 없으면 상자 가운데 x. 바닥 대상이면 아래 줄과 같다(땅의 까치에 겹쳐 서지 않게, PR #221 Luna).
  * - `stomp`·`hand`·`item`: 높은 대상(상자 아래쪽이 `HIGH_TARGET_LINE` 위)은 상자 가운데 x, 바닥 대상은 가까운 쪽 가장자리 옆
@@ -1080,8 +1082,10 @@ export function approachPoint(
   const rp = data.screen.hotspots[action.target]?.reachPoint;
   const high = box.top + box.height <= HIGH_TARGET_LINE;
   const upX = stays ? undefined : hotspotWalkUpX(data.screen, puzzle, action.target, action.verb);
+  const reach = stays || upX !== undefined ? null : beakReach(data, puzzle, action);
   if (stays) x = from.x;
   else if (upX !== undefined) x = upX;
+  else if (reach !== null) x = Math.round(from.x >= mid ? mid + reach : mid - reach);
   else if (action.verb === 'stretch' && rp) x = rp[0];
   else if (high) x = mid;
   else {
@@ -1093,6 +1097,13 @@ export function approachPoint(
   const face: Facing | null = Math.abs(mid - x) <= APPROACH_SLOP ? null : mid > x ? 1 : -1;
   const y = stays || !high ? from.y : clearOf(data, puzzle, action, box, x, from.y, face);
   return { x, y, face };
+}
+
+/** `walkUpBeak` 대상이면 그 캐릭터 시트의 부리 거리(오른쪽을 볼 때 발 → 부리, px). 아니거나 시트·부리 점이 없으면 null. */
+function beakReach(data: SceneData, puzzle: PuzzleState, action: Action): number | null {
+  if (!hotspotWalkUpBeak(data.screen, puzzle, action.target, action.verb)) return null;
+  const meta = data.sprites?.[action.char];
+  return meta ? spriteBeakReach(meta) : null;
 }
 
 /**

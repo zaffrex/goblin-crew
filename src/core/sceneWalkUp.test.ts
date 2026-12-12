@@ -6,10 +6,12 @@ import charactersJson from '../../content/characters.json';
 // walkUp은 v2 빨래방 낀 동전이 처음 쓴 기능이라 얼려 둔 v2 화면으로 본다(testdata/README.md, #1181).
 import laundromatJson from './testdata/laundromat-v2.screen.json';
 import parkJson from '../../content/screens/park_fountain.json';
+import ppikJson from '../../public/sprites/ppik-base.json';
 import { explore } from './puzzle/bfs';
 import { screenHost } from './puzzle/check';
 import { initialState, step } from './puzzle/step';
 import type { Action, CharactersData, HotspotVariant, ScreenData } from './puzzle/types';
+import { parseSpriteMeta, spriteBeak, spriteBeakReach, type Pose } from './sprite';
 import { approachPoint, bodies, createScene, isBusy, runAction, sceneTick, takeWalkStart, type SceneData, type SceneState } from './scene';
 
 const base = laundromatJson as unknown as ScreenData;
@@ -160,5 +162,42 @@ describe('화면 2 v2 1번 봉지 × プピ (walkUpX 433, 설계 park_fountain-v
     const s = initialState(park.screen);
     s.flags['bag.down'] = true;
     expect(approachPoint(park, s, sq, { x: 300, y: 244 })?.x).toBe(300);
+  });
+});
+
+describe('화면 2 v2 T8 바닥 빵 × プピ (walkUpBeak, Luna #1499 (가), #802)', () => {
+  const ppik = parseSpriteMeta(ppikJson);
+  const park: SceneData = { screen: parkJson as unknown as ScreenData, characters, sprites: { ppik } };
+  const sq = { char: 'ppik', verb: 'squeak', target: 'crumbs' } as const;
+  const burst = () => {
+    const s = initialState(park.screen);
+    s.flags['bag.burst'] = true;
+    return s;
+  };
+  // 부리 점이 처음 보는 칸: squeeze_chicken 신호 칸 1 = 바람이 시작되는 칸(결정 c1e980a8).
+  const cuePose: Pose = { walkedPx: null, holding: false, event: { name: 'common.squeeze_chicken', ms: 200 }, clockMs: 0 };
+
+  it('시트 부리 거리는 신호 칸 1 기준 19px(발 → 부리)', () => {
+    expect(spriteBeakReach(ppik)).toBe(19);
+  });
+
+  it('오른쪽에서 오면 발 413, 왼쪽에서 오면 375에 서서 빵을 보고, 신호 칸 부리 x가 빵 상자 가운데 394다', () => {
+    const s = burst();
+    for (const [from, foot, face] of [[460, 413, -1], [420, 413, -1], [300, 375, 1], [40, 375, 1]] as const) {
+      const p = approachPoint(park, s, sq, { x: from, y: 244 });
+      expect([from, p?.x, p?.face]).toEqual([from, foot, face]);
+      const beak = spriteBeak(ppik, cuePose, p!.x, 244, p!.face!);
+      expect([from, beak?.x]).toEqual([from, 394]);
+    }
+  });
+
+  it('내려놓은 자리로 옮겨도 그 상자 가운데에 부리를 맞춘다', () => {
+    const p = approachPoint(park, burst(), sq, { x: 460, y: 244 }, { crumbs: { x: 250, y: 220 } });
+    expect([p?.x, p?.face]).toEqual([250 + 19, -1]);
+  });
+
+  it('시트가 없으면 예전 바닥 대상 규칙(가장자리 옆)이다', () => {
+    const plainPark: SceneData = { screen: park.screen, characters };
+    expect(approachPoint(plainPark, burst(), sq, { x: 460, y: 244 })?.x).toBe(427);
   });
 });

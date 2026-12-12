@@ -111,7 +111,7 @@ const SPOT_KEYS = fieldsOf<SpotDef>({
   hintAbility: true,
 });
 const HOTSPOT_KEYS = fieldsOf<HotspotDef>({ box: true, approach: true, variants: true, present: true, hintAbility: true, reachPoint: true });
-const VARIANT_KEYS = fieldsOf<HotspotVariant>({ when: true, box: true, approach: true, name: true, hint: true, walkUp: true, walkUpX: true });
+const VARIANT_KEYS = fieldsOf<HotspotVariant>({ when: true, box: true, approach: true, name: true, hint: true, walkUp: true, walkUpX: true, walkUpBeak: true });
 const RULE_KEYS = fieldsOf<RuleDef>({ id: true, target: true, verb: true, when: true, do: true, show: true, chain: true, putHint: true });
 const COND_KEYS = fieldsOf<Condition>({ who: true, at: true, flags: true, has: true, lacks: true, item: true, occupied: true, holds: true });
 const EFFECT_KEYS = fieldsOf<Effect>({ set: true, pick: true, put: true, give: true, take: true, move: true, gauge: true });
@@ -709,6 +709,12 @@ export function validateScreen(raw: unknown, ctx: ValidateContext): ValidationRe
           if (!isInt(v.walkUpX)) c.err(`${vp}.walkUpX`, 'schema', 'walkUpX는 정수(발 x)');
           else if (v.walkUp === undefined) c.err(`${vp}.walkUpX`, 'schema', 'walkUpX는 walkUp이 있는 변형에만');
           else if (v.walkUpX < area.left || v.walkUpX > area.right) c.err(`${vp}.walkUpX`, 'spot-area', `walkUpX ${v.walkUpX}가 걷기 영역 밖이다(${areaText()})`);
+        }
+        // 부리 맞추기(#802 T8): 삑으로 걸을 때만 뜻이 있고, 고정 x와 같이 쓰면 어느 쪽이 이기는지 데이터로 안 보인다.
+        if (v.walkUpBeak !== undefined) {
+          if (v.walkUpBeak !== true) c.err(`${vp}.walkUpBeak`, 'schema', 'walkUpBeak는 true만');
+          else if (!Array.isArray(v.walkUp) || !v.walkUp.includes('squeak')) c.err(`${vp}.walkUpBeak`, 'schema', 'walkUpBeak는 walkUp에 squeak이 있는 변형에만');
+          else if (v.walkUpX !== undefined) c.err(`${vp}.walkUpBeak`, 'schema', 'walkUpBeak와 walkUpX는 같이 쓰지 않는다');
         }
       });
     }

@@ -140,6 +140,13 @@ export interface HotspotVariant {
    * `stretch`·`hand` 같은 원래 걷는 동사와 `reachPoint`(장대 끝 점)는 안 읽는다. 퍼즐 판정·세이브도 안 읽는다(UI 연출만).
    */
   walkUpX?: number;
+  /**
+   * `walkUp`의 `squeak`으로 걸어갈 때 부리 점이 대상 상자 가운데 x에 오게 선다(#802, 화면 2 T8 바닥 빵 × `squeak`, Luna #1499).
+   * 놓인 물건처럼 자리가 바뀌는 대상이라 `walkUpX` 고정 x를 못 쓸 때 쓴다. 부리 거리는 캐릭터 시트 `beak`가 있는 연출의 첫 칸 신호 칸
+   * (`spriteBeakReach`)에서 잰다. 시트가 없으면 바닥/높은 대상 규칙 그대로. `true`만, `walkUp`에 `squeak`이 있는 같은 변형에만,
+   * `walkUpX`와 같이 쓰지 않는다. 퍼즐 판정·세이브는 안 읽는다(UI 연출만).
+   */
+  walkUpBeak?: true;
 }
 
 export interface HotspotDef {

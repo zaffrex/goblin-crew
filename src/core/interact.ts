@@ -168,6 +168,15 @@ export function hotspotWalkUpX(screen: Pick<ScreenData, 'hotspots'>, puzzle: Puz
   return v?.walkUp?.includes(verb) === true ? v.walkUpX : undefined;
 }
 
+/**
+ * 이 원거리 동사가 걸어갈 때 부리 점을 대상 가운데에 맞춰 서나(#802 T8). 같은 첫 일치 `variants`의 `walkUp`에 그 동사가 있고
+ * `walkUpBeak: true`일 때만. 퍼즐 판정은 안 읽는다.
+ */
+export function hotspotWalkUpBeak(screen: Pick<ScreenData, 'hotspots'>, puzzle: PuzzleState, id: string, verb: Verb): boolean {
+  const v = screen.hotspots[id]?.variants?.find((variant) => flagsMatch(puzzle, variant.when.flags));
+  return v?.walkUp?.includes(verb) === true && v.walkUpBeak === true;
+}
+
 /** 상자를 크기 그대로, 아래 가운데가 `at`에 오게 옮긴다. 가로는 `at.x − 폭/2` 반올림(`carriedPlace`와 같은 셈). */
 export function placedBox(box: HitBox, at: Point): HitBox {
   return { left: Math.round(at.x - box.width / 2), top: at.y - box.height, width: box.width, height: box.height };
