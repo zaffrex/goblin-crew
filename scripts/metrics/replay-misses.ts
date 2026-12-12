@@ -153,6 +153,12 @@ export function laterThan(recs: RecFile[], added: Map<string, number>, at: numbe
   return recs.filter((r) => { const b = birthOf(r, added); return b !== undefined && b > at; }).map((r) => r.path);
 }
 
+/** 얕은 클론이면 `--diff-filter=A`가 경계 커밋의 모든 파일을 "추가"로 보고해 시각을 믿을 수 없다(#1507). */
+export function isShallow(root: string): boolean {
+  const r = spawnSync('git', ['-C', root, 'rev-parse', '--is-shallow-repository'], { encoding: 'utf8' });
+  return r.status === 0 && r.stdout.trim() === 'true';
+}
+
 const hasCommit = (root: string, sha: string) =>
   spawnSync('git', ['-C', root, 'cat-file', '-e', `${sha}^{commit}`]).status === 0;
 
@@ -320,7 +326,7 @@ export function runCase(root: string, plugin: string, c: Case, ref: string, tool
   try {
     let dropped: number | undefined;
     if (asOf) {
-      const at = caseTime(root, c);
+      const at = isShallow(root) ? undefined : caseTime(root, c);
       if (at === undefined) dropped = -1;
       else {
         const gone = laterThan(recordFiles(dir), firstAdded(root, ref), at);

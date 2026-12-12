@@ -3,7 +3,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { birthOf, count, laterThan, diffRange, diffSummary, diffToChange, hookOrder, hookPayload, prDiff, matches, parseCheck, table, type Case, type Result } from './replay-misses.ts';
+import { birthOf, count, isShallow, laterThan, diffRange, diffSummary, diffToChange, hookOrder, hookPayload, prDiff, matches, parseCheck, table, type Case, type Result } from './replay-misses.ts';
 
 describe('replay-misses (#1357)', () => {
   const D = ['diff --git a/a.md b/a.md', '--- a/a.md', '+++ b/a.md', '@@ -1,3 +1,3 @@', ' 앞', '-옛 줄', '+새 줄', ' 뒤', '@@ -9,2 +9,3 @@', ' 둘째', '+더한 줄', '\\ No newline at end of file', ''].join('\n');
@@ -174,5 +174,21 @@ describe('replay-misses (#1357)', () => {
     expect(birthOf(recs[2], added)).toBe(50);
     expect(laterThan(recs, added, 200)).toEqual(['decisions/new.md']);
     expect(laterThan(recs, added, 40)).toEqual(['decisions/old.md', 'decisions/new.md', 'decisions/copy.md']);
+  });
+
+  it('isShallow: .git/shallow가 있으면 true라 --as-of case가 안 자른다(#1507)', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'replay-shallow-'));
+    const git = (...args: string[]) => execFileSync('git', ['-C', dir, ...args], { encoding: 'utf8' }).trim();
+    try {
+      git('init', '-q', '-b', 'main');
+      writeFileSync(join(dir, 'a.md'), 'one\n');
+      git('add', '-A');
+      git('-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-q', '-m', 'base');
+      expect(isShallow(dir)).toBe(false);
+      writeFileSync(join(dir, '.git', 'shallow'), `${git('rev-parse', 'HEAD')}\n`);
+      expect(isShallow(dir)).toBe(true);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 });
