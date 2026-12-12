@@ -1024,6 +1024,17 @@ ANIMS['floor.pigeons_splash_up'] = {
 };
 // S2 7번 이어서: 온 길을 거꾸로 밀려 내려간다(같은 칸 거꾸로, 새 칸 0). 칸 시간이 점점 짧아져(60 → 30ms) 뚝 떨어지는 가속이 읽힌다.
 // 놀람 칸으로 착지. hold 없음: 끝나면 쉬는 그림(같은 자리)
+// v2 T9 `pigeons_perch`·`pigeons_stomp_perch`(물 꺼짐, #802, 설계 park_fountain-v2.md 4절 T9): splash_up(hold)으로 꼭대기 자리까지 와서
+// 앉지 않고 그 자리 위에서 퍼덕인다. 내려앉는 순간 칸(topLand, 날개 반쯤 듦·2px 위) ↔ 활공 칸(perch 길 끝, 날개 내림)을 두 번 번갈아,
+// 끝은 활공 칸을 붙든다(hold). 이어서 splash_down이 같은 길을 거꾸로 내려간다. 둘 다 있는 칸이라 새 칸 0, R1 +0.
+// 설계 계획은 "perch 길 마지막 두 칸"이었는데, 그 앞 칸은 18px 아래라 새가 100ms마다 돌우산 챙 밑 어두운 면으로 들락거려
+// 탁하고 튀어 보였다(#1499 Luna T9 사진). 두 칸 다 돔 위 하늘 앞이라 1배에서도 보인다.
+// 물보라 fx 없음: "물이 막았다"가 아니라 "위에 먹을 게 없다"로 읽혀야 한다(설계 고침 1). 앉히지 않는 건 6번 "앉아서 쪼아 민다"와 섞이지 않게다.
+ANIMS['floor.pigeons_hover'] = {
+  ms: [100, 100, 100, 100],
+  frames: [pigeonsPic.topLand, pigeonsPic.perchClimb.at(-1), pigeonsPic.topLand, pigeonsPic.perchClimb.at(-1)],
+  hold: true,
+};
 const SPLASH_DOWN_MS = [60, 55, 50, 45, 40, 35, 30, 30, 30];
 ANIMS['floor.pigeons_splash_down'] = {
   ms: [...SPLASH_DOWN_MS, 110],

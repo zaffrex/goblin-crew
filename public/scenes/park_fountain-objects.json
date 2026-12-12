@@ -1645,6 +1645,23 @@
       "layer": "back",
       "hold": true
     },
+    "floor.pigeons_hover": {
+      "object": "pigeons",
+      "frames": [
+        57,
+        56,
+        57,
+        56
+      ],
+      "ms": [
+        100,
+        100,
+        100,
+        100
+      ],
+      "layer": "back",
+      "hold": true
+    },
     "floor.pigeons_splash_down": {
       "object": "pigeons",
       "frames": [

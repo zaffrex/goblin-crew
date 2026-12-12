@@ -207,10 +207,11 @@
         { "fx": ["stomp_text", "mukjik"] },
         { "fx": ["poof_text", "mukjik"] },
         { "anim": ["floor", "pigeons_splash_up"] },
+        { "anim": ["floor", "pigeons_hover"] },
         { "anim": ["floor", "pigeons_splash_down"] },
         { "say": ["mukjik", ["park_fountain.pigeons_round", "park_fountain.pigeons_round_again"]] }
       ],
-      "note": "v2 T9(설계 4절): 물 끄고 쿵 → 비둘기가 꼭대기까지 갔다가 먹을 게 없어 돌아옴. S2 정답이 일부러 빗나간다. 꼭대기 맴돌기 칸·물보라 없는 판은 다음 시트 PR"
+      "note": "v2 T9(설계 4절): 물 끄고 쿵 → 비둘기가 꼭대기까지 갔다가 먹을 게 없어 돌아옴. S2 정답이 일부러 빗나간다. 꼭대기 자리까지 와서 앉지 않고 퍼덕임(pigeons_hover, 내려앉는 칸 ↔ 활공 칸 4×100ms, 새 칸 0) → 같은 길로 내려옴. 물보라 fx 없음"
     },
     {
       "id": "pigeons_stomp_wet",
@@ -238,10 +239,11 @@
         { "fx": ["stomp_text", "mukjik"] },
         { "fx": ["poof_text", "mukjik"] },
         { "anim": ["floor", "pigeons_splash_up"] },
+        { "anim": ["floor", "pigeons_hover"] },
         { "anim": ["floor", "pigeons_splash_down"] },
         { "say": ["mukjik", ["park_fountain.pigeons_round", "park_fountain.pigeons_round_again"]] }
       ],
-      "note": "v2 T9(설계 4절): 물 끄고 쿵 → 비둘기가 꼭대기까지 갔다가 먹을 게 없어 돌아옴. S2 정답이 일부러 빗나간다. 꼭대기 맴돌기 칸·물보라 없는 판은 다음 시트 PR"
+      "note": "v2 T9(설계 4절): 물 끄고 쿵 → 비둘기가 꼭대기까지 갔다가 먹을 게 없어 돌아옴. S2 정답이 일부러 빗나간다. 꼭대기 자리까지 와서 앉지 않고 퍼덕임(pigeons_hover, 내려앉는 칸 ↔ 활공 칸 4×100ms, 새 칸 0) → 같은 길로 내려옴. 물보라 fx 없음"
     },
     {
       "id": "bag_puff",
