@@ -19,6 +19,18 @@ function allShows(o: unknown, path = ''): [string, RuleShowItem[]][] {
   return [];
 }
 
+/**
+ * ADR-1031 4절: 든 물건 쓰기는 특기 아님. 든 채로는 장대가 안 나가서(`item` 동사) 장대 연출을 써도 시그니처 대상이 아니다.
+ * 글자가 없어야 능력 쓰기와 물건 쓰기가 갈려 보인다(#1499 Kai 답 3). 규칙 `verb: "item"`과 폴백 `item` 반응을 뺀다.
+ */
+function isItemShow(json: unknown, path: string): boolean {
+  if (/^\/fallbacks\/[^/]+\/item\//.test(path)) return true;
+  const m = /^\/rules\/(\d+)\/show$/.exec(path);
+  if (!m) return false;
+  const rules = (json as { rules?: { verb?: string }[] }).rules ?? [];
+  return rules[Number(m[1])]?.verb === 'item';
+}
+
 describe('특기 시그니처 (ability-feedback.md 2·5절, #284)', () => {
   it('캐릭터마다 시그니처가 하나 있고, fx 이름이 겹치지 않고, 글자 모양 표에 있다', () => {
     expect(Object.keys(SIGNATURES).sort()).toEqual(CHARACTERS.map((c) => c.id).sort());
@@ -40,11 +52,19 @@ describe('특기 시그니처 (ability-feedback.md 2·5절, #284)', () => {
     expect(bad).toEqual([]);
   });
 
-  it('화면 2(park_fountain)의 모든 show에서도 특기 연출 바로 다음은 시그니처 fx다 (#466)', () => {
-    const shows = allShows(parkJson);
+  it('화면 2(park_fountain)의 모든 show에서도 특기 연출 바로 다음은 시그니처 fx다 (#466). ADR-1031 4절: 든 물건 쓰기는 특기 아님', () => {
+    const shows = allShows(parkJson).filter(([path]) => !isItemShow(parkJson, path));
     expect(shows.length).toBeGreaterThan(20);
     const bad = shows.flatMap(([path, show]) => missingSignatures(show).map((i) => `${path}[${i}]`));
     expect(bad).toEqual([]);
+  });
+
+  it('든 물건 쓰기 show만 빠진다: 규칙 verb item·폴백 item은 빼고, 다른 동사 규칙은 남긴다', () => {
+    const json = { rules: [{ verb: 'item' }, { verb: 'stretch' }] };
+    expect(isItemShow(json, '/rules/0/show')).toBe(true);
+    expect(isItemShow(json, '/rules/1/show')).toBe(false);
+    expect(isItemShow(json, '/fallbacks/duck/item/show')).toBe(true);
+    expect(isItemShow(json, '/fallbacks/duck/stretch/show')).toBe(false);
   });
 
   it('검사는 빠진 곳·다른 fx가 온 곳을 잡고, 특기가 아닌 연출(찌릿·떨기)은 보지 않는다', () => {

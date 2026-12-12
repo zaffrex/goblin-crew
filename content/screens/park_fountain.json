@@ -283,14 +283,15 @@
       "do": { "set": { "bag.burst": true } },
       "show": [
         { "anim": ["mukjik", "common.stomp"] },
-        { "anim": ["bag", "pop"], "startle": ["jjuk", "ppik"] },
+        { "fx": ["stomp_text", "mukjik"] },
+        { "anim": ["bag", "pop"], "with": true, "startle": ["jjuk", "ppik"] },
         { "fx": ["pan_text", "crumbs"], "with": true },
         { "anim": ["floor", "pigeons_hop"], "with": true },
         { "anim": ["keeper", "swat_quick"] },
         { "anim": ["alarm_clock", "spring"] },
         { "anim": ["duck", "flap"], "with": true }
       ],
-      "note": "v2 2번 ★(설계 3절 순서 ⓡ″). 쿵 신호가 bag.pop을 띄우고 パン！·비둘기 hop이 같이 시작, 그다음 관리인이 자면서 탁 → 자명종 스프링 + 오리 퍼덕. stomp_text는 뺀다. ズッシー 대사 없음(고침 2, H5)"
+      "note": "v2 2번 ★(설계 3절 순서 ⓡ″). 쿵 신호가 bag.pop을 띄우고 パン！·비둘기 hop이 같이 시작, 그다음 관리인이 자면서 탁 → 자명종 스프링 + 오리 퍼덕. ドスン(특기 시그니처)에 bag.pop을 with로 붙여 쿵 신호 하나가 묶음째 꺼낸다(#1499 Kai 답 1). ズッシー 대사 없음(고침 2, H5)"
     },
     {
       "id": "bag_poke",
@@ -415,7 +416,7 @@
       "show": [
         { "anim": ["jjuk", "common.stretch"] },
         { "anim": ["floor", "pigeons_turn"] },
-        { "anim": ["jjuk", "common.reach_wobble"] },
+        { "anim": ["jjuk", "pull_back"] },
         { "say": ["jjuk", ["park_fountain.crumbs_pigeons", "park_fountain.crumbs_pigeons_again"]] }
       ],
       "note": "T7. 무리 칸 2개(장대 끝에 달려듦)는 다음 시트 PR, 지금은 pigeons_turn"
@@ -481,7 +482,7 @@
       "show": [
         { "anim": ["jjuk", "common.stretch"] },
         { "anim": ["floor", "pigeons_turn"] },
-        { "anim": ["jjuk", "common.reach_wobble"] },
+        { "anim": ["jjuk", "pull_back"] },
         { "say": ["jjuk", "park_fountain.crumbs_rim_poke"] }
       ],
       "note": "테두리 부스러기는 다시 못 집음(설계 2절 안 A). 비둘기 셋이 ノビー 장대를 노려봄"
