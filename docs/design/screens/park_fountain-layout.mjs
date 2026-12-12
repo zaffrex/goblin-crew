@@ -85,14 +85,25 @@ const WA = ENGINE.WALK_AREA;
 // 1. 히트 상자 크기·화면 안·서로 안 겹침
 const boxes = [];
 const afterClear = new Set(); // exitFlag가 참일 때만 쓰는 위치: 클리어 컷 중이라 입력이 없고, 끝나면 클리어 카드가 덮는다
+const cond = new Map(); // 이름 → 그 상자가 쓰이는 플래그 조건 { flag: bool }
 for (const [id, h] of Object.entries(L.hotspots)) {
   boxes.push([id, box(h.box)]);
+  // 기본 상자는 어떤 variants 줄도 안 맞을 때만 쓴다. 한 플래그짜리 줄은 그 반대 값을 조건으로 둔다
+  const base = {};
+  for (const v of h.variants ?? []) {
+    const ks = Object.keys(v.when.flags);
+    if (ks.length === 1) base[ks[0]] = !v.when.flags[ks[0]];
+  }
+  cond.set(id, base);
   for (const v of h.variants ?? []) {
     const name = `${id}(${Object.keys(v.when.flags).join(',')})`;
     boxes.push([name, box(v.box)]);
+    cond.set(name, v.when.flags);
     if (v.when.flags[SCREEN.exitFlag] === true) afterClear.add(name);
   }
 }
+// 두 상자의 조건이 같은 플래그를 다른 값으로 요구하면 한 화면에 같이 없다
+const exclusive = (a, b) => Object.entries(cond.get(a)).some(([f, v]) => f in cond.get(b) && cond.get(b)[f] !== v);
 for (const [id, b] of boxes) {
   ok(b.w >= ENGINE.MIN_HIT && b.h >= ENGINE.MIN_HIT, `${id} 히트 ${b.w}×${b.h} ≥ ${ENGINE.MIN_HIT}×${ENGINE.MIN_HIT}`);
   ok(b.x >= 0 && b.y >= 0 && b.x + b.w <= W && b.y + b.h <= H, `${id} 화면 안`);
@@ -104,6 +115,10 @@ for (let i = 0; i < boxes.length; i++)
     if (a.split('(')[0] === b.split('(')[0]) continue; // 같은 핫스팟의 두 위치
     if ((afterClear.has(a) || afterClear.has(b)) && overlap(ba, bb)) {
       console.log(`skip ${a} ↔ ${b} 겹침: 클리어 뒤(${SCREEN.exitFlag})에만 있는 위치라 누를 수 없다`);
+      continue;
+    }
+    if (exclusive(a, b) && overlap(ba, bb)) {
+      console.log(`skip ${a} ↔ ${b} 겹침: 같은 플래그의 다른 값에서만 쓰는 두 위치라 한 화면에 같이 없다`);
       continue;
     }
     ok(!overlap(ba, bb), `${a} ↔ ${b} 히트 상자 안 겹침`);
