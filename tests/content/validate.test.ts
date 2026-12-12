@@ -266,6 +266,23 @@ describe('validateScreen', () => {
     expect(toy.errors).toEqual([expect.objectContaining({ code: 'schema', path: 'hotspots.basket.variants[0].walkUp' })]);
   });
 
+  it('variant walkUpX is an integer foot x inside the walk area, only next to walkUp (#802)', () => {
+    const at = (code: string) => [expect.objectContaining({ code, path: 'hotspots.magpie.variants[0].walkUpX' })];
+    const set = (x: unknown, walkUp: unknown = ['squeak']) =>
+      mutate((s) => {
+        const v = s.hotspots.magpie.variants[0];
+        if (walkUp === null) delete v.walkUp;
+        else v.walkUp = walkUp;
+        v.walkUpX = x;
+      }).errors;
+    expect(set(200)).toEqual([]);
+    expect(set(200.5)).toEqual(at('schema'));
+    expect(set('200')).toEqual(at('schema'));
+    expect(set(200, null)).toEqual(at('schema'));
+    expect(set(15)).toEqual(at('spot-area'));
+    expect(set(464)).toEqual(at('spot-area'));
+  });
+
   it('checks box size, screen bounds, and warns on HUD overlap', () => {
     expect(codes(mutate((s) => (s.hotspots.basket.box = [144, 212, 20, 24])))).toEqual(['box-small']);
     expect(codes(mutate((s) => (s.hotspots.basket.box = [470, 212, 24, 24])))).toEqual(['box-offscreen']);

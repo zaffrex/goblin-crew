@@ -127,6 +127,13 @@ export interface HotspotVariant {
    * 안 읽는다(UI 연출만). `box`와 같은 첫 일치 변형에서 읽는다.
    */
   walkUp?: Verb[];
+  /**
+   * `walkUp` 동사로 걸어갈 때 설 발 x(#802, 화면 2 v2 1번 `bag_puff`). 없으면 바닥/높은 대상 규칙 그대로(`approachPoint`).
+   * 원거리 동사는 대상이 아니라 부리·효과가 닿는 자리가 중요해서, 높은 대상 가운데 밑(봉지 x 394)이나 가장자리 옆(427)이
+   * 아닌 자리가 필요할 때 쓴다. `walkUp`이 있는 같은 변형에만, 정수, 화면 걷기 영역 x 안. 걷기 영역 밖이면 검사 오류.
+   * `stretch`·`hand` 같은 원래 걷는 동사와 `reachPoint`(장대 끝 점)는 안 읽는다. 퍼즐 판정·세이브도 안 읽는다(UI 연출만).
+   */
+  walkUpX?: number;
 }
 
 export interface HotspotDef {

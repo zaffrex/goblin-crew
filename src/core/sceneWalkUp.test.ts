@@ -109,6 +109,26 @@ describe('walkUp (#1158, 빨래방 ⑥)', () => {
     expect(sq?.x).toBe(236);
   });
 
+  it('walkUpX가 있으면 그 발 x에 서서 대상을 본다(#802 화면 2 봉지)', () => {
+    const at = (x: number | undefined): SceneData => {
+      const screen = withWalkUp(['squeak']);
+      const v = screen.hotspots.washer!.variants!.find((w) => w.when.flags['coin.stuck'] === true)!;
+      if (x === undefined) delete v.walkUpX;
+      else v.walkUpX = x;
+      return { screen, characters };
+    };
+    const s = ready(data);
+    play(data, s, SOLUTION.slice(0, SIX));
+    const sq = { char: 'ppik', verb: 'squeak', target: 'washer' } as const;
+    expect(approachPoint(at(undefined), s.puzzle, sq, { x: 320, y: 244 })?.x).toBe(236);
+    // 세탁기 가운데(196)보다 오른쪽이라 왼쪽을 본다. 바닥 대상이라 y는 그대로다.
+    expect(approachPoint(at(250), s.puzzle, sq, { x: 320, y: 244 })).toEqual({ x: 250, y: 244, face: -1 });
+    // 목록 밖 동사(look)는 walkUpX를 안 읽는다(제자리 돌아서기 그대로).
+    expect(approachPoint(at(250), s.puzzle, { ...sq, verb: 'look' }, { x: 320, y: 244 })?.x).toBe(320);
+    // 변형이 안 맞는 상태(T8 빈 통)도 그대로 제자리.
+    expect(approachPoint(at(250), initialState(base), sq, { x: 320, y: 244 })?.x).toBe(320);
+  });
+
   it('step·BFS는 walkUp을 안 읽는다: 정답 리플레이 상태와 BFS 상태 수가 같다', () => {
     let a = initialState(data.screen);
     let b = initialState(base);

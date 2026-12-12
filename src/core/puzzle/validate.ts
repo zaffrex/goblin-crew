@@ -111,7 +111,7 @@ const SPOT_KEYS = fieldsOf<SpotDef>({
   hintAbility: true,
 });
 const HOTSPOT_KEYS = fieldsOf<HotspotDef>({ box: true, approach: true, variants: true, present: true, hintAbility: true, reachPoint: true });
-const VARIANT_KEYS = fieldsOf<HotspotVariant>({ when: true, box: true, approach: true, name: true, hint: true, walkUp: true });
+const VARIANT_KEYS = fieldsOf<HotspotVariant>({ when: true, box: true, approach: true, name: true, hint: true, walkUp: true, walkUpX: true });
 const RULE_KEYS = fieldsOf<RuleDef>({ id: true, target: true, verb: true, when: true, do: true, show: true, chain: true, putHint: true });
 const COND_KEYS = fieldsOf<Condition>({ who: true, at: true, flags: true, has: true, lacks: true, item: true, occupied: true, holds: true });
 const EFFECT_KEYS = fieldsOf<Effect>({ set: true, pick: true, put: true, give: true, take: true, move: true, gauge: true });
@@ -689,6 +689,12 @@ export function validateScreen(raw: unknown, ctx: ValidateContext): ValidationRe
         if (v.hint !== undefined && v.hint !== false) c.err(`${vp}.hint`, 'schema', 'hint는 false만(이 상태에서 힌트 ② 끄기)');
         else if (v.hint === false && h.hintAbility === undefined) c.err(`${vp}.hint`, 'schema', '끌 힌트가 없다: 핫스팟에 hintAbility가 없음');
         if (v.walkUp !== undefined) walkUp(v.walkUp, `${vp}.walkUp`, h.hintAbility !== undefined);
+        // 걸어갈 발 x(#802): 걸을 동사가 있는 줄에만. 엔진은 걷기 영역 안으로 조용히 자르니 밖이면 적은 자리와 서는 자리가 달라진다.
+        if (v.walkUpX !== undefined) {
+          if (!isInt(v.walkUpX)) c.err(`${vp}.walkUpX`, 'schema', 'walkUpX는 정수(발 x)');
+          else if (v.walkUp === undefined) c.err(`${vp}.walkUpX`, 'schema', 'walkUpX는 walkUp이 있는 변형에만');
+          else if (v.walkUpX < area.left || v.walkUpX > area.right) c.err(`${vp}.walkUpX`, 'spot-area', `walkUpX ${v.walkUpX}가 걷기 영역 밖이다(${areaText()})`);
+        }
       });
     }
   }
