@@ -2,7 +2,7 @@
 schema: 1
 id: c2525544-9449-4b25-80b5-0201b2bf286a
 title: 로그인 토큰 1회 노출(#1513)은 재발급 없이 지켜보고, environ·액션 입력은 변수 이름만 출력한다
-status: accepted
+status: superseded
 accepted_via: pr-merge
 decided_at: 2026-12-12
 owner: "@zaffrex"
