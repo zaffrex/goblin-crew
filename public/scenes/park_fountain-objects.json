@@ -1565,7 +1565,8 @@
         200,
         200
       ],
-      "layer": "back"
+      "layer": "back",
+      "hold": true
     },
     "crumbs_rim.drop": {
       "object": "crumbs_rim",

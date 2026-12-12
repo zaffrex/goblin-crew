@@ -1125,7 +1125,9 @@ OBJECTS.crumbs_top = { ids: [], draw: null, states: [{ when: { flags: { 'jacket.
 ANIMS['bag.fall'] = { ms: [100, 100], frames: [bagFalling, bagOnFloor] };
 // 2번 ★ `bag_pop`: N4 터짐 → N6 부스러기 더미. 합 400ms(24틱, 설계 6절 N4 "400ms 이하"). 같은 규칙이 `bag.burst`로 봉지를 없애지만
 // 재생 중인 물건 anim이 `absent`보다 먼저다(결정 3652cc6f). 끝 칸은 `crumbs` 바닥 모습과 같은 자리·같은 칸이라 넘어갈 때 안 튄다.
-ANIMS['bag.pop'] = { ms: [200, 200], frames: [bagBurst, crumbsOnFloor] };
+// hold: `crumbs`는 이 행동에 자기 anim이 없어 보이는 플래그가 첫 캐릭터 연출(`common.stomp`) 끝에야 바뀐다. 칸 신호로 뜬 이 anim은
+// 그보다 약 200ms 먼저 끝나서, 붙들지 않으면 그 사이 부스러기가 0개로 깜빡였다(#1499 Luna 50ms 사진 f011~f013). 겹치는 동안은 같은 칸·같은 자리라 그림 변화 0.
+ANIMS['bag.pop'] = { ms: [200, 200], frames: [bagBurst, crumbsOnFloor], hold: true };
 
 // T6 `crumbs_drop_rim`: 장대 끝(재킷까지 모자란 최대 높이)에서 부스러기가 굴러떨어져 테두리에 툭. N6을 네 높이에 찍는다(재킷 fallHigh·fallLow 방식, 새 칸 0, Luna #1499).
 // 떨어질수록 빨라지게 12·17·21·21px(G3 21px/칸 안), 칸마다 50ms(ADR-0007 5절), 테두리 칸 100ms, 합 300ms(18틱). 끝 칸 = crumbs_rim 멈춘 모습.
