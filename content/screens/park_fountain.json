@@ -331,6 +331,17 @@
       "note": "v2 4번 집기"
     },
     {
+      "id": "crumbs_put",
+      "target": "crumbs",
+      "verb": "item",
+      "when": { "item": "crumbs" },
+      "do": { "put": true },
+      "show": [
+        { "anim": ["jjuk", "common.put"] }
+      ],
+      "note": "든 부스러기 내려놓기(설계 #1437 5절 '내려놓은 채도 막다른 상태 없음'). 위치는 상태 아님(ADR-1031 4절)"
+    },
+    {
       "id": "crumbs_stomp",
       "target": "crumbs",
       "verb": "stomp",
