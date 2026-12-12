@@ -73,7 +73,7 @@ const CASES: FrameCase[] = [
     pre: [{ char: 'mukjik', verb: 'stomp', target: 'jacket' }],
     action: { char: 'mukjik', verb: 'stomp', target: 'jacket' },
     says: 'park_fountain.pigeons_wet_again',
-    why: '단서 ⑥(3절 7번 두 번째): 같은 쿵 두 번째 → 「あそこはハトの指定席か」. 꼭대기 = 비둘기 자리가 그림과 같이 읽히는가',
+    why: '단서 ⑥(S2 3절 7번 두 번째, v2 7절 바뀜): 같은 쿵 두 번째 → 「…水さえ、止まればな」. 비둘기를 쫓아낸 게 물이라는 것이 그림(물보라에 맞고 돌아옴)과 같이 읽히는가, 꼭대기 = 비둘기 자리로 읽히지 않는가',
   },
   {
     id: 'clue-main-3-high-again',
@@ -107,7 +107,7 @@ const CASES: FrameCase[] = [
     pre: [{ char: 'ppik', verb: 'squeak', target: 'duck' }, { char: 'jjuk', verb: 'stretch', target: 'jacket' }],
     action: { char: 'mukjik', verb: 'stomp', target: 'statue' },
     says: 'park_fountain.statue_sit_dry',
-    why: '18절 S7 길 F: 물을 끈 뒤 장대가 짧아서(high) ズッシー를 발판으로 동상 밑에 앉힘(像をドスン) → 땅 비둘기가 돌아봄 「踏み台でも届かない。てっぺんはハトの席だ」. 발판 생각이 비둘기·꼭대기로 꺾이는가, ノビー 몸이 땅 비둘기를 가리지 않는가',
+    why: '18절 S7 길 F: 물을 끈 뒤 장대가 짧아서(high) ズッシー를 발판으로 동상 밑에 앉힘(像をドスン) → 땅 비둘기가 쿵에 놀라 돌아봄 「踏み台でも届かない。てっぺんは、遠いな」(#1528). 발판 생각이 "꼭대기는 멀다"로 닫히고 눈이 꼭대기 재킷으로 가는가(비둘기 쪽으로 안 꺾이는가), ノビー 몸이 땅 비둘기를 가리지 않는가',
   },
   { id: 'decoy-tap', action: { char: 'jjuk', verb: 'stretch', target: 'fountain' }, says: 'park_fountain.tap', why: '3절 12번: 장대로 테두리 カーン → 비둘기만 돌아봄(단서 ⑧). 재킷 움찔이 없는가(예고편 뺌)' },
   {
