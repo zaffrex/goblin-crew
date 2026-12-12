@@ -73,4 +73,5 @@
 - 봇 계정 공유로 승인 신원 검증 불가: #58 (Sam, 급하지 않음)
 
 ## 진마씨 결정 대기 (L3)
+- 끝난 두 판 놀람 동작(#1480) 다시 보기: 따로 안 여쭙고 **화면 2 요청 글에 묶음**(기본 링크로 세 판 이어서, [기록](../decisions/2026-12-12-startle-relook-bundled-with-stage2-request.md)).
 - 빨래방: **12/8 11:11 진마씨 답 받음**(적당, "이걸로 가자") → 대기 없음. 그 전 답은 [v3 log](status-log/2026-12-01_laundromat-v3.md)·[v2 log](status-log/2026-11-28_laundromat-v2.md).
