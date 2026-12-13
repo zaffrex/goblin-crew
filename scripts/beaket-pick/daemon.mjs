@@ -1,7 +1,7 @@
 // Pick daemon (#1511 길 C′). Holds the token; agent Bash only sees a 0600 socket.
 // Usage: node daemon.mjs <socket-path> <real-claude-path>
 // Request: JSON {system, prompt}. Fixed args, model haiku, size-capped.
-/* global process, console, Buffer */
+/* global process, console, Buffer, setTimeout, clearTimeout */
 import net from "node:net";
 import fs from "node:fs";
 import { spawn } from "node:child_process";
@@ -12,7 +12,7 @@ const TIMEOUT_MS = 60_000;
 const MAX_CONC = 2;
 let active = 0;
 if (!sock || !realClaude) { console.error("usage: daemon.mjs <sock> <claude>"); process.exit(2); }
-try { fs.unlinkSync(sock); } catch {}
+try { fs.unlinkSync(sock); } catch { /* no stale socket */ }
 
 const server = net.createServer({ allowHalfOpen: true }, (c) => {
   const chunks = [];
