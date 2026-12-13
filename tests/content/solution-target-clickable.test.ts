@@ -7,18 +7,21 @@
 // 판정: 엔진 `resolveTap`(마우스 slop 0, 터치 slop 8 둘 다)으로 상자 안 픽셀마다 눌러 본다.
 //   - 상자 가운데 픽셀은 반드시 정답 행동
 //   - 상자 픽셀의 MIN_SHARE 이상이 정답 행동
+//   - 상자 안 그림 잉크 픽셀(멈춘 모습 칸, 놓였으면 놓인 자리)도 MIN_SHARE 이상이 정답 행동. 상자가 그림보다 훨씬 크면
+//     상자 몫 90%는 그림이 다 덮여도 통과할 수 있어서 따로 잰다(#1539 Luna 리뷰). 잉크가 상자 안에 없으면(시트 밖 대상) 건너뛴다.
 // 12/13 main 실측 최소: 화면 2 #6 `crumbs_rim` 95.3%(ノビー 머리가 상자 아래 2줄 27px, 빵 그림 밖), #5 `fountain` 96.9%(ズッシー 143px).
+// 그림 잉크 몫 최소: #5 `fountain` 96.8%(3648px 중 116px). 나머지 대상은 전부 100%(#6 빵 48px 포함).
 // 전체 화면 검사라 `tests/content`에서 `node:fs`로 읽는다(결정 8501c1d2).
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import type { AlphaMask } from '../../src/core/alpha';
+import { opaqueAt, type AlphaMask } from '../../src/core/alpha';
 import { CHARACTERS, type CharacterId } from '../../src/core/characters';
 import type { HitBox } from '../../src/core/hit';
 import { actionKey, hotspotBox, resolveTap } from '../../src/core/interact';
 import type { Action, CharactersData, ScreenData } from '../../src/core/puzzle/types';
 import { createScene, runAction, sceneTick, tapContext, type SceneData, type SceneState } from '../../src/core/scene';
-import { parseSceneArt } from '../../src/core/sceneArt';
+import { objectOf, parseSceneArt, pictureOf, type SceneArtMeta } from '../../src/core/sceneArt';
 import { parseSpriteMeta, type SpriteMeta } from '../../src/core/sprite';
 import { BUSY_LOOP_LIMIT, stillBusy } from '../../src/core/testkit';
 import { pngAlpha } from '../art/png';
@@ -66,9 +69,34 @@ function targetBox(d: SceneData, s: SceneState, target: string): HitBox | null {
   return b ? { left: b[0], top: b[1], width: b[2], height: b[3] } : null;
 }
 
-type Row = { step: string; slop: number; share: number; center: boolean; lost: Record<string, number> };
+/**
+ * 대상 상자 안에서 대상 그림이 칠한 화면 픽셀(`y * 1000 + x`). 멈춘 모습 칸(`pictureOf`)을 쓰고, 놓인 물건이면
+ * 핫스팟 상자가 옮겨진 만큼 같이 옮긴다(그림과 상자가 같이 움직인다, ADR-1031 4절).
+ */
+function inkPixels(art: SceneArtMeta, objects: AlphaMask, s: SceneState, d: SceneData, target: string, box: HitBox): Set<number> {
+  const out = new Set<number>();
+  const o = objectOf(art, target);
+  const frame = o ? pictureOf(o, s.puzzle.flags).frame : null;
+  const f = frame === null ? undefined : art.frames[frame];
+  if (!f) return out;
+  const home = hotspotBox(d.screen, s.puzzle, target);
+  const dx = home ? box.left - home.left : 0;
+  const dy = home ? box.top - home.top : 0;
+  const [sx, sy, w, h] = f.src;
+  for (let j = 0; j < h; j++)
+    for (let i = 0; i < w; i++) {
+      if (!opaqueAt(objects, sx + i, sy + j)) continue;
+      const x = f.at[0] + i + dx;
+      const y = f.at[1] + j + dy;
+      if (x >= box.left && x < box.left + box.width && y >= box.top && y < box.top + box.height) out.add(y * 1000 + x);
+    }
+  return out;
+}
+
+type Row = { step: string; slop: number; share: number; center: boolean; lost: Record<string, number>; ink: number; inkShare: number };
 
 function measure(d: SceneData): Row[] {
+  const objects = d.alpha!.objects()!;
   const s = createScene(d);
   settle(d, s);
   const rows: Row[] = [];
@@ -81,19 +109,23 @@ function measure(d: SceneData): Row[] {
       const r = resolveTap(ctx, s.ui, { x, y }, slop);
       return r.kind === 'act' ? r.key : r.kind === 'switch' ? `switch:${r.char}` : r.kind;
     };
+    const ink = box && d.art ? inkPixels(d.art, objects, s, d, a.target, box) : new Set<number>();
     for (const slop of box ? [0, 8] : []) {
       let ok = 0;
+      let inkOk = 0;
       const lost: Record<string, number> = {};
       for (let y = box!.top; y < box!.top + box!.height; y++)
         for (let x = box!.left; x < box!.left + box!.width; x++) {
           const k = key(x + 0.5, y + 0.5, slop);
           if (k === want) ok++;
           else lost[k] = (lost[k] ?? 0) + 1;
+          if (k === want && ink.has(y * 1000 + x)) inkOk++;
         }
       const center = key(box!.left + box!.width / 2, box!.top + box!.height / 2, slop) === want;
-      rows.push({ step: `#${i + 1} ${want}`, slop, share: ok / (box!.width * box!.height), center, lost });
+      const inkShare = ink.size ? inkOk / ink.size : 1;
+      rows.push({ step: `#${i + 1} ${want}`, slop, share: ok / (box!.width * box!.height), center, lost, ink: ink.size, inkShare });
     }
-    if (!box) rows.push({ step: `#${i + 1} ${want}`, slop: 0, share: 0, center: false, lost: { '상자 없음': 1 } });
+    if (!box) rows.push({ step: `#${i + 1} ${want}`, slop: 0, share: 0, center: false, lost: { '상자 없음': 1 }, ink: 0, inkShare: 0 });
     runAction(d, s, a, null);
     settle(d, s);
   });
@@ -105,8 +137,12 @@ describe('정답 길 대상은 동료 몸에 덮이지 않고 눌린다 (#1538)'
     const d = dataOf(id);
     if (!d) return; // 그림 전 화면은 몸 그림 칸이 없다
     const bad = measure(d)
-      .filter((r) => !r.center || r.share < MIN_SHARE)
-      .map((r) => `${r.step} slop ${r.slop}: ${(r.share * 100).toFixed(1)}%${r.center ? '' : ' (가운데도 안 눌림)'} 진 곳 ${JSON.stringify(r.lost)}`);
+      .filter((r) => !r.center || r.share < MIN_SHARE || r.inkShare < MIN_SHARE)
+      .map(
+        (r) =>
+          `${r.step} slop ${r.slop}: 상자 ${(r.share * 100).toFixed(1)}% · 그림 ${(r.inkShare * 100).toFixed(1)}%(${r.ink}px)` +
+          `${r.center ? '' : ' (가운데도 안 눌림)'} 진 곳 ${JSON.stringify(r.lost)}`,
+      );
     expect(bad).toEqual([]);
   });
 
@@ -114,6 +150,11 @@ describe('정답 길 대상은 동료 몸에 덮이지 않고 눌린다 (#1538)'
     const rows = measure(dataOf('park_fountain')!);
     const rim = rows.find((r) => r.step.includes('crumbs_rim') && r.slop === 0)!;
     expect(rim.lost['switch:jjuk']).toBeGreaterThan(0);
-    expect(rows.length).toBe(14);
+    expect(rows.length).toBe(2 * (dataOf('park_fountain')!.screen.solution as Action[]).length);
+    // 그림 잣대도 빈 검사가 아니다: 상자가 그림보다 큰 빵(테두리)에도 잉크가 잡히고, 동료가 그림을 덮으면 몫이 준다.
+    expect(rim.ink).toBeGreaterThan(0);
+    expect(rim.inkShare).toBe(1);
+    const fountain = rows.find((r) => r.step.includes('|fountain|') && r.slop === 0)!;
+    expect(fountain.inkShare).toBeLessThan(1);
   });
 });
