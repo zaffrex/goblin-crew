@@ -2,7 +2,7 @@
 schema: 1
 id: 3f4d858e-3515-4ccc-8821-453ebdfb9779
 title: 정답 길 대상 눌림 검사에 그림 잉크 몫(상자 안 멈춘 모습 불투명 픽셀 90% 이상)을 셋째 기준으로 더한다
-status: accepted
+status: superseded
 accepted_via: pr-merge
 decided_at: 2026-12-13
 owner: "@zaffrex"
