@@ -2,7 +2,7 @@
 schema: 1
 id: 76465f66-6a0c-4db2-8e63-df8a468b207a
 title: 화면 2 v2 빵 봉지는 크라프트 종이(주색 tan)로 그리고, パン！ 고정 점은 바닥 봉지 위 끝 가운데 (394, 188)로 한다
-status: accepted
+status: superseded
 accepted_via: pr-merge
 decided_at: 2026-12-11
 owner: "@zaffrex"

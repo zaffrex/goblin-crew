@@ -113,9 +113,13 @@ check(crumbPx >= 4, `N4에서 빵 속살(yel·yelL) ${crumbPx}px ≥ 4 (터져�
 // ── N6 부스러기
 const b6 = bboxOf(layer(crumbsOnFloor));
 check(b6.w === CRUMBS.w && b6.h === CRUMBS.h && CRUMBS.w <= CARRY_MAX && CRUMBS.h <= CARRY_MAX, `N6 ${b6.w}×${b6.h} ≤ carry ${CARRY_MAX}×${CARRY_MAX}`);
-check(b6.y1 === 201, `N6 바닥 아래 끝 ${b6.y1} = 201`);
-let paper = 0, bread = 0; const t6 = layer(crumbsOnFloor); for (const c of t6.c) { if (c === C.tan) paper++; if (c === C.yel || c === C.yelL) bread++; }
-check(paper >= 2 && bread >= 8, `N6 종이 조각(tan) ${paper} ≥ 2 · 빵(yel·yelL) ${bread} ≥ 8`);
+// #802 K2 ②(12/13): 풀·흙 경계선(197~198) 아래 맨 흙으로 9px 앞. 아래 끝 210.
+check(b6.y1 === 210 && b6.y >= 200, `N6 바닥 위 끝 ${b6.y} ≥ 200(경계선 아래) · 아래 끝 ${b6.y1} = 210`);
+let paper = 0, bread = 0, soil = 0, crust = 0; const t6 = layer(crumbsOnFloor);
+for (const c of t6.c) { if (c === C.tan || c === C.cotton) paper++; if (c === C.yel || c === C.yelL) bread++; if (c === C.woodL) soil++; if (c === C.wood) crust++; }
+check(paper >= 2 && bread >= 8, `N6 종이 조각(tan·cotton) ${paper} ≥ 2 · 빵(yel·yelL) ${bread} ≥ 8`);
+// #802 K2 ①(12/13): 흙길 바탕 woodL과 같은 색 0, 껍질 점 wood ≤ 4(노란 속살 사이만).
+check(soil === 0 && crust <= 4, `N6 흙 바탕색 woodL ${soil} = 0 · 껍질 wood ${crust} ≤ 4`);
 
 // ── パン！ 고정 점
 check(PAN_TEXT_SPOT.x === b3o.x + BAG.w / 2 && PAN_TEXT_SPOT.y === BAG_FLOOR_AT[1], `パン！ 고정 점 (${PAN_TEXT_SPOT.x}, ${PAN_TEXT_SPOT.y}) = N3 위 끝 가운데`);
