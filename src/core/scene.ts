@@ -1431,13 +1431,19 @@ function makeRoom(data: SceneData, s: SceneState, prev: PuzzleState, action: Act
     // `STEP_OFF_LOW_MAX`(96px) 안에서 먼저 찾는다(몸·대상·물건·길 → 몸·물건·길 → 예전 네 갈래). 거리 상한이 없으면 공원 v2에서 분수대 왼쪽 x 111까지 225px를 걷는다.
     // 공원 v2 ★ ズッシー × 바닥 봉지: 왼쪽은 분수대(사슬 대상)에 막혀 ノビー가 336 → 462로 봉지 앞을 건너다 쿵 신호 틱에 터지는 칸을 머리로 가렸다.
     // 그런 곳이 없으면 예전 순서 그대로다.
+    // 지금 몸이 이미 그림과 겹치면(#802 묶음 2 Luna: 1번 뒤 ズッシー 376 몸 354~393이 T3 바닥 봉지 382~406에 걸침) 쓸고 지나는 상자는
+    // 늘 그 그림과 겹쳐 길 갈래가 다 빠지고, 예전 갈래로 분수대 왼쪽 104까지 272px를 걸었다. 그런 그림은 "멀어지는 쪽으로 가고, 설 곳 몸이 안 겹치면" 통과로 본다.
     const start = characterHitBox(def, o.x, o.y, o.facing);
     const pathOk = (x: number): boolean =>
       Math.abs(x - o.x) <= STEP_OFF_LOW_MAX &&
       bodiesAt(x).every((b) => {
         const left = Math.min(start.left, b.left);
         const sweep = { left, top: Math.min(start.top, b.top), width: Math.max(start.left + start.width, b.left + b.width) - left, height: Math.max(start.height, b.height) };
-        return !shown.some((t) => boxesOverlap(sweep, t));
+        return !shown.some((t) => {
+          if (!boxesOverlap(start, t)) return boxesOverlap(sweep, t);
+          const away = t.left + t.width / 2 > start.left + start.width / 2 ? x < o.x : x > o.x;
+          return !away || boxesOverlap(b, t);
+        });
       });
     const tiers: ((x: number) => boolean)[] = [
       (x) => freeOfMates(x) && freeOfTargets(x) && itemsOk(x),
@@ -1446,8 +1452,27 @@ function makeRoom(data: SceneData, s: SceneState, prev: PuzzleState, action: Act
       freeOfMates,
     ];
     let x: number | null = null;
+    // 길 갈래의 놓인 물건은 비켜 선 몸과 다른 몸(행동하는 몸·동료) 합쳐 폭의 반까지만 덮는다. 길 갈래는 가까운 곳이라 행동하는 몸 옆에 붙기 쉽다:
+    // 빨래방 ズッシー × 비누 자판기에서 쭉이가 432 → 380으로 비키면 혼자는 반 안 덮어도 ズッシー(416)와 합쳐 열쇠를 반 넘게 가렸다(placed-visible).
+    const itemsOkWithMates = (x: number): boolean =>
+      bodiesAt(x).every((b) =>
+        items.every((t) => {
+          const spans = [b, ...mates]
+            .filter((m) => coverWidth(m, t) > 0)
+            .map((m) => [Math.max(m.left, t.left), Math.min(m.left + m.width, t.left + t.width)] as const)
+            .sort((p, q) => p[0] - q[0]);
+          let covered = 0;
+          let end = -Infinity;
+          for (const [l, r] of spans) {
+            if (r <= end) continue;
+            covered += r - Math.max(l, end);
+            end = r;
+          }
+          return covered * 2 <= t.width;
+        }),
+      );
     // 길 조건은 놓인 물건 조건(#1293)보다 뒤다: 물건을 덮지 않는 갈래(1·3번)에만 붙인다.
-    const withPath = [tiers[0]!, tiers[2]!].map((t) => (x: number) => t(x) && pathOk(x));
+    const withPath = [tiers[0]!, tiers[2]!].map((t) => (x: number) => t(x) && pathOk(x) && itemsOkWithMates(x));
     for (const ok of shown.length > 0 ? [...withPath, ...tiers] : tiers) {
       x = nearest(ok);
       if (x !== null) break;
