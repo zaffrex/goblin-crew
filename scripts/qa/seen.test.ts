@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { CLOSE_BY_CLICK_MS, CLOSED_NOTE, formatSeen, GAUGE_NOTE_TEXT, LATE_REACTION_MS, MIXED_NOTE, SEEN_RECORDER, type Seen } from './seen';
+import { CLOSE_BY_CLICK_MS, CLOSED_NOTE, formatSeen, GAUGE_NOTE_TEXT, LATE_REACTION_MS, MIXED_NOTE, SEEN_RECORDER, SWITCH_NOTE_MARK, type Seen } from './seen';
 
 describe('formatSeen (#601 7회차: 스크린샷 사이 말풍선)', () => {
   it('글마다 바로 앞 클릭 번호와 그 뒤 시간, 떠 있던 시간을 적는다', () => {
@@ -101,6 +101,37 @@ describe('formatSeen: 첫 게이지 안내 (#601 P1-e)', () => {
   });
 });
 
+describe('formatSeen: 교대 알림 (#1521 묶음 1-1 #15·#18)', () => {
+  const ja = JSON.parse(readFileSync(new URL('../../content/text/ja.json', import.meta.url), 'utf8')) as Record<string, string>;
+
+  it('몸 탭 교대를 교대 알림으로 적고, 클릭 틱에 뜨는 글이라 앞 클릭은 후보로 안 붙인다', () => {
+    // 1-1 #18 재현(배포본 ba4547f로 다시 돌려 본 기록 모양): 즈시 얼굴(click 1) → 받침 탭(click 2)이 ノビー 몸에 맞아 ノビー로 교대, 알림 0.8초.
+    const seen: Seen[] = [
+      { id: 'switchNote', text: 'ズッシーに交代', start: 1_000, end: 1_800 },
+      { id: 'switchNote', text: 'ノビーに交代', start: 2_050, end: 2_850 },
+    ];
+    expect(formatSeen(seen, [1_000, 2_000])).toEqual([
+      'click 1 뒤 +0.0초, 0.8초 동안 교대 알림: 「ズッシーに交代」',
+      'click 2 뒤 +0.1초, 0.8초 동안 교대 알림: 「ノビーに交代」',
+    ]);
+  });
+
+  it('말풍선은 그대로 앞 클릭을 후보로 붙인다(교대 알림만 뺀다)', () => {
+    expect(formatSeen([{ id: 'bubble', text: 'x', start: 2_050, end: 2_850 }], [1_000, 2_000])[0]).toMatch(/\/ click 1 뒤/);
+  });
+
+  it('낱말은 ja.json 교대 알림 두 글(`ui.switch`·`ui.switch_first`)에 다 들어 있다', () => {
+    expect(ja['ui.switch']).toContain(SWITCH_NOTE_MARK);
+    expect(ja['ui.switch_first']).toContain(SWITCH_NOTE_MARK);
+  });
+
+  it('다른 글(호버 라벨·안내·대사)에는 이 낱말이 없다: 호버 라벨이 교대 알림으로 안 적힌다', () => {
+    const others = Object.entries(ja).filter(([k, v]) => k !== 'ui.switch' && k !== 'ui.switch_first' && v.includes(SWITCH_NOTE_MARK));
+    expect(others).toEqual([]);
+    for (const c of ['jjuk', 'mukjik', 'ppik']) expect(ja[`char.${c}.name`]).not.toContain(SWITCH_NOTE_MARK);
+  });
+});
+
 describe('SEEN_RECORDER', () => {
   afterEach(() => vi.useRealTimers());
 
@@ -161,5 +192,22 @@ describe('SEEN_RECORDER', () => {
     p.els.label!.textContent = 'あるく';
     p.step(100);
     expect(p.log()).toEqual([{ id: 'gaugeNote', text: GAUGE_NOTE_TEXT, start: 150, end: 250 }]);
+  });
+
+  it('#label 교대 알림(`に交代`)은 적고, 이름만 뜬 호버 라벨은 안 적는다 (#1521)', () => {
+    const p = fakePage();
+    p.els.label!.hidden = false;
+    p.els.label!.textContent = 'ノビー';
+    p.step(100);
+    p.els.label!.textContent = 'ノビーに交代';
+    p.step(800);
+    p.els.label!.textContent = '像にサオをのばす';
+    p.step(100);
+    p.els.label!.textContent = 'プピに交代（ニワトリを鳴らす）';
+    p.step(100);
+    expect(p.log()).toEqual([
+      { id: 'switchNote', text: 'ノビーに交代', start: 150, end: 950 },
+      { id: 'switchNote', text: 'プピに交代（ニワトリを鳴らす）', start: 1_050, end: null },
+    ]);
   });
 });
