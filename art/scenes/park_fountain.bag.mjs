@@ -89,6 +89,33 @@ export function bagOnFloor(img) {
 }
 
 /**
+ * T3 B 눌림(#802 K1 B, 결정 2026-12-13-park-fountain-v2-bundle1-fix-pick, PR #1556 Luna 판정): 바닥 N3을 ノビー 집게가 왼쪽 아래에서 쿡 눌렀다.
+ * 집게가 닿는 왼쪽 아래는 집게 그림에 덮여 안 보인다(첫 판 "왼쪽 2px 쏙"은 사진에서 0으로 읽혔다). 그래서 **반대쪽으로** 읽히게 한다:
+ * 봉지가 1줄 납작해지고(몸 12 → 11줄), 오른쪽 배가 2px 볼록, 꼭지는 오른쪽으로 2px 밀린다 = 공기가 집게 반대로 밀려났다.
+ * 속이 공기라 눌렸다 튕기는 게 "빵빵해서 못 집었다"의 그림 쪽 원인이다. 새 칸 1(v2 장부 10/10).
+ * 몸 12×11 + 외곽선 = 14×13. 아래 끝은 N3과 같은 201(바닥에 붙은 채 눌림). 왼쪽 끝 x는 N3과 같다. 발밑 그늘은 N3보다 2px 길다.
+ * 등받이 N1은 집게가 약 4px 못 닿아(PR #1556 사진) 눌림이 없다(결정 "등받이 톡 → 떪").
+ */
+export const BAG_SQUISH_ROWS = [
+  '.....ct.....',
+  '.....tl.....',
+  '....rrrr....',
+  '...cWWtll...',
+  '..cWWttttl..',
+  '.cWtttttttl.',
+  '.ctttttttttl',
+  '..tttttttttl',
+  '..ltttttttll',
+  '.lllllllllld',
+  '..llllllldd.',
+];
+export function bagSquishFloor(img) {
+  const [x, y] = BAG_FLOOR_AT;
+  for (let i = 2; i < BAG.w + 1; i++) img.set(x + i, y + BAG.h, C.wood);
+  img.blit(body(BAG_SQUISH_ROWS, BAG_LEGEND, BAG.w + 2, BAG.h - 1), x, y + 1);
+}
+
+/**
  * N2 떨어지는 중. 같은 몸을 아래로 갈수록 왼쪽으로 1px씩(4줄마다) 밀어 오른쪽으로 기울이고, 꼭지는 위로 젖혀 바람을 받는다.
  * 위쪽에 떨어짐 줄 2개(lint, 효과 픽셀, 외곽선 밖): 봉지가 위에서 왔다.
  */
