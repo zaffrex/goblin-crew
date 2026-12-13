@@ -17,4 +17,10 @@ out=$(echo x | PICK_SOCK="$d/s" REAL_CLAUDE="$d/fake" "$here/claude-wrapper.sh" 
 echo "$out" | grep -q -- '--model opus' && ! echo "$out" | grep -q -- '--effort' || { echo "FAIL passthrough: $out"; exit 1; }
 big=$(head -c 70000 /dev/zero | tr '\0' a)
 node -e 'const n=require("net");const c=n.createConnection(process.argv[1]);let o="";c.on("data",d=>o+=d);c.on("close",()=>{console.log(o.includes("too_large")?"ok":"FAIL big:"+o)});c.on("error",()=>console.log("ok"));c.end(JSON.stringify({system:"s",prompt:process.argv[2]}))' "$d/s" "$big" | grep -q ok || { echo "FAIL cap"; exit 1; }
+# trailing --system-prompt with no value must not crash (set -u)
+out=$(echo y | PICK_SOCK="$d/s" REAL_CLAUDE="$d/fake" "$here/claude-wrapper.sh" -p --model haiku --tools "" --system-prompt) || { echo "FAIL trailing"; exit 1; }
+echo "$out" | grep -q 'fake:y' || { echo "FAIL trailing out: $out"; exit 1; }
+# unsupported extra arg -> exit 2
+rc=0; echo z | PICK_SOCK="$d/s" REAL_CLAUDE="$d/fake" "$here/claude-wrapper.sh" -p --model haiku --tools "" --output-format text >/dev/null 2>&1 || rc=$?
+[ "$rc" = 2 ] || { echo "FAIL extra arg rc=$rc"; exit 1; }
 echo "PASS"
