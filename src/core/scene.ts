@@ -450,6 +450,9 @@ const boxesOverlap = (a: HitBox, b: HitBox): boolean =>
  * 누른 x에 가장 가까운 것(같으면 왼쪽). 겹치지 않은 동료 옆도 후보다(셋이 붙어 있을 때). 후보가 없으면 `to` 그대로. y는 안 바꾼다. 퍼즐 상태와 무관한 연출 계산이다.
  * 놓인 물건(#1283)은 폭의 반 넘게 덮지 않는 곳에 선다. 동료·물건을 둘 다 만족하는 곳이 없으면 동료만 피한다(설계 5-2-5절 개정 2026-12-04).
  */
+/** 바닥 걷기가 바닥 집는 물건을 피하려고 누른 x에서 비킬 수 있는 가장 먼 거리(px, #1521). 넘으면 집는 물건은 안 본다. */
+export const STAND_ASIDE_CHAIN_MAX = 48;
+
 export function standAside(data: SceneData, s: SceneState, char: CharacterId, to: Point): Point {
   const w = s.walkers[char];
   const def = characterDef(char);
@@ -468,10 +471,22 @@ export function standAside(data: SceneData, s: SceneState, char: CharacterId, to
   const clearMates = clearOf(others);
   // 놓인 물건(#1283): 사람이 물건 뒤층보다 위에 그려져서 그 위에 서면 덮는다(빨래방 100엔 0px 59회).
   // 물건 폭의 반 넘게는 안 덮는 곳에 선다. 다 비키게 하면 화면 끝 물건 옆을 누를 때 122px 넘게 돌아갔다.
-  const items = placedNow(data, s);
-  const itemsOk = (x: number): boolean => items.every((b) => coverWidth(bodyAt(x), b) * 2 <= b.width);
-  const clear = (x: number): boolean => clearMates(x) && itemsOk(x);
-  if (clear(to.x)) return to;
+  const placed = placedNow(data, s);
+  // 바닥 집는 물건(#1521 1-2 Luna): 바닥 부스러기처럼 놓이지 않고 처음부터 바닥에 있는 물건도 같은 "반까지만" 기준으로 본다. 놓인 물건이 아니라 핫스팟이라
+  // 예전엔 검사 밖이었고, ズッシー로 쓰레기통 앞 바닥을 누르면 장화가 부스러기 더미를 덮었다.
+  // 누른 x에서 `STAND_ASIDE_CHAIN_MAX` 안에 동료·놓인 물건·집는 물건을 다 만족하는 곳이 있을 때만 쓴다. 공원 부스러기 더미는 19px면 비킨다.
+  // 상한 없이 걸면 빨래방(동전·옷걸이·열쇠) 걸어오기 검사의 가장 크게 비킴이 79 → 86px로 늘었다. 48이면 79 그대로다.
+  const all = [...placed, ...lowPickNow(data, s)];
+  const itemsOkOf =
+    (items: HitBox[]) =>
+    (x: number): boolean =>
+      items.every((b) => coverWidth(bodyAt(x), b) * 2 <= b.width);
+  const clearWith = (items: HitBox[]): ((x: number) => boolean) => {
+    const ok = itemsOkOf(items);
+    return (x) => clearMates(x) && ok(x);
+  };
+  const clearAll = clearWith(all);
+  if (clearAll(to.x)) return to;
   const area = walkAreaOf(data.screen);
   const pick = (cands: number[], ok: (x: number) => boolean): number | null => {
     let best: number | null = null;
@@ -492,15 +507,25 @@ export function standAside(data: SceneData, s: SceneState, char: CharacterId, to
       mateSides.push(Math.ceil(b.left + b.width + APPROACH_GAP - off));
     }
   }
-  const itemSides: number[] = [];
-  for (const b of items) {
-    const half = Math.floor(b.width / 2);
-    for (const off of offs) {
-      itemSides.push(b.left + half - width - off); // 몸이 왼쪽에서 물건 왼쪽 반까지만
-      itemSides.push(b.left + b.width - half - off); // 몸이 오른쪽에서 물건 오른쪽 반까지만
+  const sidesOf = (items: HitBox[]): number[] => {
+    const out: number[] = [];
+    for (const b of items) {
+      const half = Math.floor(b.width / 2);
+      for (const off of offs) {
+        out.push(b.left + half - width - off); // 몸이 왼쪽에서 물건 왼쪽 반까지만
+        out.push(b.left + b.width - half - off); // 몸이 오른쪽에서 물건 오른쪽 반까지만
+      }
     }
+    return out;
+  };
+  if (all.length > placed.length) {
+    const near = pick([...mateSides, ...sidesOf(all)], (x) => Math.abs(x - to.x) <= STAND_ASIDE_CHAIN_MAX && clearAll(x));
+    if (near !== null) return { x: near, y: to.y };
   }
-  const both = pick([...mateSides, ...itemSides], clear);
+  // 집는 물건까지 피할 곳이 그 안에 없으면 예전 규칙(동료 + 놓인 물건, 결정 a2ad6f01) 그대로다.
+  const clear = clearWith(placed);
+  if (clear(to.x)) return to;
+  const both = pick([...mateSides, ...sidesOf(placed)], clear);
   if (both !== null) return { x: both, y: to.y };
   // 물건까지 피할 곳이 없으면 예전 규칙(동료만 피함) 그대로다.
   if (clearMates(to.x)) return to;
@@ -522,6 +547,31 @@ function placedNow(data: SceneData, s: SceneState): HitBox[] {
     if (b) out.push(b);
   }
   return out;
+}
+
+/**
+ * 지금 화면에 있는 바닥 집는 물건(`do.pick` 규칙 대상, 상자 아래 끝이 `HIGH_TARGET_LINE` 아래) 상자.
+ * 바닥 걷기 비켜 서기(`standAside`)가 놓인 물건과 같은 기준(폭의 반 넘게 안 덮음)으로 본다(#1521). 놓인 물건과 겹치면 같은 상자가 두 번 든다(결과 같음).
+ * 사슬 대상 전부(`chainTargets`)가 아닌 이유: 빨래방 셔터·건조기·자판기처럼 사람이 앞에 서도 되는 키 큰 대상까지 들어간다.
+ */
+function lowPickNow(data: SceneData, s: SceneState): HitBox[] {
+  const out: HitBox[] = [];
+  for (const id of pickTargets(data.screen)) {
+    const b = hotspotBox(data.screen, s.puzzle, id, s.placed);
+    if (b && b.top + b.height > HIGH_TARGET_LINE) out.push(b);
+  }
+  return out;
+}
+
+const pickTargetCache = new WeakMap<ScreenData, ReadonlySet<string>>();
+/** 집기(`do.pick`) 규칙의 대상 ID. 화면 객체별 캐시. */
+function pickTargets(screen: ScreenData): ReadonlySet<string> {
+  let ids = pickTargetCache.get(screen);
+  if (!ids) {
+    ids = new Set(screen.rules.filter((r) => r.do?.pick === true).map((r) => r.target));
+    pickTargetCache.set(screen, ids);
+  }
+  return ids;
 }
 
 /** 처음 배치. 바닥 자리에 선 캐릭터는 자리 좌표를 중심으로 40px씩 벌려 세운다. */
