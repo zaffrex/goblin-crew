@@ -302,10 +302,11 @@
       "show": [
         { "anim": ["jjuk", "common.stretch"] },
         { "anim": ["jjuk", "pull_back"] },
-        { "fx": ["rattle", "bag"], "with": true },
+        { "anim": ["bag", "squish"], "with": { "frame": 1 } },
+        { "fx": ["rattle", "bag"] },
         { "say": ["jjuk", ["park_fountain.bag_poke", "park_fountain.bag_poke_again"]] }
       ],
-      "note": "T3(#802 K1 A, 결정 2026-12-13 bundle1-fix-pick): 뻗은 집게가 봉지를 물었다가(pull_back 첫 칸) 봉지가 부르르 떨며 빠져나가고 장대만 빈손으로 접힌다. ノビー는 서 있다 = 안 된 건 봉지 쪽. 엉덩방아(bump_bottom)는 뺐다. 집게가 봉지에 겹치게 bag 변형 standX.stretch(등받이·바닥 같은 줄)"
+      "note": "T3(#802 K1 B, 결정 2026-12-13 bundle1-fix-pick, PR #1556 Luna 판정: A의 물기 칸은 바닥 봉지 위로 지나가 안 읽힘): 집게가 봉지 왼쪽 아래에 닿는 pull_back 1번 칸(with frame 1)에 바닥 봉지가 눌려 납작·오른쪽 볼록(bag.squish 새 칸 1) → 튕겨 돌아옴 → rattle. 등받이는 집게가 못 닿아 squish 기본 갈래 = N1 그대로, rattle만(톡 → 떪). ノビー는 서 있다 = 안 된 건 봉지 쪽. 엉덩방아(bump_bottom)는 뺐다. 집게가 봉지에 겹치게 bag 변형 standX.stretch(등받이·바닥 같은 줄)"
     },
     {
       "id": "bag_puff_ground",

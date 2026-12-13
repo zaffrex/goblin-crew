@@ -15,7 +15,7 @@
 import { C, Image, EMPTY } from '../lib/pixel.mjs';
 import { stamp, outlined, line, fill, bay, hash } from '../lib/texture.mjs';
 import { statue } from './park_fountain.statue.mjs';
-import { bagOnBench, bagOnFloor, bagFalling, bagBurst, crumbs, crumbsOnFloor, crumbsSpill, crumbsHandful } from './park_fountain.bag.mjs';
+import { bagOnBench, bagOnFloor, bagFalling, bagSquishFloor, bagBurst, crumbs, crumbsOnFloor, crumbsSpill, crumbsHandful } from './park_fountain.bag.mjs';
 import { topCrumbsOnDome } from './park_fountain.wind.mjs';
 import { ANCHOR_ORIGIN } from '../scene-build.mjs';
 
@@ -1153,6 +1153,15 @@ OBJECTS.crumbs_top = { ids: [], draw: null, states: [{ when: { flags: { 'jacket.
 
 // 1번 `bag_puff`·T4 `bag_shake`: 등받이 N1(이미 보임) → N2 떨어지는 중 → N3 바닥. 칸 사이 12px(설계 G3 21px 안). 끝 칸이 `bag.down` 멈춘 모습과 같아 hold 없음.
 ANIMS['bag.fall'] = { ms: [100, 100], frames: [bagFalling, bagOnFloor] };
+// T3 `bag_poke` B(#802 K1 B, PR #1556 Luna 판정): 화면 JSON `["bag", "squish"]` + `with: { frame: 1 }`로 집게가 봉지 왼쪽 아래에 닿는
+// `pull_back` 1번 칸(접어 당김, 450ms)에 붙인다. 바닥: 눌림 300ms → N3 100ms(튕겨 돌아옴). 끝 칸 = `bag.down` 멈춘 모습이라 hold 없음.
+// `rattle`은 `pull_back` 0번 칸 신호(cue [0])로 먼저 뜬다. 50ms 사진에서 눌림은 f015~f017(집게 닿는 첫 세 장)에 보였다.
+// 등받이(기본): 집게가 약 4px 못 닿아 N1 그대로 한 칸(그림 변화 0, rattle만 = "톡 → 떪"). 규칙이 등받이·바닥 하나라 갈래로 가른다(형식 4-1절).
+ANIMS['bag.squish'] = {
+  ms: [50],
+  frames: [bagOnBench],
+  variants: [{ when: { flags: { 'bag.down': true } }, ms: [300, 100], frames: [bagSquishFloor, bagOnFloor] }],
+};
 // 2번 ★ `bag_pop`: N4 터짐 → (50ms) N6 쏟아짐 → N6 부스러기 더미. 같은 규칙이 `bag.burst`로 봉지를 없애지만
 // 재생 중인 물건 anim이 `absent`보다 먼저다(결정 3652cc6f). 끝 칸은 `crumbs` 바닥 모습과 같은 자리·같은 칸이라 넘어갈 때 안 튄다.
 // hold: `crumbs`는 이 행동에 자기 anim이 없어 보이는 플래그가 첫 캐릭터 연출(`common.stomp`) 끝에야 바뀐다. 칸 신호로 뜬 이 anim은
