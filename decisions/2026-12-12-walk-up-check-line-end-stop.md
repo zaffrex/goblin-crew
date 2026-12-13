@@ -2,7 +2,7 @@
 schema: 1
 id: bad598b5-ee26-44f3-bd91-f84aaa351c2d
 title: 바닥 걷기 도착점 규칙은 그대로 두고, 놓은 뒤 걸어오기 검사의 96px 셈에서 줄 끝 멈춤(출발 쪽, 동료·놓인 물건에 4px 이하로 붙어 섬)은 뺀다
-status: accepted
+status: superseded
 accepted_via: pr-merge
 decided_at: 2026-12-12
 owner: "@zaffrex"
