@@ -23,4 +23,11 @@ echo "$out" | grep -q 'fake:y' || { echo "FAIL trailing out: $out"; exit 1; }
 # unsupported extra arg -> exit 2
 rc=0; echo z | PICK_SOCK="$d/s" REAL_CLAUDE="$d/fake" "$here/claude-wrapper.sh" -p --model haiku --tools "" --output-format text >/dev/null 2>&1 || rc=$?
 [ "$rc" = 2 ] || { echo "FAIL extra arg rc=$rc"; exit 1; }
+# child failure -> client exit 1 (not swallowed by exit(0))
+printf '#!/usr/bin/env bash\ncat >/dev/null; exit 3\n' > "$d/bad"; chmod +x "$d/bad"
+node "$here/daemon.mjs" "$d/s2" "$d/bad" & dp2=$!
+trap 'kill $dp $dp2 2>/dev/null; rm -rf "$d"' EXIT
+for i in 1 2 3 4 5 6 7 8 9 10; do [ -S "$d/s2" ] && break; sleep 0.2; done
+rc=0; echo w | PICK_SOCK="$d/s2" REAL_CLAUDE="$d/bad" "$here/claude-wrapper.sh" -p --model haiku --tools "" --system-prompt S >/dev/null 2>&1 || rc=$?
+[ "$rc" = 1 ] || { echo "FAIL child fail rc=$rc"; exit 1; }
 echo "PASS"

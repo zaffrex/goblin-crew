@@ -5,9 +5,13 @@ let prompt = ""; process.stdin.setEncoding("utf8");
 process.stdin.on("data", (d) => (prompt += d));
 process.stdin.on("end", () => {
   const c = net.createConnection(sock);
+  const chunks = [];
   c.on("error", () => process.exit(1));
-  c.on("data", (d) => process.stdout.write(d));
-  c.on("end", () => process.exit(0));
-  c.on("data", (d) => { if (d.includes('{"error":"')) process.exitCode = 1; });
+  c.on("data", (d) => chunks.push(d));
+  c.on("end", () => {
+    const out = Buffer.concat(chunks).toString("utf8");
+    process.stdout.write(out);
+    process.exit(/^\s*\{"error":"/.test(out) ? 1 : 0);
+  });
   c.end(JSON.stringify({ system, prompt }));
 });
