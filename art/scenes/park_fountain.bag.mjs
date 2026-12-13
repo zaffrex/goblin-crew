@@ -50,9 +50,16 @@ export const BAG_FALL_AT = [389, 176];
 /** N4 터짐 상자(16×9). 가운데 x 394 = N3 가운데. 아래 끝 201 = N3과 같다. */
 export const BAG_BURST_AT = [386, 193];
 export const BAG_BURST = { w: 16, h: 9 };
-/** N6 부스러기 더미 상자(외곽선 포함 11×6). 바닥에서는 N3 자리 가운데 아래(아래 끝 201). 장대 끝 carry·테두리·T8도 같은 칸. */
+/** N6 부스러기 더미 상자(외곽선 포함 11×6). 장대 끝 carry·테두리·T8도 같은 칸. */
 export const CRUMBS = { w: 11, h: 6 };
-export const CRUMBS_FLOOR_AT = [389, 196];
+/**
+ * 바닥 더미: N3 가운데 x 그대로, 경계선 아래 맨 흙으로 9px 앞(위 끝 205, 아래 끝 210). 2026-12-13 고침(#802 K2 ②, 결정 기록
+ * docs/decisions/2026-12-13-park-fountain-v2-bundle1-fix-pick.md). 옛 자리 (389,196)은 풀 끝(197)·경계 어두운 줄(198, wood)에 걸쳐
+ * 외곽선이 경계 줄과 섞이고, 뒤가 벤치 다리·쓰레기통·풀꽃이라 "주울 물건"으로 안 읽혔다(Mia 묶음 1 두 회차 ノビー × 부스러기 0번).
+ */
+export const CRUMBS_FLOOR_AT = [389, 205];
+/** `bag.pop` 가운데 50ms 칸 자리: 터진 종이(N4, 아래 끝 201)에서 바닥 더미(205)로 가는 사이. "터져서 앞으로 쏟아짐". */
+export const CRUMBS_SPILL_AT = [389, 200];
 /**
  * `パン！`(`pan_text@bag`) 고정 점 계획값: N3 위 끝 가운데. 고정 점은 상자를 안 봐서(결정 2de40f9d) 봉지가 같은 규칙에서 사라져도 뜬다.
  * 설계 6절 계획값 (394, 187)에서 1px 내려 N3 그림 위 끝(188)에 맞춘다. ズッシー 머리와 닿는지는 JSON PR 실측으로 본다(설계 3절).
@@ -120,19 +127,24 @@ export function bagBurst(img) {
 }
 
 /**
- * N6 부스러기 더미(종이 조각 섞임): 빵 부스러기 yelL·yel(속살) + wood(껍질) 점 무더기, 양쪽에 tan 종이 조각.
+ * N6 부스러기 더미(종이 조각 섞임): 빵 부스러기 yelL·yel(속살) + wood(껍질) 점 무더기, 양쪽에 tan·cotton 종이 조각.
  * 몸 9×4 + 외곽선 = 11×6. 장대 끝 carry(≤20×20)·든 물건 배지에도 이 칸 그대로.
+ * 2026-12-13 고침(#802 K2 ①): 종이 조각·아랫줄의 woodL·wood를 tan·cotton으로. 흙길 바탕이 woodL(c48a52)·흙 점이 wood라
+ * 몸 26px 중 10px(38%)이 흙과 같은 색이었다. 이제 wood는 노란 속살 사이 껍질 점 4px(15%)뿐이고 흙에 닿지 않는다.
+ * 명도(Y): tan 195·cotton 222 vs 흙 woodL 149 = 차 46·73(ADR-0007 3-4의 30 위). 광원 왼쪽 위라 종이 왼쪽 위 모서리가 cotton.
  */
 export const CRUMBS_ROWS = [
   '...Yd....',
-  '.tyYyYd..',
-  'tlYdyyYyt',
-  'llyyddyll',
+  '.cyYyYd..',
+  'ctYdyyYyc',
+  'ttyydyytt',
 ];
 export function crumbs(img, x, y) {
   img.blit(body(CRUMBS_ROWS, BURST_LEGEND, CRUMBS.w, CRUMBS.h), x, y);
 }
 export function crumbsOnFloor(img) { crumbs(img, ...CRUMBS_FLOOR_AT); }
+/** `bag.pop` 가운데 쏟아지는 칸(같은 N6을 y 200에 찍음, 손그림 0). */
+export function crumbsSpill(img) { crumbs(img, ...CRUMBS_SPILL_AT); }
 
 /**
  * T5 머리 위 한 줌: N6 더미에서 떼어 낸 작은 덩이(종이 조각 없음). 몸 5×2 + 외곽선 = 7×4.
