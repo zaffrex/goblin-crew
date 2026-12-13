@@ -15,7 +15,7 @@
 import { C, Image, EMPTY } from '../lib/pixel.mjs';
 import { stamp, outlined, line, fill, bay, hash } from '../lib/texture.mjs';
 import { statue } from './park_fountain.statue.mjs';
-import { bagOnBench, bagOnFloor, bagFalling, bagBurst, crumbs, crumbsOnFloor, crumbsHandful } from './park_fountain.bag.mjs';
+import { bagOnBench, bagOnFloor, bagFalling, bagBurst, crumbs, crumbsOnFloor, crumbsSpill, crumbsHandful } from './park_fountain.bag.mjs';
 import { topCrumbsOnDome } from './park_fountain.wind.mjs';
 import { ANCHOR_ORIGIN } from '../scene-build.mjs';
 
@@ -1153,11 +1153,14 @@ OBJECTS.crumbs_top = { ids: [], draw: null, states: [{ when: { flags: { 'jacket.
 
 // 1번 `bag_puff`·T4 `bag_shake`: 등받이 N1(이미 보임) → N2 떨어지는 중 → N3 바닥. 칸 사이 12px(설계 G3 21px 안). 끝 칸이 `bag.down` 멈춘 모습과 같아 hold 없음.
 ANIMS['bag.fall'] = { ms: [100, 100], frames: [bagFalling, bagOnFloor] };
-// 2번 ★ `bag_pop`: N4 터짐 → N6 부스러기 더미. 합 400ms(24틱, 설계 6절 N4 "400ms 이하"). 같은 규칙이 `bag.burst`로 봉지를 없애지만
+// 2번 ★ `bag_pop`: N4 터짐 → (50ms) N6 쏟아짐 → N6 부스러기 더미. 같은 규칙이 `bag.burst`로 봉지를 없애지만
 // 재생 중인 물건 anim이 `absent`보다 먼저다(결정 3652cc6f). 끝 칸은 `crumbs` 바닥 모습과 같은 자리·같은 칸이라 넘어갈 때 안 튄다.
 // hold: `crumbs`는 이 행동에 자기 anim이 없어 보이는 플래그가 첫 캐릭터 연출(`common.stomp`) 끝에야 바뀐다. 칸 신호로 뜬 이 anim은
 // 그보다 약 200ms 먼저 끝나서, 붙들지 않으면 그 사이 부스러기가 0개로 깜빡였다(#1499 Luna 50ms 사진 f011~f013). 겹치는 동안은 같은 칸·같은 자리라 그림 변화 0.
-ANIMS['bag.pop'] = { ms: [200, 200], frames: [bagBurst, crumbsOnFloor], hold: true };
+// 2026-12-13 고침(#802 K2 ②): 바닥 더미를 경계선 아래 맨 흙(389,205)으로 9px 앞으로 옮기면서, 터진 종이(아래 끝 201)와 더미 사이에
+// 같은 N6을 y 200에 찍은 50ms 칸을 끼운다(재킷 fallHigh 방식, 손그림 0). 칸 사이 4·5px라 "터져서 앞으로 쏟아짐"으로 읽힌다.
+// 합 400 → 450ms(24 → 27틱, 설계 6절 N4 "400ms 이하"는 이 고침으로 +50ms. PM 결정 기록 "bag_pop +3틱, 한도 90 안").
+ANIMS['bag.pop'] = { ms: [200, 50, 200], frames: [bagBurst, crumbsSpill, crumbsOnFloor], hold: true };
 
 // T6 `crumbs_drop_rim`: 장대 끝(재킷까지 모자란 최대 높이)에서 부스러기가 굴러떨어져 테두리에 툭. N6을 네 높이에 찍는다(재킷 fallHigh·fallLow 방식, 새 칸 0, Luna #1499).
 // 떨어질수록 빨라지게 12·17·21·21px(G3 21px/칸 안), 칸마다 50ms(ADR-0007 5절), 테두리 칸 100ms, 합 300ms(18틱). 끝 칸 = crumbs_rim 멈춘 모습.
@@ -1193,15 +1196,16 @@ ANIMS['crumbs_rim.rise'] = {
 
 // T8 `crumbs_puff_ground`(プピ 삑 × 바닥 부스러기): 세로 바람 기둥 칸 1에 겹쳐 시작해 바닥 더미가 꼭대기 높이까지 곧게 솟았다가
 // 받칠 데가 없어 그대로 제자리에 떨어진다(설계 #1437 5절 T8 "바람은 꼭대기 높이까지, 위에 받칠 데가 없으면 떨어진다"). 새로 그린 칸 0.
-// 솟기: 바닥 (389,196)에서 21px씩 일곱 높이(G3 21px/칸 안, 칸마다 50ms). 맨 위 y 49는 6번 꼭대기 N6(y 48)과 같은 높이라 "같은 높이까지"가 맞는다.
+// 솟기: 바닥 (389,205)에서 19~20px씩 여덟 높이(G3 21px/칸 안, 칸마다 50ms). 맨 위 y 49는 6번 꼭대기 N6(y 48)과 같은 높이라 "같은 높이까지"가 맞는다.
+// (2026-12-13 #802 K2 ②: 바닥이 196 → 205로 9px 내려가 일곱 높이 21px로는 첫 칸이 30px 튀어서 한 높이를 더했다. R1 +1, 손그림 0.)
 // 맨 위 칸은 150ms 머문다(까마득히 떠 있는 박자). 떨어지기는 같은 일곱 자리를 거꾸로 다시 써서 R1 칸이 +0이다(시트는 같은 그림·같은 자리를 한 칸으로 합침).
 // 위에서 100ms → 50ms씩이라 처음엔 느리게 떨어지다 빨라진다. 끝 칸 = `crumbs` 바닥 멈춘 모습(기본 칸)이라 끝날 때 안 튄다.
 // 대상 물건(`crumbs`)의 자기 anim이라 재생 동안 바닥 멈춘 모습은 안 그린다(4-2절 (a)). 내려놓은 자리면 `placedShifts`가 칸을 다 같이 옮긴다.
-// 합 솟기 50×6 + 150, 떨어지기 100 + 50×5, 바닥 100 = 900ms(54틱). 정답 길 밖 반응이라 H5 셈 밖.
-export const CRUMBS_TOSS_AT = [[389, 175], [389, 154], [389, 133], [389, 112], [389, 91], [389, 70], [389, 49]];
+// 합 솟기 50×7 + 150, 떨어지기 100 + 50×6, 바닥 100 = 1000ms(60틱). 정답 길 밖 반응이라 H5 셈 밖.
+export const CRUMBS_TOSS_AT = [[389, 186], [389, 166], [389, 147], [389, 127], [389, 108], [389, 88], [389, 69], [389, 49]];
 const tossUp = CRUMBS_TOSS_AT.map(([x, y]) => (img) => crumbs(img, x, y));
 ANIMS['crumbs.toss'] = {
-  ms: [50, 50, 50, 50, 50, 50, 150, 100, 50, 50, 50, 50, 50, 100],
+  ms: [50, 50, 50, 50, 50, 50, 50, 150, 100, 50, 50, 50, 50, 50, 50, 100],
   frames: [...tossUp, ...tossUp.slice(0, -1).reverse(), crumbsOnFloor],
 };
 
@@ -1209,16 +1213,17 @@ ANIMS['crumbs.toss'] = {
 // 머리 위 anim(형식 16절, 결정 1184dab2): 칸은 ANCHOR_ORIGIN = 얼굴 상자 위 가운데, 오른쪽을 본 모습 기준으로 그린다. 왼쪽을 보면 엔진이 뒤집는다.
 // ズッシー는 부스러기를 보고 쿵하니 더미는 늘 "앞쪽(+x) 아래"다. 그래서 앞 아래에서 솟아 머리 위를 넘어 정수리에 떨어지는 길을 머리 기준으로 그린다.
 // 실측(#1499 Luna 사진, 봉지 쿵 뒤 그 자리에서 쿵): 발 (360, 242), 더미 (389~399, 196~201) = 머리 기준 앞 약 +30, 아래 약 +16.
+// 2026-12-13(#802 K2 ②): 더미가 (389~399, 205~210)으로 9px 내려가 첫 칸을 +9 내리고 둘째·셋째 칸을 21px 안으로 다시 잡았다(끝 칸 그대로).
 // 발 y가 걷기 띠 안에서 자유라 더미에서 정확히 출발하지는 못한다(형식 16절 "문에서 머리까지 날아가는 길은 anchor로 못 그린다"). 첫 칸을 더미 쪽 앞 아래에 두어 "튀어 올랐다"로 읽게 한다.
 // 칸은 설계 표(N7 점 무늬)가 아니라 **바닥 더미 N6 그대로**(yel 속살 + 외곽선)다. N7(woodL·wood)을 찍어 보니 ズッシー 검은 머리카락 위에서 1배로 거의 안 보였고,
 // 날아가는 갈색 점이 노란 더미에서 나온 것으로 안 읽혔다(#1499 Luna 사진). 설계 고침 1의 "즈시 머리 tan과 명도 차 46"은 머리를 tan으로 본 셈이라 틀렸다.
 // 2026-12-13 고침(#1499 Luna rim-stomp 사진): N6 통째(11×6)를 얹었더니 바닥·테두리 더미가 그대로 남아 "같은 더미가 하나 더"로 읽혔다.
 // 칸을 N6에서 떼어 낸 한 줌 `crumbsHandful`(7×4, yel 속살 + 외곽선)로 바꾼다. 길은 N6 때의 가운데·아래 끝을 그대로 두려고 (+2, +2) 옮겼다. 칸 수는 같다(R1 +0).
-// 끝 칸은 아래 2줄이 머리카락 윗선에 묻히고 위 2줄이 머리 실루엣 위로 솟아, 머리에 얹힌 한 줌으로 읽힌다. 칸 사이 이동은 21px 안(설계 G3): 20·16·18px.
+// 끝 칸은 아래 2줄이 머리카락 윗선에 묻히고 위 2줄이 머리 실루엣 위로 솟아, 머리에 얹힌 한 줌으로 읽힌다. 칸 사이 이동은 21px 안(설계 G3): 19·20·17px.
 // 남는 시간: hold라 비둘기 일제히 쳐다봄·대사가 끝나 대기열이 빌 때까지 머리에 남고(빨래방 양말 `dryer_3.sock_head`와 같음), 그 뒤 사라진다 = 털어 냄.
 // 털어 내는 칸은 따로 안 그린다(R1이 설계 셈 약 65를 넘었다). 사진에서 "그냥 사라짐"이 거슬리면 머리 → 앞 아래 2칸을 L0로 더한다.
 const [HX, HY] = ANCHOR_ORIGIN;
-export const CRUMBS_HEAD_PATH = [[26, 12], [18, -6], [6, -16], [-4, -1]];
+export const CRUMBS_HEAD_PATH = [[26, 21], [20, 3], [8, -13], [-4, -1]];
 OBJECTS.crumbs_head = { ids: [], draw: null };
 ANIMS['crumbs.head'] = {
   object: 'crumbs_head',
