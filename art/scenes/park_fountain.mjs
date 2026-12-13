@@ -232,7 +232,8 @@ function keeperHouse(bg) {
   stamp(bg, 28, 143, ['..g.g.', '.gGgg.', 'gGgGgg', '.gggG.', 'rrrrrr', '.rRrr.', '.rrrr.'], { g: C.grn, G: C.grnL, r: C.redL, R: C.pinkL });
   // 아래 벽: 물뿌리개 + 양동이·대걸레
   // (호스 걸이는 지웠다: 초록 고리 + 쇠 꼭지가 "물 잠그는 곳"으로 읽히는데 반응이 없어서 불공정한 미끼였다. #601 모바일 1회)
-  stamp(bg, 84, 184, ['......t..', '..tttt.t.', '.tTTttt.t', 'tTTtttttt', 'tTttttt.t', '.ttttt..t', '.ttttt...', '.dddd....'], { t: C.tealM, T: C.tealL, d: C.teal });
+  // 아연 회색(양동이·대걸레와 같은 lint·cotton·lav): 예전 청록은 판벽 tan 앞에서 채도가 튀어 "누를 물건"으로 읽혔다(#1521 묶음 2-1 헛걸음).
+  stamp(bg, 84, 184, ['......t..', '..tttt.t.', '.tTTttt.t', 'tTTtttttt', 'tTttttt.t', '.ttttt..t', '.ttttt...', '.dddd....'], { t: C.lint, T: C.cotton, d: C.lav });
   // 대걸레(벽에 기대 비스듬히) + 양동이
   // (오른쪽 창턱 아래 x 92~110 흙길 가장자리는 자명종이 떨어지는 자리(objects `fallen` 96,189)라 비워 둔다)
   line(bg, 28, 160, 23, 190, C.wood); line(bg, 29, 160, 24, 190, C.woodD);

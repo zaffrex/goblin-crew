@@ -15,7 +15,7 @@
 import { C, Image, EMPTY } from '../lib/pixel.mjs';
 import { stamp, outlined, line, fill, bay, hash } from '../lib/texture.mjs';
 import { statue } from './park_fountain.statue.mjs';
-import { bagOnBench, bagOnFloor, bagFalling, bagSquishFloor, bagBurst, crumbs, crumbsOnFloor, crumbsSpill, crumbsHandful } from './park_fountain.bag.mjs';
+import { bagOnBench, bagOnFloor, bagFalling, bagSquishFloor, bagBurst, crumbs, crumbsOnFloor, crumbsSpill, crumbsHandful, CRUMBS } from './park_fountain.bag.mjs';
 import { topCrumbsOnDome } from './park_fountain.wind.mjs';
 import { ANCHOR_ORIGIN } from '../scene-build.mjs';
 
@@ -917,6 +917,9 @@ ANIMS['fountain.water_burst'] = { effect: 'water', mode: 'burst', ms: 1200 };
 const PIGEON_LEGEND = { l: C.lint, L: C.cotton, k: C.plum, d: C.lav, t: C.tealM, p: C.redL };
 // 나는 칸은 윤곽을 dusk로 한 단 진하게: 테두리 흰 돌·연못 물빛 앞을 지나갈 때 lav 윤곽은 몸(lint)과 함께 묻혔다(로컬 2배 캡처).
 const PIGEON_FLY_LEGEND = { ...PIGEON_LEGEND, d: C.dusk };
+// 흰 돌(분수 테두리 앞면 cotton Y222·갓돌 white) 앞을 지나는 칸만: 몸 lint(Y177)는 돌 그늘 줄과 같은 색이라 새가 돌에 묻혔다
+// (#1521 묶음 2-1, T7 `pigeons_lunge` 날개 든 칸의 셋째 새). 몸 한 단 내림 lav(Y131, cotton과 91), 빛 lint, 외곽선 dusk, 눈 plum 그대로.
+const PIGEON_STONE_LEGEND = { ...PIGEON_FLY_LEGEND, l: C.lav, L: C.lint };
 // 왼쪽을 보는 모양. 오른쪽을 보는 새는 행을 뒤집는다(폭이 다른 칸은 머리 자리가 같게 x를 맞춘다).
 const PIGEON_REST = ['.dd......', 'dlkd.....', '.dtl.....', '.dtlllld.', '.dlLllldd', '..dllll..', '...p..p..'];
 // 놀람(땅에서 2px 펄쩍): 날개 반쯤 들고 다리 벌림. 날기 전·내려앉은 직후 칸.
@@ -929,10 +932,10 @@ const PIGEON_SHAPES = { rest: PIGEON_REST, startle: PIGEON_STARTLE, up: PIGEON_U
 export const PIGEONS_AT = [[196, 206, false, -1], [240, 212, true, 1], [258, 204, false, 0]];
 
 /** 한 마리. `shape`는 왼쪽 보기 기준 행, `right`면 뒤집어 머리 자리(오른쪽 끝)를 쉬는 모양과 맞춘다. 땅에 있으면 발밑 그림자. */
-function pigeon(im, x, y, right, shape, grounded) {
+function pigeon(im, x, y, right, shape, grounded, legend) {
   const rows = right ? shape.map((r) => [...r].reverse().join('')) : shape;
   const x0 = right ? x + PIGEON_REST[0].length - shape[0].length : x;
-  stamp(im, x0, y, rows, grounded ? PIGEON_LEGEND : PIGEON_FLY_LEGEND);
+  stamp(im, x0, y, rows, legend ?? (grounded ? PIGEON_LEGEND : PIGEON_FLY_LEGEND));
   if (grounded) for (let i = 2; i < 7; i++) im.set(x + i, y + 7 + (grounded === 'hop' ? 2 : 0), C.wood);
 }
 /** 셋을 한 칸에. `pose(i)` → [모양 이름, 위로 뜬 px, 옆으로 간 칸 수, 오른쪽 보기 뒤집기]. */
@@ -962,8 +965,8 @@ export const PIGEONS_TOP_AT = [[197, 37, true], [208, 33, false], [219, 32, fals
 /** 비둘기 셋을 한 칸에, 새마다 [모양, x, y, 오른쪽 보기, 땅 그림자] 를 받는다(`flock`은 쉬는 자리 기준 상대 이동이라 셋째 새 x가 고정이었다). */
 const flockAt = (pose) => (im) => {
   for (let i = 0; i < PIGEONS_AT.length; i++) {
-    const [shape, x, y, right, grounded] = pose(i);
-    pigeon(im, x, y, right, PIGEON_SHAPES[shape], grounded);
+    const [shape, x, y, right, grounded, legend] = pose(i);
+    pigeon(im, x, y, right, PIGEON_SHAPES[shape], grounded, legend);
   }
 };
 const lerp = (a, b, t) => Math.round(a + (b - a) * t);
@@ -1051,7 +1054,8 @@ ANIMS['floor.pigeons_splash_down'] = {
 const LUNGE = [[[201, 204, 'hop'], [206, 198]], [[245, 210, 'hop'], [250, 202]], [[258, 196, false], [256, 181]]];
 Object.assign(pigeonsPic, {
   lungeA: flockAt((i) => ['startle', ...LUNGE[i][0].slice(0, 2), true, LUNGE[i][0][2]]),
-  lungeB: flockAt((i) => ['up', ...LUNGE[i][1], true, false]),
+  // 셋째 새(장대 밑, 그림 256..266, 181..187)는 테두리 앞면 돌 앞이라 돌 색 칸(PIGEON_STONE_LEGEND). 첫째·둘째는 흙 앞이라 그대로.
+  lungeB: flockAt((i) => ['up', ...LUNGE[i][1], true, false, i === 2 ? PIGEON_STONE_LEGEND : undefined]),
 });
 // 장대가 뻗은 동안(`common.stretch` 1번 칸부터, 화면 JSON `with: { frame: 1 }`) 퍼덕퍼덕 두 번 → 날개 든 칸을 붙든다(hold).
 // 650ms = stretch 1·2번 칸 합이라 장대가 다 뻗은 채 끝나고, 이어지는 `pull_back` 0번 칸(집게 다묾) 동안 새는 장대 끝에 매달린 채다.
@@ -1147,7 +1151,17 @@ OBJECTS.bag = { draw: bagOnBench, states: [{ when: { flags: { 'bag.down': true }
 OBJECTS.crumbs = { draw: crumbsOnFloor, carry: crumbsOnFloor };
 // 테두리 부스러기: 같은 N6 칸을 분수 테두리 위(아래 끝 179 = 테두리 위 끝 180 바로 위, 가운데 x 204)에 찍는다.
 export const CRUMBS_RIM_AT = [199, 174];
-OBJECTS.crumbs_rim = { draw: (img) => crumbs(img, ...CRUMBS_RIM_AT) };
+// 갓돌 위 닿음 그늘(#1521 묶음 2-2 「池に落ちた」): 빵 뒤가 물이고 갓돌이 2px뿐이라 "물가에 뜸"으로 읽혔다.
+// 빵 바로 밑 갓돌 두 줄(y 180 lav·181 lint, 갓돌 white Y248과 117·71)에 그늘을 오른쪽으로 1px 밀어 깔아(광원 왼쪽 위) "돌 위에 얹힘"을 보인다.
+// 외곽선 밖 효과 픽셀, 새 칸 0. 처음 lint 두 줄은 1배에서 갓돌 아래 그늘 줄(y 182 lint)과 붙어 안 읽혀서 맞닿는 줄만 한 단 내렸다.
+// 테두리 멈춘 모습·`crumbs_rim.drop` 끝 칸·`crumbs_rim.land`가 같은 함수라 넘어갈 때 안 튄다.
+export function crumbsOnRim(img) {
+  const [x, y] = CRUMBS_RIM_AT;
+  for (let i = 2; i < CRUMBS.w; i++) img.set(x + i, y + CRUMBS.h, C.lav);
+  for (let i = 3; i < CRUMBS.w - 1; i++) img.set(x + i, y + CRUMBS.h + 1, C.lint);
+  crumbs(img, x, y);
+}
+OBJECTS.crumbs_rim = { draw: crumbsOnRim };
 // 꼭대기 부스러기 N7: 핫스팟 없는 장식 물건(결정 0d74c83f). 6번 뒤(`jacket.on_hand`)부터 돌우산 왼쪽 경사에 남는다.
 OBJECTS.crumbs_top = { ids: [], draw: null, states: [{ when: { flags: { 'jacket.on_hand': true } }, draw: topCrumbsOnDome }] };
 
@@ -1178,7 +1192,7 @@ ANIMS['bag.pop'] = { ms: [200, 50, 200], frames: [bagBurst, crumbsSpill, crumbsO
 export const CRUMBS_DROP_AT = [[202, 103], [201, 115], [200, 132], [199, 153]];
 ANIMS['crumbs_rim.drop'] = {
   ms: [50, 50, 50, 50, 100],
-  frames: [...CRUMBS_DROP_AT.map(([x, y]) => (img) => crumbs(img, x, y)), (img) => crumbs(img, ...CRUMBS_RIM_AT)],
+  frames: [...CRUMBS_DROP_AT.map(([x, y]) => (img) => crumbs(img, x, y)), crumbsOnRim],
   hold: true,
 };
 
@@ -1187,7 +1201,7 @@ ANIMS['crumbs_rim.drop'] = {
 // 옛 플래그로 바닥 더미가 벤치 밑에 다시 그려졌다(Luna #1531 f005·f006). 화면 JSON이 `with: { frame: 1 }`로 1번 칸부터 띄운다.
 // 끝 칸(2번)에 띄우면 1번 칸(carry가 발치 높이)에서 장대 끝 빵이 바닥까지 내려갔다가 테두리로 약 56px 튀었다(Luna #1532 f015).
 // 자기 anim이라 그 틱에 테두리 빵이 보이고(4-2절 (a)), 붙든 동안 손 부스러기는 `lendHand`가 뺀다(T6 `drop`과 같은 꼴). 끝 칸은 hold가 덮는다.
-ANIMS['crumbs_rim.land'] = { ms: [50], frames: [(img) => crumbs(img, ...CRUMBS_RIM_AT)], hold: true };
+ANIMS['crumbs_rim.land'] = { ms: [50], frames: [crumbsOnRim], hold: true };
 
 // 6번 `crumbs_puff_top`: 세로 바람 기둥(`wind_column`) 칸 1에 겹쳐 시작해 테두리 부스러기가 기둥을 타고 꼭대기로 솟는다(새 칸 0).
 // N6을 여섯 높이에 찍고(21px씩, 설계 G3 21px/칸 안, 칸마다 50ms = ADR-0007 5절), 마지막 9px는 꼭대기 N7로 내려앉는다. 합 350ms(21틱).
