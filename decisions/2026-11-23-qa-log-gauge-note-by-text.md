@@ -2,7 +2,7 @@
 schema: 1
 id: f06ba58d-f14b-4665-9c32-61bd046f1ea5
 title: "QA 글 기록기는 #label 자리를 첫 게이지 감소 안내 글자일 때만 적고, 게임 번들은 안 바꾼다"
-status: accepted
+status: superseded
 accepted_via: pr-merge
 decided_at: 2026-11-23
 owner: "@zaffrex"
