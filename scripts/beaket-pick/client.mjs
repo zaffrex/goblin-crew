@@ -1,4 +1,4 @@
-/* global process */
+/* global process, Buffer */
 import net from "node:net";
 const [sock, system] = process.argv.slice(2);
 let prompt = ""; process.stdin.setEncoding("utf8");
