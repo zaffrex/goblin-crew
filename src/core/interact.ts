@@ -65,9 +65,10 @@ export interface DrawnBody {
 
 /**
  * 라벨에 쓰는 동사 이름. `climb` = 서는 자리로 `move`, `walk` = 바닥, `release` = 매달린 채 바닥,
- * `put` = 든 물건 내려놓기(ADR-1031 4절, 행동은 `item`). null = 이름만(캐릭터).
+ * `put` = 든 물건 내려놓기(ADR-1031 4절, 행동은 `item`). `switch` = 화면 속 동료 몸(누르면 교대, `ui.switch` = `{name}に交代`, #1561 B).
+ * null = 이름만(HUD 얼굴·매달린 내 몸).
  */
-export type LabelVerb = 'climb' | 'walk' | 'release' | 'put' | Exclude<Verb, 'move'> | null;
+export type LabelVerb = 'climb' | 'walk' | 'release' | 'put' | 'switch' | Exclude<Verb, 'move'> | null;
 
 /** 라벨(설계 7절). 문구로 바꾸는 건 labelText(). */
 export interface Label {
@@ -383,7 +384,8 @@ export function resolveTap(ctx: TapContext, ui: UiState, p: Point, slop: number)
       // 매달린 내 몸(설계 2절 hold 예외): 아무 일 없음.
       return { kind: 'none', label: { verb: null, target: id } };
     }
-    return { kind: 'switch', char: id, label: { verb: null, target: id } };
+    // 화면 속 동료 몸: 누르면 교대라는 걸 누르기 전에 보인다(#1561 B). HUD 얼굴은 이름만 그대로다(호버는 HUD 칸 설명이 따로 뜬다).
+    return { kind: 'switch', char: id, label: { verb: 'switch', target: id } };
   }
   return targetIntent(ctx, me, { kind: hit.kind, ref: hit.ref }, p);
 }
@@ -424,6 +426,11 @@ export function labelText(label: Label, screenId: string, t: (id: string) => str
   const name = (id: string): string =>
     id in characterNames ? t(`char.${id}.name`) : t(`${screenId}.name.${nameOf(id)}`);
   if (label.verb === null) return label.target === null ? '' : name(label.target);
+  // 동료 몸(#1561 B): 교대 알림과 같은 글 `ui.switch`. 글이 없으면 이름만(전과 같음).
+  if (label.verb === 'switch') {
+    const sw = t('ui.switch');
+    return sw === 'ui.switch' || label.target === null ? (label.target === null ? '' : name(label.target)) : sw.replace('{name}', name(label.target));
+  }
   // 든 채로 걷기(`walk` + `held`)는 `ui.verb.walk_held`. 글이 없으면 그냥 `あるく`(t가 ID를 돌려준 경우).
   if (label.verb === 'walk' && label.held && label.item !== undefined) {
     const heldWalk = t('ui.verb.walk_held');
