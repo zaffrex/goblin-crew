@@ -2,6 +2,11 @@
 # PATH shim named `claude`. Pick calls (-p --model haiku --tools "" [--system-prompt S]) go to the
 # daemon socket; everything else execs the real claude. Env: PICK_SOCK, REAL_CLAUDE (default: first other `claude` on PATH).
 set -u
+# 진단(#1511): 래퍼가 불렸는지, 인자 모양이 맞는지 소켓 로그에 한 줄 남긴다. 앞 6개 인자만, 20자 넘는 값(프롬프트 등)은 <long>으로 가린다.
+if [ -n "${PICK_SOCK:-}" ]; then
+  shape=""; for a in "${@:1:6}"; do [ "${#a}" -gt 20 ] && a="<long>"; shape="$shape $a"; done
+  printf '%s wrapper_call argc=%s args=%s\n' "$(date -u +%FT%TZ)" "$#" "$shape" >> "$PICK_SOCK.log" 2>/dev/null || true
+fi
 if [ "${1:-}" = "-p" ] && [ "${2:-}" = "--model" ] && [ "${3:-}" = "haiku" ] && [ "${4:-}" = "--tools" ] \
    && [ -S "${PICK_SOCK:-}" ]; then
   sys=""
