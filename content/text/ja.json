@@ -361,8 +361,8 @@
   "rooftop_scarf.name.pipe_open": "しずくの出るパイプ",
   "rooftop_scarf.name.mat": "すのこ",
   "rooftop_scarf.name.mat_towel": "すのこのタオル",
-  "rooftop_scarf.intro": "目標：屋上で\u200bスカーフを取り戻す",
+  "rooftop_scarf.intro": "目標：屋上から\u200bスカーフを取り戻す",
   "rooftop_scarf.card.goal": "お客さんのスカーフを取り戻そう！",
-  "rooftop_scarf.card.why": "お客さんのスカーフが、風で屋上へ",
+  "rooftop_scarf.card.why": "スカーフはアンテナの先。今日お渡しなのに",
   "rooftop_scarf.clear_card": "スカーフを取り戻した！"
 }
