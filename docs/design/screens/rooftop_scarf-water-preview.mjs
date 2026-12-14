@@ -21,10 +21,10 @@ import process from 'node:process';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { C, PALETTE, EMPTY, Image, indexedPng, animatedPng } from '../../../art/lib/pixel.mjs';
-import { W, H, bgDraw } from '../../../art/scenes/rooftop_scarf.mjs';
+import { W, H, TANK, bgDraw } from '../../../art/scenes/rooftop_scarf.mjs';
 import {
   PIPE_X, PIPE_END, BASIN_TOP, BASIN_LANDED, BALL, S4_BALL_AT, FLOAT_DX,
-  pipeStuck, pipeOpen, pipePop, basinEmpty, basinFull,
+  pipeStuck, pipeOpen, pipePop, basinEmpty, basinFull, BASIN_TOP_SHADOW,
 } from '../../../art/scenes/rooftop_scarf.water.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -64,8 +64,12 @@ const check = (ok, msg) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${msg}`); if (
   const badPop = [...colors(pop)].filter((v) => !pipeOk.has(v) && !water.has(v));
   check(bad.length === 0 && badPop.length === 0, `관·공 색 ink·lav·lint·dusk·yel·yelL, S4 물 teal·aqua·white (밖 ${bad.length + badPop.length}색)`);
   const basinOk = new Set([C.ink, C.lint, C.white, C.lav, C.teal, C.tealM, C.tealD, C.tealL, C.aqua, C.yel, C.yelL]);
-  const badB = [eTop, eLand, full, fullBall, fullBob].flatMap((im) => [...colors(im)].filter((v) => !basinOk.has(v)));
-  check(badB.length === 0, `대야 색 ink·lint·white·lav·teal 4단·aqua(+뜬 공 yel·yelL) (밖 ${badB.length}색)`);
+  const badB = [eTop, eLand, full, fullBall, fullBob].flatMap((im) => [...colors(im)].filter((v) => !basinOk.has(v) && !(im === eTop && v === C.dusk)));
+  check(badB.length === 0, `대야 색 ink·lint·white·lav·teal 4단·aqua(+뜬 공 yel·yelL, 탱크 위 접촉 그늘 dusk) (밖 ${badB.length}색)`);
+  // 탱크 위 대야 접촉 그늘(#1584 이름 맞히기 4번): 탱크 윗면 안(x ≥ 탱크 왼끝)에만, 대야 바닥 오른쪽, 외곽선 밖.
+  const [sx, sy, sw] = BASIN_TOP_SHADOW;
+  const shadowPx = [...Array(sw).keys()].filter((i) => eTop.get(sx + i, sy) === C.dusk).length;
+  check(shadowPx >= 4 && sx >= TANK[0] && sy === TANK[1] + 1, `탱크 위 대야 접촉 그늘 dusk ${shadowPx}px ≥ 4, 탱크 윗면 빛 줄(y ${TANK[1] + 1}) 위 x ${sx}~${sx + sw - 1}`);
 }
 {
   const [x, y] = BASIN_LANDED;

@@ -124,6 +124,12 @@ check(dY(C.tealL, towelBack) >= 30, `마른 수건 tealL(Y${Y[C.tealL]}) vs 뒤 
   const below = mainColor(bg, x0 + 8, 180, w - 16, 14);
   check(dY(body, above) >= 30, `물탱크 몸 #${body}(Y${Y[body]}) vs 위 하늘 #${above}(Y${Y[above]}) 차 ${dY(body, above)} ≥ 30`);
   check(dY(body, below) >= 30, `물탱크 몸 #${body}(Y${Y[body]}) vs 밑 벽 #${below}(Y${Y[below]}) 차 ${dY(body, below)} ≥ 30`);
+  // 윗변 줄 하나하나가 하늘과 30 이상(#1584 이름 맞히기 4번: 윗줄 white·cotton이 하늘에 녹아 대야가 떠 보였다)
+  const rim = mainColor(bg, x0 + 1, y0, w - 8, 1);
+  check(dY(rim, above) >= 30, `물탱크 윗변 줄 #${rim}(Y${Y[rim]}) vs 위 하늘 #${above}(Y${Y[above]}) 차 ${dY(rim, above)} ≥ 30`);
+  const left = mainColor(bg, x0, y0 + 2, 1, h - 2);
+  const leftBack = mainColor(bg, x0 - 6, y0 + 2, 4, h - 2);
+  check(dY(left, leftBack) >= 30, `물탱크 왼쪽 끝 줄 #${left}(Y${Y[left]}) vs 왼쪽 뒤 #${leftBack}(Y${Y[leftBack]}) 차 ${dY(left, leftBack)} ≥ 30`);
   const pipeBack = mainColor(bg, PIPE_X - 2, 172, 5, PIPE_END - 172);
   check(dY(C.lav, pipeBack) >= 30, `관 lav(Y${Y[C.lav]}) vs 관 뒤 #${pipeBack}(Y${Y[pipeBack]}) 차 ${dY(C.lav, pipeBack)} ≥ 30`);
   const basinBack = mainColor(bg, ...BASIN);

@@ -20,6 +20,9 @@ node -e 'const n=require("net");const c=n.createConnection(process.argv[1]);let 
 # trailing --system-prompt with no value must not crash (set -u)
 out=$(echo y | PICK_SOCK="$d/s" REAL_CLAUDE="$d/fake" "$here/claude-wrapper.sh" -p --model haiku --tools "" --system-prompt) || { echo "FAIL trailing"; exit 1; }
 echo "$out" | grep -q 'fake:y' || { echo "FAIL trailing out: $out"; exit 1; }
+# 플러그인 실제 인자 모양(#1511): 플래그가 섞여도 고르기로 인식해야 한다
+out=$(echo p | PICK_SOCK="$d/s" REAL_CLAUDE="$d/fake" "$here/claude-wrapper.sh" -p --model haiku --output-format json --tools "" --setting-sources "" --strict-mcp-config --no-session-persistence --effort low --system-prompt SYS)
+echo "$out" | grep -q 'fake:p' || { echo "FAIL plugin shape: $out"; exit 1; }
 # unsupported extra arg -> exit 2
 rc=0; echo z | PICK_SOCK="$d/s" REAL_CLAUDE="$d/fake" "$here/claude-wrapper.sh" -p --model haiku --tools "" --output-format text >/dev/null 2>&1 || rc=$?
 [ "$rc" = 2 ] || { echo "FAIL extra arg rc=$rc"; exit 1; }
