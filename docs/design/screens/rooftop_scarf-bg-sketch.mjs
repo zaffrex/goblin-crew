@@ -53,6 +53,7 @@ const PIPE_X = 234; // 관 세로 줄 가운데 x(관 폭 5: 232~236). 탱크 �
 const PIPE_END = 206; // 관 끝(공이 끼어 있음) 아래 y
 const BASIN = [223, 126, 22, 10]; // E 대야: 물탱크 위 왼쪽 가장자리에 똑바로 선 채 걸침(엎지 않음, 리뷰 2번). 걸친 폭 9/22
 const BASIN_LANDED = [223, 214, 22, 10]; // 떨어진 뒤 자리(관 끝 바로 밑 바닥)
+const BALL = C.yel; // 관에 낀 공 몸 색(밝은 면 yelL)
 const TOWEL = [148, 180, 18, 16]; // B 마른 수건(건조대 왼쪽에 늘어짐, 빨래방 N1 모양을 대충)
 const START = { jjuk: [348, 244], mukjik: [392, 244], ppik: [436, 244] }; // 시작: 오른쪽 계단실 앞, 왼쪽을 봄
 
@@ -103,7 +104,10 @@ notes.push([ANTENNA_X - 10, 80, '1']);
 // ⑥ 낮은 빨래 건조대(배경, 스카프 자리 2): 기둥 둘 + 위 봉. 바닥 뒤쪽에 선다.
 for (const x of [RACK.x0, RACK.x1]) { R(bg, x, RACK.bar, 2, RACK.foot - RACK.bar, C.lav); bg.set(x - 1, RACK.foot - 1, C.lav); bg.set(x + 2, RACK.foot - 1, C.lav); }
 R(bg, RACK.x0 - 2, RACK.bar, RACK.x1 - RACK.x0 + 6, 2, C.dusk); R(bg, RACK.x0 - 2, RACK.bar, RACK.x1 - RACK.x0 + 6, 1, C.lav);
-for (const x of [RACK.x0 + 34, RACK.x0 + 40]) R(bg, x, RACK.bar - 3, 1, 3, C.lav); // 빨래집게 둘(빈)
+// 빨래집게 둘: 수건 위에만 둔다(T10 "수건은 집게가 잡고 있다"). 스카프 걸린 점 옆에 빈 집게를 두면
+// T10을 본 사람이 "저 집게로 스카프를 집자"로 가는데 그런 물건은 없다(#1589 Luna 재리뷰). 수건을 집어 가면 이 둘만 빈 채 남는다.
+const PINS = [151, 161];
+for (const x of PINS) R(bg, x, RACK.bar - 3, 1, 3, C.lav);
 notes.push([RACK.x0 - 8, RACK.bar - 10, '2']);
 
 // ⑦ 옥상 바닥: 콘크리트 lint(Y178). 세 사람 주색과 모두 30 이상(검사).
@@ -130,11 +134,12 @@ obj((t) => {
   const [vx, vy] = SPOT.vent;
   R(t, vx - 3, vy + 2, 4, y0 - vy - 2, C.lav); R(t, vx - 3, vy + 2, 1, y0 - vy - 2, C.lint);
   R(t, vx - 6, vy, 10, 3, C.dusk); R(t, vx - 6, vy, 10, 1, C.lav);
-  // 관: 탱크 왼쪽 옆구리(y 166)에 바로 붙어 아래로(가로 토막은 이음매 4px만). 끝에 공(빨강, S4 전 모습)이 끼어 있다.
+  // 관: 탱크 왼쪽 옆구리(y 166)에 바로 붙어 아래로(가로 토막은 이음매 4px만). 끝에 공(노랑, S4 전 모습)이 끼어 있다.
   R(t, PIPE_X - 2, 166, x0 - PIPE_X + 2, 5, C.lav); R(t, PIPE_X - 2, 166, x0 - PIPE_X + 2, 1, C.lint);
   R(t, PIPE_X - 2, 166, 5, PIPE_END - 166, C.lav); R(t, PIPE_X - 2, 166, 1, PIPE_END - 166, C.lint);
   // 끼인 공 6×5: 관 입구 밖으로 반쯤 삐져나옴(#1593 Kai 3번, 1배에서 "막혔다"가 보이게). 테를 나중에 그려 공 윗줄을 문다.
-  stamp(t, PIPE_X - 3, PIPE_END - 1, ['.rrrr.', 'rLLrrr', 'rLrrrr', 'rrrrrr', '.rrrr.'], { r: C.red, L: C.redL });
+  // 공 색은 빨강이 아니다: 빨강은 손님 스카프 하나만(B' 셋업). R2 뒤 공이 대야에 떠도 ★ 사진에서 빨강 두 점이 눈을 나누지 않게(#1589 Luna 재리뷰 Q9).
+  stamp(t, PIPE_X - 3, PIPE_END - 1, ['.rrrr.', 'rLLrrr', 'rLrrrr', 'rrrrrr', '.rrrr.'], { r: BALL, L: C.yelL });
   R(t, PIPE_X - 3, PIPE_END - 2, 7, 2, C.dusk); // 관 끝 테
 });
 notes.push([TANK[0] + 30, TANK[1] + 20, 'D']);
@@ -248,6 +253,12 @@ check(BASIN_LANDED[1] >= PIPE_END + 4 && BASIN_LANDED[1] >= 200, `떨어진 대�
   const basinHitL = Math.min(BASIN_LANDED[0], Math.floor(BASIN_LANDED[0] + BASIN_LANDED[2] / 2 - 12));
   check(BASIN_LANDED[0] - palletR >= 4 && basinHitL - palletR >= 4, `깔판 상자 ~${palletR - 1}와 떨어진 대야 상자 ${BASIN_LANDED[0]}~ x 간격 ${BASIN_LANDED[0] - palletR}(24×24로 키우면 ${basinHitL - palletR}) ≥ 4`);
 }
+for (const x of PINS) {
+  check(TOWEL[0] <= x && x < TOWEL[0] + TOWEL[2], `빨래집게 x ${x}가 수건 x ${TOWEL[0]}~${TOWEL[0] + TOWEL[2] - 1} 위(T10)`);
+  check(SPOT.rack[0] - x >= 20, `빨래집게 x ${x}와 건조대 스카프 걸린 점 x ${SPOT.rack[0]} 거리 ${SPOT.rack[0] - x} ≥ 20(빈 집게가 스카프 옆에 안 남음)`);
+}
+check(BALL !== C.red && BALL !== C.redL && BALL !== C.redD, '관에 낀 공은 빨강 계열이 아님(빨강은 스카프 하나)');
+check(dY(BALL, C.lav) >= 30, `공 #${BALL}(Y${Y[BALL]}) vs 관 lav(Y${Y[C.lav]}) 차 ${dY(BALL, C.lav)} ≥ 30`);
 const rackScarfMid = SPOT.rack[0] + 11;
 check(PALLET[0] <= rackScarfMid && rackScarfMid <= PALLET[0] + PALLET[2], `깔판 x ${PALLET[0]}~${PALLET[0] + PALLET[2]}가 건조대 스카프 가운데 x ${rackScarfMid}를 덮음`);
 {
