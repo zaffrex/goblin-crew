@@ -246,6 +246,10 @@ jobs:
           if-no-files-found: ignore
           retention-days: 30
 
+      - name: Show pick proxy failure reasons
+        if: always() && vars.BEAKET_ENABLED == 'true' && inputs.role != 'qa'
+        run: cat "$RUNNER_TEMP/pick.sock.log" 2>/dev/null || true
+
       - name: Report failure to Slack
         if: failure()
         env:

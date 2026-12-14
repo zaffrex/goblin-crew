@@ -54,8 +54,10 @@ const server = net.createServer({ allowHalfOpen: true }, (c) => {
     c.on("close", () => p.kill("SIGKILL"));
     let done = false;
     const finish = (payload) => { if (done) return; done = true; active--; clearTimeout(t); c.end(payload); };
-    p.on("close", (code) => finish(code === 0 ? out : JSON.stringify({ error: "claude_exit_" + code })));
-    p.on("error", () => finish(JSON.stringify({ error: "spawn_failed" })));
+    // 실패 사유를 `<sock>.log`에 한 줄 남긴다(#1511). 에이전트 stdout 앞 200자만, 토큰은 출력에 없다.
+    const note = (why) => { try { fs.appendFileSync(sock + ".log", new Date().toISOString() + " " + why + " " + out.slice(0, 200).replace(/\s+/g, " ") + "\n"); } catch {} };
+    p.on("close", (code) => { if (code !== 0) note("claude_exit_" + code); finish(code === 0 ? out : JSON.stringify({ error: "claude_exit_" + code })); });
+    p.on("error", () => { note("spawn_failed"); finish(JSON.stringify({ error: "spawn_failed" })); });
     p.stdin.end(req.prompt);
   });
 });
