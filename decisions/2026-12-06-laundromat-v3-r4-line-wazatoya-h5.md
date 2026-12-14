@@ -2,7 +2,7 @@
 schema: 1
 id: 1630320c-069b-4c82-9e6e-0c64f99753fe
 title: 빨래방 v3 R4 벽에 선 옷걸이는 농담으로 받되, ノビー 둘째 줄은 H5 실측(97틱)으로 `わざとや` 4자로 줄이고 ピシッ은 남긴다
-status: accepted
+status: superseded
 accepted_via: pr-merge
 decided_at: 2026-12-06
 owner: "@zaffrex"
