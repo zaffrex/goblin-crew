@@ -27,7 +27,7 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { C, PALETTE, EMPTY, Image, indexedPng } from '../../../art/lib/pixel.mjs';
 import { fill, stamp, outlined } from '../../../art/lib/texture.mjs';
-import { W, H, SPOT, TANK, START, bgDraw } from '../../../art/scenes/rooftop_scarf.mjs';
+import { W, H, SPOT, TANK, START, FLOOR_TOP, BLEACH_GAP, bgDraw } from '../../../art/scenes/rooftop_scarf.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(HERE, '../../..');
@@ -139,6 +139,11 @@ const busy = (x0, y0, w, h) => {
   check(b < 0.05, `안테나 왼쪽 바닥(x 16~45, y 200~252) 바닥 세 색 밖 ${(b * 100).toFixed(1)}% < 5%`);
   const s = busy(320, 214, 140, 40);
   check(s < 0.05, `시작 자리 바닥(x 320~459, y 214~253) 바닥 세 색 밖 ${(s * 100).toFixed(1)}% < 5%`);
+  // 물 퍼즐 자리(깔판·대야·물탱크 밑) 바닥에 흰 바랜 점 0: 물 자국으로 읽히지 않게(Kai #1597 리뷰)
+  const [gx0, gx1] = BLEACH_GAP;
+  let white = 0;
+  for (let y = FLOOR_TOP + 3; y < 258; y++) for (let x = gx0; x <= gx1; x++) if (bg.get(x, y) === C.cotton) white++;
+  check(white === 0, `물 퍼즐 자리 바닥(x ${gx0}~${gx1}, y ${FLOOR_TOP + 3}~257) 흰 바랜 점(cotton) ${white}개 = 0`);
 }
 
 // ───────────── 출력 ─────────────
