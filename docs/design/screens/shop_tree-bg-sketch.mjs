@@ -42,6 +42,8 @@ import { C, PALETTE, EMPTY, Image, indexedPng } from '../../../art/lib/pixel.mjs
 import { hash, bay, fill, ellipse, line, stamp, outlined } from '../../../art/lib/texture.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
+// 배경 미리보기(shop_tree-bg-preview.mjs)가 물건 층만 가져다 쓸 때는 검사 출력·파일 쓰기·종료를 안 한다.
+const RUN_AS_SCRIPT = process.argv[1] === fileURLToPath(import.meta.url);
 const ROOT = join(HERE, '../../..');
 const W = 480, H = 270;
 const FLOOR_TOP = 196; // 인도 시작(걷기 영역 위 끝 200보다 4px 위)
@@ -303,7 +305,7 @@ scene.blit(bg, 0, 0); scene.blit(decor, 0, 0); scene.blit(fg, 0, 0); scene.blit(
 const things = new Image(W, H); things.blit(decor, 0, 0); things.blit(fg, 0, 0); things.blit(decorFront, 0, 0);
 
 const problems = [];
-const check = (ok, msg) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${msg}`); if (!ok) problems.push(msg); };
+const check = (ok, msg) => { if (RUN_AS_SCRIPT) console.log(`${ok ? 'ok  ' : 'FAIL'} ${msg}`); if (!ok) problems.push(msg); };
 const mainColor = (img, x0, y0, w, h) => {
   const n = new Map();
   for (let y = y0; y < y0 + h; y++) for (let x = x0; x < x0 + w; x++) { const c = img.get(x, y); if (c !== EMPTY) n.set(c, (n.get(c) ?? 0) + 1); }
@@ -338,7 +340,7 @@ check(dY(C.pinkL, awnTop) >= 30, `차양 윗면 #${awnTop}(Y${Y[awnTop]}) vs 차
   const pull = d(EXIT, landedHandle) - d(EXIT, HANDLE);
   check(pull >= 30, `물통 떨어지면 줄 길이 ${d(EXIT, HANDLE).toFixed(1)} → ${d(EXIT, landedHandle).toFixed(1)}, +${pull.toFixed(1)}px ≥ 30 (당겨서 돈다)`);
   const lowExit = [TREE_X, POT.y0 - 3];
-  console.log(`     참고: 밑동(${lowExit})에서 나가면 ${d(lowExit, HANDLE).toFixed(1)} → ${d(lowExit, landedHandle).toFixed(1)} (${(d(lowExit, landedHandle) - d(lowExit, HANDLE)).toFixed(1)}px, 느슨해짐)`);
+  if (RUN_AS_SCRIPT) console.log(`     참고: 밑동(${lowExit})에서 나가면 ${d(lowExit, HANDLE).toFixed(1)} → ${d(lowExit, landedHandle).toFixed(1)} (${(d(lowExit, landedHandle) - d(lowExit, HANDLE)).toFixed(1)}px, 느슨해짐)`);
 }
 {
   const startMid = BUCKET.x0 + BUCKET.w / 2, landMid = BUCKET_LANDED[0] + BUCKET_LANDED[2] / 2;
@@ -434,6 +436,7 @@ function grayPng(img, S) {
   ]);
 }
 check(!scene.c.includes(EMPTY), '빈 칸 없음');
+if (RUN_AS_SCRIPT) {
 writeFileSync(join(HERE, 'shop_tree-bg-sketch-1x.png'), indexedPng(scene, 1));
 writeFileSync(join(HERE, 'shop_tree-bg-sketch-2x.png'), indexedPng(scene, 2));
 writeFileSync(join(HERE, 'shop_tree-bg-sketch-notes-2x.png'), indexedPng(noted, 2));
@@ -443,3 +446,7 @@ writeFileSync(join(HERE, 'shop_tree-name-test-gray-2x.png'), grayPng(test, 2));
 console.log(`배경 1배 크기(인덱스 PNG): ${indexedPng(bg, 1).length} bytes`);
 console.log('자리:', JSON.stringify({ EXIT, HANDLE, STUB_END, SLOT, BUCKET_LANDED, SOCK_AWNING, FREE, AWN_EDGE: AWN.x0, START }));
 if (problems.length) { console.error(`${problems.length}개 검사 실패`); process.exit(1); }
+}
+
+// 배경 미리보기가 쓰는 시안 물건 층과 자리(물건 시트가 생기면 미리보기는 시트를 쓴다)
+export { decor, fg, decorFront, people, peopleBox, sockLayer, treeLayer, MB, SLOT, BUCKET, BUCKET_Y, BUCKET_LANDED, SOCK_AWNING, TREE_X, BASE, FREE, START, WALK, EXIT, HANDLE };
