@@ -3,8 +3,9 @@
 // 읽는 사람(이 판 설계 리뷰를 안 한 역할)은 번호마다 "뭐로 보이나" 한 낱말만 적는다. 설계 이름과 다르게 읽힌 칸은
 // 그림 시작 전에 다시 칠할지 Luna·Kai가 정한다.
 //
-// 그림: 배경(art/scenes/rooftop_scarf.mjs) + 그려 둔 칸(스카프 S1, 관 막힘, 빈 대야) + 아직 시트가 없는 물건(마른 수건·깔판)은
+// 그림: 배경(art/scenes/rooftop_scarf.mjs) + 그려 둔 칸(스카프 S1, 관 막힘, 빈 대야, 봉에 걸친 마른 수건) + 아직 시트가 없는 깔판은
 // 배경 미리보기(rooftop_scarf-bg-preview.mjs)와 같은 임시 모양 + 세 사람(배포 시트 첫 칸, 왼쪽을 봄).
+// 다시 칠함(#1584 판정, Ben 첫 답 뒤): 2번 수건(상자로 읽힘) · 4번 대야(떠 보임 → 탱크 윗변 테 + 접촉 그늘) · 5번 관(옆 장대 → 엘보).
 // 번호는 왼쪽 → 오른쪽 순서다(정답 순서와 무관하게 하려고). 번호표는 물건 그림을 안 덮는 자리에 둔다(검사).
 //
 // 실행: node docs/design/screens/rooftop_scarf-name-test.mjs
@@ -26,6 +27,7 @@ import { fill, outlined } from '../../../art/lib/texture.mjs';
 import { W, H, SPOT, START, bgDraw } from '../../../art/scenes/rooftop_scarf.mjs';
 import { SCARF_S1, scarfAt } from '../../../art/scenes/rooftop_scarf.scarf.mjs';
 import { BASIN_TOP, pipeStuck, basinEmpty } from '../../../art/scenes/rooftop_scarf.water.mjs';
+import { rackTowel } from '../../../art/scenes/rooftop_scarf.towel.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(HERE, '../../..');
@@ -36,13 +38,9 @@ const scene = new Image(W, H);
 bgDraw(scene);
 
 const things = new Image(W, H); // 물건만(번호표 겹침 검사용)
-const TOWEL = [148, 180, 18, 16]; // 임시 모양(bg-preview와 같음), 시트 PR에서 바뀐다
 const PALLET = [162, 212, 50, 14];
-{
-  const t = new Image(W, H);
-  fill(t, ...TOWEL, (x, y) => (y < TOWEL[1] + 2 ? C.tealM : (x - TOWEL[0]) % 6 === 5 ? C.tealM : y > TOWEL[1] + TOWEL[3] - 3 ? C.tealM : C.tealL));
-  things.blit(outlined(t), 0, 0);
-}
+// 수건: 첫 사진(e7c2ea4)은 임시 네모(세로 줄)라 "상자"로 읽혔다. 다시 칠한 판은 봉에 반 접혀 걸친 멈춘 모습(rooftop_scarf.towel.mjs).
+things.blit(rackTowel(W, H), 0, 0);
 {
   const t = new Image(W, H);
   const [x0, y0, w, h] = PALLET;
