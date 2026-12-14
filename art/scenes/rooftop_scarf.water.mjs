@@ -1,0 +1,166 @@
+// 스테이지 4 `rooftop_scarf` 물 고리 물건: 관(+공)·대야 멈춘 모습과 새 칸 S4·S5 (#1584, 설계 docs/design/screens/rooftop_scarf.md 6-1절).
+//
+// 새 칸 둘(설계 6-1 상한 7 안):
+//   S4 = 공 빠짐 + 첫 물줄기 한 칸. R2(대야가 밑에 있을 때 プピ가 관을 울림)와 T7(대야가 아직 탱크 위)이 같이 쓴다.
+//        관 끝에서 물이 쏴 나오며 공을 밀어낸 순간이다. 공은 관 끝 아래로 4px 빠져 있고, 그 사이를 물줄기가 메운다(물이 공을 민다 = 원인이 그림).
+//   S5 = 물 찬 대야. R2 결과, R4 대상, `basin_drop_fill`. 빈 대야와 몸은 같고 **입구 색만** 다르다: 빈 대야는 어두운 구멍(tealD), 찬 대야는 밝은 물(aqua).
+//        1배·흑백에서도 "비었다 → 찼다"가 명도 180 차로 갈린다.
+// 0칸(새로 그리지 않음): 관 막힘·열림, 빈 대야는 멈춘 모습(장면 몫, 칸에 안 셈). 대야에 뜬 공(`ball.in_basin`, 결정 525029e6)은 S5 위에 공을 합성하고,
+//   둥둥은 그 공을 1px 올린 같은 그림이다. 공이 떨어지는 길은 공 그림을 길 위에 찍는다. 관 끝 똑똑은 `prop: 'wet'`(엔진).
+//
+// 자리 숫자는 구도 시안(docs/design/screens/rooftop_scarf-bg-sketch.mjs)과 같다. 화면 JSON이 생기면 그쪽이 진실이다.
+// 색: 관은 쇠 회색(lav 몸 + lint 왼쪽 빛, 관 끝 테 dusk), 공은 노랑(빨강은 스카프 하나만, #1589 Q9), 대야는 teal 플라스틱(왼쪽 tealM 빛, 오른쪽 tealD 그늘).
+// 만질 수 있는 물건이라 바깥 1px ink 외곽선(ADR-0007 3-1)은 outlined()가 두른다. 물줄기·물방울은 연출이라 외곽선이 없다.
+//
+// 아직 빌드(art/build.mjs)에 넣지 않는다: 화면 JSON과 물건 시트가 같이 들어가는 PR에서 붙인다(배포 번들 밖).
+// 미리보기·검사: node docs/design/screens/rooftop_scarf-water-preview.mjs
+
+import { C, EMPTY, Image } from '../lib/pixel.mjs';
+import { stamp, outlined } from '../lib/texture.mjs';
+import { TANK } from './rooftop_scarf.mjs';
+
+/** 관 세로 줄 가운데 x(관 폭 5: x 232~236). 탱크 왼쪽 옆구리에 바로 붙는다. */
+export const PIPE_X = 234;
+/** 관 끝 테 아래 y(테는 y 204~205). 막힌 공은 그 바로 밑으로 반쯤 삐져나와 있다. */
+export const PIPE_END = 206;
+/** 관이 탱크에서 나오는 y(가로 이음 5줄). */
+const PIPE_TOP = 166;
+/** 대야 상자 [x, y, w, h](외곽선 뺀 그림). 탱크 위 왼쪽 가장자리에 똑바로 걸침(걸친 폭 9/22, 시안 E). */
+export const BASIN_TOP = [223, 126, 22, 10];
+/** 떨어진 뒤 자리: 관 끝 바로 밑 바닥. 대야 가운데 x 234 = 관 x(곧게 떨어짐). */
+export const BASIN_LANDED = [223, 214, 22, 10];
+
+// ───────────── 공 ─────────────
+/** 관에 낀 공 6×5(외곽선 뺀). 노랑 몸 + 왼쪽 위 yelL 빛. */
+const BALL_ROWS = ['.rrrr.', 'rLLrrr', 'rLrrrr', 'rrrrrr', '.rrrr.'];
+const BALL_KEY = { r: C.yel, L: C.yelL };
+export const BALL = { w: 6, h: 5 };
+function ballRaw(img, x, y, rows = BALL_ROWS) {
+  stamp(img, x, y, rows, BALL_KEY);
+}
+
+// ───────────── 관 ─────────────
+/** 관 몸(외곽선 전): 탱크 옆구리 가로 이음 + 세로 관 + 끝 테. */
+function pipeRaw(img) {
+  const x0 = TANK[0];
+  img.rect(PIPE_X - 2, PIPE_TOP, x0 - PIPE_X + 2, 5, C.lav); // 가로 이음(탱크 와셔까지)
+  img.rect(PIPE_X - 2, PIPE_TOP, x0 - PIPE_X + 2, 1, C.lint);
+  img.rect(PIPE_X - 2, PIPE_TOP, 5, PIPE_END - PIPE_TOP, C.lav); // 세로 관
+  img.rect(PIPE_X - 2, PIPE_TOP, 1, PIPE_END - PIPE_TOP, C.lint); // 왼쪽 빛
+  img.rect(PIPE_X + 2, PIPE_TOP + 5, 1, PIPE_END - PIPE_TOP - 5, C.dusk); // 오른쪽 그늘
+}
+function pipeRim(img) {
+  img.rect(PIPE_X - 3, PIPE_END - 2, 7, 2, C.dusk); // 관 끝 테(공 윗줄을 문다)
+  img.set(PIPE_X - 3, PIPE_END - 2, C.lav); // 테 왼쪽 위 빛 1px
+}
+
+/** 관 막힘(멈춘 모습, 0칸): 공이 관 끝 밖으로 반쯤 삐져나옴. 테를 공 뒤에 그려 공 윗줄을 문다. 화면 크기 그림. */
+export function pipeStuck(w, h) {
+  const t = new Image(w, h);
+  pipeRaw(t);
+  ballRaw(t, PIPE_X - 3, PIPE_END - 1);
+  pipeRim(t);
+  return outlined(t);
+}
+
+/** 관 열림(멈춘 모습, 0칸): 공 없음. 관 끝 똑똑은 이 모습 줄의 `prop: 'wet'`(엔진)이 얹는다. */
+export function pipeOpen(w, h) {
+  const t = new Image(w, h);
+  pipeRaw(t);
+  pipeRim(t);
+  return outlined(t);
+}
+
+/** S4가 공을 관 끝에서 몇 px 아래에 두나. 3이면 관 끝 테와 공 사이 물줄기가 2px라 1배에서 안 보여서 4. */
+export const S4_DROP = 4;
+
+/**
+ * S4 (새 칸): 공 빠짐 + 첫 물줄기. 화면 크기 그림.
+ * 관·공은 외곽선, 물은 외곽선 없이 그 위에 얹는다(테 밑 외곽선 한 줄을 물이 뚫고 나옴 = 관에서 나오는 물).
+ * 물줄기: 가운데 aqua 1px(빛) + 양옆 teal(몸). 뒤 바닥 lint(Y178)와 aqua 55·teal 92 차. tealL(Y188)은 바닥과 10 차라 안 쓴다.
+ * 머리: 공 윗면에 닿는 줄은 5px로 퍼진다(물이 공을 민다). 관 끝 양옆으로 튀는 물방울 넷(aqua·white)은 "쏴" 박자.
+ */
+export function pipePop(w, h) {
+  const t = new Image(w, h);
+  pipeRaw(t);
+  pipeRim(t);
+  const by = PIPE_END - 1 + S4_DROP; // 공 윗줄 y
+  ballRaw(t, PIPE_X - 3, by);
+  const out = outlined(t);
+  for (let y = PIPE_END; y < by; y++) {
+    const head = y === by - 1;
+    for (let dx = head ? -2 : -1; dx <= (head ? 2 : 1); dx++) out.set(PIPE_X + dx, y, dx === 0 ? C.aqua : C.teal);
+  }
+  for (const [x, y, c] of [[PIPE_X - 5, PIPE_END, C.aqua], [PIPE_X - 6, PIPE_END + 2, C.white], [PIPE_X + 5, PIPE_END + 1, C.aqua], [PIPE_X + 6, PIPE_END - 1, C.white]]) out.set(x, y, c);
+  return out;
+}
+/** S4 공 상자(외곽선 뺀) 왼쪽 위. 공이 떨어지는 길은 여기서부터 공 그림을 찍는다. */
+export const S4_BALL_AT = [PIPE_X - 3, PIPE_END - 1 + S4_DROP];
+
+// ───────────── 대야 ─────────────
+// 옆에서 조금 위로 본 대야: 위 4줄이 입구(뒤 테 → 안 → 앞 테), 아래 6줄이 아래로 좁아지는 몸.
+// 입구 안(O)만 빈/찬으로 갈린다. 몸·테 그림은 같아서 "같은 대야가 찼다"로 읽힌다.
+//   O 빔: tealD(Y53, 안쪽 그늘 = 구멍) / 참: aqua(Y233) 물 + 앞쪽 tealL 한 줄(물 깊이) + white 반짝 2px
+const BASIN_ROWS = [
+  '..bbbbbbbbbbbbbbbbbb..', // 뒤 테
+  '.bOOOOOOOOOOOOOOOOOOb.', // 입구 안
+  'bOOOOOOOOOOOOOOOOOOOOb',
+  'flllllllllllllllllllld', // 앞 테(왼쪽 white 빛, 오른쪽 그늘)
+  'MMTTTTTTTTTTTTTTTTTTDD', // 몸
+  '.MTTTTTTTTTTTTTTTTTTD.',
+  '.MTTTTTTTTTTTTTTTTTTD.',
+  '..MTTTTTTTTTTTTTTTDD..',
+  '..MTTTTTTTTTTTTTTTD...',
+  '...MMTTTTTTTTTTTTD....',
+];
+const BASIN_BASE = { b: C.lint, l: C.lint, f: C.white, d: C.lav, M: C.tealM, T: C.teal, D: C.tealD };
+
+/** 대야 몸(외곽선 전). full이면 입구를 물로 칠한다. */
+function basinRaw(img, [x, y], full) {
+  const O = full ? C.aqua : C.tealD;
+  stamp(img, x, y, BASIN_ROWS, { ...BASIN_BASE, O });
+  if (!full) return;
+  img.rect(x + 2, y + 2, 18, 1, C.tealL); // 앞쪽 물 깊이 한 줄
+  img.set(x + 4, y + 1, C.white); img.set(x + 5, y + 1, C.white); // 반짝(왼쪽 위 해)
+}
+
+/** 빈 대야(멈춘 모습, 0칸). at = BASIN_TOP 또는 BASIN_LANDED의 [x, y]. 화면 크기 그림. */
+export function basinEmpty(w, h, at) {
+  const t = new Image(w, h);
+  basinRaw(t, at, false);
+  return outlined(t);
+}
+
+/** 대야에 뜬 공 x(대야 왼쪽 기준). 가운데(dx 8)를 비켜 오른쪽: 가운데면 물 위 코처럼 읽힌다. */
+export const FLOAT_DX = 12;
+/** 뜬 공: 위 4줄만 물 위(아래 1줄은 물속). 둥둥 위 칸(bob 1)은 5줄 다 물 위로 올라온다. 물에 닿는 줄은 같다. */
+const floatRows = (bob) => BALL_ROWS.slice(0, 4 + bob);
+
+/**
+ * S5 (새 칸): 물 찬 대야. ball이면 R2 길(`ball.in_basin`)의 떠 있는 공을 합성한다(0칸), bob 1은 둥둥 위 칸(0칸).
+ * 공은 외곽선 안에 같이 들어가고(대야 테 위로 솟은 곳은 바깥 외곽선이 두름), 물에 닿는 줄 양옆은 white 잔물결 1px씩:
+ * 공 yel(Y208)과 물 aqua(Y233)는 25 차라 붙으면 녹는다. white(Y249)는 공과 41 차.
+ */
+export function basinFull(w, h, at, { ball = false, bob = 0 } = {}) {
+  const t = new Image(w, h);
+  basinRaw(t, at, true);
+  if (ball) {
+    const rows = floatRows(bob);
+    const bx = at[0] + FLOAT_DX - 3, by = at[1] - 2 - bob; // 공 아래 줄(물에 닿는 줄)이 입구 안 첫 줄 y+1
+    const out0 = outlined(t);
+    // 대야 외곽선을 두른 뒤 공(자기 외곽선 포함)을 얹는다. 공 외곽선은 빈 곳·대야 외곽선 자리에만 그린다.
+    const outB = new Image(w, h);
+    ballRaw(outB, bx, by, rows);
+    const ballOut = outlined(outB);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const c = ballOut.get(x, y);
+      if (c === EMPTY) continue;
+      if (c === C.ink && out0.get(x, y) !== EMPTY && out0.get(x, y) !== C.ink) continue; // 공 외곽선은 대야 그림 위로는 안 그린다(물·테를 안 먹음)
+      out0.set(x, y, c);
+    }
+    const wy = by + rows.length - 1; // 물에 닿는 줄(at y + 1, bob과 상관없이 같다)
+    for (let x = bx - 1; x <= bx + 6; x++) if (rows[rows.length - 1][x - bx] !== 'r' && rows[rows.length - 1][x - bx] !== 'L') out0.set(x, wy, C.white); // 잔물결
+    return out0;
+  }
+  return outlined(t);
+}
