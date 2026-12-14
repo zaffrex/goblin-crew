@@ -2,7 +2,7 @@
 schema: 1
 id: 7c26fc75-ab7f-4af2-a523-ba70f420297e
 title: 쭉이 든 물건 안 맞음 첫 줄은 줄마다 9자 이하로 `おっと、サオの先、\n満席や。おろさな`로 쓰고, 고장 건조기 폴백 ① 삭제는 그대로다
-status: accepted
+status: superseded
 accepted_via: pr-merge
 decided_at: 2026-12-06
 owner: "@zaffrex"
