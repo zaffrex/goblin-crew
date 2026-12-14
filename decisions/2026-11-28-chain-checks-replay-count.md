@@ -2,7 +2,7 @@
 schema: 1
 id: 4df7b10c-2152-4283-9211-57b751d1f8f3
 title: ADR-1031 사슬 검사는 solution 리플레이에서 실제로 맞은 규칙만 세고, 튜토리얼은 상수 목록으로 C1(집기)·C7만 본다
-status: accepted
+status: superseded
 accepted_via: pr-merge
 decided_at: 2026-11-28
 owner: "@zaffrex"
