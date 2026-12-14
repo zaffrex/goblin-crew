@@ -28,8 +28,6 @@ export const ANTENNA_X = 80;
 export const RACK = { x0: 140, x1: 198, bar: 178, foot: 204 };
 /** 물탱크 몸 [x, y, w, h] (배경). 관은 왼쪽 옆구리 y 166에서 나간다(물건). */
 export const TANK = [236, 136, 60, 40];
-/** 빨래집게 x 둘: 수건 위에만(T10, #1595). 수건을 집어 가면 빈 채 남는다. */
-export const PINS = [151, 161];
 /** 세 사람 시작 자리(발 기준점). 오른쪽 계단실 앞, 왼쪽을 본다. */
 export const START = { jjuk: [348, 244], mukjik: [392, 244], ppik: [436, 244] };
 /** 바닥 바랜 점(cotton)을 안 찍는 x 구간. 깔판(x 162~211)·대야·물탱크 밑은 물 퍼즐 자리라 흰 점 무리가 "물 자국"으로 읽힌다(Kai #1597 리뷰). 양 끝 16px은 옅게 줄여 경계선이 안 보이게 한다. */
@@ -160,7 +158,7 @@ function antenna(bg) {
 }
 
 // ═════════════ ⑥ 낮은 빨래 건조대(스카프 자리 2) ═════════════
-/** 기둥 둘 + 위 봉 + 십자 발. 빨래집게 둘은 수건 위(PINS)에만. */
+/** 기둥 둘 + 위 봉 + 십자 발. 빨래집게는 없다: 수건은 봉에 반 접혀 걸쳐서 안 날아간다(T10 이유 바꿈, #1584 이름 맞히기 판정). */
 function rack(bg) {
   const { x0, x1, bar, foot } = RACK;
   for (const x of [x0, x1]) {
@@ -171,7 +169,6 @@ function rack(bg) {
   R(bg, x0 - 2, bar, x1 - x0 + 6, 2, C.dusk); R(bg, x0 - 2, bar, x1 - x0 + 6, 1, C.lav); // 위 봉
   bg.set(x0 - 3, bar, C.dusk); bg.set(x1 + 4, bar, C.dusk); // 봉 끝 마개
   bg.set(SPOT.rack[0], bar - 1, C.dusk); // 걸린 점 매듭 턱
-  for (const x of PINS) { R(bg, x, bar - 3, 1, 3, C.lav); bg.set(x, bar - 3, C.lint); }
 }
 
 // ═════════════ ⑦ 물탱크(배경 몸) + 환기관(스카프 자리 3) ═════════════
@@ -185,24 +182,25 @@ function tank(bg) {
   line(bg, x0 + 7, y0 + h + 3, x0 + w - 8, 200, C.lav); // 대각 버팀
   // 몸: 왼쪽 위 빛, 오른쪽 그늘 면, 가로 테 셋
   fill(bg, x0, y0, w, h, (x, y) => {
-    if (y === y0) return C.white; // 윗면 빛
-    if (y === y0 + 1) return C.cotton;
+    // 윗변 테(lav): 윗면 빛(white·cotton)만 두면 뒤 하늘 디더(Y222~237)에 녹아 윗변이 2px 내려가 보이고,
+    // 그 위에 걸친 대야가 떠 보였다(#1584 1배 흑백 이름 맞히기 4번). 테가 윗변을 긋고, 빛은 그 밑 한 줄.
+    if (y === y0) return C.lav;
+    if (y === y0 + 1) return C.white; // 윗면 빛
     if (x >= x0 + w - 7) return (y - y0) % 10 === 9 ? C.lav : bay(x, y, 0.5, C.lint, C.lav); // 그늘 면
     if ((y - y0) % 10 === 9) return C.lav; // 테
     if ((y - y0) % 10 === 8) return C.lint;
-    if (x < x0 + 4) return C.cotton; // 왼쪽 빛 띠
+    // 왼쪽 빛 띠(cotton)는 뺐다: 뒤 벽(Y222)과 같은 명도라 관과 탱크 사이에 밝은 틈 2px이 생겨 관이 "옆 장대"로 읽혔다(#1584 5번).
     return hash(x >> 1, y, 14) < 0.05 ? C.lav : C.lint;
   });
   // 뚜껑(왼쪽 위 둥근 맨홀) + 사다리 자국(오른쪽)
-  ellipse(bg, x0 + 16, y0 + 1, 7, 1.5, (x, y) => (y <= y0 ? C.cotton : C.lav));
+  ellipse(bg, x0 + 16, y0 + 1, 7, 1.5, (x, y) => (y <= y0 ? C.lav : y === y0 + 1 ? C.cotton : C.lav)); // 윗변 테는 끊지 않는다
   for (let y = y0 + 4; y < y0 + h; y += 4) R(bg, x0 + w - 5, y, 3, 1, C.dusk);
   // 환기관: 탱크 위 오른쪽, 꼭지 버섯 덮개 (걸린 점 = 덮개 오른쪽 끝)
   const [vx, vy] = SPOT.vent;
   R(bg, vx - 3, vy + 2, 4, y0 - vy - 2, C.lav); R(bg, vx - 3, vy + 2, 1, y0 - vy - 2, C.lint);
   R(bg, vx - 5, y0 - 2, 8, 2, C.lav); // 관 밑 받침
   R(bg, vx - 6, vy, 10, 3, C.dusk); R(bg, vx - 6, vy, 10, 1, C.lav); bg.set(vx - 6, vy + 2, C.lav);
-  // 탱크 옆구리 관 이음 자리(관 물건이 여기서 나간다): 둥근 와셔만 배경에
-  R(bg, x0, 165, 2, 7, C.lav);
+  // 관 이음·와셔 테는 관 물건이 탱크 옆벽 위에 그린다(rooftop_scarf.water.mjs 엘보).
 }
 
 // ═════════════ ⑧ 옥상 바닥 ═════════════

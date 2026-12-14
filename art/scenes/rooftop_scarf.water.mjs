@@ -40,14 +40,24 @@ function ballRaw(img, x, y, rows = BALL_ROWS) {
 }
 
 // ───────────── 관 ─────────────
-/** 관 몸(외곽선 전): 탱크 옆구리 가로 이음 + 세로 관 + 끝 테. */
+/** 엘보가 탱크 옆벽 안으로 들어가는 길이(px)와 와셔 테 x. 와셔 테는 탱크 면 위(배경 앞)에 물건으로 그린다. */
+export const PIPE_INTO_TANK = 6;
+const FLANGE_X = TANK[0] + PIPE_INTO_TANK;
+/**
+ * 관 몸(외곽선 전): 탱크 옆벽에서 나오는 엘보(가로 이음 + 와셔 테) + 세로 관 + 끝 테.
+ * 옛 가로 이음은 x 232~235라 세로 관 폭 안에 숨어 길이가 0이었다. 1배 흑백에서 관이 탱크와 안 이어진 "옆 장대"로 읽혀서
+ * (#1584 이름 맞히기 5번) 이음을 탱크 옆벽 안 6px까지 끌어 넣고, 탱크 면에 세로 7px 와셔 테를 단다. 꺾이는 바깥 모서리 1px은 비워 둥글게.
+ */
 function pipeRaw(img) {
-  const x0 = TANK[0];
-  img.rect(PIPE_X - 2, PIPE_TOP, x0 - PIPE_X + 2, 5, C.lav); // 가로 이음(탱크 와셔까지)
-  img.rect(PIPE_X - 2, PIPE_TOP, x0 - PIPE_X + 2, 1, C.lint);
-  img.rect(PIPE_X - 2, PIPE_TOP, 5, PIPE_END - PIPE_TOP, C.lav); // 세로 관
-  img.rect(PIPE_X - 2, PIPE_TOP, 1, PIPE_END - PIPE_TOP, C.lint); // 왼쪽 빛
+  img.rect(PIPE_X - 2, PIPE_TOP, FLANGE_X - (PIPE_X - 2), 5, C.lav); // 가로 이음(탱크 안 와셔까지)
+  img.rect(PIPE_X - 1, PIPE_TOP, FLANGE_X - (PIPE_X - 1), 1, C.lint); // 윗면 빛
+  img.rect(PIPE_X + 3, PIPE_TOP + 4, FLANGE_X - (PIPE_X + 3), 1, C.dusk); // 이음 밑 그늘
+  img.rect(PIPE_X - 2, PIPE_TOP + 1, 5, PIPE_END - PIPE_TOP - 1, C.lav); // 세로 관
+  img.rect(PIPE_X - 2, PIPE_TOP + 1, 1, PIPE_END - PIPE_TOP - 1, C.lint); // 왼쪽 빛
   img.rect(PIPE_X + 2, PIPE_TOP + 5, 1, PIPE_END - PIPE_TOP - 5, C.dusk); // 오른쪽 그늘
+  img.rect(FLANGE_X, PIPE_TOP - 1, 2, 7, C.dusk); // 와셔 테(탱크 면 위)
+  img.rect(FLANGE_X, PIPE_TOP - 1, 1, 7, C.lav);
+  img.set(FLANGE_X, PIPE_TOP - 1, C.lint); // 테 왼쪽 위 빛
 }
 function pipeRim(img) {
   img.rect(PIPE_X - 3, PIPE_END - 2, 7, 2, C.dusk); // 관 끝 테(공 윗줄을 문다)
@@ -128,7 +138,19 @@ function basinRaw(img, [x, y], full) {
 export function basinEmpty(w, h, at) {
   const t = new Image(w, h);
   basinRaw(t, at, false);
-  return outlined(t);
+  const out = outlined(t);
+  if (at[0] === BASIN_TOP[0] && at[1] === BASIN_TOP[1]) basinTopShadow(out);
+  return out;
+}
+
+/**
+ * 탱크 위에 걸친 대야의 접촉 그늘(외곽선 없음, 멈춘 모습에 합성, 0칸). 빛이 왼쪽 위라 그늘은 대야 바닥 **오른쪽** 탱크 윗면 빛 줄(y 137)에
+ * dusk 5px. 탱크 밖으로 나간 왼쪽 밑은 하늘로 비워 "반쯤 걸침"을 보인다(#1584 이름 맞히기 4번, Kai·Ben 안).
+ */
+export const BASIN_TOP_SHADOW = [BASIN_TOP[0] + 18, BASIN_TOP[1] + 11, 5, 1];
+function basinTopShadow(img) {
+  const [x, y, w] = BASIN_TOP_SHADOW;
+  for (let i = 0; i < w; i++) if (img.get(x + i, y) === EMPTY) img.set(x + i, y, C.dusk);
 }
 
 /** 대야에 뜬 공 x(대야 왼쪽 기준). 가운데(dx 8)를 비켜 오른쪽: 가운데면 물 위 코처럼 읽힌다. */
