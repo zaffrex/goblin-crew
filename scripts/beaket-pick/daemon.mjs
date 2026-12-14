@@ -20,9 +20,9 @@ function resolveClaude() {
   }
   return null;
 }
-// 실패 사유를 `<sock>.log`에 한 줄 남긴다(#1511). 값은 사유 코드·경로·에이전트 stdout 앞 200자뿐, 토큰은 없다.
-const note = (why, extra = "") => {
-  try { fs.appendFileSync(sock + ".log", new Date().toISOString() + " " + why + " " + String(extra).slice(0, 200).replace(/\s+/g, " ") + "\n"); } catch { /* 로그 실패는 무시 */ }
+// 실패 사유를 `<sock>.log`에 한 줄 남긴다(#1511). 값은 사유 코드·경로·에이전트 stdout 앞 200자(no_claude의 PATH는 2000자)뿐, 토큰은 없다.
+const note = (why, extra = "", max = 200) => {
+  try { fs.appendFileSync(sock + ".log", new Date().toISOString() + " " + why + " " + String(extra).slice(0, max).replace(/\s+/g, " ") + "\n"); } catch { /* 로그 실패는 무시 */ }
 };
 const MAX_REQ = 64 * 1024;
 const TIMEOUT_MS = 60_000;
@@ -47,7 +47,7 @@ const server = net.createServer({ allowHalfOpen: true }, (c) => {
     if (typeof req.prompt !== "string" || typeof req.system !== "string") { note("bad_shape"); return c.end(JSON.stringify({ error: "bad_shape" })); }
     if (active >= MAX_CONC) { note("busy"); return c.end(JSON.stringify({ error: "busy" })); }
     const bin = resolveClaude();
-    if (!bin) { note("no_claude", "PATH=" + (process.env.PATH || "") + " HOME=" + (process.env.HOME || "")); return c.end(JSON.stringify({ error: "no_claude" })); }
+    if (!bin) { note("no_claude", "PATH=" + (process.env.PATH || "") + " HOME=" + (process.env.HOME || ""), 2000); return c.end(JSON.stringify({ error: "no_claude" })); }
     active++;
     const p = spawn(bin, ["-p", "--model", "haiku", "--tools", "", "--effort", "low",
       "--output-format", "json", "--system-prompt", req.system], { stdio: ["pipe", "pipe", "ignore"] });
