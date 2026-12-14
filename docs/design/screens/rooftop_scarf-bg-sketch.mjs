@@ -16,6 +16,7 @@
 //   - 스카프 자리 사이 거리 ≤ 120px (#1584 조건 3, G3 21px × 6칸 안)
 //   - 대야 가운데 x = 관 끝 x (떨어지는 선이 세로, #1589 리뷰 2번)
 //   - 깔판이 건조대 스카프 바로 밑 (#1589 리뷰 1번 A)
+//   - 깔판 상자와 떨어진 대야 상자 x 간격 ≥ 4 (대야 히트 상자를 24×24로 키워도, #1593 Kai 1번)
 //   - 안테나 왼쪽 바닥 30px에 물건 없음 (#1589 리뷰 6번: プピ·ノビー가 스카프 왼쪽에 선다)
 // 좌표는 아직 화면 JSON이 없어서 이 파일이 임시 원본이다. 초안 2가 이 숫자를 가져가면 그다음부터는 화면 JSON이 진실이다.
 // 빌드에 들어가지 않는 설계 자료다.
@@ -41,18 +42,18 @@ const R = (img, x, y, w, h, c) => img.rect(x, y, w, h, c);
 // 스카프 걸린 점(hook): 스카프는 이 점에서 오른쪽으로 날린다(S1·S2, 그림 폭 약 24×12).
 const SPOT = {
   antenna: [104, 108], // 1 안테나 위 가로대 오른쪽 끝
-  rack: [200, 178], //    2 건조대 위 봉 오른쪽 끝(스카프 아래 끝이 바닥 y 200에서 약 10~24px 위)
+  rack: [184, 178], //    2 건조대 위 봉 오른쪽 끝(스카프 아래 끝이 바닥 y 200에서 약 10~24px 위). #1593 Kai 1번: 묶음째 왼쪽 16px
   vent: [284, 118], //    3 물탱크 환기관 꼭지
 };
 const ANTENNA_X = 80;
-const RACK = { x0: 156, x1: 214, bar: 178, foot: 204 };
-const PALLET = [178, 212, 50, 9]; // C 깔판(수건 놓는 자리, 핫스팟). 걷기 영역 안, 높이 0
+const RACK = { x0: 140, x1: 198, bar: 178, foot: 204 };
+const PALLET = [162, 212, 50, 14]; // C 깔판(수건 놓는 자리, 핫스팟). 걷기 영역 안, 높이 0. 깊이 14 = "스카프 밑 바닥 = 깔판"(#1593 Kai 4번)
 const TANK = [236, 136, 60, 40]; // D 물탱크 몸(핫스팟은 관 포함)
-const PIPE_X = 228; // 관 세로 줄 가운데 x(관 폭 5: 226~230)
+const PIPE_X = 234; // 관 세로 줄 가운데 x(관 폭 5: 232~236). 탱크 옆구리에 바로 붙음(#1593 Kai 2번)
 const PIPE_END = 206; // 관 끝(공이 끼어 있음) 아래 y
-const BASIN = [217, 126, 22, 10]; // E 대야: 물탱크 위 왼쪽 가장자리에 똑바로 선 채 반쯤 걸침(엎지 않음, 리뷰 2번)
-const BASIN_LANDED = [217, 214, 22, 10]; // 떨어진 뒤 자리(관 끝 바로 밑 바닥)
-const TOWEL = [164, 180, 18, 16]; // B 마른 수건(건조대 왼쪽에 늘어짐, 빨래방 N1 모양을 대충)
+const BASIN = [223, 126, 22, 10]; // E 대야: 물탱크 위 왼쪽 가장자리에 똑바로 선 채 걸침(엎지 않음, 리뷰 2번). 걸친 폭 9/22
+const BASIN_LANDED = [223, 214, 22, 10]; // 떨어진 뒤 자리(관 끝 바로 밑 바닥)
+const TOWEL = [148, 180, 18, 16]; // B 마른 수건(건조대 왼쪽에 늘어짐, 빨래방 N1 모양을 대충)
 const START = { jjuk: [348, 244], mukjik: [392, 244], ppik: [436, 244] }; // 시작: 오른쪽 계단실 앞, 왼쪽을 봄
 
 const bg = new Image(W, H, C.aqua); // 배경(만질 수 없음): ink·hint 금지
@@ -102,7 +103,7 @@ notes.push([ANTENNA_X - 10, 80, '1']);
 // ⑥ 낮은 빨래 건조대(배경, 스카프 자리 2): 기둥 둘 + 위 봉. 바닥 뒤쪽에 선다.
 for (const x of [RACK.x0, RACK.x1]) { R(bg, x, RACK.bar, 2, RACK.foot - RACK.bar, C.lav); bg.set(x - 1, RACK.foot - 1, C.lav); bg.set(x + 2, RACK.foot - 1, C.lav); }
 R(bg, RACK.x0 - 2, RACK.bar, RACK.x1 - RACK.x0 + 6, 2, C.dusk); R(bg, RACK.x0 - 2, RACK.bar, RACK.x1 - RACK.x0 + 6, 1, C.lav);
-for (const x of [190, 196]) R(bg, x, RACK.bar - 3, 1, 3, C.lav); // 빨래집게 둘(빈)
+for (const x of [RACK.x0 + 34, RACK.x0 + 40]) R(bg, x, RACK.bar - 3, 1, 3, C.lav); // 빨래집게 둘(빈)
 notes.push([RACK.x0 - 8, RACK.bar - 10, '2']);
 
 // ⑦ 옥상 바닥: 콘크리트 lint(Y178). 세 사람 주색과 모두 30 이상(검사).
@@ -129,11 +130,12 @@ obj((t) => {
   const [vx, vy] = SPOT.vent;
   R(t, vx - 3, vy + 2, 4, y0 - vy - 2, C.lav); R(t, vx - 3, vy + 2, 1, y0 - vy - 2, C.lint);
   R(t, vx - 6, vy, 10, 3, C.dusk); R(t, vx - 6, vy, 10, 1, C.lav);
-  // 관: 옆구리(y 168)에서 왼쪽으로 나와 꺾여 아래로. 끝에 공(빨강, S4 전 모습)이 살짝 끼어 있다.
+  // 관: 탱크 왼쪽 옆구리(y 166)에 바로 붙어 아래로(가로 토막은 이음매 4px만). 끝에 공(빨강, S4 전 모습)이 끼어 있다.
   R(t, PIPE_X - 2, 166, x0 - PIPE_X + 2, 5, C.lav); R(t, PIPE_X - 2, 166, x0 - PIPE_X + 2, 1, C.lint);
   R(t, PIPE_X - 2, 166, 5, PIPE_END - 166, C.lav); R(t, PIPE_X - 2, 166, 1, PIPE_END - 166, C.lint);
+  // 끼인 공 6×5: 관 입구 밖으로 반쯤 삐져나옴(#1593 Kai 3번, 1배에서 "막혔다"가 보이게). 테를 나중에 그려 공 윗줄을 문다.
+  stamp(t, PIPE_X - 3, PIPE_END - 1, ['.rrrr.', 'rLLrrr', 'rLrrrr', 'rrrrrr', '.rrrr.'], { r: C.red, L: C.redL });
   R(t, PIPE_X - 3, PIPE_END - 2, 7, 2, C.dusk); // 관 끝 테
-  stamp(t, PIPE_X - 2, PIPE_END, ['.rr.', 'rLrr', '.rr.'], { r: C.red, L: C.redL }); // 끼인 공
 });
 notes.push([TANK[0] + 30, TANK[1] + 20, 'D']);
 
@@ -239,6 +241,13 @@ for (let i = 0; i < order.length - 1; i++) {
 const basinMid = BASIN[0] + BASIN[2] / 2;
 check(Math.abs(basinMid - (PIPE_X + 0.5)) <= 1, `대야 가운데 x ${basinMid} = 관 끝 x ${PIPE_X + 0.5} (±1, 세로로 떨어짐)`);
 check(BASIN_LANDED[1] >= PIPE_END + 4 && BASIN_LANDED[1] >= 200, `떨어진 대야 윗면 y ${BASIN_LANDED[1]}: 관 끝(${PIPE_END}) 밑, 걷기 영역 안`);
+{
+  // 깔판과 떨어진 대야는 같은 ノビー가 R4 → R5로 이어 누른다. 겹치면 "같으면 앞 그림"(ADR-0007 6절)에 깔판 클릭을 뺏긴다(#1593 Kai 1번).
+  // 대야 그림이 24보다 좁아 히트 상자를 데이터로 24×24까지 키워도(가운데 기준) 틈이 남아야 한다.
+  const palletR = PALLET[0] + PALLET[2]; // 깔판 오른쪽 끝 다음 x
+  const basinHitL = Math.min(BASIN_LANDED[0], Math.floor(BASIN_LANDED[0] + BASIN_LANDED[2] / 2 - 12));
+  check(BASIN_LANDED[0] - palletR >= 4 && basinHitL - palletR >= 4, `깔판 상자 ~${palletR - 1}와 떨어진 대야 상자 ${BASIN_LANDED[0]}~ x 간격 ${BASIN_LANDED[0] - palletR}(24×24로 키우면 ${basinHitL - palletR}) ≥ 4`);
+}
 const rackScarfMid = SPOT.rack[0] + 11;
 check(PALLET[0] <= rackScarfMid && rackScarfMid <= PALLET[0] + PALLET[2], `깔판 x ${PALLET[0]}~${PALLET[0] + PALLET[2]}가 건조대 스카프 가운데 x ${rackScarfMid}를 덮음`);
 {
