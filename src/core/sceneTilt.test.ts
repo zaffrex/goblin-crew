@@ -358,6 +358,40 @@ describe('판 밑 바닥 클릭 구멍 (1-5-2절)', () => {
   });
 });
 
+describe('빨랫대 기둥 뒤 바닥 클릭 구멍 (#1622)', () => {
+  /** 바닥 걷기는 대기열(busy)이 아니라 걷는 사람 `target`으로 돈다. 다 걸을 때까지 틱. */
+  const walkDone = (s: SceneState, c: CharacterId): void => {
+    for (let i = 0; i < 2000 && s.walkers[c].target; i++) sceneTick(data, s);
+    expect(s.walkers[c].target).toBeNull();
+  };
+  it('기둥 상자(x 126~166, y 0~235) 안 목표는 y 238(기둥 밑동 236 앞)으로, 밖은 그대로', () => {
+    expect(floorTarget(data, { x: 146, y: 127 })).toEqual({ x: 146, y: 238 });
+    expect(floorTarget(data, { x: 126, y: 210 })).toEqual({ x: 126, y: 238 });
+    expect(floorTarget(data, { x: 166, y: 235 })).toEqual({ x: 166, y: 238 });
+    expect(floorTarget(data, { x: 125, y: 210 })).toEqual({ x: 125, y: 210 });
+    expect(floorTarget(data, { x: 167, y: 210 })).toEqual({ x: 167, y: 210 });
+    expect(floorTarget(data, { x: 146, y: 240 })).toEqual({ x: 146, y: 240 });
+  });
+
+  it('Mia 재현: ズッシー로 기둥 중간(내부 146,127)을 누르면 기둥 앞에 서고, 걷기가 끝나면 다른 사람으로 바로 조작된다', () => {
+    const s = ready();
+    s.ui = { active: 'mukjik', selected: null };
+    // 화면 1280×720에서 (452,300) = 게임 칸 (160,45)부터 2배 → 내부 (146,127.5). 고리 상자(150~173, 84~107) 밖이라 바닥 걷기다.
+    expect(sceneTap(data, s, { x: 146, y: 127 }, 0, false)).toMatchObject({ kind: 'intent', intent: { kind: 'walk' } });
+    expect(s.walkers.mukjik.target).toEqual({ x: 146, y: 238 });
+    walkDone(s, 'mukjik');
+    expect(isBusy(s)).toBe(false);
+    expect(s.walkers.mukjik).toMatchObject({ x: 146, y: 238 });
+    // 예전에는 걷기 띠 위 끝 y 200에 서서 몸이 기둥 앞에 그려졌다(기둥 밑동 y 236).
+    expect(s.walkers.mukjik.y).toBeGreaterThan(236);
+    // 소프트락 아님: 다른 사람 얼굴 칸 → 바닥 걷기가 바로 먹는다.
+    s.ui = { active: 'jjuk', selected: null };
+    expect(sceneTap(data, s, { x: 300, y: 246 }, 0, false)).toMatchObject({ kind: 'intent', intent: { kind: 'walk' } });
+    walkDone(s, 'jjuk');
+    expect(s.walkers.jjuk).toMatchObject({ x: 300, y: 246 });
+  });
+});
+
 describe('판 끝 삑삑이 꽥: 판에서 안 내려오고 대상 쪽으로 돌아서기만 (#419, 1-5-2절)', () => {
   const screen = data.screen;
   // 꽥 반응이 있는 대상 전부: 핫스팟 4개 + 고리 + 양쪽 판 끝.

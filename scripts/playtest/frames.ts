@@ -8,6 +8,7 @@
 // 사용: node --import ./scripts/playtest/register.mjs scripts/playtest/frames.ts [--screen magpie_nest] [--url <URL>] [--out <폴더>] [--every 120] [--tail 1500] [--view D1|D4|M3|M1 | --mobile] [--no-sandbox] [--only <사례 ID 일부>] [--no-bubble]
 // 결과: <out>/<사례>/f00.png…, <out>/<사례>.png(모음), <out>/report.md(사례별 말풍선 글·게이지·프레임 수).
 // <out> 기본값은 `playtest-out/frames/<화면 ID>`(`--no-bubble`이면 `<화면 ID>-nobubble`).
+// `--no-bubble`은 말풍선 `#bubble`·클리어 컷 줄·클리어 카드 `#clear`를 숨긴다(게이지 0 컷은 남김, 글은 report.md "말풍선" 칸에 남음).
 
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
@@ -37,9 +38,11 @@ const { values: args } = parseArgs({
     /** 사례 ID에 이 글자가 든 것만 찍는다(예: `--only move`). */
     only: { type: 'string', default: '' },
     /**
-     * 말풍선(`#bubble`, 꼬리 포함)을 안 보이게 하고 찍는다(#1181 "왜" 관문). 그림만으로 원인 → 결과가 읽히는지 볼 때 쓴다.
+     * 말풍선(`#bubble`, 꼬리 포함)·클리어 컷 줄(`#faint`에 실린 `<id>.clear`)·클리어·끝 카드(`#clear`)를 안 보이게 하고
+     * 찍는다(#1181 "왜" 관문, B' 사진 셈). 그림만으로 원인 → 결과가 읽히는지 볼 때 쓴다. 클리어 컷·카드도 숨기는 건
+     * 까치 둥지 클리어 「やったー！…あれ？」처럼 반전 글이 컷에 실리는 판이 있어서다(#1574 p2-3).
      * 글은 그대로 기록돼서 report.md "말풍선" 칸에 남는다. 판정자는 모음 PNG를 먼저 보고 report.md는 나중에 연다.
-     * 이름 라벨(`#label`)·게이지 컷(`#faint`)은 그대로 둔다(라벨은 우리 판의 "보이는 것" 길 중 하나라서).
+     * 이름 라벨(`#label`)·게이지 0 컷(`#faint`의 `ui.faint`)은 그대로 둔다(라벨은 우리 판의 "보이는 것" 길 중 하나라서).
      */
     'no-bubble': { type: 'boolean', default: false },
   },
@@ -81,6 +84,7 @@ const PROBE = `(() => {
   };
   hook('#bubble');
   hook('#faint');
+  hook('#clear');
 })();`;
 
 /**
@@ -109,8 +113,25 @@ const PLAY_PROBE = `(() => {
   requestAnimationFrame(tick);
 })();`;
 
-/** `--no-bubble`: 페이지를 연 직후 붙이는 CSS. `visibility`라 `hidden` 속성·글은 안 건드리고 PROBE 기록은 그대로다. */
-const HIDE_BUBBLE = `(() => { const s = document.createElement('style'); s.textContent = '#bubble { visibility: hidden !important; }'; document.head.appendChild(s); })()`;
+/** 게이지 0 컷 글. `#faint`는 이 글과 클리어 컷 줄(L32, 화면 `<id>.clear`)을 같이 싣는다(`main.ts` `layout.cut`). */
+const FAINT_TEXT = (JSON.parse(readFileSync('content/text/ja.json', 'utf8')) as Record<string, string>)['ui.faint'] ?? '';
+
+/**
+ * `--no-bubble`: 페이지를 연 직후 붙인다. `visibility`라 `hidden` 속성·글은 안 건드리고 PROBE 기록은 그대로다.
+ * - `#bubble`(말풍선)·`#clear`(클리어·끝 카드)는 CSS로 늘 숨긴다.
+ * - `#faint`는 글이 게이지 0 컷(`ui.faint`)이 아닐 때, 곧 클리어 컷 줄(까치 둥지 「やったー！…あれ？」)일 때만 숨긴다.
+ *   게이지 0 컷은 지금처럼 남긴다(#1574 p2-3). 글이 바뀔 때마다 `data-pt-cut`을 다시 단다.
+ */
+const HIDE_BUBBLE = `(() => {
+  const s = document.createElement('style');
+  s.textContent = '#bubble, #clear, #faint[data-pt-cut] { visibility: hidden !important; }';
+  document.head.appendChild(s);
+  const faint = document.querySelector('#faint');
+  if (!faint) return;
+  const mark = () => faint.toggleAttribute('data-pt-cut', (faint.textContent || '') !== ${JSON.stringify(FAINT_TEXT)});
+  new MutationObserver(mark).observe(faint, { childList: true, characterData: true, subtree: true });
+  mark();
+})()`;
 
 const PICKED = pickView(args.view, args.mobile!);
 const VIEWPORT = { ...PICKED, input: (PICKED.mobile ? 'touch' : 'mouse') as Input };
@@ -287,7 +308,7 @@ async function main(): Promise<number> {
   const outDir = args.out || join('playtest-out', 'frames', args['no-bubble'] ? `${SCREEN_ID}-nobubble` : SCREEN_ID);
   mkdirSync(outDir, { recursive: true });
   const browser = await Browser.launch({ noSandbox: args['no-sandbox'] });
-  const L = [`# 특기 연출 프레임 \`${SCREEN_ID}\` (${new Date().toISOString()})`, '', `- URL: ${args.url} \`?screen=${SCREEN_ID}\` (${VIEWPORT.name} ${VIEWPORT.width}×${VIEWPORT.height})`, `- 마지막 탭(행동이 없는 사례는 시작 카드 닫기)부터 ${EVERY}ms마다(사례별 간격이 있으면 그 값), 연출이 끝난 뒤 ${TAIL}ms까지(한 사례 최대 ${MAX_MS / 1000}초, 넘으면 프레임 칸에 ⚠ 잘림)`, '- 행동이 있는 사례는 마지막 탭 **직전** 한 장(`before.png`)을 모음 맨 앞 칸에 둔다(#1181 "왜" 관문: 원인이 행동 전 그림에 있나)', '- 판정은 사람이 모음 그림을 보고 한다: **말풍선을 안 읽어도 특기를 썼다는 게 보이는가**', ...(args['no-bubble'] ? ['- **말풍선 끔**(`--no-bubble`): 모음 PNG에는 말풍선이 없다. 아래 "말풍선" 칸은 모음을 보고 납득 한 줄을 적은 **뒤에** 읽는다(#1181)'] : []), '- 단서 대조(#468)의 판정자는 이 표의 "보는 것" 칸을 읽기 전에 모음 PNG만 보고 한 줄을 적는다', '- "설계 show 줄"은 코어 `step`으로 다시 돌린 그 반응의 anim·fx 줄이다(`say` 뺌, #1440). 웃음 자리 사진 셈 때 줄마다 모음에서 보였으면 ☐ → ☑, 안 보이면 ☒로 적는다', '- 줄 끝 `▶f07`은 그 줄이 처음 보이는 사진이다(모음 칸에도 ▶). 줄이 찍기 직전 바로 뒤(50ms 안)에 시작해 어느 장에 먼저 잡혔는지 모르면 `▶f07/f08`로 두 장을 달고, 둘 중 하나에 처음 보인다. 그 뒤에 `⚠f08엔 없음`(anim은 `끝 모습만`)이 붙으면 뒤 장 전에 끝난 줄이라, 앞 장에 없으면 사이로 지나간 것이다. `⚠f08엔 없을 수 있음`(anim은 `끝 모습만일 수 있음`)은 뒤 장 찍기 직후(50ms 안)에 끝나 두 장 다 빠질 수도 있는 줄이다. 확대해서 열 사진은 이 칸들이다. `(1칸 줄, 끝 모습)`은 시트에서 원래 한 칸인 짧은 줄이라 끝 모습만 보면 된다. `⚠f07 끝 모습만(…사이로 지나감)`·`⚠f07 지나간 뒤(…)`는 1칸보다 긴데 사진 사이로 빠진 줄이다. 도는 칸이 중요하면 `--every`를 줄여 다시 찍는다. `(브라우저에서 안 돎)`은 설계에는 있는데 화면에서 안 돈 줄이다(#1440)', '', '| 사례 | 보는 것 | 프레임 | 말풍선 | 게이지 | 설계 show 줄 | 모음 |', '|---|---|---|---|---|---|---|'];
+  const L = [`# 특기 연출 프레임 \`${SCREEN_ID}\` (${new Date().toISOString()})`, '', `- URL: ${args.url} \`?screen=${SCREEN_ID}\` (${VIEWPORT.name} ${VIEWPORT.width}×${VIEWPORT.height})`, `- 마지막 탭(행동이 없는 사례는 시작 카드 닫기)부터 ${EVERY}ms마다(사례별 간격이 있으면 그 값), 연출이 끝난 뒤 ${TAIL}ms까지(한 사례 최대 ${MAX_MS / 1000}초, 넘으면 프레임 칸에 ⚠ 잘림)`, '- 행동이 있는 사례는 마지막 탭 **직전** 한 장(`before.png`)을 모음 맨 앞 칸에 둔다(#1181 "왜" 관문: 원인이 행동 전 그림에 있나)', '- 판정은 사람이 모음 그림을 보고 한다: **말풍선을 안 읽어도 특기를 썼다는 게 보이는가**', ...(args['no-bubble'] ? ['- **말풍선 끔**(`--no-bubble`): 모음 PNG에는 말풍선·클리어 컷 줄·클리어 카드가 없다. 아래 "말풍선" 칸(컷·카드 글 포함)은 모음을 보고 납득 한 줄을 적은 **뒤에** 읽는다(#1181)'] : []), '- 단서 대조(#468)의 판정자는 이 표의 "보는 것" 칸을 읽기 전에 모음 PNG만 보고 한 줄을 적는다', '- "설계 show 줄"은 코어 `step`으로 다시 돌린 그 반응의 anim·fx 줄이다(`say` 뺌, #1440). 웃음 자리 사진 셈 때 줄마다 모음에서 보였으면 ☐ → ☑, 안 보이면 ☒로 적는다', '- 줄 끝 `▶f07`은 그 줄이 처음 보이는 사진이다(모음 칸에도 ▶). 줄이 찍기 직전 바로 뒤(50ms 안)에 시작해 어느 장에 먼저 잡혔는지 모르면 `▶f07/f08`로 두 장을 달고, 둘 중 하나에 처음 보인다. 그 뒤에 `⚠f08엔 없음`(anim은 `끝 모습만`)이 붙으면 뒤 장 전에 끝난 줄이라, 앞 장에 없으면 사이로 지나간 것이다. `⚠f08엔 없을 수 있음`(anim은 `끝 모습만일 수 있음`)은 뒤 장 찍기 직후(50ms 안)에 끝나 두 장 다 빠질 수도 있는 줄이다. 확대해서 열 사진은 이 칸들이다. `(1칸 줄, 끝 모습)`은 시트에서 원래 한 칸인 짧은 줄이라 끝 모습만 보면 된다. `⚠f07 끝 모습만(…사이로 지나감)`·`⚠f07 지나간 뒤(…)`는 1칸보다 긴데 사진 사이로 빠진 줄이다. 도는 칸이 중요하면 `--every`를 줄여 다시 찍는다. `(브라우저에서 안 돎)`은 설계에는 있는데 화면에서 안 돈 줄이다(#1440)', '', '| 사례 | 보는 것 | 프레임 | 말풍선 | 게이지 | 설계 show 줄 | 모음 |', '|---|---|---|---|---|---|---|'];
   let failed = false;
   try {
     for (const c of CASES.filter((x) => x.id.includes(args.only))) {
