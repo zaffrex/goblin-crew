@@ -1,7 +1,7 @@
-# 스테이지 5 `shop_tree`(가칭) 설계 초안 2: 「팽이가 된 트리」 (#1585, ADR-1031 물건 사슬)
+# 스테이지 5 `shop_tree`(가칭) 설계 초안 3: 「팽이가 된 트리」 (#1585, ADR-1031 물건 사슬)
 
 - 작성: **[퍼즐 Kai]**, 2026-12-14
-- 상태: **초안 2 (리뷰 반영 + 대사·반응 표·이름).** 초안 1에 Luna 🔁(칸 표·첫 시도 문장)와 Theo 답(Q2·Q4·Q5, 데이터 모양)을 넣고, 4-1절 전체 반응 표, 7절 대사·이름, H1 박자 셈을 더했다. 핫스팟 px·서는 자리는 Luna 흑백 스케치(종이 시험용) 뒤 화면 JSON PR에서 잡는다.
+- 상태: **초안 3 (Theo 🔁 2-1·2-2 + Luna 그림 줄 반영).** 초안 2(PR #1587, Theo 🔁보다 1분 먼저 머지)에 Theo 🔁 1·2·3번, Luna 그림 조건 (가)(나)(다)와 숫자 줄을 넣고, 2-4절 "그림 물건과 바뀌는 줄" 표를 더했다. 퍼즐 고리·대사·이름은 그대로다. 핫스팟 px·서는 자리는 Luna 흑백 스케치(종이 시험용) 뒤 화면 JSON PR에서 잡는다.
 - 출발점: 후보 C [`stage4-5-pitch.md`](../stage4-5-pitch.md) 2절 C, 진마씨(12/14 위임 대리) 답 ③①(기록 `docs/decisions/2026-12-14-ceo-delegate-day-art-order.md` 5번, PR #1582), 이슈 #1585 완료 조건.
 - 그림 상한: **Luna 확정 새 칸 12 · 몸 0**(PR #1587 Luna 리뷰, 이슈 #1585 완료 조건 1). 셈은 **시트 칸** 기준(Luna, 스테이지 4 #1584와 같은 기준).
 - 근거: ADR-1031(C1~C9), [특기 성질 공통 표](../ability-property-table.md)(`sound.rattle`·`weight.shake_down`·`sound.puff`), ADR-0761(H1·H5·H6, 새 화면 H6 예외 없음), B' [기록](../../decisions/2026-12-11-b-prime-picture-gag-gate.md), 기준 [기록](../../decisions/2026-11-22-puzzle-unexpected-but-obvious.md), 정답지 절차(결정 57978517, `docs/decisions/2026-12-02-mia-why-gate-procedure.md`).
@@ -13,6 +13,21 @@
 - 특정 작품의 장면·해법·물건 조합을 떠올려 옮기지 않았다. 리뷰에서 "어느 작품 어느 장면과 닮았다"가 나오면 그 고리를 바꾼다(fun-checklist C12).
 
 ## 0. 바뀐 것
+
+### 0-0. 초안 2 → 초안 3 (PR #1587 리뷰 반영)
+
+| 어디 | 초안 2 | 초안 3 | 누구 말 |
+|---|---|---|---|
+| R8·R5' `set` | R8 = `socks.got`만, R5' = `socks.got`만 | **R8 = `sockB.in_bucket` + `socks.got`, R5' = `sockA.in_bucket` + `socks.got`.** R8은 손의 양말 B를 `take`하니 같은 `set`이 `sock_floor`의 `present`를 꺼야 한다(`take-leaves-item`). 물통 N9'도 `sockA.in_bucket ∧ sockB.in_bucket` 하나로 골라져, 클리어 연출 동안 차양 위 양말이 남아 보이지 않는다 | Theo 1, Luna 1 |
+| 투입구 플러그 토막 | 플러그 물건 쪽 | **`mailbox` 모습으로.** 우체통 모습 둘: 토막 꽂힘(¬`plug.out`, 기본) / 빔(`plug.out`). `plug`은 ¬`plug.out`일 때 없는 핫스팟이라 거기 둔 토막은 안 그려진다(`artAbsent`, 결정 3652cc6f). 시트 칸은 더하고 빼면 0 | Theo 2, Luna 2 |
+| 투입구 양말 N10 | `mailbox` 쪽(암묵) | **장식 물건 `sock_slot`**(`ids: []`, 기본 `draw: null`, `sockB.slot`일 때 N10). `sockB.fly`는 그 물건 anim(`object: "sock_slot"`). 우체통 anim으로 두면 나는 동안 우체통이 사라진다 | Theo 3, Luna 2 |
+| R1·R6·R5 자기 줄 | R4만 | **R1** `mailbox.rattle` + `plug.pop`(`with`), **R6** `sock_slot.rattle` + `mailbox.rattle`(`with`) → `sock_floor.pop`, **R5** `sock_awning.slide` → `bucket.catch`. 2-4절 표 | Theo 3 |
+| R1 "떨림 → 빠짐" | — | **`plug.pop` 처음 2칸(50·50ms)은 투입구 자리에서 우체통과 같은 1px 떨림**, 그다음 칸부터 낙하선. 0번 칸 플러그 머리는 토막 끝 px에 딱 맞춘다. +100ms ≈ 6틱 | Luna (가) |
+| R6 위상 | — | `sock_slot.rattle`·`mailbox.rattle`은 칸마다 같은 1px 방향·같은 ms. `sock_floor.pop` 0번 칸은 N10 발끝 자리 | Luna (나) |
+| R5 받기 | — | 미끄러지는 양말 마지막 칸이 물통 입구에 닿는 틱 = `bucket.catch` 첫 칸 틱. Theo 장면 테스트로 잰다 | Luna (다) |
+| 장식 튐 N7' | 트리 쪽(암묵) | **장식 물건 `ornaments`**(`ids: []`, 기본 `draw: null`)의 anim `ornaments.burst`로. `tree` anim으로 두면 튀는 동안 트리가 anim 칸으로 바뀌어 사라진다(Theo 3번과 같은 이유). 0칸 | Kai (Theo 확인 부탁) |
+| `bucket_tie_floor` | 대사만 | **`putHint: true`.** T5 뒤 나가는 길이 "플러그 내려놓기 → 빈손으로 다시 걸기"라서. 화면에 **`free` 자리 1개 이상**(우체통과 트리 사이 걷기 띠, 물통 N6' 앞은 피함) | Theo 덧, Luna 덧 |
+| 6-1 합 · Q9 | 11, Q9 열림 | **12, 상한 딱.** 기본 트리 flipAx 칸 +1이 셈에 들어감. Q9 닫음 | Luna 4 |
 
 ### 0-1. 초안 1 → 초안 2 (리뷰 반영)
 
@@ -60,11 +75,12 @@
 | R5 | ズッシー × 차양 위 양말 (`stomp`) | 변화 `change` | `sockA.in_bucket` 켜짐 | 양말은 차양 위에 걸쳐만 있고 ドスン은 차양 기둥까지 흔드니, 쿵 하면 끝으로 미끄러져 떨어진다. 차양 끝 바로 밑에는 아까 떨어진 물통이 있다 (`weight.shake_down` 두 번째) | 양말이 차양 끝에서 미끄러져 → 밑 물통에 쏙(발끝만 삐죽, N9) |
 | R6 | プピ × 우체통 (`squeak`) | 변화 `change` | `sockB.slot` 꺼짐, `sockB.floor` 켜짐 | R1과 같다 (`sound.rattle` 두 번째, 이번엔 양말) | 투입구에 발끝만 내민 양말이 떨려 바닥에(`flySock`) |
 | R7 | ノビー × 바닥 양말 | 집기 | 손 비움 → 양말 | — | 장대 끝에 양말(`flySock`) |
-| R8 | ノビー(양말 든 채) × 물통 (`item`) | 쓰기 `use` (조건 `sockA.in_bucket`) | 클리어(`socks.got`) | 짝이 이미 물통에 들어 있으니, 넣으면 두 짝이 모인다 | 물통 속 양말 두 짝(N9') → 클리어 연출 |
+| R8 | ノビー(양말 든 채) × 물통 (`item`) | 쓰기 `use` (조건 `sockA.in_bucket`) | `sockB.in_bucket`·`socks.got` 켜짐(클리어), 손의 양말 `take` | 짝이 이미 물통에 들어 있으니, 넣으면 두 짝이 모인다 | 물통 속 양말 두 짝(N9') → 클리어 연출 |
 
 - **순서 자유**: R5와 R6·R7은 어느 쪽 먼저여도 된다(폭 2). 클리어는 두 갈래다(Theo 모양):
   - R8' `bucket_sock_first`: 양말 B를 먼저 넣으면(`sockA.in_bucket` 꺼짐) 손에서 `take`, `sockB.in_bucket` 켬. 클리어 아님.
-  - R5' `sock_awning_stomp_clear`: 그 뒤 R5를 하면 `sockB.in_bucket`을 보고 클리어.
+  - R5' `sock_awning_stomp_clear`: 그 뒤 R5를 하면 `sockB.in_bucket`을 보고 `sockA.in_bucket`·`socks.got`을 같이 켠다(클리어).
+  - 클리어 두 규칙(R8·R5')은 **`in_bucket` 둘 다 켠 상태로 끝난다**(Theo 🔁 1). `take`한 물건의 `present`를 같은 `set`이 끄고(`take-leaves-item`), 물통 그림 N9'이 한 조건으로 골라진다.
   - 규칙 4개(R5·R5'·R8·R8'), BFS 문제 없음(Theo).
 - **떨어진 물통은 들 수 없다**(장치). 들 물건이 늘면 "물통을 트리 쪽으로 옮기기" 같은 엉뚱한 길이 열린다.
 
@@ -92,7 +108,7 @@
 
 ### 2-1. 핫스팟과 플래그
 
-핫스팟(가칭): `tree` · `mailbox` · `plug` · `bucket` · `sock_awning`(양말 A) · `sock_floor`(양말 B). 줄은 장식 물건 `cord`(`ids: []`, Luna 2번 N4)로 두고 `bucket`·`tree` anim이 원본 `object`로 바꿔 그린다.
+핫스팟(가칭): `tree` · `mailbox` · `plug` · `bucket` · `sock_awning`(양말 A) · `sock_floor`(양말 B). 장식 물건(`ids: []`, 결정 0d74c83f) 셋: 줄 `cord`(Luna 2번 N4), 투입구 양말 `sock_slot`(N10, Theo 🔁 3), 튀는 장식 `ornaments`(N7'). 그림을 고르는 플래그와 규칙마다 자기 줄은 2-4절 표.
 
 플래그: `plug.out` · `bucket.tied` · `bucket.down` · `tree.spun` · `sockA.awning` · `sockA.in_bucket` · `sockB.slot` · `sockB.floor` · `sockB.in_bucket` · `socks.got`(exit) (+ 손 `hands`).
 
@@ -110,7 +126,7 @@
 `mailbox` (`squeak`): ① `mailbox_squeak_sock` (`sockB.slot`) = R6 → ② `mailbox_squeak_plug` (¬`plug.out`) = R1 → ③ `mailbox_squeak_empty`.
 
 `bucket`:
-1. `item` 플러그: `bucket_tie` (¬`bucket.down`) = R3 / `bucket_tie_floor` (`bucket.down`) = 줄이 느슨해 아무 일 없음(C8)
+1. `item` 플러그: `bucket_tie` (¬`bucket.down`) = R3 / `bucket_tie_floor` (`bucket.down`) = 줄이 느슨해 아무 일 없음(C8), **`putHint: true`**(나가는 길이 내려놓기라서, 결정 4c6e0105)
 2. `item` 양말 B: `bucket_sock_clear` (`sockA.in_bucket`) = R8 / `bucket_sock_first` = R8'
 3. `stomp`: `bucket_drop_spin` (`bucket.tied` ∧ ¬`bucket.down`) = R4 / `bucket_drop` (¬`bucket.down`) = T5 / `bucket_stomp_floor` (바닥) = 1px 튐(찌그러짐 막기)
 4. `stretch`: `bucket_reach` (위) / `bucket_rehang` (바닥 ∧ ¬`bucket.tied`) / `bucket_reach_tied` (바닥 ∧ 묶음)
@@ -124,7 +140,7 @@
 
 | 걱정 | 막는 법 |
 |---|---|
-| 줄을 안 걸고 쿵 → 물통만 떨어짐 → 회전 못 함 | T5: 물통이 떨어져 바닥에 선다(`bucket.down`). **ノビー × 바닥 물통(빈손 `stretch`)이 장대로 다시 차양 끝에 걸쳐 놓는다**(`bucket_rehang`, 정답 밖, H5 표 `skip`). 플러그를 든 채 바닥 물통에 쓰면 `bucket_tie_floor`(느슨, 상태 그대로). 막다른 상태 0 |
+| 줄을 안 걸고 쿵 → 물통만 떨어짐 → 회전 못 함 | T5: 물통이 떨어져 바닥에 선다(`bucket.down`). **ノビー × 바닥 물통(빈손 `stretch`)이 장대로 다시 차양 끝에 걸쳐 놓는다**(`bucket_rehang`, 정답 밖, H5 표 `skip`). 플러그를 든 채 바닥 물통에 쓰면 `bucket_tie_floor`(느슨, 상태 그대로, `putHint`로 배지 깜빡임). 플러그를 든 채 `stretch`는 `invalid`(결정 042fb914)라 **내려놓기가 꼭 필요하다 → 화면에 `free` 자리 1개 이상**(우체통과 트리 사이 걷기 띠. 차양 밑은 물통 N6'을 가려서 피함, Luna). 막다른 상태 0 |
 | R4 뒤 물통을 다시 올려 버림 | 못 올린다(`bucket_reach_tied`: 줄이 이어져 안 올라감). 그래서 양말 A는 늘 물통에 떨어진다 |
 | 플러그를 다른 데 내려놓음 | 내려놓기는 `free` 자리만. 다시 집을 수 있다 |
 | 플러그를 우체통에 다시 대 봄 | `plug_mailbox`: 상태 그대로, 손에 남음 |
@@ -134,6 +150,27 @@
 | 물통을 밟아 찌그러뜨림(속 빈 통 × 쿵 = `weight.flatten`) | 공통 표대로 막는다: 바닥 물통 앞 쿵은 1px 튈 뿐(`bucket_stomp_floor`) |
 
 BFS 노드 수는 화면 JSON PR에서 적는다(결정 0d995a4a). 들 물건 2개라 빨래방보다 작을 것으로 본다(추측).
+
+### 2-4. 그림 물건과 바뀌는 줄 (Theo 🔁 3, 화면 JSON `show`의 기준)
+
+규칙: 그림이 바뀌는 물건은 **바뀌는 틱에 자기 anim 줄**이 있어야 한다. 자기 줄이 없는 물건은 그 규칙 첫 anim 끝에 바뀌고(`deferShown`), 물건 anim이 도는 동안은 멈춘 모습 대신 anim 칸을 그린다. "ノビー 끝"은 ノビー 연출 끝에 손 그림과 같은 틱에 바뀌어서 자기 줄이 필요 없다는 뜻이다(Theo 확인: R3·R8·R8').
+
+| 물건 | `ids` | 모습을 고르는 플래그 (위에서 첫 일치) | 규칙마다 자기 줄 |
+|---|---|---|---|
+| `tree` | `[tree]` | `tree.spun` → 회전 뒤 트리(합성) / 기본 → 대롱 양말 + 감긴 줄 | T1 기본 ↔ flipAx 오감 · T4 flipAx 한 번 · R4 `tree.spin` → `tree.spin_more` · 1px 줄(T1 전구·プピ·회전 뒤) |
+| `mailbox` | `[mailbox]` | `plug.out` → **빔** / 기본 → **토막 꽂힘** | R1 `mailbox.rattle` + `plug.pop`(`with`) · R6 `sock_slot.rattle` + `mailbox.rattle`(`with`) · T3·빈 울림 `mailbox.rattle` |
+| `plug` | `[plug]`, `present` `plug.out` ∧ ¬`bucket.tied` | 하나(N11, `carry` 겸용) | R1 `plug.pop`(0·1번 칸 투입구 자리 떨림 → 낙하선) · R2 집기는 엔진 손 · R3 `take`는 ノビー 끝 |
+| `bucket` | `[bucket]` | `sockA.in_bucket` ∧ `sockB.in_bucket` → N9' / 둘 중 하나 → N9 / `bucket.down` → N6' / 기본 → 차양 끝 기운 물통 | R4·T5 `bucket.fall` · R5 `bucket.catch`(N9 1px "쏙") · R8·R8' ノビー 끝 · `bucket_rehang` ノビー 끝 · 1px 줄 |
+| `sock_awning` | `[sock_awning]`, `present` `sockA.awning` ∧ ¬`sockA.in_bucket` | 하나(N8) | R4 `sockA.fly`(Q5-1 그대로) · R5·R5' `sock_awning.slide` · T6 `sock_awning.rattle` |
+| `sock_floor` | `[sock_floor]`, `present` `sockB.floor` ∧ ¬`sockB.in_bucket` | 하나(`flySock` 바닥) | R6 `sock_floor.pop`(0번 칸 N10 발끝 자리) · R7 집기는 엔진 손 · 1px 줄 |
+| `sock_slot` | `[]` | `sockB.slot` → N10 / 기본 `draw: null` | R4 `sockB.fly`(`object: "sock_slot"`) · R6 `sock_slot.rattle` |
+| `cord` | `[]` | `bucket.tied` ∧ `bucket.down` → N5 / `bucket.tied` → N4 / 기본 → 감김 + 우체통 발치 | R3 ノビー 끝 · R4 쿵 끝 66틱(회전 시작, Theo 괜찮음) |
+| `ornaments` | `[]` | 기본 `draw: null` | T2·R4 `ornaments.burst`(N7', 길만 다름) |
+
+- **R5 순서**: ズッシー `common.stomp` → 쿵 칸 신호에 `sock_awning.slide`(`with { frame }`) → `bucket.catch`. 미끄러짐이 쿵 끝보다 먼저 끝나도 물통 N9가 `bucket.catch` 첫 칸에 바뀌어 사이에 양말이 비지 않는다. 미끄러지는 양말 마지막 칸이 물통 입구에 닿는 틱 = `bucket.catch` 첫 칸 틱(Luna (다), Theo 장면 테스트).
+- **R1 순서**: プピ `common.squeeze_chicken` → 바람 칸 1 틱에 `mailbox.rattle`과 `plug.pop`(`with: true`)이 같이 시작(결정 c1e980a8·fec93685). 같은 틱에 우체통이 빔 모습으로 바뀌고 같은 자리에 플러그 머리가 생겨, 둘이 2칸 같이 떨고 나서 플러그가 튄다. **`with`로 묶은 둘째 줄도 바람 칸 1 틱에 뜨는지는 Theo 장면 테스트로 본다**(Luna 우려: 안 뜨면 플러그가 プピ 연출 끝 1000ms에 튀어 원인과 결과가 벌어진다).
+- **R6**: R1과 같은 모양. `sock_slot.rattle`·`mailbox.rattle`은 칸마다 같은 1px 방향·같은 ms(위상이 어긋나면 낀 양말이 우체통에서 떨어졌다 붙었다 깜빡인다, Luna (나)).
+- `ornaments`는 초안 3에서 새로 뺐다. 트리 anim으로 두면 튀는 동안 트리가 사라진다. 칸 수는 그대로(N7' 1칸).
 
 ## 3. 정답 길 연출과 길이 (★ = R4, B')
 
@@ -165,7 +202,7 @@ BFS 노드 수는 화면 JSON PR에서 적는다(결정 0d995a4a). 들 물건 2�
 
 ### 3-3. 길이
 
-- **R4 연출 순서** (Theo Q5-2, Luna 덧 2번): ズッシー `common.stomp` → 쿵 칸 신호(400ms)에 `bucket.fall`(`with { frame }`) → 쿵 끝 `tree.spin`(1바퀴) → `tree.spin_more`(덧붙임) → `sockA.fly` + `sockB.fly` + 장식 튐 N7'(`with: true` 묶음). 줄 N4 → N5는 자기 anim 없이 66틱(쿵 끝 = 회전 시작)에 바뀐다(Theo: 괜찮음). R4에는 대사를 안 붙인다.
+- **R4 연출 순서** (Theo Q5-2, Luna 덧 2번): ズッシー `common.stomp` → 쿵 칸 신호(400ms)에 `bucket.fall`(`with { frame }`) → 쿵 끝 `tree.spin`(1바퀴) → `tree.spin_more`(덧붙임) → `sockA.fly` + `sockB.fly`(`object: "sock_slot"`) + `ornaments.burst` N7'(`with: true` 묶음). 줄 N4 → N5는 자기 anim 없이 66틱(쿵 끝 = 회전 시작)에 바뀐다(Theo: 괜찮음). R4에는 대사를 안 붙인다.
 
 | 줄 | 자리 | ms | 합 | `MOTION_ALLOW` |
 |---|---|---|---|---|
@@ -173,7 +210,10 @@ BFS 노드 수는 화면 JSON PR에서 적는다(결정 0d995a4a). 들 물건 2�
 | `tree.spin` | N1 → N2 → N3 → N2 | 100×4 | 24틱 | — |
 | `tree.spin_more` | 위 반복 (덧붙임) | 바퀴당 24틱 | 2바퀴 48틱 | — |
 | `sockA.fly`·`sockB.fly` (`with`) | `flySock` 3자리 → 도착 칸(N8·N10) | 60·60·60·100 | 280ms ≈ 17틱 | `flight` |
-| 장식 튐 N7' (`with`) | 2자리 | 60·60 | 양말보다 짧아 0틱 | `flight` |
+| `ornaments.burst` N7' (`with`) | 2자리 | 60·60 | 양말보다 짧아 0틱 | `flight` |
+
+- **R1·R6 뱉기** (Luna (가)(나)): `plug.pop`·`sock_floor.pop`은 **처음 2칸 50·50ms를 투입구 자리에서 우체통과 같은 1px(+1, −1)로 떤다.** 자리를 안 옮기는 칸이라 `MOTION_ALLOW`가 필요 없고, 위 ms 상한(낙하선)은 3번째 칸부터 센다. 늘어나는 건 100ms ≈ 6틱, H5 안. `plug.pop` 0번 칸 플러그 머리는 우체통 토막 끝 px에 딱 맞춘다(1px 어긋나면 꽂힘 → 빔이 바뀌는 틱에 튀는 게 보임, 토막 끝 점은 Luna 스케치 PR).
+- **R5 받기**: `bucket.catch`는 N9를 1px 흔드는 칸(0칸)이다. 박자 "쏙"에 맞는다.
 
 - 한 바퀴 판 **약 107틱**(Luna 상한 셈). `tree.spin_more` 2바퀴 = 덧붙임 48틱으로 H5(덧붙임 ≤ 90틱) 안. 3바퀴(72틱)까지 넣을 수 있지만 2바퀴로 시작한다. 넘으면 데이터 한 줄(`spin_more` 바퀴 수)로 줄인다. A(큰 웃음 시간 예외)는 ★ 규칙이 90틱을 넘을 때만 다시 본다(결정 5bc5d948).
 - 위 ms는 상한이다. 실제 px·ms는 그림 PR에서 재서 `MOTION_ALLOW`에 그대로 적는다(Luna).
@@ -235,7 +275,7 @@ PM이 Mia 첫 플레이 전에 고정한다. 그림 줄(원인이 행동 전 화
 
 | 고리 | 납득 한 줄 (Mia가 이렇게 쓰면 ○ 후보) | 원인 낱말 | ○ / △ / × 기준 안 | 원인이 실리는 그림(Luna 확인) |
 |---|---|---|---|---|
-| R1 | プピ가 울려서 우체통이 떨리고, 걸려 있던 줄 끝이 빠졌다 | 떨림 · 우체통(속 빔) | ○ 떨림·울림 뜻 있음 / △ "プピ가 소리 내서 빠졌다"(떨림 없음) / × "빠졌다"만, "プピ가 했다"만 | 입구 보이는 우체통 + 투입구로 들어간 플러그 토막 + 1px 떨림 + 튀는 길 |
+| R1 | プピ가 울려서 우체통이 떨리고, 걸려 있던 줄 끝이 빠졌다 | 떨림 · 우체통(속 빔) | ○ 떨림·울림 뜻 있음 / △ "プピ가 소리 내서 빠졌다"(떨림 없음) / × "빠졌다"만, "プピ가 했다"만 | 입구 보이는 우체통(토막 꽂힘 모습) + 1px 떨림이 **빠짐보다 먼저**(`plug.pop` 처음 2칸) + 튀는 길 |
 | R3 | 줄 끝을 물통에 걸어서 트리와 물통이 줄로 이어졌다 | 줄 · 물통에 걸기 | ○ 이어짐·걸기 뜻 / △ "물통에 썼다"만 / × "모름" | 곧은 사선 줄(N4) |
 | R4 | 쿵으로 물통이 떨어지면서 줄을 당겨, 감긴 줄 때문에 트리가 팽이처럼 돌았다 | 떨어지는 물통 · 당김(감긴 줄) | ○ "떨어져서 당겼다" 뜻 / △ "쿵 해서 트리가 돌았다"(물통·당김 빠짐) / × "돌았다"만 | 물통 낙하 → 줄 팽팽 → 회전 칸 순서가 끈 사진에서 보이나 |
 | R5 | 쿵으로 차양이 흔들려 위에 있던 양말이 떨어졌고, 밑에 물통이 있었다 | 흔들림 · 걸쳐짐 | ○ 흔들림 뜻 / △ "떨어져서 물통에 들어갔다"(왜 떨어졌나 빠짐) / × 결과만 | 차양 끝에 발끝이 걸친 양말(N8) → 물통 낙하선 |
@@ -261,7 +301,10 @@ PM이 Mia 첫 플레이 전에 고정한다. 그림 줄(원인이 행동 전 화
 | N9' | 물통 + 두 짝 | 0 | 발끝 조각을 두 번 찍는 합성. 클리어 |
 | N10 | 투입구에 낀 양말(편지처럼 발끝) | 1 | R6 대상 |
 | N11 | 바닥 플러그 = 든 플러그(≤20×20, carry 겸용) | 1 | R2 대상 |
-| 합 | | **11** | 상한 12. 남는 1칸은 종이 시험 고칠 거리(16×9 대롱 양말) |
+| — | 기본 트리 flipAx(T1·T4) | 1 | 손 0, 시트 +1. "받침대째 돈다"를 보여 주는 그림 단서(Luna, PR #1587 승인) |
+| 합 | | **12** | 상한에 딱 맞음. 종이 시험에서 12×7 대롱 양말이 안 읽히면 16×9 대롱 양말이 먼저고, 그때만 T1·T4를 1px + 받침대 화살표로 낮춘다(Luna, PR #1587 승인 코멘트) |
+
+- 초안 3의 물건 옮김(토막 → `mailbox` 모습, N10 → `sock_slot`, N7' → `ornaments`)은 어느 물건에 굽느냐만 바꾼다. 칸 수는 그대로다(Luna 2).
 
 ### 6-2. 재사용 (0칸, Luna 4번)
 
@@ -270,11 +313,14 @@ PM이 Mia 첫 플레이 전에 고정한다. 그림 줄(원인이 행동 전 화
 - 코드 흔들기 1px: 우체통, 트리(T1 전구·プピ × 트리·회전 뒤), 차양 위 양말(T6), 물통, 플러그, 바닥 양말
 - 낙하선 옮김: 플러그 튀어나옴, 양말 B 빠짐, 물통 낙하, 양말 A가 물통으로
 - 빨래방 `flySock`: 날기, 바닥, 장대 끝, 프로펠러(N1~N3에 합성)
-- 기본 트리 flipAx: T1·T4 (손 0, 시트 +1 → 8절 Q9)
+- 기본 트리 flipAx: T1·T4 (손 0, 시트 +1, 6-1 합에 포함)
 
 ### 6-3. 장면 몫 (칸 셈 밖)
 
-배경 1장 + 물건 기본 모습: 트리(대롱 양말·감긴 줄·화살표 받침대), 우체통(입구 보임, 속 빔은 효과로 못 그림 → 입구로 보인다), 차양 끝에 기운 물통, 줄 기본(감김 → 우체통 **발치**까지, 끝이 플러그 쪽으로 풀려 나간 모양), 투입구로 들어간 플러그 토막(플러그 물건 쪽).
+배경 1장 + 물건 기본 모습: 트리(대롱 양말·감긴 줄·화살표 받침대), **우체통 두 모습: 토막 꽂힘(¬`plug.out`, 기본) / 빔(`plug.out`)**(빔 모습에서 투입구가 정말 비어 보여 "속 빔"이 그림 한 장으로 읽힌다, Luna 2), 차양 끝에 기운 물통, 줄 기본(감김 → 우체통 **발치**까지, 끝이 플러그 쪽으로 풀려 나간 모양).
+
+- 투입구 양말 N10은 장식 물건 `sock_slot`에 굽는다(우체통 쪽 아님). 튀는 장식 N7'은 장식 물건 `ornaments`에 굽는다.
+- `free` 자리 1개: 우체통과 트리 사이 걷기 띠(Luna 덧, 2-3절).
 
 - 배치 제안(px는 Luna 스케치): 왼쪽 우체통 — 가운데 트리(받침대) — 오른쪽 가게 차양(끝에 물통). 줄이 트리에서 차양 끝까지 사선으로 닿는 거리, 차양 끝 바로 밑이 걷기 띠 안(물통이 서는 자리)인지가 조건이다.
 
@@ -365,15 +411,17 @@ PM이 Mia 첫 플레이 전에 고정한다. 그림 줄(원인이 행동 전 화
 | Q6 | R3 "왜 물통에 거나"가 이 판의 막히는 곳 후보(화면 2 테두리 빵과 같은 모양) | 종이 시험 · PM | 기운 물통 + `落ちそうなバケツ` + T5. 종이 시험에서 T5를 거친 사람과 안 거친 사람의 "누르기 전 예상"을 본다 |
 | Q7 | 8클릭은 C6 하한 | PM | 그대로 둔다. 고리를 늘리면 칸 셈부터 넘는다 |
 | Q8 | 스테이지 4(`rooftop_scarf`)와 겹침: 둘 다 "높은 데 걸린 빨래 + 쿵" | Kai | 4는 쿵이 물대포, 5는 쿵이 줄을 당기는 손. 쓰임이 다르다 |
-| Q9 | **기본 트리 flipAx 칸(T1·T4)이 시트 +1이다.** Luna 표 합 11에 이 칸이 들어 있나? 시트 칸 기준이면 12(상한 딱)가 되고, 16×9 대롱 양말 여유가 없어진다 | Luna | 들어 있지 않으면: T1·T4를 flipAx 없이 **1px 흔들기 + 받침대 화살표**로 낮추는 안(0칸)을 먼저 보고, 그래도 "돈다"가 안 읽히면 대롱 양말 여유를 포기 |
-| Q10 | 핫스팟 px·서는 자리, 차양 위 양말 높이(プピ 바람 "못 닿음"이 읽히나), 차양 끝 밑이 걷기 띠 안인가 | Luna 스케치 → Theo JSON | 6-3절 배치 제안 |
-| Q11 | `flySock` 12×7이 트리 꼭대기에서 "양말"로 읽히나 | 종이 시험 · Luna | 안 읽히면 남은 1칸(Q9에 걸림) |
+| Q10 | 핫스팟 px·서는 자리, 차양 위 양말 높이(プピ 바람 "못 닿음"이 읽히나), 차양 끝 밑이 걷기 띠 안인가, `free` 자리 1개 | Luna 스케치 → Theo JSON | 6-3절 배치 제안 |
+| Q11 | `flySock` 12×7이 트리 꼭대기에서 "양말"로 읽히나 | 종이 시험 · Luna | 안 읽히면 16×9 대롱 양말을 먼저 그리고 T1·T4를 1px + 받침대 화살표로 낮춘다(6-1 합 줄) |
+| Q13 | R1 `with`로 묶은 `plug.pop`이 `mailbox.rattle`과 같이 바람 칸 1 틱에 뜨나(결정 c1e980a8은 "대기열 맨 앞 물건 anim"만 겹친다고 적음) | Theo 장면 테스트 | 안 뜨면 원인(떨림)과 결과(빠짐) 사이가 1000ms 벌어진다. 그때 고칠 모양은 Theo가 정한다 |
+| Q14 | R5·R5'에서 `sock_awning`은 같은 규칙에서 `present`가 꺼진다. 없어지는 물건의 자기 anim `sock_awning.slide`가 끝까지 그려지나(`artAbsent`) | Theo | 안 그려지면 미끄러짐을 장식 물건 쪽으로 옮긴다(0칸). R6 `sock_floor.pop`·R1 `plug.pop`은 그 규칙에서 생기는 물건이라 해당 없음 |
+| Q15 | `ornaments`를 장식 물건으로 뺀 것(초안 3, Kai)이 엔진 모양에 맞나 | Theo | `tree` anim으로 두면 튀는 동안 트리가 사라지는 것으로 읽었다(Theo 🔁 3번과 같은 규칙) |
 | Q12 | R1에서 플러그가 "줄 끝"으로 읽히나(Theo Q4 우려: R3 전까지 따로 노는 물건으로 보일 수 있음) | Mia | 이름 `電球コードの先` + 바닥 줄이 플러그 쪽으로 풀린 모양. Mia "누르기 전 예상" 줄에서 R3 앞을 본다 |
 
-닫힌 질문: Q1(상한 12·몸 0·재사용 목록, Luna) · Q2(flipAx 굽기 엔진 0, 셈은 시트 칸, Theo·Luna) · Q3(줄은 장식 물건으로 빼고 100KB는 그림 PR에서 잼, Luna·Theo) · Q4(든 동안 줄 안 그림, Theo·Luna) · Q5(넷 다 자기 anim 줄, spin 두 줄, ms 상한, Theo·Luna).
+닫힌 질문: Q1(상한 12·몸 0·재사용 목록, Luna) · Q2(flipAx 굽기 엔진 0, 셈은 시트 칸, Theo·Luna) · Q3(줄은 장식 물건으로 빼고 100KB는 그림 PR에서 잼, Luna·Theo) · Q4(든 동안 줄 안 그림, Theo·Luna) · Q5(넷 다 자기 anim 줄, spin 두 줄, ms 상한, Theo·Luna) · Q9(flipAx 칸은 6-1 합에 넣어 12, 상한 딱, Luna PR #1587).
 
 ## 9. 다음
 
-1. Luna: 0-1절 반영 확인 + Q9 한 줄, 흑백 스케치(종이 시험용)
-2. Theo: 2절 규칙 순서·`present` 모양 확인(✅는 이 커밋에서 달기로 함)
+1. Theo: 0-0절 🔁 1·2·3번 반영 확인 + Q14·Q15 한 줄(Q13은 화면 JSON PR 장면 테스트)
+2. Luna: 흑백 스케치(종이 시험용, `free` 자리·토막 끝 점 포함). 5절 그림 줄·px는 스케치 PR에서
 3. 종이 시험(그림 전, 1배 흑백, 카드 없이 먼저) → 화면 JSON PR → 그림 시작. **12/18까지 5번 그림을 시작 못 하면 C → G**(PM, 이슈 #1585)
