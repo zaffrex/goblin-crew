@@ -1,7 +1,7 @@
 // 물건 사슬 검사(ADR-1031 2절 C1·C2·C4(b)·C7). 실패 검사라 reportErrors에 들어간다.
 import { describe, expect, it } from 'vitest';
 import {
-  CHAIN_EXEMPT, CHAIN_TUTORIAL, NODE_WARN, PICK_MAX, abilityShare, abilityWarnings, chainErrors, chainShape, chainSummary, chainWarnings, checkScreen,
+  CHAIN_EXEMPT, CHAIN_TUTORIAL, CLICKS_TUTORIAL, NODE_WARN, PICK_MAX, abilityShare, abilityWarnings, chainErrors, chainShape, chainSummary, chainWarnings, checkScreen,
   formatReport, reportErrors, type ChainShape,
 } from './check';
 import type { RuleDef, ScreenData } from './types';
@@ -165,21 +165,30 @@ describe('chain checks (ADR-1031 C1·C2·C4(b)·C7)', () => {
     expect(errs({ ...s, id: 'laundromat' })).toEqual(['C7 들 물건 5개 > 4: a,b,c,soap,sock']);
   });
 
-  it('exempt screens skip C1·C2·C4(b); the tutorial needs one pick on the solution instead', () => {
+  it('exempt screens and the tutorial skip C1·C2·C4(b); the tutorial needs no pick (ADR-1590)', () => {
     const bare = { ...generalScreen(), rules: [], solution: [] } as ScreenData;
     // 예외 목록을 돌며 본다(#1533, Ben #1499): `[0]!`은 목록이 비는 날 `undefined` id로 엉뚱하게 깨진다. park_fountain은 v2(#802)에서 나왔다.
-    for (const id of CHAIN_EXEMPT) expect(errs({ ...bare, id })).toEqual([]);
+    for (const id of [...CHAIN_EXEMPT, ...CHAIN_TUTORIAL]) expect(errs({ ...bare, id })).toEqual([]);
     expect(errs({ ...bare, id: 'not_exempt' })).not.toEqual([]); // 같은 빈 판이 예외 밖에선 걸려야 위 줄이 빈 검사가 아니다
-    const tutorial = { ...generalScreen(), id: CHAIN_TUTORIAL[0]! };
-    expect(chainErrors(tutorial, { ...chainSummary(tutorial), picks: 0 })).toEqual([]); // 지금은 예외 목록에도 있다
-    const notExempt = CHAIN_EXEMPT.filter((x) => x !== CHAIN_TUTORIAL[0]);
-    expect(notExempt).not.toContain(CHAIN_TUTORIAL[0]);
+    // ADR-1590 1절: 튜토리얼 C1 "집기 ≥1"은 지웠다. 예외 목록에서 빠져도 집기 0은 실패가 아니다.
+    for (const id of CHAIN_TUTORIAL) {
+      const tutorial = { ...generalScreen(), id };
+      expect(chainErrors(tutorial, { ...chainSummary(tutorial), picks: 0 })).toEqual([]);
+    }
   });
 
-  // ADR-1031 2절: 예외 목록은 비어 가기만 한다. 새 화면은 여기에 못 넣는다.
-  it('CHAIN_EXEMPT only shrinks from the first three screens', () => {
-    for (const id of CHAIN_EXEMPT) expect(['magpie_nest', 'park_fountain', 'laundromat']).toContain(id);
-    expect(new Set(CHAIN_EXEMPT).size).toBe(CHAIN_EXEMPT.length);
+  it('the tutorial still gets C7', () => {
+    const s = { ...generalScreen(), id: CHAIN_TUTORIAL[0]! };
+    for (const id of ['a', 'b', 'c']) {
+      s.hotspots[id] = { box: [0, 0, 24, 24] };
+      s.rules.push({ id: `pick_${id}`, target: id, verb: 'stretch', do: { pick: true } });
+    }
+    expect(errs(s)).toEqual(['C7 들 물건 5개 > 4: a,b,c,soap,sock']);
+  });
+
+  // ADR-1590 1절: 예외 목록은 진마씨가 통과시킨 튜토리얼 `magpie_nest` 하나로 굳었다. 새 화면은 여기에 못 넣는다.
+  it('CHAIN_EXEMPT is exactly the tutorial magpie_nest', () => {
+    expect(CHAIN_EXEMPT).toEqual(['magpie_nest']);
     expect(CHAIN_TUTORIAL).toEqual(['magpie_nest']);
   });
 });
@@ -231,6 +240,18 @@ describe('chain shape warnings (ADR-1031 C6·C4(a)·nodes)', () => {
     expect(warn({}, NODE_WARN)).toEqual([]);
     expect(warn({}, NODE_WARN + 1)).toEqual([big]);
     for (const id of CHAIN_EXEMPT) expect(warn({ clicks: 3, depth: 1, width: 1, pickerClicks: 3 }, NODE_WARN + 1, id)).toEqual([big]);
+  });
+
+  // ADR-1590 3절: 튜토리얼 M6 클릭 2~4 경고는 `CHAIN_EXEMPT` 리턴 앞에서 돈다. 전에는 예외 리턴에 막혀 한 번도 안 돌았다.
+  it('M6: the tutorial warns outside 2~4 clicks even though it is in CHAIN_EXEMPT', () => {
+    const id = CHAIN_TUTORIAL[0]!;
+    expect(CHAIN_EXEMPT).toContain(id);
+    expect(CLICKS_TUTORIAL).toEqual([2, 4]);
+    const thin = { depth: 1, width: 1, pickerClicks: 3 }; // C6 깊이·폭·C4(a)는 튜토리얼에 안 건다
+    expect(warn({ ...thin, clicks: 2 }, 100, id)).toEqual([]);
+    expect(warn({ ...thin, clicks: 4 }, 100, id)).toEqual([]);
+    expect(warn({ ...thin, clicks: 1 }, 100, id)).toEqual(['M6 클릭 1: 튜토리얼 2~4 밖']);
+    expect(warn({ ...thin, clicks: 5 }, 100, id)).toEqual(['M6 클릭 5: 튜토리얼 2~4 밖']);
   });
 
   it('false conditions are not edges, and a free-spot walk is not a click', () => {

@@ -129,11 +129,14 @@ export function damageWarnings(e: ExploreResult<PuzzleState, Action>): string[] 
 // --- 물건 사슬 검사(ADR-1031 2절 C1·C2·C4(b)·C7, 실패) ---
 
 /**
- * 아직 ADR-1031대로 다시 짜지 않은 화면(2절 "옮겨 가는 동안의 예외"). C7만 보고 C1·C2·C4(b)는 건너뛴다.
- * 비어 가기만 한다: 테스트가 "이 목록 ⊆ 처음 세 개"를 고정한다. 다시 짠 화면 PR이 자기 id를 지운다.
+ * ADR-1031 사슬 예외(C7만 보고 C1·C2·C4(b)는 건너뛴다). ADR-1590 1절로 `magpie_nest` 하나로 굳었다:
+ * 진마씨가 통과시킨 튜토리얼이라 퍼즐을 안 바꾼다. 테스트가 "이 목록 = `magpie_nest` 하나"를 고정한다. 새 화면은 못 넣는다.
  */
 export const CHAIN_EXEMPT: readonly string[] = ['magpie_nest'];
-/** 튜토리얼 화면(ADR-0018 M6, ADR-0905 순서의 첫 판). C1이 "집기 ≥1"로 바뀌고 C2·C4(b)는 안 본다. */
+/**
+ * 튜토리얼 화면(ADR-0018 M6, ADR-0905 순서의 첫 판). C7과 M6 클릭 2~4(경고)만 보고 C1·C2·C4(b)는 안 본다.
+ * ADR-1590이 C1 "집기 ≥1"을 지우고 "첫 집기 화면" C10으로 옮겼다(`tests/content/first-pick-screen.test.ts`).
+ */
 export const CHAIN_TUTORIAL: readonly string[] = ['magpie_nest'];
 /** C1 일반 화면 하한: `solution`에서 맞은 `combine`+`use` 규칙 수. */
 export const CHAIN_USE_MIN = 3;
@@ -227,11 +230,7 @@ export function chainSummary(screen: ScreenData, characters?: CharactersData): C
 export function chainErrors(screen: ScreenData, c: ChainSummary): string[] {
   const out: string[] = [];
   if (c.pickIds.length > PICK_MAX) out.push(`C7 들 물건 ${c.pickIds.length}개 > ${PICK_MAX}: ${c.pickIds.join(',')}`);
-  if (CHAIN_EXEMPT.includes(screen.id)) return out;
-  if (CHAIN_TUTORIAL.includes(screen.id)) {
-    if (c.picks < 1) out.push('C1 튜토리얼 solution에 집기(pick) 0개 < 1');
-    return out;
-  }
+  if (CHAIN_EXEMPT.includes(screen.id) || CHAIN_TUTORIAL.includes(screen.id)) return out;
   if (c.uses < CHAIN_USE_MIN) out.push(`C1 solution의 결합+쓰기(chain combine·use) ${c.uses}개 < ${CHAIN_USE_MIN}`);
   const changes = c.fired.filter((f) => isKind(f.rule, 'change')).length;
   const combines = c.fired.filter((f) => isKind(f.rule, 'combine')).length;
@@ -345,15 +344,21 @@ export function chainShape(screen: ScreenData, characters?: CharactersData): Cha
   };
 }
 
-/** C6·C4(a)·노드 수 경고(CI 실패 아님, ADR-1031 2절 판정 칸). 노드 수는 모든 화면, C6·C4(a)는 `CHAIN_EXEMPT` 밖만 본다. */
+/**
+ * C6·C4(a)·M6·노드 수 경고(CI 실패 아님, ADR-1031 2절 판정 칸). 노드 수는 모든 화면, 튜토리얼 M6 클릭은 `CHAIN_EXEMPT`여도 본다
+ * (ADR-1590 3절), C6·C4(a)는 튜토리얼·`CHAIN_EXEMPT` 밖만 본다.
+ */
 export function chainWarnings(screen: ScreenData, s: ChainShape, nodes: number): string[] {
   const out: string[] = [];
   if (nodes > NODE_WARN) out.push(`노드 ${nodes} > ${NODE_WARN}(maxStates 절반): 설계를 줄일지 Theo와 본다(ADR-1031 3절)`);
+  if (CHAIN_TUTORIAL.includes(screen.id)) {
+    const [lo, hi] = CLICKS_TUTORIAL;
+    if (s.clicks < lo || s.clicks > hi) out.push(`M6 클릭 ${s.clicks}: 튜토리얼 ${lo}~${hi} 밖`);
+    return out;
+  }
   if (CHAIN_EXEMPT.includes(screen.id)) return out;
-  const tutorial = CHAIN_TUTORIAL.includes(screen.id);
-  const [lo, hi] = tutorial ? CLICKS_TUTORIAL : CLICKS_GENERAL;
-  if (s.clicks < lo || s.clicks > hi) out.push(`C6 클릭 ${s.clicks}: ${tutorial ? '튜토리얼' : '일반 화면'} ${lo}~${hi} 밖`);
-  if (tutorial) return out;
+  const [lo, hi] = CLICKS_GENERAL;
+  if (s.clicks < lo || s.clicks > hi) out.push(`C6 클릭 ${s.clicks}: 일반 화면 ${lo}~${hi} 밖`);
   if (s.depth < DEPTH_MIN) out.push(`C6 의존 깊이 ${s.depth} < ${DEPTH_MIN}`);
   if (s.width < WIDTH_MIN) out.push(`C6 한 층 폭 ${s.width} < ${WIDTH_MIN}`);
   const [n, d] = PICKER_SHARE_MAX;
@@ -401,7 +406,9 @@ export function formatAbilities(a: AbilityShare): string {
 
 export function formatShape(screen: ScreenData, s: ChainShape): string {
   const pct = s.clicks > 0 ? Math.round((100 * s.pickerClicks) / s.clicks) : 0;
-  const exempt = CHAIN_EXEMPT.includes(screen.id) ? ' (CHAIN_EXEMPT: 경고 안 냄)' : '';
+  const exempt = CHAIN_TUTORIAL.includes(screen.id)
+    ? ' (튜토리얼: M6 클릭만 경고)'
+    : CHAIN_EXEMPT.includes(screen.id) ? ' (CHAIN_EXEMPT: 경고 안 냄)' : '';
   return `  모양 C6 클릭 ${s.clicks} 깊이 ${s.depth} 폭 ${s.width}, C4(a) 쭉이 ${s.pickerClicks}/${s.clicks} = ${pct}%${exempt}`;
 }
 

@@ -2,7 +2,7 @@
 schema: 1
 id: e2a52a6c-8e82-4c74-876b-41282094eaeb
 title: ADR-1031 물건 사슬 정의와 숫자 원칙(고리 종류·chain 태그, C1~C9)을 화면 설계·데이터·검사 파일에 걸어 둔다
-status: accepted
+status: superseded
 accepted_via: pr-merge
 decided_at: 2026-12-04
 owner: "@zaffrex"
