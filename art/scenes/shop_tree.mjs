@@ -4,6 +4,9 @@
 //   시안에서 정한 것: 왼쪽 회벽 건물(우체통 뒤 cotton), 가운데 먼 건물들(트리 뒤 밝게), 오른쪽 차양 가게(물통 뒤 tan),
 //   차양은 배경이고 끝 x 294·윗면 y 138, 쇠봉 + 끝 마개(물통이 받친 데 없이 떠 보이던 것, Sam #1585), 인도 lint 타일.
 //   분홍(pink·pinkL)은 양말에만 쓴다(B' 셋업 = 트리 위 분홍 두 점). 배경 전구 줄은 두지 않는다: 바닥 줄 N4·N5(전구 없음)와 헷갈리지 않게.
+//   노랑(yel·yelL·yelD)은 줄의 두 끝 둘레에 안 쓴다: 트리 둘레(③)와 물통 손잡이·오른쪽 가게(④, x 280~). 줄이 손잡이에서
+//   가게 모서리 빛·창턱 빛을 타고 계속 가는 것처럼 보이면 "물통이 걸쳐만 있다"가 흐려진다(Kai #1643).
+//   진열창에 천(목도리·옷)은 두지 않는다: "날아간 손님 빨래" 세계라 천 더미는 단서로 읽힌다(Kai #1643).
 //   우체통·투입구 토막·트리·대롱 양말·물통·바닥 줄은 물건(이 파일 밖).
 // 아직 빌드(art/build.mjs)에 넣지 않는다: 화면 JSON(content/screens/shop_tree.json)과 물건 시트가 같이 들어가는 PR에서 SCENE을 더해 넣는다.
 //   그 전까지 이 파일은 배포 번들에 안 들어간다.
@@ -94,7 +97,7 @@ function leftBuilding(bg) {
   R(bg, 10, 140, 40, FLOOR_TOP - 5 - 140, C.lav);
   fill(bg, 12, 142, 36, FLOOR_TOP - 5 - 142, (x, y) => (x === 29 || x === 30 ? C.lav : y === 166 ? C.lav : y < 144 ? C.white : C.aqua));
   for (let i = 0; i < 8; i++) { bg.set(15 + i, 147 + i, C.white); bg.set(33 + i, 147 + i, C.white); } // 비침
-  R(bg, 26, 170, 1, 4, C.dusk); R(bg, 33, 170, 1, 4, C.dusk); // 손잡이
+  R(bg, 26, 169, 1, 5, C.lav); R(bg, 33, 169, 1, 5, C.lav); // 손잡이(lav: dusk 점이면 투입구와 같은 높이라 "틈이 또 있나?", Kai #1643)
   R(bg, 12, 176, 36, 14, C.tealL); R(bg, 12, 176, 36, 1, C.white); // 아래 판(문 밑 반은 흐린 유리)
   R(bg, 8, 138, 44, 2, C.lav); R(bg, 8, 138, 44, 1, C.lint); // 문 위 차양 테
   // 셔터(닫힘): 위 셔터 상자 + 살 + 바닥 막대 + 손잡이
@@ -149,7 +152,7 @@ function farStreet(bg) {
   for (let x = 156; x < 290; x += 12) {
     const y = 50 - Math.round((x - LEFT_X1) * 6 / 142);
     const k = Math.floor(x / 12) % 3;
-    stamp(bg, x, y + 1, ['###', '.#.'], { '#': k === 0 ? C.yelL : k === 1 ? C.aqua : C.white });
+    stamp(bg, x, y + 1, ['###', '.#.'], { '#': k === 0 ? C.purL : k === 1 ? C.aqua : C.white }); // 노랑 안 씀(오른쪽 끝 깃발이 손잡이 위 x 288)
   }
 }
 
@@ -161,10 +164,10 @@ function shop(bg) {
   R(bg, x0 - 2, 27, W - x0 + 2, 1, C.lav); R(bg, x0 - 2, 28, W - x0 + 2, 2, C.woodL); R(bg, x0 - 2, 30, W - x0 + 2, 1, C.wood);
   fill(bg, x0, 31, W - x0, AWN.top - 31, (x, y) => {
     if (x === x0) return C.woodL; // 왼쪽 모서리 기둥
-    if (x === x0 + 1) return C.yelL; // 모서리 빛(왼쪽 위)
+    if (x === x0 + 1) return C.cotton; // 모서리 빛(왼쪽 위). 노랑이면 손잡이(294,123)에서 줄이 위로 꺾여 보인다
     if (y < 34) return bay(x, y, 0.5, C.woodL, C.tan); // 처마 밑 그늘
     if ((y - 34) % 14 === 13) return C.woodL; // 판 이음(가로)
-    if ((y - 34) % 14 === 0) return hash(x, y, 13) < 0.6 ? C.yelL : C.tan; // 판 윗빛
+    if ((y - 34) % 14 === 0) return hash(x, y, 13) < 0.6 ? C.cotton : C.tan; // 판 윗빛
     const row = Math.floor((y - 34) / 14);
     if ((x + row * 37) % 61 === 0) return C.woodL; // 판 맞댐(세로, 엇갈림)
     return hash(x >> 1, y, 14) < 0.04 ? C.woodL : C.tan; // 나뭇결
@@ -180,7 +183,7 @@ function shop(bg) {
     fill(bg, x + 2, 92, 24, 30, (xx, y) => (y < 95 ? C.white : y > 114 ? bay(xx, y, 0.5, C.aqua, C.tealL) : C.aqua));
     for (let i = 0; i < 7; i++) bg.set(x + 5 + i, 98 + i, C.white);
     R(bg, x + 13, 92, 2, 30, C.woodL); R(bg, x + 2, 106, 24, 1, C.woodL); // 십자 살
-    R(bg, x - 2, 124, 32, 2, C.wood); R(bg, x - 2, 124, 32, 1, C.yelL); // 창턱
+    R(bg, x - 2, 124, 32, 2, C.wood); R(bg, x - 2, 124, 32, 1, C.tan); // 창턱(y 124 = 손잡이 높이라 노랑 금지)
     if (kind === 'curtain') fill(bg, x + 15, 92, 11, 30, (xx) => ((xx - x) % 4 === 0 ? C.lav : C.purL));
     else { for (let i = 0; i < 4; i++) { const px = x + 4 + i * 6; R(bg, px, 119, 4, 5, C.wood); R(bg, px, 119, 4, 1, C.woodL); R(bg, px + 1, 116, 2, 3, i % 2 ? C.grn : C.grnL); } }
   }
@@ -192,18 +195,24 @@ function shop(bg) {
     if (y >= FLOOR_TOP - 4) return y === FLOOR_TOP - 4 ? C.wood : C.woodL; // 걸레받이
     return hash(x >> 1, y, 15) < 0.03 ? C.woodL : C.tan;
   });
-  // 진열창: 나무 틀 + 유리 + 안쪽에 개어 둔 목도리 더미(aqua·yel·lav, 분홍 안 씀) + 유리 비침
-  R(bg, 304, 166, 84, 28, C.woodL); R(bg, 304, 166, 84, 1, C.yelL);
+  // 진열창: 나무 틀 + 유리 + 진열(왼쪽 통조림 더미 lint, 오른쪽 찻주전자·찻잔 wood) + 유리 비침.
+  //   천은 안 둔다(손님 빨래로 읽힘). 노랑·tealM(물통)·분홍(양말)·red(우체통)도 안 쓴다.
+  R(bg, 304, 166, 84, 28, C.woodL); R(bg, 304, 166, 84, 1, C.tan);
   fill(bg, 306, 168, 80, 24, (x, y) => (y < 171 ? C.white : C.aqua));
   R(bg, 346, 168, 1, 24, C.woodL);
   R(bg, 306, 186, 80, 6, C.cotton); R(bg, 306, 186, 80, 1, C.white); // 진열대
-  for (const [px, c, cs] of [[312, C.tealL, C.tealM], [324, C.yel, C.yelD], [352, C.purL, C.pur], [366, C.tealL, C.tealM], [376, C.yel, C.yelD]]) {
-    for (let k = 0; k < 3; k++) { R(bg, px, 183 - k * 3, 10, 3, k % 2 ? cs : c); R(bg, px, 183 - k * 3, 10, 1, k === 2 ? C.white : c); } // 개어 쌓은 단
-  }
+  const can = (x, y) => { R(bg, x, y, 6, 7, C.lint); R(bg, x, y, 6, 1, C.white); R(bg, x + 5, y, 1, 7, C.lav); R(bg, x, y + 3, 5, 2, C.purL); }; // 통조림(라벨 띠)
+  for (const x of [313, 320, 327]) can(x, 179);
+  for (const x of [316, 323]) can(x, 172);
+  // 찻주전자(몸·뚜껑·꼭지·손잡이) + 찻잔 둘
+  R(bg, 355, 178, 11, 8, C.wood); R(bg, 356, 177, 9, 1, C.wood); R(bg, 358, 175, 5, 2, C.woodD); bg.set(360, 174, C.woodD);
+  R(bg, 356, 178, 3, 1, C.woodL); R(bg, 365, 178, 1, 8, C.woodD);
+  line(bg, 366, 181, 369, 177, C.wood); R(bg, 353, 179, 1, 4, C.woodD); bg.set(354, 179, C.woodD); bg.set(354, 182, C.woodD);
+  for (const cx of [373, 380]) { R(bg, cx, 181, 5, 5, C.woodL); R(bg, cx, 181, 5, 1, C.tan); R(bg, cx + 4, 182, 1, 4, C.wood); bg.set(cx + 5, 182, C.wood); bg.set(cx + 5, 183, C.wood); }
   for (let i = 0; i < 9; i++) { bg.set(312 + i, 172 + i, C.white); bg.set(356 + i, 172 + i, C.white); } // 비침 사선
   // 문: 나무 틀 + 유리 위 반 + 흰 빈 팻말 + 손잡이 + 문턱
   R(bg, 400, 164, 34, 32, C.woodL);
-  fill(bg, 402, 166, 30, 30, (x, y) => (y < 180 ? (y < 168 ? C.white : C.aqua) : x === 402 ? C.yelL : C.purL));
+  fill(bg, 402, 166, 30, 30, (x, y) => (y < 180 ? (y < 168 ? C.white : C.aqua) : x === 402 ? C.cotton : C.purL));
   R(bg, 402, 180, 30, 1, C.lav); R(bg, 403, 186, 28, 1, C.pur); R(bg, 403, 191, 28, 1, C.pur); // 아래 판 골
   R(bg, 410, 170, 14, 7, C.white); R(bg, 410, 176, 14, 1, C.lint); line(bg, 413, 170, 417, 166, C.lav); line(bg, 421, 170, 417, 166, C.lav); // 걸린 빈 팻말
   R(bg, 426, 182, 2, 3, C.dusk); bg.set(426, 182, C.lav); // 손잡이
