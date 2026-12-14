@@ -5,6 +5,7 @@
 - 작성자: **[PM Noah]**
 - 리뷰어: Luna(반대 담당, 세계관·그림 비용) ✅, Theo(엔진) ✅, PM 승인
 - 후속 기록(본문은 그대로 둔다, #802): 결정 3번 (a)·(c)는 [「また」·마지막 판 카드 기록](../decisions/2026-11-26-laundromat-card-why-and-last-card.md)(11/26 #981)이 정했고, (c)는 같은 날 [결과 줄 + `ui.end` 기록](../decisions/2026-11-26-laundromat-last-card-result-line.md)으로 바뀌었다(C1 구현 #994). 지금 동작은 뒤 기록이 진실이다: 마지막 판 끝 카드는 기본 링크·맵 다시 하기 모두 `laundromat.clear_card` + `ui.end`다. 3번 (c) 괄호 중 「맵 다시 하기」 부분은 쓸 때부터 틀렸다(맵 다시 하기도 마지막 판이라 `ui.end`만 떴다). 반대 의견 3번의 「기본 링크에서 안 뜬다」와 결과 절 "새 리스크"의 「결과 줄이 안 뜨고」도 같은 옛 (c)를 말한다. (b)는 #966.
+- 후속 ADR(2026-12-15): [ADR-1635](1635-new-stages-append-after-laundromat.md)가 이 ADR의 "다시 볼 조건"(4·5번째 판)을 풀었다. M2 세 판 순서는 그대로이고, 새 판은 `order.json` **끝**에 붙는다. 그래서 스테이지 4가 `order.json`에 들어가는 날부터 빨래방은 마지막 판(엔딩)이 아니고 클리어 카드가 기본 흐름은 결과 줄 + `ui.next`(「タップして次へ ▶」), 맵 다시 하기는 결과 줄 + `ui.map.return`이 된다(`ui.end` 없음, `cardLines`). 그 전까지는 이 ADR 그대로다.
 - 관련: #905, #897(빨래방 B 설계, PR #900), #894·`docs/design/stage3-pitch.md` 4절(열린 점 "획기적과 튜토리얼"), #764(빨래방 그림), #792(맵), #802, 회의록 `docs/meetings/2026-11-22-m2-planning.md`, [임시 순서 기록](../decisions/2026-11-22-default-link-interim-order.md), [스테이지 번호 기록](../decisions/2026-11-22-stage-numbering-for-ceo.md), [스테이지 3 B 기록](../decisions/2026-11-24-stage3-candidate-b.md)
 
 ## 배경 (Context)
