@@ -216,6 +216,8 @@ export interface ConsoleError {
 
 export class Page {
   readonly errors: ConsoleError[] = [];
+  /** 콘솔 경고(`console.warn`, Log 도메인 warning). 실패로 안 세고 개수·글만 보고한다(#1574 FE 점검 한계 6). */
+  readonly warnings: ConsoleError[] = [];
   private loadWaiters: (() => void)[] = [];
 
   private readonly browser: Browser;
@@ -233,9 +235,10 @@ export class Page {
   private listen(browser: Browser): void {
     const on = (method: string, fn: Listener) => this.unsubscribe.push(browser.on(method, fn));
     on('Runtime.consoleAPICalled', (p, sid) => {
-      if (sid !== this.sessionId || p.type !== 'error') return;
+      if (sid !== this.sessionId || (p.type !== 'error' && p.type !== 'warning')) return;
       const args = (p.args as { value?: unknown; description?: string }[]) ?? [];
-      this.errors.push({ source: 'console', text: args.map((a) => a.description ?? String(a.value)).join(' ') });
+      const entry: ConsoleError = { source: 'console', text: args.map((a) => a.description ?? String(a.value)).join(' ') };
+      (p.type === 'error' ? this.errors : this.warnings).push(entry);
     });
     on('Runtime.exceptionThrown', (p, sid) => {
       if (sid !== this.sessionId) return;
@@ -246,7 +249,9 @@ export class Page {
     on('Log.entryAdded', (p, sid) => {
       if (sid !== this.sessionId) return;
       const e = p.entry as { level: string; text: string; url?: string };
-      if (e.level === 'error') this.errors.push({ source: 'log', text: `${e.text}${e.url ? ` (${e.url})` : ''}` });
+      const entry: ConsoleError = { source: 'log', text: `${e.text}${e.url ? ` (${e.url})` : ''}` };
+      if (e.level === 'error') this.errors.push(entry);
+      else if (e.level === 'warning') this.warnings.push(entry);
     });
     on('Page.loadEventFired', (_p, sid) => {
       if (sid !== this.sessionId) return;
