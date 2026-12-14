@@ -216,7 +216,7 @@ describe('바닥에 선 동료는 얼굴로 고른다 (설계 2-1절, #427, 그�
     for (const me of CHARACTERS.map((c) => c.id)) {
       for (const other of others(me)) {
         const p = center(ctx.faces[other]);
-        expect(resolveTap(ctx, ui(me), p, 0)).toEqual({ kind: 'switch', char: other, label: { verb: null, target: other } });
+        expect(resolveTap(ctx, ui(me), p, 0)).toEqual({ kind: 'switch', char: other, label: { verb: 'switch', target: other } });
         const t = tap(ctx, ui(me), p, 8, true);
         expect(t.intent).toMatchObject({ kind: 'switch', char: other });
         expect(t.ui).toEqual({ active: other, selected: null });
@@ -518,6 +518,9 @@ describe('라벨 문구 (설계 7절)', () => {
     expect(labelText({ verb: 'climb', target: 'seesaw_right' }, 'magpie_nest', t)).toBe('シーソーの右端にのる');
     expect(labelText({ verb: 'stretch', target: 'nest' }, 'magpie_nest', t)).toBe('カササギの巣にサオをのばす');
     expect(labelText({ verb: null, target: 'mukjik' }, 'magpie_nest', t)).toBe('ズッシー');
+    // 화면 속 동료 몸(#1561 B): 교대 알림과 같은 글. 글이 없으면 이름만.
+    expect(labelText({ verb: 'switch', target: 'mukjik' }, 'magpie_nest', t)).toBe('ズッシーに交代');
+    expect(labelText({ verb: 'switch', target: 'mukjik' }, 'magpie_nest', (id) => (id === 'char.mukjik.name' ? 'ズッシー' : id))).toBe('ズッシー');
     expect(labelText({ verb: 'release', target: null }, 'magpie_nest', t)).toBe('手をはなす');
     expect(labelText({ verb: 'item', target: 'basket', item: 'item.shop_key' }, 'magpie_nest', t)).toBe('洗濯かごに店のカギを使う');
   });

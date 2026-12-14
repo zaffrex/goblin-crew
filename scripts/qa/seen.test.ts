@@ -125,7 +125,7 @@ describe('formatSeen: 교대 알림 (#1521 묶음 1-1 #15·#18)', () => {
     expect(ja['ui.switch_first']).toContain(SWITCH_NOTE_MARK);
   });
 
-  it('다른 글(호버 라벨·안내·대사)에는 이 낱말이 없다: 호버 라벨이 교대 알림으로 안 적힌다', () => {
+  it('교대 두 글 밖(안내·대사·이름)에는 이 낱말이 없다. 같은 글을 쓰는 동료 몸 호버는 `data-note` 표시로 가른다(#1561 B)', () => {
     const others = Object.entries(ja).filter(([k, v]) => k !== 'ui.switch' && k !== 'ui.switch_first' && v.includes(SWITCH_NOTE_MARK));
     expect(others).toEqual([]);
     for (const c of ['jjuk', 'mukjik', 'ppik']) expect(ja[`char.${c}.name`]).not.toContain(SWITCH_NOTE_MARK);
@@ -135,16 +135,12 @@ describe('formatSeen: 교대 알림 (#1521 묶음 1-1 #15·#18)', () => {
 describe('SEEN_RECORDER', () => {
   afterEach(() => vi.useRealTimers());
 
-  /** 가짜 페이지에서 기록기를 돌린다. 요소는 `hidden`·`textContent`만 쓴다(main.ts가 쓰는 것과 같다). */
+  /** 가짜 페이지에서 기록기를 돌린다. 요소는 `hidden`·`textContent`·`dataset.note`만 쓴다(main.ts가 쓰는 것과 같다). */
   function fakePage() {
     vi.useFakeTimers();
     let now = 0;
-    const els: Record<string, { hidden: boolean; textContent: string }> = {
-      bubble: { hidden: true, textContent: '' },
-      clear: { hidden: true, textContent: '' },
-      faint: { hidden: true, textContent: '' },
-      label: { hidden: true, textContent: '' },
-    };
+    const el = () => ({ hidden: true, textContent: '', dataset: {} as { note?: string } });
+    const els: Record<string, ReturnType<typeof el>> = { bubble: el(), clear: el(), faint: el(), label: el() };
     const win: { __qaSeen?: Seen[] } = {};
     const doc = { getElementById: (id: string) => els[id] ?? null };
     new Function('window', 'document', 'performance', 'setInterval', SEEN_RECORDER)(win, doc, { now: () => now }, setInterval);
@@ -194,20 +190,39 @@ describe('SEEN_RECORDER', () => {
     expect(p.log()).toEqual([{ id: 'gaugeNote', text: GAUGE_NOTE_TEXT, start: 150, end: 250 }]);
   });
 
-  it('#label 교대 알림(`に交代`)은 적고, 이름만 뜬 호버 라벨은 안 적는다 (#1521)', () => {
+  it('#label 교대 알림(`に交代` + `data-note`)은 적고, 호버 라벨은 안 적는다 (#1521)', () => {
     const p = fakePage();
     p.els.label!.hidden = false;
     p.els.label!.textContent = 'ノビー';
     p.step(100);
     p.els.label!.textContent = 'ノビーに交代';
+    p.els.label!.dataset.note = '1';
     p.step(800);
     p.els.label!.textContent = '像にサオをのばす';
+    p.els.label!.dataset.note = '';
     p.step(100);
     p.els.label!.textContent = 'プピに交代（ニワトリを鳴らす）';
+    p.els.label!.dataset.note = '1';
     p.step(100);
     expect(p.log()).toEqual([
       { id: 'switchNote', text: 'ノビーに交代', start: 150, end: 950 },
       { id: 'switchNote', text: 'プピに交代（ニワトリを鳴らす）', start: 1_050, end: null },
     ]);
+  });
+
+  it('동료 몸 호버 라벨(`ノビーに交代`, 표시 없음)은 안 적고, 같은 글이 알림으로 바뀐 때부터 적는다 (#1561 B)', () => {
+    const p = fakePage();
+    p.els.label!.hidden = false;
+    // 멈춘 커서 밑으로 동료가 걸어옴: 교대는 안 일어났다.
+    p.els.label!.textContent = 'ノビーに交代';
+    p.step(500);
+    expect(p.log()).toEqual([]);
+    // 그 몸을 누름: 글은 같고 알림 표시만 붙는다.
+    p.els.label!.dataset.note = '1';
+    p.step(800);
+    p.els.label!.textContent = 'ノビー';
+    p.els.label!.dataset.note = '';
+    p.step(100);
+    expect(p.log()).toEqual([{ id: 'switchNote', text: 'ノビーに交代', start: 550, end: 1_350 }]);
   });
 });

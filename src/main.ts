@@ -1110,6 +1110,10 @@ function render(): void {
   const labelString = restartText ?? note ?? targetText ?? hudHover ?? '';
   label.hidden = labelString === '';
   if (label.textContent !== labelString) label.textContent = labelString;
+  // 지금 글이 잠깐 뜨는 알림(교대·집기·놓기·게이지 안내)인지 표시한다. 호버 라벨과 같은 글(`{name}に交代`, #1561 B)이어도
+  // QA 글 기록기가 알림만 적게 한다(`scripts/qa/seen.ts`). 정답 정보는 없다.
+  const isNote = restartText === null && note !== null ? '1' : '';
+  if (label.dataset.note !== isNote) label.dataset.note = isNote;
   // 글자 = 내부 7px × 배율, 최소 14(#337). 아래끝은 게이지 띠 위 2px(6-3-5절). 띠 위에 두면 막대를 덮는다.
   const scale = display.rect().width / INTERNAL_WIDTH;
   placeRestart(scale, armed);

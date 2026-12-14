@@ -18,7 +18,8 @@ export const GAUGE_NOTE_TEXT = 'ふわふわゲージが1マス減った！ゼ�
  * 얼굴이나 화면 속 동료 몸을 누르면 대상 라벨 자리에 마우스 0.8초(48틱) 뜨고, 호버가 바뀌면 바로 꺼진다.
  * 묶음 1-1(#1521 #15·#18): 즈시 얼굴 뒤 받침을 누른 탭이 그 앞에 선 ノビー 몸에 맞아 ノビー로 교대됐는데,
  * 이 알림이 기록에 없고 사진(클릭 5초 뒤)에도 없어서 "얼굴 선택이 안 바뀐다"로 적혔다. 사람은 0.8초 알림을 본다.
- * 이름이 셋이라 글자 하나로 못 맞추니 이 낱말이 들어 있으면 적는다(`has`). 호버 라벨에는 이 낱말이 없다(`seen.test.ts`가 ja.json으로 검사).
+ * 이름이 셋이라 글자 하나로 못 맞추니 이 낱말이 들어 있으면 적는다(`has`). 화면 속 동료 몸 호버 라벨도 같은 글(`{name}に交代`, #1561 B)이라
+ * 게임이 알림일 때만 `#label`에 `data-note="1"`을 단다. 그 표시가 있을 때만 적는다(`note`). 동료가 멈춘 커서 밑으로 걸어와도 안 적힌다.
  * 캐릭터 이름만 들어 있어서 정답 정보는 없다.
  */
 export const SWITCH_NOTE_MARK = 'に交代';
@@ -26,12 +27,12 @@ export const SWITCH_NOTE_MARK = 'に交代';
  * 어디서 읽나. 잠깐 떴다 사라지는 것만. `#label`은 마우스를 올린 동안 계속 보이는 대상 라벨이라 스크린샷으로 충분해서
  * 통째로는 안 읽고, 같은 자리에 잠깐 뜨는 안내 글자일 때만 적는다(첫 게이지 안내는 글자 그대로 `only`, 교대 알림은 낱말 `has`).
  */
-export const SEEN_SOURCES: readonly { id: SeenId; el: string; only?: string; has?: string }[] = [
+export const SEEN_SOURCES: readonly { id: SeenId; el: string; only?: string; has?: string; note?: true }[] = [
   { id: 'bubble', el: 'bubble' },
   { id: 'clear', el: 'clear' },
   { id: 'faint', el: 'faint' },
   { id: 'gaugeNote', el: 'label', only: GAUGE_NOTE_TEXT },
-  { id: 'switchNote', el: 'label', has: SWITCH_NOTE_MARK },
+  { id: 'switchNote', el: 'label', has: SWITCH_NOTE_MARK, note: true },
 ];
 
 export interface Seen {
@@ -51,11 +52,12 @@ export const SEEN_RECORDER = `(() => {
   Object.defineProperty(window, '__qaSeen', { value: log });
   setInterval(() => {
     const now = performance.now();
-    for (const { id, el: elId, only, has } of sources) {
+    for (const { id, el: elId, only, has, note } of sources) {
       const el = document.getElementById(elId);
       let text = el && !el.hidden ? (el.textContent || '').trim() : '';
       if (only !== undefined && text !== only) text = '';
       if (has !== undefined && !text.includes(has)) text = '';
+      if (note && el && el.dataset.note !== '1') text = '';
       const cur = open[id];
       if (cur && cur.text !== text) { cur.end = now; open[id] = null; }
       if (text && !open[id]) { const e = { id, text, start: now, end: null }; log.push(e); open[id] = e; }

@@ -109,7 +109,7 @@ describe('연출 중 화면 속 동료 클릭 = 바로 전환 (예외 다섯, #9
           const p = drawnPoint(sc.data, s, mate);
           expect(p, `${mate} 그림 칸`).not.toBeNull();
           const before = snapshot(s);
-          expect(sceneTap(sc.data, s, p!, slop, slop > 0)).toEqual({ kind: 'intent', intent: { kind: 'switch', char: mate, label: { verb: null, target: mate } } });
+          expect(sceneTap(sc.data, s, p!, slop, slop > 0)).toEqual({ kind: 'intent', intent: { kind: 'switch', char: mate, label: { verb: 'switch', target: mate } } });
           expect(s.ui).toEqual({ active: mate, selected: null });
           expect(snapshot(s)).toBe(before);
           s.ui = { active: first.char, selected: null };

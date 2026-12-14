@@ -2,7 +2,7 @@
 schema: 1
 id: 9ac8dd92-b942-4f5e-a66f-d68d663a0561
 title: "QA 글 기록기는 #label 자리를 첫 게이지 안내 글자와 교대 알림(`に交代`이 든 글)일 때만 적고, 교대 알림엔 앞 클릭 후보를 안 붙인다"
-status: accepted
+status: superseded
 accepted_via: pr-merge
 decided_at: 2026-12-13
 owner: "@zaffrex"

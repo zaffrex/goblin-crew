@@ -2715,7 +2715,7 @@ export function sceneTap(data: SceneData, s: SceneState, p: Point, slop: number,
     const mate = busyMateAt(data, s, p);
     if (mate) {
       s.ui = { active: mate, selected: null };
-      return { kind: 'intent', intent: { kind: 'switch', char: mate, label: { verb: null, target: mate } } };
+      return { kind: 'intent', intent: { kind: 'switch', char: mate, label: { verb: 'switch', target: mate } } };
     }
   }
   if (cur) {

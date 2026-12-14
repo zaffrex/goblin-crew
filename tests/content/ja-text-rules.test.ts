@@ -218,6 +218,8 @@ function labelLines(tx: Record<string, string>, picks: Map<string, string[]> = P
     const lt = (l: Label): string => labelText(l, screen, t);
     for (const target of [...ids, ...chars]) {
       both(lt({ verb: null, target }));
+      // 화면 속 동료 몸 호버(#1561 B, `ui.switch` = `{name}に交代`).
+      if ((chars as readonly string[]).includes(target)) both(lt({ verb: 'switch', target }));
       for (const verb of verbs) both(lt({ verb, target }));
       for (const item of items) both(lt({ verb: "item", target, item }));
     }

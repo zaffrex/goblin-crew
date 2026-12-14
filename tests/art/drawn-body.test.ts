@@ -130,7 +130,7 @@ describe('화면 1 시작 배치 (2-1-1·2-1-3절)', () => {
     ];
     for (const slop of SLOPS) {
       for (const p of walk) expect(resolveTap(ctx, ui('jjuk'), p, slop), `${p.x},${p.y} slop ${slop}`).toMatchObject({ kind: 'walk' });
-      for (const [p, c] of sw) expect(resolveTap(ctx, ui('jjuk'), p, slop), `${p.x},${p.y} slop ${slop}`).toEqual({ kind: 'switch', char: c, label: { verb: null, target: c } });
+      for (const [p, c] of sw) expect(resolveTap(ctx, ui('jjuk'), p, slop), `${p.x},${p.y} slop ${slop}`).toEqual({ kind: 'switch', char: c, label: { verb: 'switch', target: c } });
     }
   });
 
@@ -162,7 +162,7 @@ describe('화면 1 시작 배치 (2-1-1·2-1-3절)', () => {
       const ctx = tapContext(data, s);
       for (const other of others(me)) {
         const p = center(ctx.faces[other]);
-        expect(resolveTap(ctx, ui(me), p, 0)).toEqual({ kind: 'switch', char: other, label: { verb: null, target: other } });
+        expect(resolveTap(ctx, ui(me), p, 0)).toEqual({ kind: 'switch', char: other, label: { verb: 'switch', target: other } });
         expect(tap(ctx, ui(me), p, 8, true).ui).toEqual({ active: other, selected: null });
       }
     }
@@ -180,7 +180,7 @@ describe('화면 1 시작 배치 (2-1-1·2-1-3절)', () => {
         for (const p of [torso[other], { x: s.walkers[other].x, y: 240 }]) {
           expect(drawnOpaque(s, other, p), `${other} ${p.x},${p.y}`).toBe(true);
           for (const slop of SLOPS) {
-            expect(resolveTap(ctx, ui(me), p, slop), `${me}→${other} ${p.x},${p.y} slop ${slop}`).toEqual({ kind: 'switch', char: other, label: { verb: null, target: other } });
+            expect(resolveTap(ctx, ui(me), p, slop), `${me}→${other} ${p.x},${p.y} slop ${slop}`).toEqual({ kind: 'switch', char: other, label: { verb: 'switch', target: other } });
             expect(tap(ctx, ui(me), p, slop, slop > 0).ui.active).toBe(other);
           }
         }
@@ -426,7 +426,7 @@ describe('화면 2 앉은 ズッシー (2-1-4절)', () => {
     for (const x of [226, 236, 246, 256]) {
       for (const y of [184, 192, 200]) {
         const r = resolveTap(ctx, ui('ppik'), { x, y }, 0);
-        if (onBody.includes(`${x},${y}`)) expect(r, `${x},${y}`).toEqual({ kind: 'switch', char: 'mukjik', label: { verb: null, target: 'mukjik' } });
+        if (onBody.includes(`${x},${y}`)) expect(r, `${x},${y}`).toEqual({ kind: 'switch', char: 'mukjik', label: { verb: 'switch', target: 'mukjik' } });
         else expect(r, `${x},${y}`).toMatchObject({ kind: 'act', action: { target: 'fountain' } });
       }
     }
