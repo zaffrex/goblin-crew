@@ -32,6 +32,8 @@ export const TANK = [236, 136, 60, 40];
 export const PINS = [151, 161];
 /** 세 사람 시작 자리(발 기준점). 오른쪽 계단실 앞, 왼쪽을 본다. */
 export const START = { jjuk: [348, 244], mukjik: [392, 244], ppik: [436, 244] };
+/** 바닥 바랜 점(cotton)을 안 찍는 x 구간. 깔판(x 162~211)·대야·물탱크 밑은 물 퍼즐 자리라 흰 점 무리가 "물 자국"으로 읽힌다(Kai #1597 리뷰). 양 끝 16px은 옅게 줄여 경계선이 안 보이게 한다. */
+export const BLEACH_GAP = [112, 312];
 
 const R = (img, x, y, w, h, c) => img.rect(x, y, w, h, c);
 
@@ -204,6 +206,12 @@ function tank(bg) {
 }
 
 // ═════════════ ⑧ 옥상 바닥 ═════════════
+/** 바랜 점 남김 비율: BLEACH_GAP 안 0, 양 끝 16px에서 0 → 1로 옅게, 밖 1. */
+function bleachKeep(x) {
+  const [a, b] = BLEACH_GAP;
+  const d = Math.max(a - x, x - b); // 구간 밖으로 떨어진 거리(안이면 음수)
+  return d <= 0 ? 0 : Math.min(1, d / 16);
+}
 /** 콘크리트 lint(Y178). 세 사람 주색과 모두 30 이상. 신축 줄눈, 난간 밑 그늘, 앞 가장자리, 배수구. */
 function floor(bg) {
   fill(bg, 0, FLOOR_TOP, W, H - FLOOR_TOP, (x, y) => {
@@ -212,7 +220,7 @@ function floor(bg) {
     if (y >= 258) return y === 258 ? C.lav : y === 259 ? C.lint : bay(x, y, 0.35, C.purL, C.lav); // 앞 가장자리(낮은 턱)
     if (x % 64 === 0 || (y - FLOOR_TOP) % 30 === 29) return C.purL; // 신축 줄눈
     const n = Math.sin(x / 19 + Math.sin(y / 5)) + Math.sin(y / 7 - x / 27);
-    if (n > 1.6 && hash(x, y, 15) < 0.14) return C.cotton; // 햇빛에 바랜 곳(옅게 흩뿌림)
+    if (n > 1.6 && hash(x, y, 15) < 0.14 * bleachKeep(x)) return C.cotton; // 햇빛에 바랜 곳(옅게 흩뿌림, 물 퍼즐 자리 밖만)
     return hash(x, y, 20) < 0.035 ? C.purL : C.lint;
   });
   // 줄눈 실리콘 갈라짐 몇 군데
@@ -222,7 +230,7 @@ function floor(bg) {
   ellipse(bg, 304, 247, 12, 2, (x, y) => (hash(x, y, 21) < 0.45 ? C.purL : undefined));
   // 앞 턱 위 작은 돌·모래알
   const r = rng(71);
-  for (let i = 0; i < 26; i++) { const x = Math.floor(r() * W), y = 204 + Math.floor(r() * 52); if (bg.get(x, y) === C.lint) bg.set(x, y, r() < 0.5 ? C.purL : C.cotton); }
+  for (let i = 0; i < 26; i++) { const x = Math.floor(r() * W), y = 204 + Math.floor(r() * 52); if (bg.get(x, y) === C.lint) bg.set(x, y, r() < 0.5 || bleachKeep(x) < 1 ? C.purL : C.cotton); }
 }
 
 // ═════════════ ⑨ 볼거리: 화분 하나 ═════════════
