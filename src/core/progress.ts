@@ -67,6 +67,21 @@ export function saveOnCard(i: CardSaveInput): SaveData {
   return { version: 1, contentVersion: i.contentVersion, updatedAt: i.now.toISOString(), progress: { solvedScreens: solved }, checkpoint };
 }
 
+/**
+ * 저장 직전에 저장소에서 다시 읽은 세이브(`stored`)와 합친다(#1574 p2, 두 탭 동시). 다른 탭이 더 나아갔어도 진행이 줄지 않게 한다.
+ * - `solvedScreens`는 합집합이고 순서는 `order` 기준. 순서에 없는 id는 버린다.
+ * - checkpoint는 `order`에서 더 뒤인 쪽. 순서 밖이면 `next`를 쓴다. 같으면 `next`(방금 한 쪽이 최신).
+ * 세이브 v1 형식은 그대로다.
+ */
+export function mergeStored(next: SaveData, stored: SaveData | null, order: readonly string[]): SaveData {
+  if (!stored) return next;
+  const union = new Set([...stored.progress.solvedScreens, ...next.progress.solvedScreens]);
+  const solved = order.filter((id) => union.has(id));
+  const at = (d: SaveData): number => order.indexOf(d.checkpoint.screenId);
+  const checkpoint = at(stored) > at(next) ? stored.checkpoint : next.checkpoint;
+  return { ...next, progress: { solvedScreens: solved }, checkpoint: { ...checkpoint, carriedItems: [...checkpoint.carriedItems] } };
+}
+
 /** 세이브 `contentVersion`(ADR-0006). 화면 id가 바뀌거나 빠지는 콘텐츠 마이그레이션이 생기면 올린다. */
 export const CONTENT_VERSION = 'm2-1';
 

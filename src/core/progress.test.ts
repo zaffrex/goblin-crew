@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isAllCleared, resumeFrom, saveOnCard, startFromSave } from './progress';
+import { isAllCleared, mergeStored, resumeFrom, saveOnCard, startFromSave } from './progress';
 import { playtestOrder, usesSave } from './flow';
 import { validateSave, type SaveData } from './save/schema';
 
@@ -92,5 +92,32 @@ describe('startFromSave (#767 2/2)', () => {
     expect(r).toEqual({ resume: { kind: 'new' }, prev: null, dropped: 'stale' });
     const after = saveOnCard({ ...base, prev: r.prev, index: 0 });
     expect(resumeFrom(after, ORDER)).toMatchObject({ kind: 'continue', screenId: 'magpie_nest' });
+  });
+});
+
+describe('mergeStored (두 탭 동시, #1574 p2)', () => {
+  const next = (screenId: string, solved: string[]): SaveData => ({ ...mk(screenId, solved), updatedAt: '2026-11-23T00:00:00.000Z' });
+  it('저장소가 비었으면 그대로', () => {
+    const n = next('magpie_nest', ['laundromat']);
+    expect(mergeStored(n, null, ORDER)).toBe(n);
+  });
+  it('다른 탭이 3판을 다 깼는데 옛 탭이 2판을 깨도 3이 2로 줄지 않는다', () => {
+    const stored = mk('park_fountain', ['laundromat', 'magpie_nest', 'park_fountain']);
+    const m = mergeStored(next('park_fountain', ['laundromat', 'magpie_nest']), stored, ORDER);
+    expect(m.progress.solvedScreens).toEqual(ORDER);
+    expect(m.checkpoint.screenId).toBe('park_fountain');
+  });
+  it('합집합은 순서 기준이고 순서 밖 id는 버린다', () => {
+    const m = mergeStored(next('magpie_nest', ['laundromat']), mk('magpie_nest', ['gone', 'magpie_nest']), ORDER);
+    expect(m.progress.solvedScreens).toEqual(['laundromat', 'magpie_nest']);
+  });
+  it('checkpoint가 같으면 방금 쓴 쪽, 저장소가 앞서면 저장소', () => {
+    const a = next('magpie_nest', ['laundromat']);
+    expect(mergeStored(a, mk('laundromat', []), ORDER).checkpoint.screenId).toBe('magpie_nest');
+    expect(mergeStored(a, mk('park_fountain', ['laundromat', 'magpie_nest']), ORDER).checkpoint.screenId).toBe('park_fountain');
+  });
+  it('결과가 v1 검증을 통과한다', () => {
+    const m = mergeStored(next('magpie_nest', ['laundromat']), mk('park_fountain', ORDER.slice(0, 2)), ORDER);
+    expect(validateSave(JSON.parse(JSON.stringify(m)))).toBeTruthy();
   });
 });

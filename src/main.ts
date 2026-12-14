@@ -23,7 +23,7 @@ import { hotspotNameId, labelText, resolveTap, type Label } from './core/interac
 import { PICKER, type CharactersData, type ScreenData } from './core/puzzle/types';
 import { pickScreen, screenTextKey } from './core/screenPick';
 import { AFTER_MENU, cardLines, enterCharacter, flowTap, flowTick, flowView, nextIndex, parseOrder, PLAYING, playtestOrder, showCard, soloCardKey, startOrder, usesSave, type Flow } from './core/flow';
-import { CONTENT_VERSION, saveOnCard, startFromSave } from './core/progress';
+import { CONTENT_VERSION, mergeStored, saveOnCard, startFromSave } from './core/progress';
 import { LocalSaveStore, probeStorage } from './core/save/store';
 import type { SaveData } from './core/save/schema';
 import orderJson from '../content/screens/order.json';
@@ -380,7 +380,12 @@ function tapFlow(): void {
 function writeSave(index: number, activeCharacter: string): void {
   if (!saveStore || !ORDER) return;
   saved = saveOnCard({ prev: saved, order: ORDER, index, activeCharacter, contentVersion: CONTENT_VERSION, now: new Date() });
-  saveStore.save(saved).catch((e: unknown) => console.warn('세이브를 쓰지 못했습니다', e));
+  // 두 탭 동시(#1574 p2): 쓰기 직전에 저장소를 다시 읽어 다른 탭의 더 앞선 진행을 합친다. 읽기 실패면 메모리 값 그대로 쓴다.
+  const store = saveStore;
+  const order = ORDER;
+  void store.load().catch(() => null)
+    .then((stored) => { saved = mergeStored(saved!, stored, order); return store.save(saved); })
+    .catch((e: unknown) => console.warn('세이브를 쓰지 못했습니다', e));
 }
 
 /** 다음 화면 그림이 다 왔나. 없는 그림('none')은 기다리지 않는다. 캐릭터·글자 시트는 화면과 상관없이 이미 읽혔다. */
