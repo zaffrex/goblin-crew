@@ -81,7 +81,7 @@ interface Shot {
   note: string;
 }
 
-async function oneState(browser: Browser, view: View, state: MenuState, shots: Shot[], problems: string[]): Promise<void> {
+async function oneState(browser: Browser, view: View, state: MenuState, shots: Shot[], problems: string[], warnings: string[]): Promise<void> {
   const tag = `${view.name}-${state}`;
   const save = menuSeed(state, ORDER, ACTIVE);
   const want = titleMenu(save, ORDER).buttons;
@@ -146,6 +146,7 @@ async function oneState(browser: Browser, view: View, state: MenuState, shots: S
     }
   }
   for (const e of page.errors) problems.push(`${tag}: 콘솔 ${e.source}: ${e.text}`);
+  for (const w of page.warnings) warnings.push(`${tag}: 콘솔 ${w.source}: ${w.text}`);
 }
 
 async function main(): Promise<number> {
@@ -155,9 +156,10 @@ async function main(): Promise<number> {
   const browser = await Browser.launch({ noSandbox: args['no-sandbox'] });
   const shots: Shot[] = [];
   const problems: string[] = [];
+  const warnings: string[] = [];
   try {
     // 상태마다 새 컨텍스트(localStorage 분리)라 서로 안 섞인다.
-    for (const view of RUN_VIEWS) for (const state of MENU_STATES) await oneState(browser, view, state, shots, problems);
+    for (const view of RUN_VIEWS) for (const state of MENU_STATES) await oneState(browser, view, state, shots, problems, warnings);
   } finally {
     await browser.close();
   }
@@ -171,6 +173,9 @@ async function main(): Promise<number> {
     ...shots.map((s) => `| ${s.view} | ${s.state} | \`${s.file}\` | ${s.note} |`),
     '',
     problems.length ? `## 문제 ${problems.length}\n\n${problems.map((p) => `- ${p}`).join('\n')}` : '문제 0',
+    '',
+    // 경고는 실패로 안 센다(종료 코드 그대로, #1574).
+    warnings.length ? `## 콘솔 경고 ${warnings.length} (실패 아님)\n\n${warnings.map((w) => `- ${w}`).join('\n')}` : '콘솔 경고 0',
     '',
   ].join('\n');
   writeFileSync(join(args.out!, 'report.md'), report);

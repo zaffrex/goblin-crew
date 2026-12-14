@@ -322,6 +322,9 @@ async function main(): Promise<number> {
     if (!args.deploy && (await savedOf(page)) !== null) problems.push('세이브를 끄는 판(--order·--screen)인데 세이브가 생김');
     if (viaMapMode) await collectArt(page, art);
     for (const e of page.errors) problems.push(`콘솔(${e.source}): ${e.text}`);
+    // 경고는 실패로 안 센다. 개수와 글만 남긴다(#1574).
+    console.log(`콘솔 경고 ${page.warnings.length}개`);
+    for (const w of page.warnings) console.log(`  ⚠️ 콘솔 경고(${w.source}): ${w.text}`);
   } finally {
     await browser.close();
   }
