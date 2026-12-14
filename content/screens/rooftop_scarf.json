@@ -2018,6 +2018,7 @@
           "towel.wet": true
         }
       },
+      "chain": "change",
       "show": [
         {
           "anim": [
@@ -2067,6 +2068,7 @@
           "towel.wet": true
         }
       },
+      "chain": "change",
       "show": [
         {
           "anim": [

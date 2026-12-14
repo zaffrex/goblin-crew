@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import ids from '../../content/ids.json';
 import texts from '../../content/text/ja.json';
 import { screenTextKey } from './screenPick';
 import { INTERNAL_WIDTH } from './config';
@@ -6,6 +7,8 @@ import { CARD_LOCK_TICKS, entryCardKind, reopenCard, cardFacePx, cardPointer, ca
 
 const TEXT: Readonly<Record<string, string>> = texts;
 const t = (id: string): string => TEXT[id] ?? id;
+/** 세이브 매니페스트의 화면 전부(배포 순서 밖 새 판 포함, #1616 Kai 리뷰). 목록을 손으로 적으면 새 판 글 고침이 검사 밖에 남는다. */
+const CARD_SCREENS: readonly string[] = ids.screens;
 
 describe('시작 카드 (ui-interaction.md 6-2-1절, #285)', () => {
   it('1.0초(60틱) 전에는 탭을 먹기만 하고 닫히지 않는다', () => {
@@ -41,8 +44,12 @@ describe('시작 카드 (ui-interaction.md 6-2-1절, #285)', () => {
     expect(card.rows[1]).toEqual({ id: 'mukjik', name: 'ズッシー', ability: '特技「ドスン」全体重で踏みつける' });
   });
 
+  it('목표·이유 줄 검사는 세이브 매니페스트 화면 전부를 본다(새 판 포함)', () => {
+    expect(CARD_SCREENS).toEqual(expect.arrayContaining(['magpie_nest', 'park_fountain', 'laundromat', 'rooftop_scarf']));
+  });
+
   it('카드 글은 줄마다 30자 이하(휴대폰 13px × 30 < 카드 폭, 6-2-6절). 화면마다 바뀌는 목표·이유 줄도(#380)', () => {
-    for (const screen of ['magpie_nest', 'park_fountain', 'laundromat']) {
+    for (const screen of CARD_SCREENS) {
       const ts = (id: string): string => TEXT[screenTextKey(TEXT, screen, id)] ?? id;
       for (const pointer of ['touch', 'mouse'] as const) {
         const card = cardText(ts, pointer);
@@ -71,7 +78,7 @@ describe('시작 카드 (ui-interaction.md 6-2-1절, #285)', () => {
 
   it('목표·이유 줄은 자동 줄바꿈이 걸려서 더 짧게: 목표 16자, 이유 20자 이하(#380)', () => {
     // 667×375 압축 카드에서 27자 이유 줄이 `出られ／ない`로 낱말 중간에서 접혔다(PR 스크린샷). 화면 1은 11자·18자.
-    for (const screen of ['magpie_nest', 'park_fountain', 'laundromat']) {
+    for (const screen of CARD_SCREENS) {
       const card = cardText((id) => TEXT[screenTextKey(TEXT, screen, id)] ?? id);
       expect([...card.goal].length, `${screen} ${card.goal}`).toBeLessThanOrEqual(16);
       expect([...card.why].length, `${screen} ${card.why}`).toBeLessThanOrEqual(20);
