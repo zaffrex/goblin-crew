@@ -488,7 +488,10 @@ export const OBJECTS = {
       loop: { ms: [2200, 150, 300], frames: [magpieOnGround('smug'), magpieOnGround('flick'), magpieOnGround('puff')] },
     }],
   },
-  hook: { draw: hook },
+  // 빨랫대 기둥(배경, x 140~151, 밑동 y 236) 뒤에 서는 목표는 기둥 앞 y 238로 옮긴다(#1622).
+  // 걷기 띠 위 끝(200)으로 잘린 점에 서면 몸이 기둥 앞에 그려져 기둥 중간 공중에 선 것처럼 보였다.
+  // 상자 x 126~166 = 기둥 ±14(발 가운데가 이 안이면 몸 한가운데가 기둥에 걸린다). 고리가 이 기둥에 달려 있어 고리 물건에 단다.
+  hook: { draw: hook, noFloor: { box: [126, 0, 41, 236], y: 238 } },
   long_johns: { draw: longJohns },
   // 판 밑 바닥(널빤지와 받침 사이, 판 바로 뒤 잔디)에 서는 목표는 판 앞 y 240으로 옮긴다(설계 1-5-2절, 형식 기록 12절).
   seesaw: { ids: ['seesaw_left', 'seesaw_right'], draw: seesaw, tilt: seesawTiltMeta, noFloor: { box: [204, 200, 89, 38], y: 240 } },
