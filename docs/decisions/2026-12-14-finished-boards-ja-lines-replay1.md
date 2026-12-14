@@ -1,4 +1,4 @@
-# 결정: 끝낸 두 판 대사 7줄을 고친다 — `gap_hook`은 `釣れた！\n見たか！`, `magpie_stomp_awake`는 `四股`, `magpie_squeak`은 `ひゃっ…`을 뺀다
+# 결정: 끝낸 두 판 대사 8줄을 고친다 — `gap_hook`은 `釣れた！\n見たか！`, `magpie_stomp_awake`는 `四股`, `magpie_squeak`은 `ひゃっ…`을 뺀다
 
 - 레벨: L1 (작가 L0 대사 고침 묶음, 옛 결정 줄을 바꾸므로 기록)
 - 날짜: 2026-12-14
@@ -22,6 +22,7 @@ B. 줄 목록은 설계 20절 표와 같다.
 - `laundromat.gap_squeak` = `…外には、\n誰もいないみたいです` (전 결정 176cbb05 줄의 히라가나)
 - `laundromat.magpie_poke` = `あっ、\nそっぽ向かれた`
 - 새 키 `magpie_nest.spot_taken.ppik` = `先客がいます…`
+- `magpie_nest.nest_no_answer` = `あれれ？巣は返事しません…\nカササギさんかな？` (재플레이 2 PM 표 2번, プピ 소리를 둥지에 낸 시도의 대상을 까치로 돌림. `hook_pecked`는 둔다)
 - `laundromat.magpie_trade`의 `現金なやつや`는 일부러 건 말장난이라 둔다(a7c048fc).
 - Mia 회차 중 화면 머지 멈춤(a0cedad7)대로 PR은 드래프트로 두고 재플레이 2(까치 둥지) 판정 뒤 머지한다. 그 회차 "어색한 대사"는 같은 PR에 더한다.
 

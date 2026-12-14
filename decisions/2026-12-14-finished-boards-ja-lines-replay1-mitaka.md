@@ -1,7 +1,7 @@
 ---
 schema: 1
 id: e927611c-a12d-44e0-b9c7-50fe6edbbf77
-title: 끝낸 두 판 대사 7줄을 고치고, 빨래방 R4 ノビー 줄은 허세 `わざとや` 대신 뽐내기 `釣れた！\n見たか！`(4/4자, H5 그대로)로 쓴다
+title: 끝낸 두 판 대사 8줄을 고치고, 빨래방 R4 ノビー 줄은 허세 `わざとや` 대신 뽐내기 `釣れた！\n見たか！`(4/4자, H5 그대로)로 쓴다
 status: accepted
 accepted_via: pr-merge
 decided_at: 2026-12-14
@@ -27,6 +27,7 @@ links:
 - `laundromat.gap_squeak` = `…外には、\n誰もいないみたいです` (176cbb05 줄의 한자만)
 - `laundromat.magpie_poke` = `あっ、\nそっぽ向かれた`
 - 새 키 `magpie_nest.spot_taken.ppik` = `先客がいます…`
+- `magpie_nest.nest_no_answer` = `あれれ？巣は返事しません…\nカササギさんかな？` (재플레이 2 PM 표 2번, プピ 소리를 둥지에 낸 시도의 대상을 까치로 돌림. `hook_pecked`는 둔다)
 - `現金なやつや`(a7c048fc)는 일부러 건 말장난이라 둔다.
 - Mia 회차 중 머지 멈춤(a0cedad7)대로 드래프트로 두고 재플레이 2 판정 뒤 머지한다.
 
