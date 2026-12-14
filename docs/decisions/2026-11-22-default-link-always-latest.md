@@ -1,3 +1,5 @@
+> 좁힘(대체 아님, 2026-12-15): 새 스테이지(4~)의 `order.json` 줄은 진마씨께 요청하는 실행에서 넣는다. 나머지(엔진·UI 기능·고친 판은 머지 즉시 기본 링크)는 이 기록 그대로다. [ADR-1635](../adr/1635-new-stages-append-after-laundromat.md) 결정 2번, [정리 기록](2026-12-15-new-stage-order-entry-narrows-default-link.md)
+
 # 결정: 기본 배포 링크는 늘 팀이 개발 중인 최신 main이다 (진마씨 배려로 막지 않는다)
 
 - 레벨: L3(진마씨 방침)

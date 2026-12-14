@@ -1,6 +1,7 @@
 # ADR-1635: 새 스테이지 4·5·6은 배포 순서 끝(빨래방 뒤)에 붙이고, 진마씨 요청 준비가 끝난 판만 `order.json`에 넣는다
 
-- 상태: 제안됨
+- 상태: 승인됨 (2026-12-15, PM Noah. PR #1637 머지, Theo·Kai ✅. Theo·Kai 🔁 반영 `0536302` `504343e`. 상태 줄과 좁힘 기록 링크는 머지 뒤 PM PR에서 더함)
+- 좁히는 기록(대체 아님): [기본 링크 기록](../decisions/2026-11-22-default-link-always-latest.md)은 새 판의 순서 줄만, [ADR-0905](0905-m2-screen-order-laundromat-third.md) "빨래방이 마지막 판"은 스테이지 4가 `order.json`에 들어가는 날부터. 정리 [기록](../decisions/2026-12-15-new-stage-order-entry-narrows-default-link.md)
 - 날짜: 2026-12-15
 - 작성자: **[PM Noah]**
 - 리뷰어: Theo(엔진·흐름), Kai(반대 담당)
