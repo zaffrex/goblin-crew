@@ -101,7 +101,7 @@ for (let x = 156; x < 290; x += 12) { const y = 50 - Math.round((x - 150) * 6 / 
 fill(bg, 292, 30, 188, AWN.top - 30, (x, y) => (y < 34 ? C.woodL : x === 292 ? C.woodL : (y - 34) % 14 === 13 ? C.woodL : C.tan));
 R(bg, 330, 54, 120, 22, C.cotton); R(bg, 330, 54, 120, 1, C.white); R(bg, 330, 75, 120, 1, C.woodL); // 빈 간판
 for (const x of [316, 420]) { R(bg, x, 90, 28, 34, C.woodL); R(bg, x + 2, 92, 24, 30, C.aqua); R(bg, x + 2, 92, 24, 3, C.white); } // 2층 창
-fill(bg, 292, AWN.bot, 188, FLOOR_TOP - AWN.bot, (x, y) => (x === 292 ? C.woodL : C.tan)); // 1층 벽
+fill(bg, 292, AWN.bot, 188, FLOOR_TOP - AWN.bot, (x) => (x === 292 ? C.woodL : C.tan)); // 1층 벽
 R(bg, 304, 166, 84, 28, C.woodL); R(bg, 306, 168, 80, 26, C.aqua); R(bg, 306, 168, 80, 4, C.white); R(bg, 346, 168, 1, 26, C.woodL); // 진열창
 R(bg, 400, 164, 34, 32, C.woodL); R(bg, 402, 166, 30, 30, C.purL); R(bg, 404, 168, 26, 12, C.aqua); R(bg, 426, 182, 2, 3, C.dusk); // 문
 // 차양: 연보라·흰 세로 줄무늬 천, 아래 끝 물결. 윗면 2줄(위에 얹힐 양말 자리)은 white.
