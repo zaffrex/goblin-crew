@@ -286,6 +286,9 @@
           "anim": [
             "magpie",
             "twist"
+          ],
+          "startle": [
+            "jjuk"
           ]
         }
       ],
