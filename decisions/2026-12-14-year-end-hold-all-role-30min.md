@@ -9,7 +9,7 @@ owner: "@zaffrex"
 topic: team-schedule-frequency
 scope: [team/schedule.json, .github/workflows/team-schedule.yml]
 related: [9f18c68f-9692-4dbb-b835-05468b9b7cf4]
-revisit_when: 진마씨가 구독 한도 상향(②)을 고르시거나, 금요일 리포트 사용률로 본 한 주 예상이 Ⓐ로 70% 아래로 떨어질 때
+revisit_when: 진마씨가 구독 한도 상향을 따로 말씀하시거나, 금요일 리포트 사용률로 본 한 주 예상이 Ⓐ로 70% 아래로 떨어질 때
 origin:
   kind: agent-session
   agent: claude-code
@@ -20,7 +20,7 @@ links:
 ## 결정
 - 연말(~12/31) 실행 빈도는 Ⓐ(Kai 포함 전 역할 매시간)에서 멈춘다. 전 역할 30분(Ⓑ, `team-schedule.yml` 변경)은 이번 주기에도 다음 주에도 켜지 않는다.
 - 연말 계획(9f18c68f) 7번의 "12/17에 Ⓑ를 여쭌다"는 지운다. 대신 금요일 리포트 사용률로 다음 주 속도를 다시 본다.
-- 진마씨께 ① Ⓐ 그대로(추천, 답 없으면 ①) ② 구독 한도 상향 + Ⓑ(돈, L3)를 올렸다.
+- 진마씨께 ① Ⓐ 그대로(추천) ② 구독 한도 상향 + Ⓑ(돈, L3)를 올렸고, 진마씨가 ①을 고르셨다(12/14 09:54). 구독 한도는 그대로다.
 - 팀 정식 기록: `docs/decisions/2026-12-14-year-end-push-plan.md` 7번, 보정 점은 `docs/decisions/2026-11-15-usage-limit-rule.md`.
 
 ## 이유
