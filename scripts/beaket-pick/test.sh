@@ -30,4 +30,13 @@ trap 'kill $dp $dp2 2>/dev/null; rm -rf "$d"' EXIT
 for i in 1 2 3 4 5 6 7 8 9 10; do [ -S "$d/s2" ] && break; sleep 0.2; done
 rc=0; echo w | PICK_SOCK="$d/s2" REAL_CLAUDE="$d/bad" "$here/claude-wrapper.sh" -p --model haiku --tools "" --system-prompt S >/dev/null 2>&1 || rc=$?
 [ "$rc" = 1 ] || { echo "FAIL child fail rc=$rc"; exit 1; }
+# auto mode: daemon finds claude by PATH, skipping the shim dir
+mkdir "$d/bin" "$d/shim"; cp "$d/fake" "$d/bin/claude"; cp "$here/claude-wrapper.sh" "$d/shim/claude"; cp "$here/client.mjs" "$d/shim/"
+PATH="$d/shim:$d/bin:$PATH" PICK_SHIM_DIR="$d/shim" node "$here/daemon.mjs" "$d/s3" auto & dp3=$!
+trap 'kill $dp $dp2 $dp3 2>/dev/null; rm -rf "$d"' EXIT
+for i in 1 2 3 4 5 6 7 8 9 10; do [ -S "$d/s3" ] && break; sleep 0.2; done
+out=$(echo a | PATH="$d/shim:$d/bin:$PATH" PICK_SOCK="$d/s3" "$d/shim/claude" -p --model haiku --tools "" --system-prompt S)
+echo "$out" | grep -q 'fake:a' || { echo "FAIL auto pick: $out"; exit 1; }
+out=$(echo b | PATH="$d/shim:$d/bin:$PATH" PICK_SOCK="$d/s3" "$d/shim/claude" -p --model opus)
+echo "$out" | grep -q -- '--model opus' || { echo "FAIL auto passthrough: $out"; exit 1; }
 echo "PASS"
