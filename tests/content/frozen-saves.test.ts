@@ -44,6 +44,12 @@ describe("얼린 세이브가 새 빌드에서 읽힌다", () => {
           false,
         );
         expect(ORDER[resume.index]).toBe(resume.screenId);
+        // 얼린 세이브는 순서대로 깬 판이라 checkpoint = 첫 안 깬 화면이다. 새 화면을 순서 중간에 끼우면 여기서 걸린다
+        // (새 판은 order.json 끝에 붙인다: docs/decisions/2026-12-14-ceo-delegate-day-art-order.md 5번).
+        expect(
+          resume.index,
+          "안 깬 화면을 건너뛰고 이어 함(순서 중간에 화면이 끼었나?)",
+        ).toBe(ORDER.findIndex((id) => !solved.has(id)));
       }
     },
   );
