@@ -2,7 +2,7 @@
 schema: 1
 id: 06d428f1-6eb0-462c-b7bf-6cfbd3ee5ce3
 title: 사용률 45%(12/14 09:52) 기준으로 전 역할 30분(Ⓑ)은 켜지 않고 Kai 매시간(Ⓐ)을 연말 실행 빈도의 위쪽 끝으로 둔다
-status: accepted
+status: superseded
 accepted_via: pr-merge
 decided_at: 2026-12-14
 owner: "@zaffrex"
