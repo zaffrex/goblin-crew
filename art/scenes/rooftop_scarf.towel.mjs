@@ -3,9 +3,11 @@
 // 왜 이 모양인가: 1배 흑백 이름 맞히기(#1584, Ben 12/15)에서 임시 네모 수건(18×16, 6px마다 세로 줄)이 "빨래 바구니·상자"로 읽혔다.
 // 세로 줄이 널빤지처럼 보였다. 그래서 천으로 읽히게 하는 것 넷을 둔다:
 //   ① 접힌 단이 봉 위로 2px만 올라와 봉을 덮는다(봉 양 끝만 수건 밖으로 나온다 = "걸쳤다"). 윗변은 거의 평평하게.
-//   ② 봉 바로 밑 접힘 골 한 줄(M) = 앞 자락이 접혀 내려온 자리.
+//   ② 봉 바로 밑 접힘 골은 양 끝 2px씩만(M) = 앞 자락이 접혀 내려온 자리. 폭 전체 줄이면 뚜껑 이음선으로 읽힌다(Kai #1626 리뷰).
 //   ③ 앞 자락 아래 **가로** 단 띠(M·L·M)와 끝 술(한 칸 걸러 비움). 빨래방 N1·N3·N7과 같은 말이라 "수건"으로 이어 읽힌다.
-//   ④ 뒤 자락이 오른쪽에 2px 비어져 나와 앞 자락보다 1줄 더 처진다(두 겹 = 반 접힘). 아래로 1px 벌어져 빳빳한 판으로 안 보이게.
+//   ④ 뒤 자락은 **아래로** 나온다: 앞 자락 술 밑으로 뒤 자락 단(L)·술이 2줄 더 처지고, 오른쪽으로 2px 어긋난다(두 겹 = 반 접힘).
+//      어긋남은 앞 자락이 끝난 아래 3줄만이다. 위까지 이어진 오른쪽 어두운 세로 띠는 광원 왼쪽 위(ADR-0007 3-3)에서 "상자 옆면"으로 읽혀 뺐다(Kai #1626 리뷰).
+//      앞 자락은 아래로 1px 벌어져 빳빳한 판으로 안 보이게.
 // 세로 줄은 넣지 않는다.
 // T10(プピ가 불어도 안 날아감)의 이유도 이 그림이 말한다: 반 접혀 양쪽 무게로 걸쳐 있어서 안 날아간다(빨래집게는 없앴다, Kai·Luna #1584 판정).
 //
@@ -28,19 +30,19 @@ const RACK_TOWEL_ROWS = [
   '.AALLLLLLLLLLLLLM...',
   '.LLLLLLLLLLLLLLLM...', // 봉 두 줄을 덮는다
   '.LLLLLLLLLLLLLLLM...',
-  '.MMMMMMMMMMMMMMMM...', // 접힘 골(앞 자락이 접혀 내려온 자리)
-  '.ALLLLLLLLLLLLLLLMM.', // 뒤 자락이 오른쪽으로 비어져 나옴(M 2px)
-  '.LLLLLLLLLLLLLLLLMM.',
-  'LLLLLLLLLLLLLLLLLMM.', // 아래로 1px 벌어짐(천이 처짐)
-  'LLLLLLLLLLLLLLLLLMM.',
-  'LLLLLLLLLLLLLLLLLMM.',
-  'LLLLLLLLLLLLLLLLLMM.',
-  'MMMMMMMMMMMMMMMMMMM.', // 단 띠 M
-  'LLLLLLLLLLLLLLLLLMM.', // 단 띠 L
-  'MMMMMMMMMMMMMMMMMMM.', // 단 띠 M
-  'L.L.L.L.L.L.L.L.LMM.', // 앞 자락 술
-  '...............MMMM.', // 뒤 자락 단(앞보다 1줄 더 처짐 = 두 겹)
-  '...............M.M..', // 뒤 자락 술
+  '.MMLLLLLLLLLLLLMM...', // 접힘 골은 양 끝만(폭 전체 줄이면 뚜껑 이음선으로 읽힘)
+  '.ALLLLLLLLLLLLLLM...',
+  '.LLLLLLLLLLLLLLLM...',
+  'LLLLLLLLLLLLLLLLM...', // 아래로 1px 벌어짐(천이 처짐)
+  'LLLLLLLLLLLLLLLLM...',
+  'LLLLLLLLLLLLLLLLM...',
+  'LLLLLLLLLLLLLLLLM...',
+  'MMMMMMMMMMMMMMMMM...', // 앞 자락 단 띠 M
+  'LLLLLLLLLLLLLLLLM...', // 앞 자락 단 띠 L
+  'MMMMMMMMMMMMMMMMM...', // 앞 자락 단 띠 M
+  'L.LMLMLMLMLMLMLMLMM.', // 앞 자락 술. 사이로 뒤 자락(M)이 보이고, 뒤 자락은 오른쪽으로 2px 어긋나 나온다
+  '..LLLLLLLLLLLLLLLLM.', // 뒤 자락 단(L): 앞보다 2줄 아래 = 두 겹
+  '...M.M.M.M.M.M.M.M..', // 뒤 자락 술
 ];
 export const RACK_TOWEL_W = RACK_TOWEL_ROWS[0].length;
 export const RACK_TOWEL_H = RACK_TOWEL_ROWS.length;
