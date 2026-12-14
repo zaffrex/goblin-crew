@@ -2,7 +2,7 @@
 schema: 1
 id: ea707a33-1fb6-43ac-ac39-07f862c4022e
 title: 쭉이가 드는 물건 이름은 8자 이하로 쓰고, 라벨 폭 검사는 `pick` 대상 × 같은 화면 모든 대상만 짝지어 잰다
-status: accepted
+status: superseded
 accepted_via: pr-merge
 decided_at: 2026-11-28
 owner: "@zaffrex"
