@@ -61,6 +61,7 @@ const SLOT = [68, 166, 14, 3]; //           투입구(앞면)
 const STUB_END = [81, 167]; //             토막 끝 점 = 플러그 머리 자리(plug.pop 0번 칸 맞춤)
 const STUB_X = 84; //                       토막 세로 줄 x(앞면 오른쪽)
 const AWN = { x0: 294, x1: 479, top: 138, bot: 158 }; // 차양(배경). x0 = 차양 끝
+const ROD_OUT = 2; //                        차양 쇠봉이 천 끝보다 왼쪽으로 삐져나온 길이(끝 마개)
 const BUCKET = { x0: 286, w: 16, h: 13 }; // 처음 물통(차양 끝에 반 걸쳐 왼쪽으로 기움). 밑면 = AWN.top
 const BUCKET_LANDED = [286, 220, 16, 13]; // 떨어진 뒤(N6', 똑바로 섬). 밑 y 232
 const SOCK_AWNING = [298, 131, 12, 7]; //  R4 뒤 차양 위 양말 A(N8, flySock 크기) 자리
@@ -71,6 +72,7 @@ const START = { jjuk: [372, 244], mukjik: [412, 244], ppik: [452, 244] }; // 시
 const bg = new Image(W, H, C.aqua); // 배경(만질 수 없음): ink·hint 금지
 const fg = new Image(W, H); //  만질 수 있는 것(핫스팟 물건): 바깥 ink 외곽선
 const decor = new Image(W, H); // 장식 물건(핫스팟 아님, 외곽선 없음): 바닥 줄
+const decorFront = new Image(W, H); // 같은 장식 물건 중 트리 앞으로 늘어진 토막(트리 그림 위에 얹음). 12/15 Sam 이름 맞히기: 뒤에 두면 줄이 트리에서 안 나와 보였다
 const notes = []; // [x, y, 글자]
 
 // ═════════════ 배경 ═════════════
@@ -115,6 +117,10 @@ fill(bg, AWN.x0, AWN.top, AWN.x1 - AWN.x0 + 1, AWN.bot - AWN.top, (x, y) => {
 });
 R(bg, AWN.x0, AWN.top + 2, 1, AWN.bot - AWN.top - 3, C.lav); // 차양 끝 옆 솔기
 fill(bg, AWN.x0, AWN.bot, AWN.x1 - AWN.x0 + 1, 3, (x) => (((x - AWN.x0) % 8 > 1 && (x - AWN.x0) % 8 < 6) ? C.lav : undefined)); // 물결 그늘
+// 차양 쇠 테(12/15 다시 칠하기, 0칸): 윗면 앞 1줄 dusk 쇠봉 + 끝에서 2px 삐져나온 끝 마개(2×3). 처음 물통이 "받친 데 없이 떠 보임"(Sam #1585)
+// → 물통 밑면 오른쪽이 이 봉 위에 놓인 게 보이게. 봉 밑 white 1줄은 그대로(차양 위 양말 자리 대비). 물통 밑 봉 바로 아래는 접촉 그늘 lav.
+R(bg, AWN.x0 - ROD_OUT, AWN.top, AWN.x1 - AWN.x0 + 1 + ROD_OUT, 1, C.dusk);
+R(bg, AWN.x0 - ROD_OUT, AWN.top - 1, ROD_OUT, 3, C.dusk); R(bg, AWN.x0 - ROD_OUT, AWN.top - 1, 1, 1, C.lav); // 끝 마개(왼쪽 위 빛)
 
 // ⑤ 인도: 돌 타일 lint(Y178), 줄눈 lav. 세 사람 주색과 모두 30 이상(검사).
 fill(bg, 0, FLOOR_TOP, W, H - FLOOR_TOP, (x, y) => {
@@ -237,8 +243,10 @@ notes.push([BUCKET.x0 - 8, BUCKET_Y - 2, 'C']);
 {
   const t = decor;
   const cord = (x0, y0, x1, y1) => line(t, x0, y0, x1, y1, C.yelL);
+  // 늘어진 토막: EXIT → 트리 앞 → 화분 옆 → 바닥. 트리·화분 위에 얹는다(decorFront). 굵기 2(왼 yelL + 오른 yel, 전구 없음 = 감긴 줄과 구별)
   const sag = [[EXIT[0], EXIT[1]], [EXIT[0] - 4, 150], [EXIT[0] - 9, 172], [EXIT[0] - 13, 196], [EXIT[0] - 16, 214], [EXIT[0] - 24, 230]];
-  for (let i = 0; i < sag.length - 1; i++) cord(...sag[i], ...sag[i + 1]);
+  for (let i = 0; i < sag.length - 1; i++) line(decorFront, ...sag[i], ...sag[i + 1], (x, y) => { decorFront.set(x + 1, y, C.yel); return C.yelL; });
+  decorFront.set(EXIT[0] + 1, EXIT[1] - 1, C.yelD); decorFront.set(EXIT[0], EXIT[1] - 1, C.yel); // 감긴 줄에서 풀려 나오는 매듭 점
   ellipse(t, 160, 233, 12, 3, (x, y, dx, dy) => (Math.abs(dx * dx + dy * dy - 1) < 0.35 ? C.yelL : undefined)); // 둘둘 감긴 고리
   ellipse(t, 152, 235, 9, 2.5, (x, y, dx, dy) => (Math.abs(dx * dx + dy * dy - 1) < 0.4 ? C.yel : undefined));
   cord(EXIT[0] - 24, 230, 172, 232);
@@ -280,8 +288,8 @@ for (const [id, [sx, sy]] of Object.entries(START)) {
 
 // ═════════════ 합치기 + 검사 ═════════════
 const scene = new Image(W, H);
-scene.blit(bg, 0, 0); scene.blit(decor, 0, 0); scene.blit(fg, 0, 0); scene.blit(people, 0, 0);
-const things = new Image(W, H); things.blit(decor, 0, 0); things.blit(fg, 0, 0);
+scene.blit(bg, 0, 0); scene.blit(decor, 0, 0); scene.blit(fg, 0, 0); scene.blit(decorFront, 0, 0); scene.blit(people, 0, 0);
+const things = new Image(W, H); things.blit(decor, 0, 0); things.blit(fg, 0, 0); things.blit(decorFront, 0, 0);
 
 const problems = [];
 const check = (ok, msg) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${msg}`); if (!ok) problems.push(msg); };
@@ -294,7 +302,7 @@ const dY = (a, b) => Math.abs(Y[a] - Y[b]);
 const boxHit = (a, b) => a[0] < b[0] + b[2] && b[0] < a[0] + a[2] && a[1] < b[1] + b[3] && b[1] < a[1] + a[3];
 
 check(!bg.c.includes(C.ink) && !bg.c.includes(C.hint), '배경에 ink(0)·hint(31) 없음');
-check(!decor.c.includes(C.ink), '바닥 줄(장식 물건)에 외곽선 없음');
+check(!decor.c.includes(C.ink) && !decorFront.c.includes(C.ink), '바닥 줄·늘어진 토막(장식 물건)에 외곽선 없음');
 const floorMain = mainColor(bg, 0, 214, W, 44);
 const MAIN = { 'ノビー 셔츠': C.red, 'ノビー 바지': C.dusk, 'ズッシー 멜빵': C.teal, 'ズッシー 셔츠': C.white, 'プピ 우비': C.yel };
 for (const [name, c] of Object.entries(MAIN)) check(dY(c, floorMain) >= 30, `바닥 주색 #${floorMain}(Y${Y[floorMain]}) vs ${name} #${c}(Y${Y[c]}) 차 ${dY(c, floorMain)} ≥ 30`);
