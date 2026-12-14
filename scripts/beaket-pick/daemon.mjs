@@ -20,6 +20,10 @@ function resolveClaude() {
   }
   return null;
 }
+// 실패 사유를 `<sock>.log`에 한 줄 남긴다(#1511). 값은 사유 코드·경로·에이전트 stdout 앞 200자뿐, 토큰은 없다.
+const note = (why, extra = "") => {
+  try { fs.appendFileSync(sock + ".log", new Date().toISOString() + " " + why + " " + String(extra).slice(0, 200).replace(/\s+/g, " ") + "\n"); } catch { /* 로그 실패는 무시 */ }
+};
 const MAX_REQ = 64 * 1024;
 const TIMEOUT_MS = 60_000;
 const MAX_CONC = 2;
@@ -39,11 +43,11 @@ const server = net.createServer({ allowHalfOpen: true }, (c) => {
   c.on("end", () => {
     if (over) return;
     let req;
-    try { req = JSON.parse(Buffer.concat(chunks).toString("utf8")); } catch { return c.end(JSON.stringify({ error: "bad_json" })); }
-    if (typeof req.prompt !== "string" || typeof req.system !== "string") return c.end(JSON.stringify({ error: "bad_shape" }));
-    if (active >= MAX_CONC) return c.end(JSON.stringify({ error: "busy" }));
+    try { req = JSON.parse(Buffer.concat(chunks).toString("utf8")); } catch { note("bad_json"); return c.end(JSON.stringify({ error: "bad_json" })); }
+    if (typeof req.prompt !== "string" || typeof req.system !== "string") { note("bad_shape"); return c.end(JSON.stringify({ error: "bad_shape" })); }
+    if (active >= MAX_CONC) { note("busy"); return c.end(JSON.stringify({ error: "busy" })); }
     const bin = resolveClaude();
-    if (!bin) return c.end(JSON.stringify({ error: "no_claude" }));
+    if (!bin) { note("no_claude", "PATH=" + (process.env.PATH || "") + " HOME=" + (process.env.HOME || "")); return c.end(JSON.stringify({ error: "no_claude" })); }
     active++;
     const p = spawn(bin, ["-p", "--model", "haiku", "--tools", "", "--effort", "low",
       "--output-format", "json", "--system-prompt", req.system], { stdio: ["pipe", "pipe", "ignore"] });
@@ -54,10 +58,8 @@ const server = net.createServer({ allowHalfOpen: true }, (c) => {
     c.on("close", () => p.kill("SIGKILL"));
     let done = false;
     const finish = (payload) => { if (done) return; done = true; active--; clearTimeout(t); c.end(payload); };
-    // 실패 사유를 `<sock>.log`에 한 줄 남긴다(#1511). 에이전트 stdout 앞 200자만, 토큰은 출력에 없다.
-    const note = (why) => { try { fs.appendFileSync(sock + ".log", new Date().toISOString() + " " + why + " " + out.slice(0, 200).replace(/\s+/g, " ") + "\n"); } catch {} };
-    p.on("close", (code) => { if (code !== 0) note("claude_exit_" + code); finish(code === 0 ? out : JSON.stringify({ error: "claude_exit_" + code })); });
-    p.on("error", () => { note("spawn_failed"); finish(JSON.stringify({ error: "spawn_failed" })); });
+    p.on("close", (code) => { if (code !== 0) note("claude_exit_" + code, out); finish(code === 0 ? out : JSON.stringify({ error: "claude_exit_" + code })); });
+    p.on("error", () => { note("spawn_failed", bin); finish(JSON.stringify({ error: "spawn_failed" })); });
     p.stdin.end(req.prompt);
   });
 });
