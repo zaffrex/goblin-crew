@@ -59,7 +59,8 @@ const EXIT = [TREE_X, 132]; //             줄이 트리에서 나가는 점(N4�
 const MB = { x0: 62, x1: 87, top: 148, foot: 228 }; // 우체통(둥근 지붕 빨강 기둥)
 const SLOT = [68, 166, 14, 3]; //           투입구(앞면)
 const STUB_END = [81, 167]; //             토막 끝 점 = 플러그 머리 자리(plug.pop 0번 칸 맞춤)
-const STUB_X = 84; //                       토막 세로 줄 x(앞면 오른쪽)
+const STUB_X = 80; //                       토막 윗반 x(왼 yelL, 오른 yel). 앞면 오른쪽 그늘(redD x 85~)에서 3px 뗀다(12/15 Kai 리뷰 B)
+const STUB_KINK = 198; //                   이 y부터 토막이 1px 왼쪽으로 꺾인다(늘어진 줄로 보이게, 안내판 바로 밑)
 const AWN = { x0: 294, x1: 479, top: 138, bot: 158 }; // 차양(배경). x0 = 차양 끝
 const ROD_OUT = 2; //                        차양 쇠봉이 천 끝보다 왼쪽으로 삐져나온 길이(끝 마개)
 const BUCKET = { x0: 286, w: 16, h: 13 }; // 처음 물통(차양 끝에 반 걸쳐 왼쪽으로 기움). 밑면 = AWN.top
@@ -143,9 +144,14 @@ obj((t) => {
   R(t, x0 - 2, foot - 6, w + 4, 6, C.dusk); R(t, x0 - 2, foot - 6, w + 4, 1, C.lav); // 받침
   const [sx, sy, sw, sh] = SLOT;
   R(t, sx - 1, sy - 1, sw + 2, 1, C.redD); R(t, sx, sy, sw, sh, C.plum); // 투입구(속 어둠)
-  // 토막: 받침 오른쪽 위에서 앞면을 타고 올라가 투입구 오른쪽 끝으로 꺾여 들어감. 끝(플러그 머리)은 투입구 안 white 한 점.
-  R(t, STUB_X, sy + 2, 2, foot - 6 - sy - 2, C.yelL); R(t, STUB_X + 1, sy + 2, 1, foot - 6 - sy - 2, C.yel);
-  R(t, STUB_END[0] + 1, sy + 1, STUB_X - STUB_END[0] + 1, 2, C.yelL);
+  // 토막: 투입구에서 늘어져 앞면을 타고 내려와 받침돌 앞면까지 덮는다(바닥 줄 D가 받침 밑에서 이어받음). 끝(플러그 머리)은 투입구 안 white 한 점.
+  // 12/15 Kai 리뷰 B(#1640, 0칸): 예전 토막(x 84~85, 받침 위에서 끊김)은 그늘에 붙은 곧은 줄이라 테두리 빛으로 읽혔고, Sam은 줄이 "우체통 아래에서 시작"으로 봤다.
+  // → 그늘에서 3px 떼고, 가운데 1px 꺾임 하나, 받침돌을 덮어 바닥 줄까지. 흰 안내판 위는 yel·yelD로 한 단 어둡게(yelL은 white와 명도 차 12라 끊겨 보임).
+  for (let y = sy + sh; y < foot; y++) {
+    const x = y < STUB_KINK ? STUB_X : STUB_X - 1;
+    const onBoard = t.get(x, y) === C.white || t.get(x + 1, y) === C.white;
+    t.set(x, y, onBoard ? C.yel : C.yelL); t.set(x + 1, y, onBoard ? C.yelD : C.yel);
+  }
   t.set(STUB_END[0], STUB_END[1], C.white); t.set(STUB_END[0], STUB_END[1] + 1, C.lint);
 });
 notes.push([MB.x0 - 8, MB.top + 4, 'A']);
@@ -178,7 +184,10 @@ const treeLayer = new Image(W, H);
   });
   ellipse(t, TREE_X, BASE.y0 + 3, BASE.w / 2, 3.5, (x, y) => (y < BASE.y0 + 2 ? C.lint : C.lav)); // 윗판
   R(t, TREE_X - BASE.w / 2 + 1, BASE.y0 + 5, BASE.w - 2, BASE.y1 - BASE.y0 - 5, C.dusk); // 옆면
-  for (let x = TREE_X - BASE.w / 2 + 5; x < TREE_X + BASE.w / 2 - 6; x += 9) stamp(t, x, BASE.y0 + 5, ['#..', '.##', '#..'], { '#': C.white }); // 옆면 화살표 ▷ (돈다)
+  for (let x = TREE_X - BASE.w / 2 + 5; x < TREE_X + BASE.w / 2 - 6; x += 9) stamp(t, x, BASE.y0 + 5, ['#..', '.##', '#..'], { '#': C.white }); // 옆면 화살표 ▷ (앞쪽은 오른쪽으로)
+  // 윗판 뒤 가장자리 ◁ 2개(12/15 Kai 리뷰 A, #1640, 0칸): 앞(옆면)은 ▷, 뒤는 ◁로 반대로 흘러야 "민다"가 아니라 "돈다"로 읽힌다(Sam #1585: 한 방향 ▷만으로는 "밀거나 컨베이어").
+  // 화분 양옆에 붙여 하나씩(왼쪽은 늘어진 줄 x 177~180을 피한다). 밝은 윗판(lint Y178·lav Y131) 위라 plum(Y54)으로 찍는다(dusk Y87은 lav와 44라 1배에서 묻혔다).
+  for (const x of [TREE_X - 14, TREE_X + 11]) stamp(t, x, BASE.y0 + 1, ['..#', '##.', '..#'], { '#': C.plum });
   // 감긴 줄: 아래 단(y 192)에서 EXIT(y 132)까지 왼쪽 위로 비스듬한 띠 5개. 굵기 2(yelL 위, yel 아래), 전구 6px마다.
   const bands = [[192, 182], [180, 170], [168, 158], [156, 146], [144, EXIT[1]]];
   bands.forEach(([yl, yr], i) => {
@@ -250,7 +259,9 @@ notes.push([BUCKET.x0 - 8, BUCKET_Y - 2, 'C']);
   ellipse(t, 160, 233, 12, 3, (x, y, dx, dy) => (Math.abs(dx * dx + dy * dy - 1) < 0.35 ? C.yelL : undefined)); // 둘둘 감긴 고리
   ellipse(t, 152, 235, 9, 2.5, (x, y, dx, dy) => (Math.abs(dx * dx + dy * dy - 1) < 0.4 ? C.yel : undefined));
   cord(EXIT[0] - 24, 230, 172, 232);
-  cord(143, 236, 120, 236); cord(120, 236, 100, 232); cord(100, 232, STUB_X + 1, MB.foot - 4);
+  cord(143, 236, 120, 236); cord(120, 236, 100, 232); cord(100, 232, STUB_X, MB.foot + 1);
+  // 토막(받침돌 앞면 끝 x STUB_X-1~STUB_X) → 바닥 줄: 받침 밑 외곽선 1줄을 줄이 덮고 넘어간다(끊겨 보이지 않게)
+  decorFront.set(STUB_X - 1, MB.foot, C.yelL); decorFront.set(STUB_X, MB.foot, C.yel);
   for (let x = 0; x < W; x++) for (let y = 0; y < H; y++) if (t.get(x, y) === C.yelL && y > FLOOR_TOP && t.get(x, y + 1) === EMPTY && fg.get(x, y + 1) === EMPTY) t.set(x, y + 1, C.yel); // 굵기 2
 }
 notes.push([132, 246, 'D']);
