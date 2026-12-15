@@ -11,9 +11,10 @@
 //   white는 갈래 윗줄 햇빛 한 줄로만 쓴다: 붉은 스카프(red Y104) 앞에서는 teal이 18 차로 녹아서, 스카프를 지나는 갈래는 white 줄이 읽힌다.
 //   aqua는 기둥 안쪽 1px 빛줄기(teal 사이라 안 녹음)로만.
 //
-// T5 자리: 바닥에 내려놓은 수건은 엔진이 x만 옮기고 y는 화면 JSON 상자 그대로다. 이 칸은 수건 꼭대기 점(source)에서 RISE만큼
-//   솟는 그림이라, 같은 칸을 바닥 수건 위에 찍으면 위 끝이 source y − RISE가 된다. "위 끝 y 170±4"(결정 525029e6)를 T5에도
-//   글자 그대로 지키려면 기둥이 더 긴 칸이 따로 든다(+2칸, 상한 7 밖). 시트 PR에서 바닥 수건 y가 정해지면 다시 잰다(PR 본문).
+// T5 자리: 바닥에 내려놓은 수건은 깔판 수건보다 27px 낮다(꼭대기 y 237). 같은 RISE로 찍으면 위 끝이 197이라
+//   "위 끝 y 170±4"(결정 525029e6)를 못 지킨다. 그래서 두 함수가 rise를 받는다(시트 2/2-b, `rooftop_scarf.cloth-anims.mjs` T5_RISE 67).
+//   머리·왕관·갈래·물방울은 같은 모양이고 기둥 몸 줄만 길어진다. 손으로 찍은 칸이 아니라 같은 함수를 다시 굽는 것이라 새 칸 0으로 센다
+//   (S4를 엘보 관에 다시 구운 것과 같은 셈, 결정 983f64f3).
 //
 // 아직 빌드(art/build.mjs)에 넣지 않는다: 화면 JSON과 물건 시트가 같이 들어가는 PR에서 붙인다(배포 번들 밖).
 // 미리보기·검사: node docs/design/screens/rooftop_scarf-splash-preview.mjs
@@ -60,9 +61,9 @@ function baseSpray(img, sx, sy, spread) {
  * 기둥은 밑동 폭 3 → 꼭대기 폭 7로 넓어지고, 위 5줄은 둥근 머리(폭 5 → 9 → 7)라 "솟구치는 덩어리"로 읽힌다.
  * 위 끝 = src y − RISE + 2 (S7보다 2px 낮다: 아직 올라가는 중).
  */
-export function splashRise(w, h, [sx, sy] = WRING_SRC) {
+export function splashRise(w, h, [sx, sy] = WRING_SRC, rise = RISE) {
   const img = new Image(w, h);
-  const top = sy - RISE + 2;
+  const top = sy - rise + 2;
   const headTop = top, neck = top + 5;
   for (let y = sy - 1; y >= neck; y--) {
     const t = (sy - 1 - y) / (sy - 1 - neck);
@@ -124,12 +125,13 @@ function arc(img, sx, top, side, reach) {
  * 쏟아지고, 갈래 바깥쪽은 물방울로 흩어진다.
  * S6과 그린 상자 움직임은 G3 21px 안(결정 7475f7ce).
  */
-export function splashSpread(w, h, [sx, sy] = WRING_SRC) {
+export function splashSpread(w, h, [sx, sy] = WRING_SRC, rise = RISE) {
   const img = new Image(w, h);
-  const top = sy - RISE;
+  const top = sy - rise;
   // 기둥: 위 10줄은 이어지고(폭 5 → 3), 그 밑은 밑동에서부터 고르지 않은 토막으로 끊긴다(다 짜내서 힘이 빠짐).
   // 끝까지 이어진 기둥 + 가는 갈래는 첫 시안에서 "T자 가로등"으로, 같은 간격 토막은 점선으로 읽혔다.
-  const GAPS = new Set([2, 3, 8, 14, 15, 21]); // 밑동(sy − 4)에서 센 빈 줄
+  // 27부터는 T5 긴 기둥(rise > RISE)에서만 닿는다. 같은 박자(2줄 빔 · 5줄 · 1줄 빔 · 5줄)를 이어 간다.
+  const GAPS = new Set([2, 3, 8, 14, 15, 21, 27, 28, 33, 39, 40, 46, 52, 53]); // 밑동(sy − 4)에서 센 빈 줄
   for (let y = sy - 4; y >= top + 1; y--) {
     const fromTop = y - top;
     if (fromTop > 10 && GAPS.has(sy - 4 - y)) continue;

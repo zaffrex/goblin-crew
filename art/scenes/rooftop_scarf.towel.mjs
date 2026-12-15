@@ -49,9 +49,16 @@ export const RACK_TOWEL_H = RACK_TOWEL_ROWS.length;
 /** 그림 왼쪽 위(외곽선 뺀). 봉 윗줄이 dy 2에 오게 둔다. x는 옛 임시 수건 상자(148)보다 1px 왼쪽(아래 벌어짐 몫). */
 export const RACK_TOWEL_AT = { x: 147, y: RACK.bar - 2 };
 
-/** 봉에 반 접혀 걸친 마른 수건(멈춘 모습, 0칸). 화면 크기 그림, 외곽선 포함. */
-export function rackTowel(w, h) {
+/** 앞 자락이 봉 밑에서 갈라지는 줄(dy). T10 펄럭(`towel.flap_pinned`)은 이 줄부터 아래만 옆으로 민다. */
+export const RACK_TOWEL_SWAY_FROM = 7;
+
+/**
+ * 봉에 반 접혀 걸친 마른 수건(멈춘 모습, 0칸). 화면 크기 그림, 외곽선 포함.
+ * sway = 앞 자락이 처지는 줄(dy 7)부터 아래를 오른쪽으로 민 px(T10 바람에 펄럭, 0칸). 봉 위 접힌 단은 그대로라 "걸쳐서 안 날아간다".
+ */
+export function rackTowel(w, h, { sway = 0 } = {}) {
   const t = new Image(w, h);
-  stamp(t, RACK_TOWEL_AT.x, RACK_TOWEL_AT.y, RACK_TOWEL_ROWS, KEY);
+  const rows = RACK_TOWEL_ROWS.map((r, i) => (i >= RACK_TOWEL_SWAY_FROM && sway > 0 ? '.'.repeat(sway) + r.slice(0, r.length - sway) : r));
+  stamp(t, RACK_TOWEL_AT.x, RACK_TOWEL_AT.y, rows, KEY);
   return outlined(t);
 }
