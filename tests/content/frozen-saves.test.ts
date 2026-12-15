@@ -1,5 +1,7 @@
-// 얼린 세이브 검사(#1575 12/15 Ben 아이디어). 스테이지가 붙기 전에 만들어진 세이브를 `tests/fixtures/saves/frozen/`에 둔다.
-// 새 배포 순서(`content/screens/order.json`)로도 그 세이브가 읽히고(버려지지 않고), 이어 하기 위치가 어긋나지 않아야 한다.
+// 얼린 세이브 검사(ADR-1635 결정 1번 "새 판은 order.json 끝에만", 처음 안 #1575 Ben). 스테이지가 붙기 전에 만들어진 세이브를
+// `tests/fixtures/saves/frozen/`에 둔다. 새 배포 순서(`content/screens/order.json`)로도 그 세이브가 읽히고(버려지지 않고),
+// 이어 하기 위치가 어긋나지 않아야 한다. 순서 중간에 판을 끼우면 여기서 깨진다.
+// 이 파일은 "중간 삽입"만 막는다. 스테이지 번호 순(4를 건너뛰고 5 넣기 금지)은 `order-stage-sequence.test.ts`가 본다.
 // 스테이지를 붙일 때: 그때까지 깬 세이브를 `frozen/`에 한 파일 더한다. 화면 이름을 바꾸면 `content/ids.json` 검사가 먼저 막는다.
 // 순서 전체를 도는 검사라 `node:fs`로 읽는다(결정 8501c1d2).
 import { readFileSync, readdirSync } from "node:fs";
