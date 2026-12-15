@@ -159,6 +159,13 @@ export interface HotspotVariant {
    * 키는 `APPROACH_VERBS`만, 값은 정수·화면 걷기 영역 x 안. 퍼즐 판정·세이브는 안 읽는다(UI 연출만). `box`와 같은 첫 일치 변형에서 읽는다.
    */
   standX?: Partial<Record<Verb, number>>;
+  /**
+   * 쭉이가 이 상태로 내려놓을 때 놓인 점 x(놓인 상자 아래 가운데)가 들어가면 안 되는 닫힌 범위 `[왼, 오]`(#1584, 스테이지 4
+   * 흠뻑 수건 T5: 건조대 스카프 바로 밑에서 짜면 물이 스카프를 지나는데 안 젖는다, 결정 19ef3403 갈래 다). `putPoint`가 모든 단계에서
+   * 이 범위 밖을 고른다. 놓은 뒤 상태로 본다(`put` 규칙이 바꾼 플래그 반영). 들 물건(`pick` 대상)에만, 정수 둘·왼 ≤ 오.
+   * 퍼즐 판정(`step`·BFS)·세이브는 안 읽는다(UI 연출만). `box`와 같은 첫 일치 변형에서 읽는다.
+   */
+  noPutX?: [number, number];
 }
 
 export interface HotspotDef {

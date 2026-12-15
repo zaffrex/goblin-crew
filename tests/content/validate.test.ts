@@ -283,6 +283,24 @@ describe('validateScreen', () => {
     expect(set(464)).toEqual(at('spot-area'));
   });
 
+  it('variant noPutX is [left, right] integers, left <= right, only on a pick target (#1584)', () => {
+    const ROOF = load('../../content/screens/rooftop_scarf.json') as Record<string, any>;
+    const set = (id: string, x: unknown) => {
+      const s = structuredClone(ROOF);
+      s.hotspots[id].variants[0].noPutX = x;
+      return validateScreen(s, ctx).errors;
+    };
+    const at = (id: string) => [expect.objectContaining({ code: 'schema', path: `hotspots.${id}.variants[0].noPutX` })];
+    expect(validateScreen(ROOF, ctx).errors).toEqual([]);
+    expect(set('towel', [154, 236])).toEqual([]);
+    expect(set('towel', [200, 200])).toEqual([]);
+    expect(set('towel', [236, 154])).toEqual(at('towel'));
+    expect(set('towel', [154.5, 236])).toEqual(at('towel'));
+    expect(set('towel', [154])).toEqual(at('towel'));
+    expect(set('towel', '154,236')).toEqual(at('towel'));
+    expect(set('mat', [154, 236])).toEqual(at('mat'));
+  });
+
   it('hotspot stepOffCover is a number between 0 and 1 exclusive (#802 #1499 T6)', () => {
     const set = (v: unknown) =>
       mutate((s) => {

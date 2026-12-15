@@ -187,6 +187,15 @@ export function hotspotStandX(screen: Pick<ScreenData, 'hotspots'>, puzzle: Puzz
   return v?.standX?.[verb];
 }
 
+/**
+ * 이 상태로 내려놓을 때 놓인 점 x가 들어가면 안 되는 닫힌 범위(#1584, 변형 `noPutX`). 같은 첫 일치 `variants`에 있을 때만, 아니면 undefined.
+ * 퍼즐 판정은 안 읽는다.
+ */
+export function hotspotNoPutX(screen: Pick<ScreenData, 'hotspots'>, puzzle: PuzzleState, id: string): readonly [number, number] | undefined {
+  const v = screen.hotspots[id]?.variants?.find((variant) => flagsMatch(puzzle, variant.when.flags));
+  return v?.noPutX;
+}
+
 /** 상자를 크기 그대로, 아래 가운데가 `at`에 오게 옮긴다. 가로는 `at.x − 폭/2` 반올림(`carriedPlace`와 같은 셈). */
 export function placedBox(box: HitBox, at: Point): HitBox {
   return { left: Math.round(at.x - box.width / 2), top: at.y - box.height, width: box.width, height: box.height };

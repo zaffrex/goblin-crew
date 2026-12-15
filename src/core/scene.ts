@@ -11,7 +11,7 @@ import { hintSpent } from './hintSpent';
 import { hitTest, type HitBox } from './hit';
 import { inHudZone } from './hud';
 import type { AlphaMask } from './alpha';
-import { hotspotBox, hotspotHintOff, hotspotStandX, hotspotWalksUp, hotspotWalkUpBeak, hotspotWalkUpX, hudTargets, placedBox, tap, type DrawnBody, type Intent, type Placements, type TapContext, type UiState } from './interact';
+import { hotspotBox, hotspotHintOff, hotspotNoPutX, hotspotStandX, hotspotWalksUp, hotspotWalkUpBeak, hotspotWalkUpX, hudTargets, placedBox, tap, type DrawnBody, type Intent, type Placements, type TapContext, type UiState } from './interact';
 import { animObject, animOf, animTicks, coverFrames, frameOpaqueAt, restingBox, tiltDrop, timedIndex, type SceneAnim, type SceneArtMeta, type SceneObject, type SceneView } from './sceneArt';
 import { FX_TICKS, fxTextSpot, fxTicks } from './fx';
 import { sourceCueMs, sourceFx, sourceTotalMs, type PropFxMeta } from './propFx';
@@ -2514,6 +2514,9 @@ const STAND_POSE: Pose = { walkedPx: null, holding: false, event: null, clockMs:
  * 앞·등 뒤 → 동료·바닥 대상 양옆 중 발 x에 가장 가까운 곳(`PUT_SHIFT_MAX` 안). 처음엔 대상 옆 설 곳(쭉이 몸 폭 + 틈)까지 비우고, 없으면 상자만,
  * 그것도 없으면 바닥 대상을 안 보는 위 규칙 그대로다.
  * 셔터·건조기·자판기처럼 키 큰 대상은 발치에 물건이 놓여도 몸이 보여서 안 피한다.
+ *
+ * 내려놓기 금지 띠(#1584, 변형 `noPutX`, 결정 19ef3403): 놓은 뒤 상태의 첫 일치 변형에 띠가 있으면 **모든 단계**의 후보가 띠 밖이어야 한다.
+ * 양옆 후보에 띠 바로 바깥 x 둘을 더하고, 마지막 예전 규칙까지 막히면 걷기 영역 안 띠 바깥 x 중 발 x에 가장 가까운 것(같으면 왼쪽)이다.
  */
 function putPoint(data: SceneData, s: SceneState, id: string, w: Walker): Point {
   const puzzle = s.puzzle;
@@ -2526,6 +2529,8 @@ function putPoint(data: SceneData, s: SceneState, id: string, w: Walker): Point 
   const right = body.left + body.width + APPROACH_GAP + half;
   const left = body.left - APPROACH_GAP - half;
   const area = walkAreaOf(data.screen);
+  const ban = hotspotNoPutX(data.screen, puzzle, id);
+  const legal = (x: number): boolean => !ban || x < ban[0] || x > ban[1];
   const at = (x: number): HitBox => placedBox(box, { x, y: w.y });
   const inArea = (x: number): boolean => {
     const b = at(x);
@@ -2542,29 +2547,37 @@ function putPoint(data: SceneData, s: SceneState, id: string, w: Walker): Point 
   // 동전이 쭉이 다리 뒤 0px가 됐다(tests/content/placed-visible.test.ts, 빨래방 동전 8자리).
   const self = { left: body.left - APPROACH_GAP, top: body.top, width: body.width + APPROACH_GAP * 2, height: body.height };
   /** `walls` 양옆에 붙는 x 중 걷기 영역 안·동료와 쭉이 몸과 안 겹침·`ok`인 것 가운데 발 x에 가장 가까운 것(같으면 왼쪽). */
+  // 띠 바로 바깥 x 둘. 띠가 없으면 없다.
+  const banEdges = ban ? [ban[0] - 1, ban[1] + 1] : [];
+  /** 발 x에 더 가까운가(같으면 왼쪽). */
+  const nearer = (x: number, best: number | null): boolean =>
+    best === null || Math.abs(x - foot.x) < Math.abs(best - foot.x) || (Math.abs(x - foot.x) === Math.abs(best - foot.x) && x < best);
   const beside = (walls: readonly HitBox[], ok: (x: number) => boolean, max: number): number | null => {
     let best: number | null = null;
-    for (const m of walls) {
-      // 놓인 상자 왼쪽 = round(x − 폭/2). 상자 바로 왼쪽·오른쪽에 붙는 x.
-      for (const x of [m.left - half - 1, m.left + m.width + half]) {
-        if (Math.abs(x - foot.x) > max || !inArea(x) || !clear(x) || !ok(x) || boxesOverlap(at(x), self)) continue;
-        if (best === null || Math.abs(x - foot.x) < Math.abs(best - foot.x) || (Math.abs(x - foot.x) === Math.abs(best - foot.x) && x < best)) best = x;
-      }
+    // 놓인 상자 왼쪽 = round(x − 폭/2). 상자 바로 왼쪽·오른쪽에 붙는 x.
+    const xs = [...walls.flatMap((m) => [m.left - half - 1, m.left + m.width + half]), ...banEdges];
+    for (const x of xs) {
+      if (Math.abs(x - foot.x) > max || !inArea(x) || !legal(x) || !clear(x) || !ok(x) || boxesOverlap(at(x), self)) continue;
+      if (nearer(x, best)) best = x;
     }
     return best;
   };
   // 바닥 대상과 그 옆 설 곳까지 비움 → 바닥 대상만 비움 → 예전 규칙.
   for (const walls of floor.length > 0 ? [roomy, floor] : []) {
     const off = (x: number): boolean => !walls.some((t) => boxesOverlap(at(x), t));
-    for (const x of ordered) if (inArea(x) && clear(x) && off(x)) return { x, y: w.y };
+    for (const x of ordered) if (inArea(x) && legal(x) && clear(x) && off(x)) return { x, y: w.y };
     const x = beside([...mates, ...walls], off, PUT_SHIFT_MAX);
     if (x !== null) return { x, y: w.y };
   }
-  for (const x of ordered) if (inArea(x) && clear(x)) return { x, y: w.y };
+  for (const x of ordered) if (inArea(x) && legal(x) && clear(x)) return { x, y: w.y };
   const best = beside(mates, () => true, Infinity);
   if (best !== null) return { x: best, y: w.y };
-  for (const x of ordered) if (inArea(x)) return { x, y: w.y };
-  return foot;
+  for (const x of ordered) if (inArea(x) && legal(x)) return { x, y: w.y };
+  if (legal(foot.x)) return foot;
+  // 띠가 발 x까지 덮고 위가 다 막혔다: 걷기 영역 안 띠 바깥 중 가장 가까운 곳.
+  let edge: number | null = null;
+  for (const x of banEdges) if (inArea(x) && nearer(x, edge)) edge = x;
+  return edge === null ? foot : { x: edge, y: w.y };
 }
 
 /**
