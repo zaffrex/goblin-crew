@@ -112,7 +112,7 @@ const SPOT_KEYS = fieldsOf<SpotDef>({
   hintAbility: true,
 });
 const HOTSPOT_KEYS = fieldsOf<HotspotDef>({ box: true, approach: true, variants: true, present: true, hintAbility: true, reachPoint: true, stepOffCover: true });
-const VARIANT_KEYS = fieldsOf<HotspotVariant>({ when: true, box: true, approach: true, name: true, hint: true, walkUp: true, walkUpX: true, walkUpBeak: true, standX: true });
+const VARIANT_KEYS = fieldsOf<HotspotVariant>({ when: true, box: true, approach: true, name: true, hint: true, walkUp: true, walkUpX: true, walkUpBeak: true, standX: true, noPutX: true });
 const RULE_KEYS = fieldsOf<RuleDef>({ id: true, target: true, verb: true, when: true, do: true, show: true, chain: true, putHint: true });
 const COND_KEYS = fieldsOf<Condition>({ who: true, at: true, flags: true, has: true, lacks: true, item: true, occupied: true, holds: true });
 const EFFECT_KEYS = fieldsOf<Effect>({ set: true, pick: true, put: true, give: true, take: true, move: true, gauge: true });
@@ -676,6 +676,8 @@ export function validateScreen(raw: unknown, ctx: ValidateContext): ValidationRe
   // --- 핫스팟 ---
   // 있음 조건(ADR-1031): 핫스팟 ID → 플래그. 아래 `take-leaves-item` 검사가 쓴다.
   const presentOf = new Map<string, Obj>();
+  // 내려놓기 금지 띠(`noPutX`)를 단 핫스팟. 들 물건인지는 규칙을 읽은 뒤 본다.
+  const noPutSpots: { id: string; path: string }[] = [];
   for (const [hid, h, p] of hotspotEntries) {
     if (!c.obj(h, p, HOTSPOT_KEYS)) continue;
     if (h.present !== undefined && c.obj(h.present, `${p}.present`, ['flags'])) {
@@ -720,6 +722,12 @@ export function validateScreen(raw: unknown, ctx: ValidateContext): ValidationRe
           else if (!Array.isArray(v.walkUp) || !v.walkUp.includes('squeak')) c.err(`${vp}.walkUpBeak`, 'schema', 'walkUpBeak는 walkUp에 squeak이 있는 변형에만');
           else if (v.walkUpX !== undefined) c.err(`${vp}.walkUpBeak`, 'schema', 'walkUpBeak와 walkUpX는 같이 쓰지 않는다');
         }
+        // 내려놓기 금지 띠(#1584): 정수 둘, 왼 ≤ 오. 들 물건인지는 규칙을 다 읽은 뒤 본다(`pickIds`).
+        if (v.noPutX !== undefined) {
+          const n = v.noPutX as unknown;
+          if (!(Array.isArray(n) && n.length === 2 && isInt(n[0]) && isInt(n[1]) && n[0] <= n[1])) c.err(`${vp}.noPutX`, 'schema', 'noPutX는 [왼, 오] 정수 둘(왼 ≤ 오, 놓인 점 x)');
+          else noPutSpots.push({ id: hid, path: `${vp}.noPutX` });
+        }
         // 원래 걷는 동사의 발 x(#802 #1499): walkUpX와 같은 이유로 걷기 영역 밖이면 오류.
         if (v.standX !== undefined) {
           if (!isObj(v.standX) || Object.keys(v.standX).length === 0) c.err(`${vp}.standX`, 'schema', 'standX는 비지 않은 { 동사: 발 x } 맵');
@@ -755,6 +763,7 @@ export function validateScreen(raw: unknown, ctx: ValidateContext): ValidationRe
   // 파티 아이템과 들 물건이 같은 ID면 `take`·`item`이 어느 쪽인지 모호하다(손과 items를 섞지 않는다, ADR-1031 3절).
   for (const id of pickIds) if (itemIds.has(id)) c.err('rules', 'hands-item-overlap', `들 물건과 파티 아이템이 같은 ID: ${id}`);
   for (const id of pickIds) itemIds.add(id);
+  for (const n of noPutSpots) if (!pickIds.has(n.id)) c.err(n.path, 'schema', `noPutX는 들 물건(pick 규칙 있음)에만: ${n.id}`);
   // `stepOffCover`는 비켜 서기가 피하는 낮은 퍼즐 대상(`hintAbility` 또는 `chain`·`pick` 규칙 대상, `scene.ts` `lowPuzzleTargets`)에만 효과가 있다.
   // 그 밖 핫스팟에 달면 아무 일도 없다. UI 전용이라 오류가 아니라 경고(#1533, Ben #1499).
   const chainIds = new Set<string>();
