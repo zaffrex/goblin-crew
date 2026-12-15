@@ -6,7 +6,7 @@ import raw from '../../public/ui/title-logo.json';
 import { FX_COLORS } from '../core/fx';
 import type { Loaded } from '../core/fallbacks';
 import { INTERNAL_WIDTH } from '../core/config';
-import { centerIn, createTitle, titleArmed, titleButtonBox, titleCrew, titleCrewTargets, titleFadeCover, titleGagEvent, titleGagPress, titleGagTiming, titleLogoDy, titlePress, TITLE_CONFIRM_KEY, TITLE_LAYOUT, TITLE_TEXT_KEYS, type TitleGags, type TitleMenu } from '../core/title';
+import { centerIn, createTitle, titleArmed, titleButtonBox, titleCrew, titleCrewTargets, titleFadeCover, titleGagEvent, titleGagFxTick, titleGagPress, titleGagTiming, titleLogoDy, TITLE_GAG_FX, titlePress, TITLE_CONFIRM_KEY, TITLE_LAYOUT, TITLE_TEXT_KEYS, type TitleGags, type TitleMenu } from '../core/title';
 import { hitTest } from '../core/hit';
 import { screenToInternal } from '../core/viewport';
 import { loadingDone } from '../core/restart';
@@ -17,6 +17,7 @@ import type { Display } from './display';
 import { drawSceneBg, loadSceneArt } from './sceneArt';
 import { drawSprite, spriteMetas, spriteState } from './sprites';
 import { slopFor } from './input';
+import { drawFxText } from './fxText';
 import type { MapResult } from './map';
 
 interface LogoMeta {
@@ -205,6 +206,12 @@ export function runTitle(deps: TitleDeps): Promise<TitleStart> {
       for (const c of crew) {
         const event = titleGagEvent(gags, c.id, now, gagTiming.length[c.id]);
         drawSprite(ctx, { id: c.id, x: c.x, y: c.y, target: null, facing: 1, walkTicks: 0 }, { walkedPx: null, holding: false, event, clockMs });
+      }
+      // 소리 글자(푸피 `プピッ`, 시트 칸 하나). 판 안 기본 자리처럼 누르는 상자 위 끝 가운데에서 뜬다. 시트가 없으면 안 그린다.
+      for (const t of crewTargets) {
+        const effect = TITLE_GAG_FX[t.id];
+        const tick = effect ? titleGagFxTick(gags, t.id, now, gagTiming.fxCueMs[t.id]) : null;
+        if (effect && tick !== null) drawFxText(ctx, effect, { x: t.box.left + t.box.width / 2, y: t.box.top }, tick, internal.width);
       }
       if (logo.state() === 'ready') {
         // 묵직이 쿵이면 로고가 한 번 튄다(좌표 이동만, 새 칸 0).

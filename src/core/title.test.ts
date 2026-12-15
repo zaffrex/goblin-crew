@@ -3,7 +3,8 @@ import { saveOnCard } from './progress';
 import { RESTART_ARM_MS } from './restart';
 import type { SaveData } from './save/schema';
 import { FLOW_TIMING, flowTick, flowView, type Flow } from './flow';
-import { centerIn, createTitle, entryFadeCover, ENTRY_FADE_TICKS, loadingTextShown, saveNoticeKey, SAVE_NOTICE_KEYS, titleFadeCover, TITLE_FADE_OUT_MS, mapCards, mapPress, skipsTitle, titleArmed, titleButtonBox, titleCrew, titleMenu, titlePress, titleTextReady, TITLE_LAYOUT, TITLE_SECOND_PRESS_MIN_MS, withoutMap, titleCrewTargets, titleGagPress, titleGagEvent, titleGagTiming, titleLogoDy, TITLE_GAG_ANIM, TITLE_LOGO_BUMP } from './title';
+import { centerIn, createTitle, entryFadeCover, ENTRY_FADE_TICKS, loadingTextShown, saveNoticeKey, SAVE_NOTICE_KEYS, titleFadeCover, TITLE_FADE_OUT_MS, mapCards, mapPress, skipsTitle, titleArmed, titleButtonBox, titleCrew, titleMenu, titlePress, titleTextReady, TITLE_LAYOUT, TITLE_SECOND_PRESS_MIN_MS, withoutMap, titleCrewTargets, titleGagPress, titleGagEvent, titleGagTiming, titleLogoDy, TITLE_GAG_ANIM, TITLE_LOGO_BUMP, TITLE_GAG_FX, titleGagFxTick } from './title';
+import { SIGNATURES, SIGNATURE_TICKS } from './fx';
 import { distanceToBox, hitTest } from './hit';
 import { parseSpriteMeta } from './sprite';
 import jjukJson from '../../public/sprites/jjuk-base.json';
@@ -222,8 +223,24 @@ describe('타이틀 손장난 (#1607)', () => {
 
   it('셋의 연출은 판 안 시트에 있는 연출이다(새 칸 0)', () => {
     for (const [id, name] of Object.entries(TITLE_GAG_ANIM)) expect(metas[id as keyof typeof metas].anims[name], `${id} ${name}`).toBeDefined();
-    expect(timing.length).toEqual({ jjuk: 800, mukjik: 1100, ppik: 1000 });
+    expect(timing.length).toEqual({ jjuk: 1150, mukjik: 1100, ppik: 1000 });
     expect(timing.stompCueMs).toBe(400);
+  });
+
+  it('노비는 장대를 펴는 시그니처 연출이다(stretch는 안 펴서 즈시 머리에 겹쳤다, Luna #1683)', () => {
+    expect(SIGNATURES.jjuk.anims).toContain(TITLE_GAG_ANIM.jjuk);
+    const a = metas.jjuk.anims[TITLE_GAG_ANIM.jjuk]!;
+    expect('tip' in a && a.tip?.some((p) => p !== null)).toBe(true);
+  });
+
+  it('푸피만 소리 글자를 쥐어짜기 칸 신호에 띄우고 0.6초 뒤 끈다(새 칸 0)', () => {
+    expect(TITLE_GAG_FX).toEqual({ ppik: 'squeak_text' }); // 칸이 시트에 있는지는 시그니처 검사(tests/art)가 본다
+    expect(timing.fxCueMs.ppik).toBe(200);
+    const g = titleGagPress({ jjuk: 0 }, 'ppik', 0, timing.length.ppik);
+    const at = (ms: number): number | null => titleGagFxTick(g, 'ppik', ms, timing.fxCueMs.ppik);
+    expect([0, 199, 200, 300, 799, 800].map(at)).toEqual([null, null, 0, 6, 35, null]);
+    expect(timing.fxCueMs.ppik + (SIGNATURE_TICKS * 1000) / 60).toBeLessThanOrEqual(timing.length.ppik);
+    expect(titleGagFxTick(g, 'jjuk', 500, timing.fxCueMs.jjuk)).toBeNull();
   });
 
   it('셋의 누르는 상자는 터치 여유를 더해도 버튼 세 칸(맵 포함)과 안 닿는다', () => {
