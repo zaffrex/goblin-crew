@@ -1393,6 +1393,11 @@ function makeRoom(data: SceneData, s: SceneState, prev: PuzzleState, action: Act
   // 이번 행동이 붙들 그림(`hold` 물건 anim 마지막 칸, #1181)도 피하고, 그 자리에 서 있는 동료도 비킨다.
   // 빨래방 v3: R3 뒤 ズッシー(x 186, 몸 164~203)가 R4 기댄 옷걸이(172~197) 자리에 서 있어서 끌어올 때 옷걸이·까치를 다 가렸다.
   const held = heldLowBoxes(data, s.puzzle, events);
+  // 높은 대상이 이 행동으로 바닥에 내려오면(행동 앞 상자는 `HIGH_TARGET_LINE` 위, 뒤 상자는 아래) 그 뒤 상자도 붙든 그림처럼 본다(#1692).
+  // 스테이지 5 R4: R3 뒤 물통 밑(x 294)에 선 ノビー가 착지한 물통(286~301)을 1.9초 가렸다. `stepOffPoint`의 `dropped`와 같은 판정이다.
+  const fellFrom = targetBox(data.screen, prev, action.target, s.placed);
+  const fellTo = fellFrom && fellFrom.top + fellFrom.height <= HIGH_TARGET_LINE ? targetBox(data.screen, s.puzzle, action.target, s.placed) : null;
+  if (fellTo && fellTo.top + fellTo.height > HIGH_TARGET_LINE) held.push(fellTo);
   shown.push(...held);
   low.push(...shown);
   const items = placedNow(data, s);

@@ -194,7 +194,10 @@
               "bucket.tied": true
             }
           },
-          "name": "bucket_tied"
+          "name": "bucket_tied",
+          "standX": {
+            "stomp": 262
+          }
         }
       ],
       "note": "차양 끝에 기운 물통 286,122 16×13 + 손잡이 (294,123). 떨어진 뒤 N6' 286,220 16×13(밑 233). 높은 상자 아래 끝 142"
