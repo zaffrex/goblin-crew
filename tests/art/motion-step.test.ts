@@ -123,8 +123,9 @@ function measureAll(): Map<string, Measure> {
 const measured = measureAll();
 
 describe('G3 칸당 21px (#1570)', () => {
-  it('배포 시트를 셋 다 읽는다', () => {
-    expect(sheets.map((s) => s.screen)).toEqual(['laundromat', 'magpie_nest', 'park_fountain']);
+  it('배포 시트를 넷 다 읽는다', () => {
+    // 스테이지 4 `rooftop_scarf`는 시트 1/2(#1584)부터. 반복(스카프 펄럭·뜬 공 둥둥)만 있고 anim은 2/2가 붙인다.
+    expect(sheets.map((s) => s.screen)).toEqual(['laundromat', 'magpie_nest', 'park_fountain', 'rooftop_scarf']);
     expect(measured.size).toBeGreaterThan(80);
   });
 

@@ -4,8 +4,8 @@
 //   시안에서 정한 것: 하늘 명도 218 이상(마른 수건이 안 녹게), 스카프 세 자리는 왼쪽 → 오른쪽(안테나 → 건조대 → 환기관),
 //   먼 지붕은 스카프 자리 뒤로 높이 오지 않게, 바닥 콘크리트 lint, 깔판·관·대야·수건·스카프는 물건(이 파일 밖).
 //   설계 C7: 물탱크 몸·안테나·건조대·환기관은 배경이다. 핫스팟은 관(+공)·대야·깔판·수건·스카프 다섯.
-// 아직 빌드(art/build.mjs)에 넣지 않는다: 화면 JSON(content/screens/rooftop_scarf.json)과 물건 시트가 같이 들어가는 PR에서 SCENE을 더해 넣는다.
-//   그 전까지 이 파일은 배포 번들에 안 들어간다(화면 2 Mia 묶음 3 머지 멈춤 a0cedad7에 안 걸림).
+// 빌드(art/build.mjs)에는 물건 시트 1/2(#1584)부터 들어간다. SCENE은 순환 import를 피해 rooftop_scarf.objects.mjs에 있다(bg = 이 파일 bgDraw).
+//   고치면 `node art/build.mjs`로 public/scenes/rooftop_scarf-bg.png를 다시 만들어 같이 커밋한다.
 // 미리보기·검사: node docs/design/screens/rooftop_scarf-bg-preview.mjs
 
 import { C } from '../lib/pixel.mjs';
