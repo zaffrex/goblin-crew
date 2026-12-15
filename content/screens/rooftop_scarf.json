@@ -2050,12 +2050,6 @@
           ]
         },
         {
-          "anim": [
-            "mukjik",
-            "common.wet"
-          ]
-        },
-        {
           "say": [
             "mukjik",
             "rooftop_scarf.mat_wring_wet_scarf"

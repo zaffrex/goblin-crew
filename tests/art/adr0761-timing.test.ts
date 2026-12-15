@@ -222,6 +222,145 @@ const H5_PLAIN: Record<string, string[] | { skip: string }> = {
   "laundromat/coin_put": ["anim:jjuk.common.put"],
   "laundromat/key_pick": ["anim:jjuk.common.pick"],
   "laundromat/key_put": ["anim:jjuk.common.put"],
+  // ── 스테이지 4 `rooftop_scarf`(PENDING, Theo 초안 12/15 → Kai 확인). 대사는 결과를 말하는 줄만 남긴다(빨래방과 같은 셈).
+  // 스카프가 달아남(ノビー·プピ 첫 시도 셋 × 자리 셋): 능력 + 날아감 + 첫 줄. 둘째 줄이 덧붙임.
+  "rooftop_scarf/scarf_flee": [
+    "anim:jjuk.common.reach_wobble",
+    "fx:stretch_text@jjuk",
+    "anim:scarf.fly_to_rack",
+    "say:rooftop_scarf.scarf_flee#1",
+  ],
+  "rooftop_scarf/scarf_flee_rack": [
+    "anim:jjuk.common.stretch",
+    "anim:scarf.fly_to_vent",
+    "say:rooftop_scarf.scarf_flee#1",
+  ],
+  "rooftop_scarf/scarf_flee_vent": [
+    "anim:jjuk.common.reach_wobble",
+    "fx:stretch_text@jjuk",
+    "anim:scarf.fly_to_antenna",
+    "say:rooftop_scarf.scarf_flee#1",
+  ],
+  "rooftop_scarf/scarf_blow": [
+    "anim:ppik.common.squeeze_chicken",
+    "fx:squeak_text@ppik",
+    "fx:wind@ppik",
+    "anim:scarf.fly_to_rack",
+    "say:rooftop_scarf.scarf_blow#1",
+  ],
+  "rooftop_scarf/scarf_blow_rack": [
+    "anim:ppik.common.squeeze_chicken",
+    "fx:squeak_text@ppik",
+    "fx:wind@ppik",
+    "anim:scarf.fly_to_vent",
+    "say:rooftop_scarf.scarf_blow#1",
+  ],
+  "rooftop_scarf/scarf_blow_vent": [
+    "anim:ppik.common.squeeze_chicken",
+    "fx:squeak_text@ppik",
+    "fx:wind@ppik",
+    "anim:scarf.fly_to_antenna",
+    "say:rooftop_scarf.scarf_blow#1",
+  ],
+  "rooftop_scarf/scarf_dodge": [
+    "anim:jjuk.common.stretch",
+    "anim:scarf.fly_to_rack",
+    "say:rooftop_scarf.scarf_dodge#1",
+  ],
+  "rooftop_scarf/scarf_dodge_rack": [
+    "anim:jjuk.common.stretch",
+    "anim:scarf.fly_to_vent",
+    "say:rooftop_scarf.scarf_dodge#1",
+  ],
+  "rooftop_scarf/scarf_dodge_vent": [
+    "anim:jjuk.common.stretch",
+    "anim:scarf.fly_to_antenna",
+    "say:rooftop_scarf.scarf_dodge#1",
+  ],
+  // R1 대야 떨굼: 두 줄이 한 문장(…たらいが / 落ちて、水がたまった。)이라 통째.
+  "rooftop_scarf/basin_drop_fill": [
+    "anim:mukjik.common.stomp",
+    "fx:stomp_text@mukjik",
+    "anim:basin.drop_fill",
+    "say:rooftop_scarf.basin_drop_fill",
+  ],
+  "rooftop_scarf/basin_drop": [
+    "anim:mukjik.common.stomp",
+    "fx:stomp_text@mukjik",
+    "anim:basin.drop",
+    "say:rooftop_scarf.basin_drop#2",
+  ],
+  "rooftop_scarf/basin_shake_pipe_fill": [
+    "anim:mukjik.common.stomp",
+    "fx:stomp_text@mukjik",
+    "anim:basin.drop_fill",
+    "say:rooftop_scarf.basin_drop_fill",
+  ],
+  "rooftop_scarf/basin_shake_pipe": [
+    "anim:mukjik.common.stomp",
+    "fx:stomp_text@mukjik",
+    "anim:basin.drop",
+    "say:rooftop_scarf.basin_drop#2",
+  ],
+  // R2 관 울림: 떨림(`rattle`)이 정답지 R2 원인 낱말이라 담백한 판. `basin.fill`은 `pop_fill`에 with(#1663).
+  "rooftop_scarf/pipe_spill_fill": [
+    "anim:ppik.common.squeeze_chicken",
+    "fx:squeak_text@ppik",
+    "fx:rattle@pipe",
+    "anim:pipe.pop_fill",
+    "anim:basin.fill",
+    "say:rooftop_scarf.pipe_spill_fill#2",
+  ],
+  "rooftop_scarf/pipe_spill": [
+    "anim:ppik.common.squeeze_chicken",
+    "fx:squeak_text@ppik",
+    "fx:rattle@pipe",
+    "anim:pipe.pop_spill",
+    "say:rooftop_scarf.pipe_spill#2",
+  ],
+  "rooftop_scarf/towel_soak": [
+    "anim:jjuk.common.stretch",
+    "say:rooftop_scarf.towel_soak#2",
+  ],
+  "rooftop_scarf/towel_pick": ["anim:jjuk.common.pick"],
+  "rooftop_scarf/towel_put": ["anim:jjuk.common.put"],
+  "rooftop_scarf/towel_lay": [
+    "anim:jjuk.common.stretch",
+    "anim:mat.lay",
+  ],
+  "rooftop_scarf/towel_off_mat": [
+    "anim:jjuk.common.stretch",
+    "anim:mat.lift",
+  ],
+  // T5·T6 짜기 헛방: 위에 받을 게 없어 물이 ズッシー에게 돌아오는 게 결과·단서라 `common.wet`은 담백한 판, 둘째 줄(결과)만 남김(Kai 12/15).
+  "rooftop_scarf/towel_wring_floor": [
+    "anim:mukjik.common.stomp",
+    "fx:stomp_text@mukjik",
+    "anim:towel.splash",
+    "anim:mukjik.common.wet",
+    "say:rooftop_scarf.towel_wring_floor#2",
+  ],
+  "rooftop_scarf/mat_wring_empty": [
+    "anim:mukjik.common.stomp",
+    "fx:stomp_text@mukjik",
+    "anim:mat.splash",
+    "anim:mukjik.common.wet",
+    "say:rooftop_scarf.mat_wring_empty#2",
+  ],
+  // `mat_wring_wet_scarf`: R7 ★ 뒤에만 닿아 늘 두 번째 판 → 짧은 판(설계 3-3, ADR-0761 H5). 물은 스카프가 받아 `wet` 없음.
+  "rooftop_scarf/mat_wring_wet_scarf": [
+    "anim:mukjik.common.stomp",
+    "fx:stomp_text@mukjik",
+    "anim:mat.splash",
+    "say:rooftop_scarf.mat_wring_wet_scarf#2",
+  ],
+  // R7 ★: 물 튐 → 스카프 처짐이 성공. ズッシー 흠뻑은 B' 반전 덧붙임(위에 스카프가 물을 받으니 자업자득, 78틱).
+  "rooftop_scarf/mat_wring": [
+    "anim:mukjik.common.stomp",
+    "fx:stomp_text@mukjik",
+    "anim:mat.splash",
+    "anim:scarf.droop",
+  ],
 };
 
 /**
@@ -236,7 +375,17 @@ const KNOWN_OVER: Record<string, number> = {
   "park_fountain/duck_alarm": 330,
 };
 
-const ORDER = load<string[]>("content", "screens", "order.json");
+const ORDER_JSON = load<string[]>("content", "screens", "order.json");
+/**
+ * 아직 `order.json`에 없지만 미리 재는 새 판. ADR-1635로 order 줄은 진마씨께 요청하는 실행에서만 넣는다.
+ * 그 전에 Mia 묶음이 돌면 판이 묶이니, H5·H6를 묶음 전에 같은 검사로 잠근다(#1584, 12/15).
+ * 요청 PR에서 order.json에 넣을 때 여기서 뺀다(아래 검사가 알려 준다).
+ */
+const PENDING = ["rooftop_scarf"];
+const ORDER = [
+  ...ORDER_JSON,
+  ...PENDING.filter((id) => !ORDER_JSON.includes(id)),
+];
 const characters = load<CharactersData>("content", "characters.json");
 const texts: Record<string, string> = Object.fromEntries(
   Object.entries(
@@ -484,6 +633,13 @@ describe("ADR-0761 H5 표: 잴 규칙과 표가 맞는다", () => {
     expect(
       missing,
       "담백한 판 분류 없음 → 설계자가 tests/art/adr0761-timing.test.ts H5_PLAIN에 적기",
+    ).toEqual([]);
+  });
+
+  it("PENDING 판이 order.json에 들어갔으면 PENDING에서 뺀다", () => {
+    expect(
+      PENDING.filter((id) => ORDER_JSON.includes(id)),
+      "order.json에 넣은 판 → PENDING에서 지우기(ADR-1635 요청 PR)",
     ).toEqual([]);
   });
 
