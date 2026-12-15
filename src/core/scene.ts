@@ -2516,7 +2516,9 @@ const STAND_POSE: Pose = { walkedPx: null, holding: false, event: null, clockMs:
  * 셔터·건조기·자판기처럼 키 큰 대상은 발치에 물건이 놓여도 몸이 보여서 안 피한다.
  *
  * 내려놓기 금지 띠(#1584, 변형 `noPutX`, 결정 19ef3403): 놓은 뒤 상태의 첫 일치 변형에 띠가 있으면 **모든 단계**의 후보가 띠 밖이어야 한다.
- * 양옆 후보에 띠 바로 바깥 x 둘을 더하고, 마지막 예전 규칙까지 막히면 걷기 영역 안 띠 바깥 x 중 발 x에 가장 가까운 것(같으면 왼쪽)이다.
+ * 발 x가 띠 밖이면 후보도 띠의 같은 쪽만 된다(띠를 건너가지 않는다). 발 x가 띠 안이면 양쪽 다 된다.
+ * 양옆 후보에 띠 바로 바깥 x 둘을 더하고, 마지막 예전 규칙까지 막히면 발 x(띠 밖이면 늘 된다), 발 x가 띠 안이면
+ * 걷기 영역 안 띠 바깥 x 중 발 x에 가장 가까운 것(같으면 왼쪽)이다.
  */
 function putPoint(data: SceneData, s: SceneState, id: string, w: Walker): Point {
   const puzzle = s.puzzle;
@@ -2530,7 +2532,9 @@ function putPoint(data: SceneData, s: SceneState, id: string, w: Walker): Point 
   const left = body.left - APPROACH_GAP - half;
   const area = walkAreaOf(data.screen);
   const ban = hotspotNoPutX(data.screen, puzzle, id);
-  const legal = (x: number): boolean => !ban || x < ban[0] || x > ban[1];
+  // 발이 띠 밖이면 놓인 점도 띠의 같은 쪽이다(건조대 밑을 건너가 반대편에 떨어지지 않게, PR #1670 Kai). 발이 띠 안이면 양쪽 다 된다.
+  const legal = (x: number): boolean =>
+    !ban || (foot.x < ban[0] ? x < ban[0] : foot.x > ban[1] ? x > ban[1] : x < ban[0] || x > ban[1]);
   const at = (x: number): HitBox => placedBox(box, { x, y: w.y });
   const inArea = (x: number): boolean => {
     const b = at(x);
@@ -2546,12 +2550,12 @@ function putPoint(data: SceneData, s: SceneState, id: string, w: Walker): Point 
   // 동료 옆 후보는 쭉이 자기 몸(틈 포함)도 피한다. 앞뒤가 둘 다 동료로 막히면 가장 가까운 동료 옆이 쭉이 발밑이라
   // 동전이 쭉이 다리 뒤 0px가 됐다(tests/content/placed-visible.test.ts, 빨래방 동전 8자리).
   const self = { left: body.left - APPROACH_GAP, top: body.top, width: body.width + APPROACH_GAP * 2, height: body.height };
-  /** `walls` 양옆에 붙는 x 중 걷기 영역 안·동료와 쭉이 몸과 안 겹침·`ok`인 것 가운데 발 x에 가장 가까운 것(같으면 왼쪽). */
   // 띠 바로 바깥 x 둘. 띠가 없으면 없다.
   const banEdges = ban ? [ban[0] - 1, ban[1] + 1] : [];
   /** 발 x에 더 가까운가(같으면 왼쪽). */
   const nearer = (x: number, best: number | null): boolean =>
     best === null || Math.abs(x - foot.x) < Math.abs(best - foot.x) || (Math.abs(x - foot.x) === Math.abs(best - foot.x) && x < best);
+  /** `walls` 양옆에 붙는 x(+ 띠 바로 바깥 x) 중 걷기 영역 안·띠 같은 쪽·동료와 쭉이 몸과 안 겹침·`ok`인 것 가운데 발 x에 가장 가까운 것(같으면 왼쪽). */
   const beside = (walls: readonly HitBox[], ok: (x: number) => boolean, max: number): number | null => {
     let best: number | null = null;
     // 놓인 상자 왼쪽 = round(x − 폭/2). 상자 바로 왼쪽·오른쪽에 붙는 x.

@@ -292,13 +292,13 @@ describe('validateScreen', () => {
     };
     const at = (id: string) => [expect.objectContaining({ code: 'schema', path: `hotspots.${id}.variants[0].noPutX` })];
     expect(validateScreen(ROOF, ctx).errors).toEqual([]);
-    expect(set('towel', [154, 236])).toEqual([]);
+    expect(set('towel', [154, 238])).toEqual([]);
     expect(set('towel', [200, 200])).toEqual([]);
     expect(set('towel', [236, 154])).toEqual(at('towel'));
     expect(set('towel', [154.5, 236])).toEqual(at('towel'));
     expect(set('towel', [154])).toEqual(at('towel'));
     expect(set('towel', '154,236')).toEqual(at('towel'));
-    expect(set('mat', [154, 236])).toEqual(at('mat'));
+    expect(set('mat', [154, 238])).toEqual(at('mat'));
   });
 
   it('hotspot stepOffCover is a number between 0 and 1 exclusive (#802 #1499 T6)', () => {
