@@ -1,6 +1,6 @@
 // 스테이지 5 `shop_tree` 우체통 쪽 물건: 우체통 두 모습(장면 몫) · 투입구 양말 N10 · 플러그 N11 · 바닥 양말 자리 (#1585).
 // 설계: docs/design/screens/shop_tree.md 6-1절(새 칸 N10·N11 = 2), 6-3절(우체통 두 모습: 토막 꽂힘 / 빔), 2-4절(그림 물건 표),
-//       3-3절(R1·R6 뱉기: 처음 2칸 50·50ms를 투입구 자리에서 우체통과 같은 1px(+1, −1)로 떨고 그다음 낙하선).
+//       3-3절(R1·R6 뱉기: 처음 4칸 50ms씩을 투입구 자리에서 우체통과 같은 2px(+2, −2, +2, −2)로 떨고 그다음 낙하선).
 //
 // 자리·크기는 구도 시안(docs/design/screens/shop_tree-bg-sketch.mjs, #1628·#1640)과 같다.
 //   우체통 MB 62~87 × 148~228 · 투입구 SLOT [68, 166, 14, 3] · 토막 끝 STUB_END (81, 167) · 토막 x 80(y 198부터 79).
@@ -10,9 +10,9 @@
 //           empty  plug.out: 토막 없음. 투입구가 속까지 plum으로 비어 보여 "속 빔"이 그림 한 장으로 읽힌다(설계 6-3, Luna 2)
 //   양말 B  N10    투입구에 낀 양말(장식 물건 `sock_slot`). 발끝만 투입구에서 나와 앞면으로 늘어짐 = 편지처럼 꽂힌 모양
 //           floor  바닥 양말(`sock_floor`, 빨래방 flySock 재사용 0칸)
-//           pop[]  `sock_floor.pop` 자리: 0·1번 = N10 +1/−1(= `sock_slot.rattle`과 같은 px·ms) → 낙하선 → floor
+//           pop[]  `sock_floor.pop` 자리: 0~3번 = N10 ±2(= `sock_slot.rattle`과 같은 px·ms) → 낙하선 → floor
 //   플러그  N11    바닥 플러그 = 든 플러그(`carry` 겸용). 누운 머리 + 짧은 줄 꼬리가 줄 기본 끝(우체통 발치)에 닿는다
-//           pop[]  `plug.pop` 자리: 0·1번 = 머리가 토막 끝 자리 +1/−1 → 낙하선 → N11
+//           pop[]  `plug.pop` 자리: 0~3번 = 머리가 토막 끝 자리 ±2 → 낙하선 → N11
 //
 // 외곽선(ADR-0007 3-1): 우체통·플러그 머리·양말은 만질 수 있는 것이라 ink 외곽선. 플러그 줄 꼬리는 줄 기본(`cord`, 장식)과
 //   이어지는 같은 줄이라 외곽선 없이 얹는다(N4 손잡이 매듭과 같은 처리). N10은 장식 물건이지만 같은 픽셀이 `sock_floor.pop` 0·1번
@@ -37,10 +37,15 @@ export const STUB_END = [81, 167];
 const STUB_X = 80, STUB_KINK = 198;
 /** 줄 기본(`cord`)이 받침 밑으로 넘어가는 점. shop_tree.bucket.mjs STUB_X·MB_FOOT와 같다. */
 export const CORD_FOOT = [STUB_X, MB.foot];
-/** 우체통·투입구 양말·뱉는 물건 0·1번 칸의 1px 떨림(x). 설계 3-3 "(+1, −1)". */
-export const RATTLE_DX = [1, -1];
-/** 뱉기·떨림 칸 시간(ms). 떨림 2칸 + 낙하 3칸, 전부 50ms 배수(ADR-0007 5절). */
-export const POP_MS = [50, 50, 50, 50, 50];
+/**
+ * 우체통·투입구 양말·뱉는 물건 앞 칸의 떨림(x). 2px로 두 번 덜컹 = 200ms.
+ * 처음엔 1px 두 칸(100ms)이었는데, 같은 우체통의 실패 T3(`fx rattle`, 2px 0.4초)보다 약하고 1배 사진에서 안 보였다(#1691 PM 우려).
+ * 2px는 공용 `fx rattle`(T3, 스테이지 4 R2 관)과 같은 폭이라 "울려서 떨린다"가 앞 판과 같은 그림 말이 된다.
+ * 같은 그림이 되풀이되니 시트 그림은 ±2 두 장뿐이고(빌드가 같은 그림을 합침) 새 칸 0이다.
+ */
+export const RATTLE_DX = [2, -2, 2, -2];
+/** 뱉기·떨림 칸 시간(ms). 떨림 4칸 + 낙하 3칸, 전부 50ms 배수(ADR-0007 5절). */
+export const POP_MS = [...RATTLE_DX.map(() => 50), 50, 50, 50];
 
 const R = (img, x, y, w, h, c) => img.rect(x, y, w, h, c);
 
@@ -134,11 +139,10 @@ function drawPlug(dx = 0, dy = 0, { tail = true } = {}) {
 /** 머리 가운데(뱉기 0번 칸 맞춤 점). */
 export const PLUG_HEAD_CENTER = [PLUG_AT[0] + 3, PLUG_AT[1] + 2]; // dusk 몸 6×5의 가운데(반올림)
 
-// 뱉기 자리: 0·1번은 머리 가운데가 토막 끝 + 떨림, 2~4번은 투입구 → 바닥 낙하선(툭 튀어 앞으로 조금 나오며 떨어짐).
+// 뱉기 자리: 떨림 칸(0~3번)은 머리 가운데가 토막 끝 + 떨림, 그 뒤 3칸은 투입구 → 바닥 낙하선(툭 튀어 앞으로 조금 나오며 떨어짐).
 const PLUG_FROM = [STUB_END[0] - PLUG_HEAD_CENTER[0], STUB_END[1] - PLUG_HEAD_CENTER[1]]; // (−9, −66)
 const PLUG_POP_OFFSETS = [
-  [PLUG_FROM[0] + RATTLE_DX[0], PLUG_FROM[1]],
-  [PLUG_FROM[0] + RATTLE_DX[1], PLUG_FROM[1]],
+  ...RATTLE_DX.map((dx) => [PLUG_FROM[0] + dx, PLUG_FROM[1]]),
   [-5, -46], [-3, -28], [-1, -11],
 ];
 
@@ -151,7 +155,7 @@ function drawFloorSock(x, y) {
   flySock(t, x, y);
   return t;
 }
-// 뱉기: 0·1번 = N10 + 떨림(같은 그림 함수·같은 px), 2~4번은 flySock 낙하선.
+// 뱉기: 떨림 칸(0~3번) = N10 + 떨림(같은 그림 함수·같은 px), 그 뒤 3칸은 flySock 낙하선.
 const SOCK_FALL = [[80, 178], [84, 196], [86, 214]];
 
 // ───────────── 내보내기 ─────────────
@@ -164,7 +168,7 @@ export const MAILBOX_FULL = {
 };
 export const SOCK_SLOT_FULL = {
   N10: drawSlotSock(),
-  /** `sock_slot.rattle` 0·1번(2번부터 draw: null). */
+  /** `sock_slot.rattle` 떨림 칸(끝나면 draw: null). */
   rattle: RATTLE_DX.map((dx) => drawSlotSock(dx)),
 };
 export const SOCK_FLOOR_FULL = {
@@ -173,6 +177,6 @@ export const SOCK_FLOOR_FULL = {
 };
 export const PLUG_FULL = {
   N11: drawPlug(),
-  pop: PLUG_POP_OFFSETS.map(([dx, dy], i) => drawPlug(dx, dy, { tail: i >= 2 })),
+  pop: PLUG_POP_OFFSETS.map(([dx, dy], i) => drawPlug(dx, dy, { tail: i >= RATTLE_DX.length })),
 };
 export { SOCK };
