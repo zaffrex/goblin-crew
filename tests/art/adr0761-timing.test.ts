@@ -332,7 +332,7 @@ const H5_PLAIN: Record<string, string[] | { skip: string }> = {
     "anim:jjuk.common.stretch",
     "anim:mat.lift",
   ],
-  // T5·T6 짜기 헛방: 물이 ズッシー에게 오는 게 결과라 `common.wet`은 담백한 판, 둘째 줄(결과)만 남김.
+  // T5·T6 짜기 헛방: 위에 받을 게 없어 물이 ズッシー에게 돌아오는 게 결과·단서라 `common.wet`은 담백한 판, 둘째 줄(결과)만 남김(Kai 12/15).
   "rooftop_scarf/towel_wring_floor": [
     "anim:mukjik.common.stomp",
     "fx:stomp_text@mukjik",
@@ -347,14 +347,14 @@ const H5_PLAIN: Record<string, string[] | { skip: string }> = {
     "anim:mukjik.common.wet",
     "say:rooftop_scarf.mat_wring_empty#2",
   ],
+  // `mat_wring_wet_scarf`: R7 ★ 뒤에만 닿아 늘 두 번째 판 → 짧은 판(설계 3-3, ADR-0761 H5). 물은 스카프가 받아 `wet` 없음.
   "rooftop_scarf/mat_wring_wet_scarf": [
     "anim:mukjik.common.stomp",
     "fx:stomp_text@mukjik",
     "anim:mat.splash",
-    "anim:mukjik.common.wet",
     "say:rooftop_scarf.mat_wring_wet_scarf#2",
   ],
-  // R7 ★: 물 튐 → 스카프 처짐이 성공. ズッシー 흠뻑은 B' 반전 덧붙임(설계 "처짐과 흠뻑을 겹쳐 H5 안").
+  // R7 ★: 물 튐 → 스카프 처짐이 성공. ズッシー 흠뻑은 B' 반전 덧붙임(위에 스카프가 물을 받으니 자업자득, 78틱).
   "rooftop_scarf/mat_wring": [
     "anim:mukjik.common.stomp",
     "fx:stomp_text@mukjik",
