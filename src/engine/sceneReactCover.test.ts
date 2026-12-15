@@ -107,6 +107,8 @@ it('물건 시트가 있는 화면이 있고, 모두 화면 JSON이 있다', () 
 for (const [id, raw] of ART_JSON) {
   const screen = SCREEN_JSON[id];
   if (!screen) continue;
+  // 물건 anim이 아직 없는 시트(스테이지 4 시트 1/2, #1584)는 셀 반응 칸이 없다. anim을 붙이는 PR부터 돈다.
+  if (Object.keys((raw as { anims?: object }).anims ?? {}).length === 0) continue;
   const solution = screen.solution ?? [];
   const data: SceneData = { screen, characters, art: parseSceneArt(raw), sprites };
   /** 정답 경로의 i번째 행동 직전 상태(마지막 행동 뒤는 클리어라 뺀다). */

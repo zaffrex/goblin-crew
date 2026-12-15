@@ -1,0 +1,523 @@
+{
+  "//": "node art/build.mjs로 만든 파일. 직접 고치지 않는다. 원본: art/scenes/rooftop_scarf.mjs. 형식: docs/decisions/2026-11-16-scene-art-format-v1.md. frames[i].src = 시트 안 [x,y,w,h], at = 화면 좌표(왼쪽 위).",
+  "image": "rooftop_scarf-objects.png",
+  "bg": "rooftop_scarf-bg.png",
+  "screen": "rooftop_scarf",
+  "frames": [
+    {
+      "src": [
+        0,
+        0,
+        52,
+        16
+      ],
+      "at": [
+        161,
+        211
+      ]
+    },
+    {
+      "src": [
+        52,
+        0,
+        52,
+        24
+      ],
+      "at": [
+        161,
+        209
+      ]
+    },
+    {
+      "src": [
+        104,
+        0,
+        52,
+        18
+      ],
+      "at": [
+        161,
+        209
+      ]
+    },
+    {
+      "src": [
+        156,
+        0,
+        24,
+        13
+      ],
+      "at": [
+        222,
+        125
+      ]
+    },
+    {
+      "src": [
+        180,
+        0,
+        24,
+        14
+      ],
+      "at": [
+        222,
+        211
+      ]
+    },
+    {
+      "src": [
+        204,
+        0,
+        24,
+        15
+      ],
+      "at": [
+        222,
+        210
+      ]
+    },
+    {
+      "src": [
+        228,
+        0,
+        24,
+        12
+      ],
+      "at": [
+        222,
+        213
+      ]
+    },
+    {
+      "src": [
+        252,
+        0,
+        24,
+        12
+      ],
+      "at": [
+        222,
+        213
+      ]
+    },
+    {
+      "src": [
+        276,
+        0,
+        15,
+        47
+      ],
+      "at": [
+        230,
+        164
+      ]
+    },
+    {
+      "src": [
+        291,
+        0,
+        15,
+        43
+      ],
+      "at": [
+        230,
+        164
+      ]
+    },
+    {
+      "src": [
+        306,
+        0,
+        21,
+        19
+      ],
+      "at": [
+        146,
+        175
+      ]
+    },
+    {
+      "src": [
+        327,
+        0,
+        18,
+        10
+      ],
+      "at": [
+        1,
+        1
+      ]
+    },
+    {
+      "src": [
+        345,
+        0,
+        44,
+        16
+      ],
+      "at": [
+        252,
+        236
+      ]
+    },
+    {
+      "src": [
+        389,
+        0,
+        18,
+        10
+      ],
+      "at": [
+        1,
+        1
+      ]
+    },
+    {
+      "src": [
+        407,
+        0,
+        32,
+        12
+      ],
+      "at": [
+        256,
+        236
+      ]
+    },
+    {
+      "src": [
+        439,
+        0,
+        32,
+        12
+      ],
+      "at": [
+        256,
+        236
+      ]
+    },
+    {
+      "src": [
+        471,
+        0,
+        29,
+        13
+      ],
+      "at": [
+        102,
+        104
+      ]
+    },
+    {
+      "src": [
+        0,
+        47,
+        29,
+        12
+      ],
+      "at": [
+        102,
+        103
+      ]
+    },
+    {
+      "src": [
+        29,
+        47,
+        13,
+        17
+      ],
+      "at": [
+        2,
+        1
+      ]
+    },
+    {
+      "src": [
+        42,
+        47,
+        13,
+        17
+      ],
+      "at": [
+        178,
+        174
+      ]
+    },
+    {
+      "src": [
+        55,
+        47,
+        29,
+        13
+      ],
+      "at": [
+        182,
+        174
+      ]
+    },
+    {
+      "src": [
+        84,
+        47,
+        29,
+        12
+      ],
+      "at": [
+        182,
+        173
+      ]
+    },
+    {
+      "src": [
+        113,
+        47,
+        29,
+        13
+      ],
+      "at": [
+        282,
+        114
+      ]
+    },
+    {
+      "src": [
+        142,
+        47,
+        29,
+        12
+      ],
+      "at": [
+        282,
+        113
+      ]
+    }
+  ],
+  "objects": [
+    {
+      "key": "mat",
+      "ids": [
+        "mat"
+      ],
+      "default": {
+        "frame": 0,
+        "layer": "back"
+      },
+      "states": [
+        {
+          "when": {
+            "flags": {
+              "towel.on_mat": true,
+              "towel.soaked": true
+            }
+          },
+          "frame": 1,
+          "layer": "back"
+        },
+        {
+          "when": {
+            "flags": {
+              "towel.on_mat": true
+            }
+          },
+          "frame": 2,
+          "layer": "back"
+        }
+      ]
+    },
+    {
+      "key": "basin",
+      "ids": [
+        "basin"
+      ],
+      "default": {
+        "frame": 3,
+        "layer": "back"
+      },
+      "states": [
+        {
+          "when": {
+            "flags": {
+              "basin.full": true,
+              "ball.in_basin": true
+            }
+          },
+          "frame": 4,
+          "layer": "back",
+          "loop": {
+            "frames": [
+              4,
+              5
+            ],
+            "ms": [
+              1200,
+              300
+            ]
+          }
+        },
+        {
+          "when": {
+            "flags": {
+              "basin.full": true
+            }
+          },
+          "frame": 6,
+          "layer": "back"
+        },
+        {
+          "when": {
+            "flags": {
+              "basin.down": true
+            }
+          },
+          "frame": 7,
+          "layer": "back"
+        }
+      ]
+    },
+    {
+      "key": "pipe",
+      "ids": [
+        "pipe"
+      ],
+      "default": {
+        "frame": 8,
+        "layer": "back"
+      },
+      "states": [
+        {
+          "when": {
+            "flags": {
+              "pipe.open": true
+            }
+          },
+          "frame": 9,
+          "layer": "back",
+          "prop": "wet"
+        }
+      ]
+    },
+    {
+      "key": "towel",
+      "ids": [
+        "towel"
+      ],
+      "default": {
+        "frame": 10,
+        "layer": "back",
+        "carry": 11
+      },
+      "states": [
+        {
+          "when": {
+            "flags": {
+              "towel.picked": true,
+              "towel.soaked": true
+            }
+          },
+          "frame": 12,
+          "layer": "back",
+          "carry": 13,
+          "prop": "wet"
+        },
+        {
+          "when": {
+            "flags": {
+              "towel.picked": true,
+              "towel.wet": true
+            }
+          },
+          "frame": 14,
+          "layer": "back",
+          "carry": 13,
+          "prop": "wet"
+        },
+        {
+          "when": {
+            "flags": {
+              "towel.picked": true
+            }
+          },
+          "frame": 15,
+          "layer": "back",
+          "carry": 11
+        }
+      ]
+    },
+    {
+      "key": "scarf",
+      "ids": [
+        "scarf"
+      ],
+      "default": {
+        "frame": 16,
+        "layer": "back",
+        "loop": {
+          "frames": [
+            16,
+            17
+          ],
+          "ms": [
+            200,
+            200
+          ]
+        },
+        "carry": 18
+      },
+      "states": [
+        {
+          "when": {
+            "flags": {
+              "scarf.wet": true
+            }
+          },
+          "frame": 19,
+          "layer": "back",
+          "carry": 18,
+          "prop": "wet"
+        },
+        {
+          "when": {
+            "flags": {
+              "scarf.on_rack": true
+            }
+          },
+          "frame": 20,
+          "layer": "back",
+          "carry": 18,
+          "loop": {
+            "frames": [
+              20,
+              21
+            ],
+            "ms": [
+              200,
+              200
+            ]
+          }
+        },
+        {
+          "when": {
+            "flags": {
+              "scarf.on_vent": true
+            }
+          },
+          "frame": 22,
+          "layer": "back",
+          "carry": 18,
+          "loop": {
+            "frames": [
+              22,
+              23
+            ],
+            "ms": [
+              200,
+              200
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "anims": {}
+}
