@@ -141,6 +141,37 @@ qa_guard() { # qa_guard <allowed channel names...> ; 첫 인자 channel은 $QA_C
   for a in "$@"; do [ "$c" = "$a" ] && return 0; done
   die "qa는 이 채널을 쓸 수 없어요: $QA_CH (허용: ${*:-없음})"
 }
+# #goblin-general 새 글 문 (docs/decisions/2026-12-12-general-reduce-no-ceo-answer.md):
+# 팀 역할 새 글은 채널 전체로 KST 한 주(월~일) 3개까지, 앞 새 글에서 48시간 뒤, 같은 역할 연달아 금지.
+# 진마씨 글·스레드 답글은 셈 밖. 12/15 11:44~11:48 KST에 같은 시간대 정기 실행 셋이 실행 시작 때 읽은
+# 기록만 보고 4분 사이 새 글 3개를 올려 주 한도가 화요일에 찼다. 그래서 올리기 직전에 다시 보고(general_gate),
+# 올린 뒤에도 한 번 더 봐서 앞선 새 글이 있으면 내 글을 지운다(동시 실행 경주, 앞 글이 이긴다).
+# 규칙이 바뀌면(예: 진마씨가 읽는다고 하셔서 하루 1회로 되돌림) 이 숫자도 같은 PR에서 바꾼다.
+GENERAL_WEEK_MAX=3
+GENERAL_GAP_SEC=$((48 * 3600))
+general_gate() { # general_gate <history-json> <now-epoch> <my-user-id or ""> ; 막으면 이유 한 줄, 통과면 빈 줄
+  jq -r --argjson now "$2" --arg me "$3" --arg ceo "${GATE_CEO:-$CEO_ID}" \
+    --argjson max "$GENERAL_WEEK_MAX" --argjson gap "$GENERAL_GAP_SEC" '
+    def kst: (. + 32400 | strftime("%m/%d %H:%M")) + " KST";
+    (($now + 32400) / 86400 | floor) as $day
+    | (($day - (($day + 3) % 7)) * 86400 - 32400) as $week
+    | [ .messages[]
+        | select((.subtype // "bot_message") == "bot_message")
+        | select((.user // "") != $ceo)
+        | select((.thread_ts // .ts) == .ts)
+        | {ts: (.ts | tonumber), who: (.user // .bot_id // .username // "")}
+        | select(.ts < $now) ] | sort_by(.ts) as $posts
+    | ($posts | last) as $last
+    | ([$posts[] | select(.ts >= $week)] | length) as $n
+    | if $last != null and ($now - $last.ts) < $gap then
+        "앞 새 글(\($last.ts | kst))에서 48시간이 안 지났어요. 새 글 대신 남의 글에 스레드로 보태세요"
+      elif $n >= $max then
+        "이번 주(월~일 KST) 팀 새 글이 이미 \($n)개예요(상한 \($max)). 새 글 대신 남의 글에 스레드로 보태세요"
+      elif $last != null and $me != "" and $last.who == $me then
+        "채널 마지막 새 글이 내 글이에요(같은 역할 연달아 금지). 남의 새 글을 기다리세요"
+      else "" end' <<<"$1"
+}
+
 escape_slack() { # Slack control characters, so untrusted text cannot form mentions
   local t="$1"
   t="${t//&/\&amp;}"; t="${t//</\&lt;}"; t="${t//>/\&gt;}"
@@ -167,8 +198,32 @@ case "$CMD" in
     if [ "$LEGACY" = 1 ]; then
       body=$(jq --arg u "$(field "$ROLE" slack_username)" --arg i "$(field "$ROLE" icon_emoji)" '. + {username:$u, icon_emoji:$i}' <<<"$body")
     fi
+    gen=0; [ -z "$thread" ] && [ "$ch" = "$(jq -r '.slack_channels.general // empty' "$TEAM")" ] && gen=1
+    if [ "$gen" = 1 ]; then
+      if [ "${SLACK_DRY_RUN:-}" = 1 ]; then # 테스트: 기록·시각·내 id를 파일과 변수로 준다
+        if [ -n "${SLACK_TEST_GENERAL_HISTORY:-}" ]; then
+          GATE_CEO="${SLACK_TEST_CEO_ID:-}"; why=$(general_gate "$(cat "$SLACK_TEST_GENERAL_HISTORY")" "${SLACK_TEST_NOW:?}" "${SLACK_TEST_ME:-}")
+          [ -z "$why" ] || die "general 새 글 막음: $why"
+        fi
+      else
+        me=""; [ "$LEGACY" = 1 ] || me=$(api auth.test '{}' | jq -r '.user_id')
+        hist() { api_get conversations.history "channel=$ch&limit=100&oldest=$(( $(date +%s) - 8 * 86400 ))"; }
+        h=$(hist); why=$(general_gate "$h" "$(date +%s)" "$me")
+        [ -z "$why" ] || die "general 새 글 막음: $why"
+      fi
+    fi
     if [ "${SLACK_DRY_RUN:-}" = 1 ]; then echo "$body"; exit 0; fi
-    api chat.postMessage "$body" | jq -r '.ts'
+    posted=$(api chat.postMessage "$body" | jq -r '.ts')
+    if [ "$gen" = 1 ]; then # 올린 뒤 다시 본다: 내 글보다 앞선 팀 새 글이 문을 닫았으면 내 글을 지운다
+      sleep 3
+      h=$(hist); why=$(general_gate "$h" "$posted" "$me")
+      if [ -n "$why" ]; then
+        api chat.delete "$(jq -n --arg c "$ch" --arg t "$posted" '{channel:$c, ts:$t}')" >/dev/null \
+          || die "general 새 글이 동시에 올라왔는데 내 글($posted)을 못 지웠어요. 직접 지우세요: $why"
+        die "general 새 글이 거의 동시에 먼저 올라와서 내 글을 지웠어요: $why"
+      fi
+    fi
+    echo "$posted"
     ;;
   history)
     QA_CH="${1:?channel}"; qa_guard
