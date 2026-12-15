@@ -25,7 +25,7 @@ const sprites = {
   mukjik: parseSpriteMeta(load('public', 'sprites', 'mukjik-base.json')),
   ppik: parseSpriteMeta(load('public', 'sprites', 'ppik-base.json')),
 };
-const SCREENS = ['laundromat', 'magpie_nest', 'park_fountain'] as const;
+const SCREENS = ['laundromat', 'magpie_nest', 'park_fountain', 'rooftop_scarf'] as const;
 
 /** 화면별 `대상 규칙/폴백` 중 글자 동안 장대가 0px인 줄. 정렬해 둔다. 줄을 지우는 건 #587 구현 PR 몫이다. */
 const NO_POLE: Record<(typeof SCREENS)[number], string[]> = {
@@ -35,6 +35,8 @@ const NO_POLE: Record<(typeof SCREENS)[number], string[]> = {
   park_fountain: [],
   // 스테이지 3 B(#909, 화면 JSON만): 높은 대상 덕트·까치는 `reach_wobble`로 펴지고, 바닥 틈·셔터는 안 A로 글자를 뺐다. 남은 줄 없음.
   laundromat: [],
+  // 스테이지 4(#1584, 화면 JSON만·시트 전): 장대 글자는 `reach_wobble` 뒤에만 쓴다(스카프·관·대야). 남은 줄 없음.
+  rooftop_scarf: [],
 };
 
 function sceneData(id: string): SceneData {

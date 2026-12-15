@@ -1,0 +1,2212 @@
+{
+  "id": "rooftop_scarf",
+  "note": "스테이지 4 옥상 스카프(설계 docs/design/screens/rooftop_scarf.md 초안 2.1, #1584). 아직 order.json에 없다(판 자리는 ADR-0905 개정 L2). 물건 anim(scarf.fly_to_* 등)은 물건 시트 PR이 붙인다(결정 5e098725 방식). 상자는 Luna 시안 숫자에서 잡은 임시값.",
+  "start": {
+    "at": {
+      "jjuk": "floor",
+      "mukjik": "floor",
+      "ppik": "floor"
+    },
+    "items": []
+  },
+  "exitFlag": "scarf.got",
+  "flags": {
+    "basin.down": false,
+    "pipe.open": false,
+    "basin.full": false,
+    "ball.in_basin": false,
+    "towel.picked": false,
+    "towel.soaked": false,
+    "towel.wet": false,
+    "towel.on_mat": false,
+    "scarf.on_rack": false,
+    "scarf.on_vent": false,
+    "scarf.wet": false,
+    "scarf.got": false
+  },
+  "solution": [
+    {
+      "char": "mukjik",
+      "verb": "stomp",
+      "target": "basin"
+    },
+    {
+      "char": "ppik",
+      "verb": "squeak",
+      "target": "pipe"
+    },
+    {
+      "char": "jjuk",
+      "verb": "stretch",
+      "target": "towel"
+    },
+    {
+      "char": "jjuk",
+      "verb": "item",
+      "target": "basin",
+      "item": "towel"
+    },
+    {
+      "char": "jjuk",
+      "verb": "item",
+      "target": "mat",
+      "item": "towel"
+    },
+    {
+      "char": "ppik",
+      "verb": "squeak",
+      "target": "scarf"
+    },
+    {
+      "char": "mukjik",
+      "verb": "stomp",
+      "target": "mat"
+    },
+    {
+      "char": "jjuk",
+      "verb": "stretch",
+      "target": "scarf"
+    }
+  ],
+  "spots": {
+    "floor": {
+      "x": 392,
+      "y": 244,
+      "free": true,
+      "note": "옥상 바닥 하나. 시작 자리 jjuk 348 / mukjik 392 / ppik 436(시안 START)"
+    }
+  },
+  "hotspots": {
+    "scarf": {
+      "box": [
+        100,
+        100,
+        34,
+        26
+      ],
+      "hintAbility": "squeak",
+      "variants": [
+        {
+          "when": {
+            "flags": {
+              "scarf.wet": true
+            }
+          },
+          "box": [
+            176,
+            167,
+            24,
+            24
+          ],
+          "name": "scarf_wet",
+          "standX": {
+            "stretch": 167,
+            "item": 167
+          },
+          "walkUp": [
+            "squeak"
+          ],
+          "walkUpX": 167
+        },
+        {
+          "when": {
+            "flags": {
+              "scarf.on_rack": true
+            }
+          },
+          "box": [
+            180,
+            167,
+            34,
+            24
+          ],
+          "standX": {
+            "stretch": 167,
+            "item": 167
+          },
+          "walkUp": [
+            "squeak"
+          ],
+          "walkUpX": 167
+        },
+        {
+          "when": {
+            "flags": {
+              "scarf.on_vent": true
+            }
+          },
+          "box": [
+            280,
+            110,
+            34,
+            24
+          ],
+          "standX": {
+            "stretch": 267,
+            "item": 267
+          },
+          "walkUp": [
+            "squeak"
+          ],
+          "walkUpX": 267
+        },
+        {
+          "when": {
+            "flags": {
+              "scarf.on_rack": false,
+              "scarf.on_vent": false
+            }
+          },
+          "standX": {
+            "stretch": 87,
+            "item": 87
+          },
+          "walkUp": [
+            "squeak"
+          ],
+          "walkUpX": 87
+        }
+      ],
+      "note": "스카프 하나(자리 = 플래그, 둘 다 꺼짐 = 안테나). 걸린 점 안테나 104,108 / 건조대 184,178 / 환기관 284,118, 그림 32×16 pin 3,7, 젖음 15×17 pin 7,4. 젖은 줄이 on_rack 줄보다 앞(설계 2-1절). 서는 x 87/167/267(Q10), 안테나 상자 아래 끝 126(Q11). 건조대 상자 아래 끝 191 = 걷기 띠 위 끝 − 9(결정 3dc85a6d)"
+    },
+    "towel": {
+      "box": [
+        146,
+        167,
+        24,
+        24
+      ],
+      "present": {
+        "flags": {
+          "towel.on_mat": false
+        }
+      },
+      "variants": [
+        {
+          "when": {
+            "flags": {
+              "towel.picked": true,
+              "towel.soaked": true
+            }
+          },
+          "box": [
+            256,
+            228,
+            32,
+            24
+          ],
+          "name": "towel_soaked"
+        },
+        {
+          "when": {
+            "flags": {
+              "towel.picked": true,
+              "towel.wet": true
+            }
+          },
+          "box": [
+            256,
+            228,
+            32,
+            24
+          ],
+          "name": "towel_wet"
+        },
+        {
+          "when": {
+            "flags": {
+              "towel.picked": true
+            }
+          },
+          "box": [
+            256,
+            228,
+            32,
+            24
+          ]
+        }
+      ],
+      "note": "건조대 왼쪽 마른 수건(그림 148,180 18×16, 집게 x 151·161). picked 변형 상자 = 깔판 오른쪽 바닥 256,228 32×24(towel_off_mat로 다시 나타나는 자리, 짜는 점 x 272, 아래 끝 252). 스카프(x 180~214) 앞이면 T5 물 튐이 스카프에 닿아 F2·R7과 어긋나고, x 218~255는 basin_full 상자(222~246)와 겹쳐서 여기로(Kai #1616). 내려놓은 자리는 엔진이 옮긴다"
+    },
+    "mat": {
+      "box": [
+        162,
+        210,
+        50,
+        24
+      ],
+      "hintAbility": "stomp",
+      "variants": [
+        {
+          "when": {
+            "flags": {
+              "towel.on_mat": true
+            }
+          },
+          "name": "mat_towel"
+        }
+      ],
+      "note": "깔판 그림 162,212 50×14(높이를 24로 키움). 건조대 스카프 바로 밑"
+    },
+    "basin": {
+      "box": [
+        222,
+        120,
+        24,
+        24
+      ],
+      "hintAbility": "stomp",
+      "variants": [
+        {
+          "when": {
+            "flags": {
+              "basin.full": true
+            }
+          },
+          "box": [
+            222,
+            209,
+            24,
+            24
+          ],
+          "name": "basin_full"
+        },
+        {
+          "when": {
+            "flags": {
+              "basin.down": true
+            }
+          },
+          "box": [
+            222,
+            209,
+            24,
+            24
+          ],
+          "name": "basin_empty"
+        }
+      ],
+      "note": "탱크 위 그림 223,126 22×10, 떨어진 뒤 223,214. 떠 있는 공은 대야 상자 안(설계 4-1절)"
+    },
+    "pipe": {
+      "box": [
+        222,
+        184,
+        24,
+        24
+      ],
+      "hintAbility": "squeak",
+      "variants": [
+        {
+          "when": {
+            "flags": {
+              "pipe.open": true
+            }
+          },
+          "name": "pipe_open"
+        }
+      ],
+      "note": "관 세로 줄 x 232~236, 끝 y 206(공). 상자 아래 끝 208이 띠 안이라 바닥 대상. 떨어진 대야 상자(위 끝 209)와 안 겹친다"
+    }
+  },
+  "onEnter": [
+    {
+      "say": [
+        "jjuk",
+        "rooftop_scarf.enter"
+      ]
+    }
+  ],
+  "rules": [
+    {
+      "id": "scarf_pick_clear",
+      "target": "scarf",
+      "verb": "stretch",
+      "when": {
+        "flags": {
+          "scarf.wet": true
+        }
+      },
+      "do": {
+        "pick": true,
+        "set": {
+          "scarf.got": true
+        }
+      },
+      "show": [
+        {
+          "anim": [
+            "jjuk",
+            "common.pick"
+          ]
+        },
+        {
+          "say": [
+            "jjuk",
+            "rooftop_scarf.clear_scarf"
+          ]
+        }
+      ],
+      "note": "R8 집기 + 클리어(설계 1절, Theo Q3). pick 규칙이라 chain 없음. 빈손일 때만 맞는다"
+    },
+    {
+      "id": "scarf_wet_puff",
+      "target": "scarf",
+      "verb": "squeak",
+      "when": {
+        "flags": {
+          "scarf.wet": true
+        }
+      },
+      "show": [
+        {
+          "anim": [
+            "ppik",
+            "common.squeeze_chicken"
+          ]
+        },
+        {
+          "fx": [
+            "squeak_text",
+            "ppik"
+          ]
+        },
+        {
+          "fx": [
+            "wind",
+            "ppik"
+          ]
+        },
+        {
+          "fx": [
+            "rattle",
+            "scarf"
+          ]
+        },
+        {
+          "say": [
+            "ppik",
+            "rooftop_scarf.scarf_wet_puff"
+          ]
+        }
+      ],
+      "note": "T9 바람은 나오는데 꿈쩍 안 함"
+    },
+    {
+      "id": "scarf_wet_stomp",
+      "target": "scarf",
+      "verb": "stomp",
+      "when": {
+        "flags": {
+          "scarf.wet": true
+        }
+      },
+      "show": [
+        {
+          "anim": [
+            "mukjik",
+            "common.stomp"
+          ]
+        },
+        {
+          "fx": [
+            "stomp_text",
+            "mukjik"
+          ]
+        },
+        {
+          "fx": [
+            "rattle",
+            "scarf"
+          ]
+        },
+        {
+          "say": [
+            "mukjik",
+            "rooftop_scarf.scarf_wet_stomp"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "scarf_wet_held",
+      "target": "scarf",
+      "verb": "item",
+      "when": {
+        "item": "towel",
+        "flags": {
+          "scarf.wet": true
+        }
+      },
+      "show": [
+        {
+          "anim": [
+            "jjuk",
+            "common.stretch"
+          ]
+        },
+        {
+          "say": [
+            "jjuk",
+            "rooftop_scarf.scarf_wet_held"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "scarf_flee_rack",
+      "target": "scarf",
+      "verb": "stretch",
+      "when": {
+        "flags": {
+          "scarf.on_rack": true
+        }
+      },
+      "do": {
+        "set": {
+          "scarf.on_rack": false,
+          "scarf.on_vent": true
+        }
+      },
+      "show": [
+        {
+          "anim": [
+            "jjuk",
+            "common.stretch"
+          ]
+        },
+        {
+          "anim": [
+            "scarf",
+            "fly_to_vent"
+          ]
+        },
+        {
+          "say": [
+            "jjuk",
+            [
+              "rooftop_scarf.scarf_flee",
+              "rooftop_scarf.scarf_flee_again"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "scarf_flee_vent",
+      "target": "scarf",
+      "verb": "stretch",
+      "when": {
+        "flags": {
+          "scarf.on_vent": true
+        }
+      },
+      "do": {
+        "set": {
+          "scarf.on_vent": false
+        }
+      },
+      "show": [
+        {
+          "anim": [
+            "jjuk",
+            "common.reach_wobble"
+          ]
+        },
+        {
+          "fx": [
+            "stretch_text",
+            "jjuk"
+          ]
+        },
+        {
+          "anim": [
+            "scarf",
+            "fly_to_antenna"
+          ]
+        },
+        {
+          "say": [
+            "jjuk",
+            [
+              "rooftop_scarf.scarf_flee",
+              "rooftop_scarf.scarf_flee_again"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "scarf_flee",
+      "target": "scarf",
+      "verb": "stretch",
+      "do": {
+        "set": {
+          "scarf.on_rack": true
+        }
+      },
+      "show": [
+        {
+          "anim": [
+            "jjuk",
+            "common.reach_wobble"
+          ]
+        },
+        {
+          "fx": [
+            "stretch_text",
+            "jjuk"
+          ]
+        },
+        {
+          "anim": [
+            "scarf",
+            "fly_to_rack"
+          ]
+        },
+        {
+          "say": [
+            "jjuk",
+            [
+              "rooftop_scarf.scarf_flee",
+              "rooftop_scarf.scarf_flee_again"
+            ]
+          ]
+        }
+      ],
+      "note": "자리 몰이 '나머지' 줄(안테나 → 건조대). 위 두 줄 뒤라야 한다(설계 2-2절)"
+    },
+    {
+      "id": "scarf_blow_rack",
+      "target": "scarf",
+      "verb": "squeak",
+      "when": {
+        "flags": {
+          "scarf.on_rack": true
+        }
+      },
+      "do": {
+        "set": {
+          "scarf.on_rack": false,
+          "scarf.on_vent": true
+        }
+      },
+      "chain": "change",
+      "show": [
+        {
+          "anim": [
+            "ppik",
+            "common.squeeze_chicken"
+          ]
+        },
+        {
+          "fx": [
+            "squeak_text",
+            "ppik"
+          ]
+        },
+        {
+          "fx": [
+            "wind",
+            "ppik"
+          ]
+        },
+        {
+          "anim": [
+            "scarf",
+            "fly_to_vent"
+          ]
+        },
+        {
+          "say": [
+            "ppik",
+            [
+              "rooftop_scarf.scarf_blow",
+              "rooftop_scarf.scarf_blow_again"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "scarf_blow_vent",
+      "target": "scarf",
+      "verb": "squeak",
+      "when": {
+        "flags": {
+          "scarf.on_vent": true
+        }
+      },
+      "do": {
+        "set": {
+          "scarf.on_vent": false
+        }
+      },
+      "chain": "change",
+      "show": [
+        {
+          "anim": [
+            "ppik",
+            "common.squeeze_chicken"
+          ]
+        },
+        {
+          "fx": [
+            "squeak_text",
+            "ppik"
+          ]
+        },
+        {
+          "fx": [
+            "wind",
+            "ppik"
+          ]
+        },
+        {
+          "anim": [
+            "scarf",
+            "fly_to_antenna"
+          ]
+        },
+        {
+          "say": [
+            "ppik",
+            [
+              "rooftop_scarf.scarf_blow",
+              "rooftop_scarf.scarf_blow_again"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "scarf_blow",
+      "target": "scarf",
+      "verb": "squeak",
+      "do": {
+        "set": {
+          "scarf.on_rack": true
+        }
+      },
+      "chain": "change",
+      "show": [
+        {
+          "anim": [
+            "ppik",
+            "common.squeeze_chicken"
+          ]
+        },
+        {
+          "fx": [
+            "squeak_text",
+            "ppik"
+          ]
+        },
+        {
+          "fx": [
+            "wind",
+            "ppik"
+          ]
+        },
+        {
+          "anim": [
+            "scarf",
+            "fly_to_rack"
+          ]
+        },
+        {
+          "say": [
+            "ppik",
+            [
+              "rooftop_scarf.scarf_blow",
+              "rooftop_scarf.scarf_blow_again"
+            ]
+          ]
+        }
+      ],
+      "note": "자리 몰이 '나머지' 줄(안테나 → 건조대). 위 두 줄 뒤라야 한다(설계 2-2절)"
+    },
+    {
+      "id": "scarf_dodge_rack",
+      "target": "scarf",
+      "verb": "item",
+      "when": {
+        "item": "towel",
+        "flags": {
+          "scarf.on_rack": true
+        }
+      },
+      "do": {
+        "set": {
+          "scarf.on_rack": false,
+          "scarf.on_vent": true
+        }
+      },
+      "show": [
+        {
+          "anim": [
+            "jjuk",
+            "common.stretch"
+          ]
+        },
+        {
+          "anim": [
+            "scarf",
+            "fly_to_vent"
+          ]
+        },
+        {
+          "say": [
+            "jjuk",
+            [
+              "rooftop_scarf.scarf_dodge",
+              "rooftop_scarf.scarf_dodge_again"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "scarf_dodge_vent",
+      "target": "scarf",
+      "verb": "item",
+      "when": {
+        "item": "towel",
+        "flags": {
+          "scarf.on_vent": true
+        }
+      },
+      "do": {
+        "set": {
+          "scarf.on_vent": false
+        }
+      },
+      "show": [
+        {
+          "anim": [
+            "jjuk",
+            "common.stretch"
+          ]
+        },
+        {
+          "anim": [
+            "scarf",
+            "fly_to_antenna"
+          ]
+        },
+        {
+          "say": [
+            "jjuk",
+            [
+              "rooftop_scarf.scarf_dodge",
+              "rooftop_scarf.scarf_dodge_again"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "scarf_dodge",
+      "target": "scarf",
+      "verb": "item",
+      "when": {
+        "item": "towel"
+      },
+      "do": {
+        "set": {
+          "scarf.on_rack": true
+        }
+      },
+      "show": [
+        {
+          "anim": [
+            "jjuk",
+            "common.stretch"
+          ]
+        },
+        {
+          "anim": [
+            "scarf",
+            "fly_to_rack"
+          ]
+        },
+        {
+          "say": [
+            "jjuk",
+            [
+              "rooftop_scarf.scarf_dodge",
+              "rooftop_scarf.scarf_dodge_again"
+            ]
+          ]
+        }
+      ],
+      "note": "자리 몰이 '나머지' 줄(안테나 → 건조대). 위 두 줄 뒤라야 한다(설계 2-2절)"
+    },
+    {
+      "id": "scarf_stomp",
+      "target": "scarf",
+      "verb": "stomp",
+      "show": [
+        {
+          "anim": [
+            "mukjik",
+            "common.stomp"
+          ]
+        },
+        {
+          "fx": [
+            "stomp_text",
+            "mukjik"
+          ]
+        },
+        {
+          "anim": [
+            "scarf",
+            "flap_hard"
+          ]
+        },
+        {
+          "say": [
+            "mukjik",
+            [
+              "rooftop_scarf.scarf_stomp",
+              "rooftop_scarf.scarf_stomp_again"
+            ]
+          ]
+        }
+      ],
+      "note": "T3 더 세게 펄럭일 뿐"
+    },
+    {
+      "id": "basin_drop_fill",
+      "target": "basin",
+      "verb": "stomp",
+      "when": {
+        "flags": {
+          "basin.down": false,
+          "pipe.open": true
+        }
+      },
+      "do": {
+        "set": {
+          "basin.down": true,
+          "basin.full": true
+        }
+      },
+      "chain": "change",
+      "show": [
+        {
+          "anim": [
+            "mukjik",
+            "common.stomp"
+          ]
+        },
+        {
+          "fx": [
+            "stomp_text",
+            "mukjik"
+          ]
+        },
+        {
+          "anim": [
+            "basin",
+            "drop_fill"
+          ]
+        },
+        {
+          "say": [
+            "mukjik",
+            "rooftop_scarf.basin_drop_fill"
+          ]
+        }
+      ],
+      "note": "R1 갈래: 관이 먼저 열렸으면(T7) 떨어지며 똑똑으로 찬다(설계 4-3절)"
+    },
+    {
+      "id": "basin_drop",
+      "target": "basin",
+      "verb": "stomp",
+      "when": {
+        "flags": {
+          "basin.down": false
+        }
+      },
+      "do": {
+        "set": {
+          "basin.down": true
+        }
+      },
+      "chain": "change",
+      "show": [
+        {
+          "anim": [
+            "mukjik",
+            "common.stomp"
+          ]
+        },
+        {
+          "fx": [
+            "stomp_text",
+            "mukjik"
+          ]
+        },
+        {
+          "anim": [
+            "basin",
+            "drop"
+          ]
+        },
+        {
+          "say": [
+            "mukjik",
+            "rooftop_scarf.basin_drop"
+          ]
+        }
+      ],
+      "note": "R1"
+    },
+    {
+      "id": "basin_stomp_full",
+      "target": "basin",
+      "verb": "stomp",
+      "when": {
+        "flags": {
+          "basin.full": true
+        }
+      },
+      "show": [
+        {
+          "anim": [
+            "mukjik",
+            "common.stomp"
+          ]
+        },
+        {
+          "fx": [
+            "stomp_text",
+            "mukjik"
+          ]
+        },
+        {
+          "anim": [
+            "basin",
+            "slosh"
+          ]
+        },
+        {
+          "say": [
+            "mukjik",
+            "rooftop_scarf.basin_stomp_full"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "basin_stomp",
+      "target": "basin",
+      "verb": "stomp",
+      "show": [
+        {
+          "anim": [
+            "mukjik",
+            "common.stomp"
+          ]
+        },
+        {
+          "fx": [
+            "stomp_text",
+            "mukjik"
+          ]
+        },
+        {
+          "anim": [
+            "basin",
+            "bounce"
+          ]
+        },
+        {
+          "say": [
+            "mukjik",
+            "rooftop_scarf.basin_stomp"
+          ]
+        }
+      ],
+      "note": "찌그러짐 막기(weight.flatten 안 씀): 1px 튐"
+    },
+    {
+      "id": "basin_reach",
+      "target": "basin",
+      "verb": "stretch",
+      "when": {
+        "flags": {
+          "basin.down": false
+        }
+      },
+      "show": [
+        {
+          "anim": [
+            "jjuk",
+            "common.reach_wobble"
+          ]
+        },
+        {
+          "fx": [
+            "stretch_text",
+            "jjuk"
+          ]
+        },
+        {
+          "anim": [
+            "basin",
+            "tug"
+          ]
+        },
+        {
+          "say": [
+            "jjuk",
+            "rooftop_scarf.basin_reach"
+          ]
+        }
+      ],
+      "note": "T8"
+    },
+    {
+      "id": "basin_reach_full",
+      "target": "basin",
+      "verb": "stretch",
+      "when": {
+        "flags": {
+          "basin.full": true
+        }
+      },
+      "show": [
+        {
+          "anim": [
+            "jjuk",
+            "common.stretch"
+          ]
+        },
+        {
+          "fx": [
+            "rattle",
+            "basin"
+          ]
+        },
+        {
+          "say": [
+            "jjuk",
+            "rooftop_scarf.basin_reach_full"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "basin_reach_floor",
+      "target": "basin",
+      "verb": "stretch",
+      "show": [
+        {
+          "anim": [
+            "jjuk",
+            "common.stretch"
+          ]
+        },
+        {
+          "fx": [
+            "rattle",
+            "basin"
+          ]
+        },
+        {
+          "say": [
+            "jjuk",
+            "rooftop_scarf.basin_reach"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "basin_squeak_full",
+      "target": "basin",
+      "verb": "squeak",
+      "when": {
+        "flags": {
+          "basin.full": true
+        }
+      },
+      "show": [
+        {
+          "anim": [
+            "ppik",
+            "common.squeeze_chicken"
+          ]
+        },
+        {
+          "fx": [
+            "squeak_text",
+            "ppik"
+          ]
+        },
+        {
+          "anim": [
+            "basin",
+            "ripple"
+          ]
+        },
+        {
+          "say": [
+            "ppik",
+            "rooftop_scarf.basin_squeak_full"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "basin_squeak",
+      "target": "basin",
+      "verb": "squeak",
+      "show": [
+        {
+          "anim": [
+            "ppik",
+            "common.squeeze_chicken"
+          ]
+        },
+        {
+          "fx": [
+            "squeak_text",
+            "ppik"
+          ]
+        },
+        {
+          "fx": [
+            "rattle",
+            "basin"
+          ]
+        },
+        {
+          "say": [
+            "ppik",
+            "rooftop_scarf.basin_squeak"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "towel_soak",
+      "target": "basin",
+      "verb": "item",
+      "when": {
+        "item": "towel",
+        "flags": {
+          "basin.full": true
+        }
+      },
+      "do": {
+        "set": {
+          "towel.soaked": true,
+          "towel.wet": false
+        }
+      },
+      "chain": "combine",
+      "show": [
+        {
+          "anim": [
+            "jjuk",
+            "common.stretch"
+          ]
+        },
+        {
+          "say": [
+            "jjuk",
+            "rooftop_scarf.towel_soak"
+          ]
+        }
+      ],
+      "note": "R4. 마름·젖음·흠뻑 다 받는다(흠뻑이면 그대로, 설계 0-1-1 Theo 작은 것 3)"
+    },
+    {
+      "id": "towel_basin_empty",
+      "target": "basin",
+      "verb": "item",
+      "when": {
+        "item": "towel",
+        "flags": {
+          "basin.down": true
+        }
+      },
+      "show": [
+        {
+          "anim": [
+            "jjuk",
+            "common.stretch"
+          ]
+        },
+        {
+          "say": [
+            "jjuk",
+            "rooftop_scarf.towel_basin_empty"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "pipe_spill_fill",
+      "target": "pipe",
+      "verb": "squeak",
+      "when": {
+        "flags": {
+          "pipe.open": false,
+          "basin.down": true
+        }
+      },
+      "do": {
+        "set": {
+          "pipe.open": true,
+          "basin.full": true,
+          "ball.in_basin": true
+        }
+      },
+      "chain": "change",
+      "show": [
+        {
+          "anim": [
+            "ppik",
+            "common.squeeze_chicken"
+          ]
+        },
+        {
+          "fx": [
+            "squeak_text",
+            "ppik"
+          ]
+        },
+        {
+          "fx": [
+            "rattle",
+            "pipe"
+          ]
+        },
+        {
+          "anim": [
+            "pipe",
+            "pop_fill"
+          ]
+        },
+        {
+          "say": [
+            "ppik",
+            "rooftop_scarf.pipe_spill_fill"
+          ]
+        }
+      ],
+      "note": "R2. ball.in_basin은 그림만 가른다(결정 525029e6)"
+    },
+    {
+      "id": "pipe_spill",
+      "target": "pipe",
+      "verb": "squeak",
+      "when": {
+        "flags": {
+          "pipe.open": false
+        }
+      },
+      "do": {
+        "set": {
+          "pipe.open": true
+        }
+      },
+      "chain": "change",
+      "show": [
+        {
+          "anim": [
+            "ppik",
+            "common.squeeze_chicken"
+          ]
+        },
+        {
+          "fx": [
+            "squeak_text",
+            "ppik"
+          ]
+        },
+        {
+          "fx": [
+            "rattle",
+            "pipe"
+          ]
+        },
+        {
+          "anim": [
+            "pipe",
+            "pop_spill"
+          ]
+        },
+        {
+          "say": [
+            "ppik",
+            "rooftop_scarf.pipe_spill"
+          ]
+        }
+      ],
+      "note": "T7 대야가 아직 탱크 위: 바닥에 철철"
+    },
+    {
+      "id": "pipe_squeak_open",
+      "target": "pipe",
+      "verb": "squeak",
+      "show": [
+        {
+          "anim": [
+            "ppik",
+            "common.squeeze_chicken"
+          ]
+        },
+        {
+          "fx": [
+            "squeak_text",
+            "ppik"
+          ]
+        },
+        {
+          "fx": [
+            "rattle",
+            "pipe"
+          ]
+        },
+        {
+          "say": [
+            "ppik",
+            "rooftop_scarf.pipe_squeak_open"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "basin_shake_pipe_fill",
+      "target": "pipe",
+      "verb": "stomp",
+      "when": {
+        "flags": {
+          "basin.down": false,
+          "pipe.open": true
+        }
+      },
+      "do": {
+        "set": {
+          "basin.down": true,
+          "basin.full": true
+        }
+      },
+      "chain": "change",
+      "show": [
+        {
+          "anim": [
+            "mukjik",
+            "common.stomp"
+          ]
+        },
+        {
+          "fx": [
+            "stomp_text",
+            "mukjik"
+          ]
+        },
+        {
+          "anim": [
+            "basin",
+            "drop_fill"
+          ]
+        },
+        {
+          "say": [
+            "mukjik",
+            "rooftop_scarf.basin_drop_fill"
+          ]
+        }
+      ],
+      "note": "관 앞 쿵도 탱크 다리를 흔든다(설계 0-1 마지막 줄, 0-1-1 Theo 작은 것 1)"
+    },
+    {
+      "id": "basin_shake_pipe",
+      "target": "pipe",
+      "verb": "stomp",
+      "when": {
+        "flags": {
+          "basin.down": false
+        }
+      },
+      "do": {
+        "set": {
+          "basin.down": true
+        }
+      },
+      "chain": "change",
+      "show": [
+        {
+          "anim": [
+            "mukjik",
+            "common.stomp"
+          ]
+        },
+        {
+          "fx": [
+            "stomp_text",
+            "mukjik"
+          ]
+        },
+        {
+          "anim": [
+            "basin",
+            "drop"
+          ]
+        },
+        {
+          "say": [
+            "mukjik",
+            "rooftop_scarf.basin_drop"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "pipe_stomp",
+      "target": "pipe",
+      "verb": "stomp",
+      "show": [
+        {
+          "anim": [
+            "mukjik",
+            "common.stomp"
+          ]
+        },
+        {
+          "fx": [
+            "stomp_text",
+            "mukjik"
+          ]
+        },
+        {
+          "say": [
+            "mukjik",
+            "rooftop_scarf.pipe_stomp"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "pipe_poke_open",
+      "target": "pipe",
+      "verb": "stretch",
+      "when": {
+        "flags": {
+          "pipe.open": true
+        }
+      },
+      "show": [
+        {
+          "anim": [
+            "jjuk",
+            "common.stretch"
+          ]
+        },
+        {
+          "say": [
+            "jjuk",
+            "rooftop_scarf.pipe_poke_open"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "pipe_poke",
+      "target": "pipe",
+      "verb": "stretch",
+      "show": [
+        {
+          "anim": [
+            "jjuk",
+            "common.stretch"
+          ]
+        },
+        {
+          "fx": [
+            "rattle",
+            "pipe"
+          ]
+        },
+        {
+          "say": [
+            "jjuk",
+            [
+              "rooftop_scarf.pipe_poke",
+              "rooftop_scarf.pipe_poke_again"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "towel_pipe_drip",
+      "target": "pipe",
+      "verb": "item",
+      "when": {
+        "item": "towel",
+        "flags": {
+          "pipe.open": true
+        }
+      },
+      "show": [
+        {
+          "anim": [
+            "jjuk",
+            "common.stretch"
+          ]
+        },
+        {
+          "say": [
+            "jjuk",
+            "rooftop_scarf.towel_pipe_drip"
+          ]
+        }
+      ],
+      "note": "똑똑으로는 모자람(설계 4-3절 약한 곳)"
+    },
+    {
+      "id": "towel_pick",
+      "target": "towel",
+      "verb": "stretch",
+      "do": {
+        "pick": true,
+        "set": {
+          "towel.picked": true
+        }
+      },
+      "show": [
+        {
+          "anim": [
+            "jjuk",
+            "common.pick"
+          ]
+        }
+      ],
+      "note": "R3. 건조대에서든 바닥에서든 같은 집기"
+    },
+    {
+      "id": "towel_put",
+      "target": "towel",
+      "verb": "item",
+      "when": {
+        "item": "towel"
+      },
+      "do": {
+        "put": true
+      },
+      "show": [
+        {
+          "anim": [
+            "jjuk",
+            "common.put"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "towel_rack_stomp",
+      "target": "towel",
+      "verb": "stomp",
+      "when": {
+        "flags": {
+          "towel.picked": false
+        }
+      },
+      "show": [
+        {
+          "anim": [
+            "mukjik",
+            "common.stomp"
+          ]
+        },
+        {
+          "fx": [
+            "stomp_text",
+            "mukjik"
+          ]
+        },
+        {
+          "fx": [
+            "rattle",
+            "towel"
+          ]
+        },
+        {
+          "say": [
+            "mukjik",
+            "rooftop_scarf.towel_rack_stomp"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "towel_rack_puff",
+      "target": "towel",
+      "verb": "squeak",
+      "when": {
+        "flags": {
+          "towel.picked": false
+        }
+      },
+      "show": [
+        {
+          "anim": [
+            "ppik",
+            "common.squeeze_chicken"
+          ]
+        },
+        {
+          "fx": [
+            "squeak_text",
+            "ppik"
+          ]
+        },
+        {
+          "fx": [
+            "wind",
+            "ppik"
+          ]
+        },
+        {
+          "anim": [
+            "towel",
+            "flap_pinned"
+          ]
+        },
+        {
+          "say": [
+            "ppik",
+            "rooftop_scarf.towel_rack_puff"
+          ]
+        }
+      ],
+      "note": "T10 봉에 반 접혀 걸쳐 있음"
+    },
+    {
+      "id": "towel_wring_floor",
+      "target": "towel",
+      "verb": "stomp",
+      "when": {
+        "flags": {
+          "towel.soaked": true
+        }
+      },
+      "do": {
+        "set": {
+          "towel.soaked": false,
+          "towel.wet": true
+        }
+      },
+      "chain": "change",
+      "show": [
+        {
+          "anim": [
+            "mukjik",
+            "common.stomp"
+          ]
+        },
+        {
+          "fx": [
+            "stomp_text",
+            "mukjik"
+          ]
+        },
+        {
+          "anim": [
+            "towel",
+            "splash"
+          ]
+        },
+        {
+          "anim": [
+            "mukjik",
+            "common.wet"
+          ]
+        },
+        {
+          "say": [
+            "mukjik",
+            [
+              "rooftop_scarf.towel_wring_floor",
+              "rooftop_scarf.towel_wring_floor_again"
+            ]
+          ]
+        }
+      ],
+      "note": "T5 R7과 같은 높이로 튐(결정 525029e6), 위는 빈 허공"
+    },
+    {
+      "id": "towel_stomp_dry",
+      "target": "towel",
+      "verb": "stomp",
+      "show": [
+        {
+          "anim": [
+            "mukjik",
+            "common.stomp"
+          ]
+        },
+        {
+          "fx": [
+            "stomp_text",
+            "mukjik"
+          ]
+        },
+        {
+          "say": [
+            "mukjik",
+            "rooftop_scarf.towel_stomp_dry"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "towel_wet_puff",
+      "target": "towel",
+      "verb": "squeak",
+      "when": {
+        "flags": {
+          "towel.soaked": true
+        }
+      },
+      "show": [
+        {
+          "anim": [
+            "ppik",
+            "common.squeeze_chicken"
+          ]
+        },
+        {
+          "fx": [
+            "squeak_text",
+            "ppik"
+          ]
+        },
+        {
+          "fx": [
+            "wind",
+            "ppik"
+          ]
+        },
+        {
+          "fx": [
+            "rattle",
+            "towel"
+          ]
+        },
+        {
+          "say": [
+            "ppik",
+            "rooftop_scarf.towel_wet_puff"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "towel_wet_puff_wet",
+      "target": "towel",
+      "verb": "squeak",
+      "when": {
+        "flags": {
+          "towel.wet": true
+        }
+      },
+      "show": [
+        {
+          "anim": [
+            "ppik",
+            "common.squeeze_chicken"
+          ]
+        },
+        {
+          "fx": [
+            "squeak_text",
+            "ppik"
+          ]
+        },
+        {
+          "fx": [
+            "wind",
+            "ppik"
+          ]
+        },
+        {
+          "fx": [
+            "rattle",
+            "towel"
+          ]
+        },
+        {
+          "say": [
+            "ppik",
+            "rooftop_scarf.towel_wet_puff"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "towel_floor_puff",
+      "target": "towel",
+      "verb": "squeak",
+      "show": [
+        {
+          "anim": [
+            "ppik",
+            "common.squeeze_chicken"
+          ]
+        },
+        {
+          "fx": [
+            "squeak_text",
+            "ppik"
+          ]
+        },
+        {
+          "fx": [
+            "wind",
+            "ppik"
+          ]
+        },
+        {
+          "anim": [
+            "towel",
+            "hop"
+          ]
+        },
+        {
+          "say": [
+            "ppik",
+            "rooftop_scarf.towel_floor_puff"
+          ]
+        }
+      ],
+      "note": "바닥 마른 수건: 날았다 같은 자리로 떨어짐, 상태 그대로"
+    },
+    {
+      "id": "towel_lay",
+      "target": "mat",
+      "verb": "item",
+      "when": {
+        "item": "towel",
+        "flags": {
+          "towel.soaked": true
+        }
+      },
+      "do": {
+        "set": {
+          "towel.on_mat": true
+        },
+        "take": [
+          "towel"
+        ]
+      },
+      "chain": "use",
+      "show": [
+        {
+          "anim": [
+            "jjuk",
+            "common.stretch"
+          ]
+        },
+        {
+          "anim": [
+            "mat",
+            "lay"
+          ]
+        }
+      ],
+      "note": "R5. 대사 없음(H5, 그림이 말함)"
+    },
+    {
+      "id": "towel_mat_dry",
+      "target": "mat",
+      "verb": "item",
+      "when": {
+        "item": "towel"
+      },
+      "show": [
+        {
+          "anim": [
+            "jjuk",
+            "common.stretch"
+          ]
+        },
+        {
+          "say": [
+            "jjuk",
+            "rooftop_scarf.towel_mat_dry"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "mat_wring",
+      "target": "mat",
+      "verb": "stomp",
+      "when": {
+        "flags": {
+          "towel.on_mat": true,
+          "towel.soaked": true,
+          "scarf.on_rack": true,
+          "scarf.wet": false
+        }
+      },
+      "do": {
+        "set": {
+          "scarf.wet": true,
+          "towel.soaked": false,
+          "towel.wet": true
+        }
+      },
+      "chain": "combine",
+      "show": [
+        {
+          "anim": [
+            "mukjik",
+            "common.stomp"
+          ]
+        },
+        {
+          "fx": [
+            "stomp_text",
+            "mukjik"
+          ]
+        },
+        {
+          "anim": [
+            "mat",
+            "splash"
+          ]
+        },
+        {
+          "anim": [
+            "scarf",
+            "droop"
+          ]
+        },
+        {
+          "anim": [
+            "mukjik",
+            "common.wet"
+          ]
+        }
+      ],
+      "note": "R7 ★ B'(설계 3-1절). 성공 먼저(H2): 튐 → 처짐 → 짠 사람 흠뻑. 대사 없음. ズッシー wet은 캐릭터 줄이라 with 불가(차례로)"
+    },
+    {
+      "id": "mat_wring_wet_scarf",
+      "target": "mat",
+      "verb": "stomp",
+      "when": {
+        "flags": {
+          "towel.on_mat": true,
+          "towel.soaked": true,
+          "scarf.wet": true
+        }
+      },
+      "do": {
+        "set": {
+          "towel.soaked": false,
+          "towel.wet": true
+        }
+      },
+      "chain": "change",
+      "show": [
+        {
+          "anim": [
+            "mukjik",
+            "common.stomp"
+          ]
+        },
+        {
+          "fx": [
+            "stomp_text",
+            "mukjik"
+          ]
+        },
+        {
+          "anim": [
+            "mat",
+            "splash"
+          ]
+        },
+        {
+          "anim": [
+            "mukjik",
+            "common.wet"
+          ]
+        },
+        {
+          "say": [
+            "mukjik",
+            "rooftop_scarf.mat_wring_wet_scarf"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "mat_wring_empty",
+      "target": "mat",
+      "verb": "stomp",
+      "when": {
+        "flags": {
+          "towel.on_mat": true,
+          "towel.soaked": true
+        }
+      },
+      "do": {
+        "set": {
+          "towel.soaked": false,
+          "towel.wet": true
+        }
+      },
+      "chain": "change",
+      "show": [
+        {
+          "anim": [
+            "mukjik",
+            "common.stomp"
+          ]
+        },
+        {
+          "fx": [
+            "stomp_text",
+            "mukjik"
+          ]
+        },
+        {
+          "anim": [
+            "mat",
+            "splash"
+          ]
+        },
+        {
+          "anim": [
+            "mukjik",
+            "common.wet"
+          ]
+        },
+        {
+          "say": [
+            "mukjik",
+            [
+              "rooftop_scarf.mat_wring_empty",
+              "rooftop_scarf.mat_wring_empty_again"
+            ]
+          ]
+        }
+      ],
+      "note": "T6 빈 건조대에 튐"
+    },
+    {
+      "id": "mat_stomp_dry",
+      "target": "mat",
+      "verb": "stomp",
+      "when": {
+        "flags": {
+          "towel.on_mat": true
+        }
+      },
+      "show": [
+        {
+          "anim": [
+            "mukjik",
+            "common.stomp"
+          ]
+        },
+        {
+          "fx": [
+            "stomp_text",
+            "mukjik"
+          ]
+        },
+        {
+          "say": [
+            "mukjik",
+            "rooftop_scarf.towel_stomp_dry"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "towel_off_mat",
+      "target": "mat",
+      "verb": "stretch",
+      "when": {
+        "flags": {
+          "towel.on_mat": true
+        }
+      },
+      "do": {
+        "set": {
+          "towel.on_mat": false
+        }
+      },
+      "show": [
+        {
+          "anim": [
+            "jjuk",
+            "common.stretch"
+          ]
+        },
+        {
+          "anim": [
+            "mat",
+            "lift"
+          ]
+        }
+      ],
+      "note": "깔판 수건을 깔판 앞 바닥으로 내림(설계 2-3절). 다시 집기는 stretch × towel"
+    },
+    {
+      "id": "mat_puff",
+      "target": "mat",
+      "verb": "squeak",
+      "when": {
+        "flags": {
+          "towel.on_mat": true
+        }
+      },
+      "show": [
+        {
+          "anim": [
+            "ppik",
+            "common.squeeze_chicken"
+          ]
+        },
+        {
+          "fx": [
+            "squeak_text",
+            "ppik"
+          ]
+        },
+        {
+          "fx": [
+            "wind",
+            "ppik"
+          ]
+        },
+        {
+          "fx": [
+            "rattle",
+            "mat"
+          ]
+        },
+        {
+          "say": [
+            "ppik",
+            "rooftop_scarf.towel_wet_puff"
+          ]
+        }
+      ]
+    }
+  ]
+}
