@@ -306,6 +306,8 @@ BFS 노드 수는 화면 JSON PR에서 적는다(결정 0d995a4a). 들 물건 2�
 - 한 바퀴 판 **약 107틱**(Luna 상한 셈). `tree.spin_more` 2바퀴 = 덧붙임 48틱으로 H5(덧붙임 ≤ 90틱) 안. 3바퀴(72틱)까지 넣을 수 있지만 2바퀴로 시작한다. 넘으면 데이터 한 줄(`spin_more` 바퀴 수)로 줄인다. A(큰 웃음 시간 예외)는 ★ 규칙이 90틱을 넘을 때만 다시 본다(결정 5bc5d948).
 - 위 ms는 상한이다. 실제 px·ms는 그림 PR에서 재서 `MOTION_ALLOW`에 그대로 적는다(Luna).
 - H5 표: `bucket_rehang`(T5 되돌리기)은 `skip`(Theo).
+- **담백한 판(`H5_PLAIN`, Kai 12/15)**: 능력 + 결과 anim + 결과를 말하는 줄만 남긴다. R1 `mailbox_squeak_plug`는 두 줄이 한 문장이라 통째, R6 `mailbox_squeak_sock`은 첫 줄 `プピッ！`이 덧붙임, T5 `bucket_drop`·R5 `sock_awning_stomp`는 둘째 줄(결과)만, R8' `bucket_sock_first`는 첫 줄(결과)만, R4 ★는 `tree.spin_more`만 덧붙임. `adr0761-timing` `PENDING`에 넣어 시트 2/2부터 CI가 잰다.
+  - 12/15 잰 값(시트 1/2, anim 18개는 아직 없음): 대사 덧붙임 `bucket_sock_first` 64틱 · `bucket_drop` 48 · `sock_awning_stomp` 48 · `mailbox_squeak_sock` 32. 모두 90 안이고 가장 빠듯한 건 `もう片方はどこや` 8자(여유 26틱). R4 ★ 30틱·H6 316틱은 anim이 없는 값이라 시트 2/2에서 다시 나온다.
 - 클리어 연출(R8·R5')은 H6 8초 안. 새 화면이라 예외 없음.
 
 ## 4. 첫 시도와 반응 전체
