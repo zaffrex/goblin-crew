@@ -124,7 +124,7 @@ const measured = measureAll();
 
 describe('G3 칸당 21px (#1570)', () => {
   it('배포 시트를 다 읽는다', () => {
-    // 스테이지 4 `rooftop_scarf`는 시트 1/2(#1584)부터. 스테이지 5 `shop_tree`는 시트 1/2(#1585)부터이고 반복·anim이 아직 없다(2/2가 붙임).
+    // 스테이지 4 `rooftop_scarf`는 시트 1/2(#1584)부터. 스테이지 5 `shop_tree`는 시트 1/2(#1585)부터이고 2/2-a가 트리 쪽 anim 7개를 붙였다.
     expect(sheets.map((s) => s.screen)).toEqual(['laundromat', 'magpie_nest', 'park_fountain', 'rooftop_scarf', 'shop_tree']);
     expect(measured.size).toBeGreaterThan(80);
   });

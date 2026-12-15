@@ -4,19 +4,20 @@
 // 이 파일이 화면 SCENE(배경 + 물건)을 낸다. 배경 원본은 shop_tree.mjs의 bgDraw다. 스테이지 4와 같은 까닭으로 SCENE을 여기 둔다
 // (shop_tree.mjs → 칸 파일들 → shop_tree.mjs 순환 import를 만들지 않게).
 //
-// 1/2(이 PR)는 빨래방 v3·옥상 방식(결정 5e098725)대로 **움직이지 않는 그림만** 붙인다: 아홉 물건(핫스팟 여섯 + 장식 셋)의
+// 1/2(#1681)는 빨래방 v3·옥상 방식(결정 5e098725)대로 **움직이지 않는 그림만** 붙인다: 아홉 물건(핫스팟 여섯 + 장식 셋)의
 // 멈춘 모습(states)과 든 칸(carry). 손으로 새로 그린 칸은 0이다. 칸은 전부 #1643·#1647·#1649·#1653·#1656·#1658에 이미 있다.
-// 화면 JSON이 부르는 물건 anim(tree.spin, bucket.fall, plug.pop …)은 2/2가 붙인다. 그 사이 엔진은 없는 anim을 30틱 쉬고 넘어간다(형식 4절).
+// 화면 JSON이 부르는 물건 anim 18개는 2/2가 붙인다: 2/2-a(이 파일 끝 ANIMS)가 트리 쪽 7개, 2/2-b가 물통·우체통·양말·플러그 11개.
+// 그 사이 엔진은 없는 anim을 30틱 쉬고 넘어간다(형식 4절).
 //
 // 모든 그림은 480×270 투명 화면에 **제자리로** 그린다(칸 파일의 *_FULL이 이미 그 모양). 빌드(art/scene-build.mjs)가 잘라서 `at`을 적는다.
 // 미리보기·검사: node docs/design/screens/shop_tree-objects-preview.mjs
 
 import { flySock } from './laundromat.objects.mjs';
 import { bgDraw } from './shop_tree.mjs';
-import { TREE_FULL } from './shop_tree.tree.mjs';
+import { TREE_FULL, TREE_SPIN_ORDER, TREE_SPIN_MS } from './shop_tree.tree.mjs';
 import { BUCKET_FULL, CORD_FULL } from './shop_tree.bucket.mjs';
 import { MAILBOX_FULL, SOCK_SLOT_FULL, SOCK_FLOOR_FULL, PLUG_FULL, CORD_FOOT } from './shop_tree.mailbox.mjs';
-import { AWNING_FULL } from './shop_tree.awning.mjs';
+import { AWNING_FULL, ORNAMENTS_FULL, BURST_MS } from './shop_tree.awning.mjs';
 
 /** 화면 크기 칸(Image)을 물건 draw(img)로 바꾼다. */
 const pic = (full) => (img) => img.blit(full, 0, 0);
@@ -108,10 +109,43 @@ export const OBJECTS = {
   },
 };
 
+// ═════════════ anim 2/2-a: 트리 쪽 7개 (설계 3-3·4-1·6-2) ═════════════
+// 손으로 새로 그린 칸은 0이다. 칸은 전부 위 멈춘 모습과 같은 *_FULL(N1~N3·flip·ornaments·cord pull)이다.
+// 형식 4-2절: 상태를 바꾸는 anim(spin·burst·cord_pull)은 첫 칸 = 출발, 끝난 뒤 멈춘 모습이 도착이다. 실패 반응(tug_spin·jolt)은 끝 칸 = 지금 멈춘 모습.
+
+/** 화면 크기 칸을 dx만큼 옮겨 찍는다(1px 흔들기, 설계 6-2 "코드 흔들기 1px"). */
+const picAt = (full, dx = 0) => (img) => img.blit(full, dx, 0);
+const spinRound = TREE_SPIN_ORDER.map((k) => pic(TREE_FULL[k]));
+
+export const ANIMS = {
+  // R4 ★: 쿵 끝(66틱)에 트리가 팽이처럼 한 바퀴. 정면 → 눌림 → 뒤집기 → 눌림, 수평 양말은 네 칸 다 있다(설계 6-1). 100×4 = 24틱.
+  // 끝나면 멈춘 모습은 `tree.spun`(양말·감긴 줄 없는 합성)이고, 양말은 그 틱에 sock 쪽 fly가 데려간다(2/2-b).
+  'tree.spin': { ms: TREE_SPIN_MS, frames: spinRound },
+  // R4 덧붙임(H5_PLAIN에서 뺄 줄): 같은 한 바퀴를 두 번 더. 바퀴당 24틱, 2바퀴 48틱(설계 3-3 "3바퀴까지 되지만 2바퀴로 시작").
+  'tree.spin_more': { ms: [...TREE_SPIN_MS, ...TREE_SPIN_MS], frames: [...spinRound, ...spinRound] },
+  // T1 ノビー × 트리: 장대가 줄에 엉켜 받침대째 끌려 돌다(기본 ↔ flipAx 두 번) 뽀잉 되돌아옴(1px 좌우). 회전 칸 N1~N3은 안 쓴다:
+  // 수평 양말이 ★를 미리 보여 주기 때문(설계 0절 "T1·T4 회전"). 화분·받침대는 안 뒤집혀서 "받침대째 돈다"는 ▷ 무늬가 맡는다(결정 212d2603).
+  // 100·100·100·50·50·100 = 500ms.
+  'tree.tug_spin': {
+    ms: [100, 100, 100, 50, 50, 100],
+    frames: [pic(TREE_FULL.flip), pic(TREE_FULL.default), pic(TREE_FULL.flip), picAt(TREE_FULL.default, 1), picAt(TREE_FULL.default, -1), pic(TREE_FULL.default)],
+  },
+  // T4 든 플러그 × 트리: 덜컥 한 칸(flipAx 한 번) 뒤 제자리. T1보다 작게(설계 4-2 "4분의 1 바퀴 대신 덜컥 한 칸"). 150·100 = 250ms.
+  'tree.jolt': { ms: [150, 100], frames: [pic(TREE_FULL.flip), pic(TREE_FULL.default)] },
+  // R4 with 묶음: 유리 장식이 가운데 단 가장자리에서 바깥 위로 17px씩 튐(N7' fly 길). 100·100 = 200ms ≤ 양말 fly 합(설계 3-3 Kai 리뷰).
+  // 장식 물건 `ornaments`가 그린다(결정 0d74c83f). 멈춘 모습이 없어(draw: null) 끝나면 사라진다.
+  'tree.burst': { object: 'ornaments', ms: BURST_MS, frames: ORNAMENTS_FULL.fly.map(pic) },
+  // T2 ズッシー × 트리: 장식만 우수수(아래 단 가장자리에서 아래로 16px). 양말·감긴 줄은 트리 기본 그대로. 100·100 = 200ms.
+  'tree.burst_short': { object: 'ornaments', ms: BURST_MS, frames: ORNAMENTS_FULL.short.map(pic) },
+  // R4 with(`bucket.fall`과 같은 틱): 줄이 떨어지는 물통 손잡이를 따라 팽팽하게 당겨짐. N4 함수로 끝점만 기운 2자리 → 바닥 손잡이.
+  // 50·50·600 = 700ms = 42틱, 24 + 42 = 66틱(쿵 끝 = 회전 시작)에 끝나고 멈춘 모습 N5로 풀린다(결정 145f6a5e). 장식 물건 `cord`가 그린다.
+  'tree.cord_pull': { object: 'cord', ms: [50, 50, 600], frames: CORD_FULL.pull.map(pic) },
+};
+
 export const SCENE = {
   id: 'shop_tree',
   draft: false,
   bg: bgDraw,
   objects: OBJECTS,
-  anims: {},
+  anims: ANIMS,
 };
