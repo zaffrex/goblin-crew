@@ -20,7 +20,7 @@
 //   명도 차는 넘지만, 외곽선이 없으면 R6 뒤 바닥 양말(외곽선 있음)과 다른 물건처럼 보인다.
 //   투입구 윗줄(y ≤ 166)에는 외곽선을 안 둔다: 양말이 구멍 속에서 이어져 나오는 것처럼 보여야 "꽂혔다"가 읽힌다.
 //
-// 아직 빌드(art/build.mjs)에 넣지 않는다: 화면 JSON(content/screens/shop_tree.json)과 물건 시트가 같이 들어가는 PR에서 붙인다.
+// 빌드에는 물건 시트 shop_tree.objects.mjs가 이 칸을 모아 넣는다(시트 1/2 멈춘 모습, 2/2 anim).
 // 미리보기·검사: node docs/design/screens/shop_tree-mailbox-preview.mjs
 
 import { C, Image } from '../lib/pixel.mjs';

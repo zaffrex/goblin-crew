@@ -1,0 +1,394 @@
+{
+  "//": "node art/build.mjs로 만든 파일. 직접 고치지 않는다. 원본: art/scenes/shop_tree.mjs. 형식: docs/decisions/2026-11-16-scene-art-format-v1.md. frames[i].src = 시트 안 [x,y,w,h], at = 화면 좌표(왼쪽 위).",
+  "image": "shop_tree-objects.png",
+  "bg": "shop_tree-bg.png",
+  "screen": "shop_tree",
+  "frames": [
+    {
+      "src": [
+        0,
+        0,
+        77,
+        139
+      ],
+      "at": [
+        158,
+        87
+      ]
+    },
+    {
+      "src": [
+        77,
+        0,
+        77,
+        139
+      ],
+      "at": [
+        158,
+        87
+      ]
+    },
+    {
+      "src": [
+        154,
+        0,
+        32,
+        82
+      ],
+      "at": [
+        59,
+        147
+      ]
+    },
+    {
+      "src": [
+        186,
+        0,
+        32,
+        82
+      ],
+      "at": [
+        59,
+        147
+      ]
+    },
+    {
+      "src": [
+        218,
+        0,
+        10,
+        9
+      ],
+      "at": [
+        69,
+        166
+      ]
+    },
+    {
+      "src": [
+        228,
+        0,
+        18,
+        16
+      ],
+      "at": [
+        285,
+        123
+      ]
+    },
+    {
+      "src": [
+        246,
+        0,
+        18,
+        17
+      ],
+      "at": [
+        285,
+        217
+      ]
+    },
+    {
+      "src": [
+        264,
+        0,
+        18,
+        17
+      ],
+      "at": [
+        285,
+        217
+      ]
+    },
+    {
+      "src": [
+        282,
+        0,
+        18,
+        17
+      ],
+      "at": [
+        285,
+        217
+      ]
+    },
+    {
+      "src": [
+        300,
+        0,
+        119,
+        107
+      ],
+      "at": [
+        79,
+        131
+      ]
+    },
+    {
+      "src": [
+        0,
+        139,
+        105,
+        112
+      ],
+      "at": [
+        196,
+        131
+      ]
+    },
+    {
+      "src": [
+        105,
+        139,
+        105,
+        14
+      ],
+      "at": [
+        196,
+        120
+      ]
+    },
+    {
+      "src": [
+        210,
+        139,
+        17,
+        10
+      ],
+      "at": [
+        288,
+        133
+      ]
+    },
+    {
+      "src": [
+        227,
+        139,
+        14,
+        8
+      ],
+      "at": [
+        81,
+        229
+      ]
+    },
+    {
+      "src": [
+        241,
+        139,
+        14,
+        8
+      ],
+      "at": [
+        2,
+        2
+      ]
+    },
+    {
+      "src": [
+        255,
+        139,
+        14,
+        9
+      ],
+      "at": [
+        87,
+        230
+      ]
+    },
+    {
+      "src": [
+        269,
+        139,
+        14,
+        9
+      ],
+      "at": [
+        0,
+        0
+      ]
+    }
+  ],
+  "objects": [
+    {
+      "key": "tree",
+      "ids": [
+        "tree"
+      ],
+      "default": {
+        "frame": 0,
+        "layer": "back"
+      },
+      "states": [
+        {
+          "when": {
+            "flags": {
+              "tree.spun": true
+            }
+          },
+          "frame": 1,
+          "layer": "back"
+        }
+      ]
+    },
+    {
+      "key": "mailbox",
+      "ids": [
+        "mailbox"
+      ],
+      "default": {
+        "frame": 2,
+        "layer": "back"
+      },
+      "states": [
+        {
+          "when": {
+            "flags": {
+              "plug.out": true
+            }
+          },
+          "frame": 3,
+          "layer": "back"
+        }
+      ]
+    },
+    {
+      "key": "sock_slot",
+      "ids": [],
+      "default": {
+        "frame": null,
+        "layer": "back"
+      },
+      "states": [
+        {
+          "when": {
+            "flags": {
+              "sock_b.slot": true
+            }
+          },
+          "frame": 4,
+          "layer": "back"
+        }
+      ]
+    },
+    {
+      "key": "bucket",
+      "ids": [
+        "bucket"
+      ],
+      "default": {
+        "frame": 5,
+        "layer": "back"
+      },
+      "states": [
+        {
+          "when": {
+            "flags": {
+              "sock_a.in_bucket": true,
+              "sock_b.in_bucket": true
+            }
+          },
+          "frame": 6,
+          "layer": "back"
+        },
+        {
+          "when": {
+            "flags": {
+              "sock_a.in_bucket": true
+            }
+          },
+          "frame": 7,
+          "layer": "back"
+        },
+        {
+          "when": {
+            "flags": {
+              "sock_b.in_bucket": true
+            }
+          },
+          "frame": 7,
+          "layer": "back"
+        },
+        {
+          "when": {
+            "flags": {
+              "bucket.down": true
+            }
+          },
+          "frame": 8,
+          "layer": "back"
+        }
+      ]
+    },
+    {
+      "key": "cord",
+      "ids": [],
+      "default": {
+        "frame": 9,
+        "layer": "back"
+      },
+      "states": [
+        {
+          "when": {
+            "flags": {
+              "bucket.tied": true,
+              "bucket.down": true
+            }
+          },
+          "frame": 10,
+          "layer": "back"
+        },
+        {
+          "when": {
+            "flags": {
+              "bucket.tied": true
+            }
+          },
+          "frame": 11,
+          "layer": "back"
+        }
+      ]
+    },
+    {
+      "key": "sock_awning",
+      "ids": [
+        "sock_awning"
+      ],
+      "default": {
+        "frame": 12,
+        "layer": "back"
+      }
+    },
+    {
+      "key": "plug",
+      "ids": [
+        "plug"
+      ],
+      "default": {
+        "frame": 13,
+        "layer": "back",
+        "carry": 14
+      }
+    },
+    {
+      "key": "sock_floor",
+      "ids": [
+        "sock_floor"
+      ],
+      "default": {
+        "frame": 15,
+        "layer": "back",
+        "carry": 16
+      }
+    },
+    {
+      "key": "ornaments",
+      "ids": [],
+      "default": {
+        "frame": null,
+        "layer": "back"
+      }
+    }
+  ],
+  "anims": {}
+}

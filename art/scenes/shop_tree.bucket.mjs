@@ -27,7 +27,7 @@
 //   플러그 머리는 dusk 몸 + lav 빛 + white 핀 2개. N11(바닥 플러그, 다음 PR)이 같은 PLUG_ROWS를 쓴다.
 //   손잡이 dusk 철사는 외곽선 없이 얹는다(고리 안이 배경으로 비어 보여야 "열린 통"). 분홍(pink·pinkL)은 걸친 양말에만.
 //
-// 아직 빌드(art/build.mjs)에 넣지 않는다: 화면 JSON(content/screens/shop_tree.json)과 물건 시트가 같이 들어가는 PR에서 붙인다.
+// 빌드에는 물건 시트 shop_tree.objects.mjs가 이 칸을 모아 넣는다(시트 1/2 멈춘 모습, 2/2 anim).
 // 미리보기·검사: node docs/design/screens/shop_tree-cord-preview.mjs
 
 import { C, PALETTE, Image } from '../lib/pixel.mjs';
