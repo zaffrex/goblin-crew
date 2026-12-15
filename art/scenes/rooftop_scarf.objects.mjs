@@ -6,7 +6,7 @@
 //
 // 1/2(이 PR)는 빨래방 v3 방식(결정 5e098725)대로 **움직이지 않는 그림만** 붙인다: 다섯 대상의 멈춘 모습(states), 든 칸(carry),
 // 성질 효과(prop), 스카프 펄럭·뜬 공 둥둥 반복(loop). 손으로 새로 그린 칸은 0이다(S1~S5는 #1601·#1626·#1630에 이미 있음, 깔판은 시안 그림 그대로).
-// 2/2(다음 PR)가 화면 JSON이 부르는 물건 anim 19개(fly_to_*, flap_hard, drop*, pop_*, splash, droop, lay, lift 등)를 붙인다.
+// 2/2가 화면 JSON이 부르는 물건 anim 19개(fly_to_*, flap_hard, drop*, pop_*, splash, droop, lay, lift 등)를 붙인다.
 // 그 사이 빠진 이름은 tests/art/screen-poses.test.ts `MISSING_OBJECT_ANIMS.rooftop_scarf`에 적어 둔다(엔진은 없는 anim을 30틱 쉬고 건너뛴다).
 //
 // 모든 그림은 480×270 투명 화면에 **제자리로** 그린다. 빌드(art/scene-build.mjs)가 잘라서 `at`을 적는다.
@@ -21,6 +21,7 @@ import { BASIN_TOP, BASIN_LANDED, pipeStuck, pipeOpen, basinEmpty, basinFull } f
 import { rackTowel } from './rooftop_scarf.towel.mjs';
 import { floorTowel, poleTowel, soakedPile, soakPuddle, PILE_W, PUDDLE_AT } from './laundromat.towel.mjs';
 import { WRING_SRC } from './rooftop_scarf.splash.mjs';
+import { WATER_ANIMS, PIPE_SPILL_STILL, PIPE_SPILL_LOOP } from './rooftop_scarf.water-anims.mjs';
 
 /** 화면 크기 그림 함수(w, h) → Image를 물건 draw(img)로 바꾼다. */
 const full = (make) => (img) => img.blit(make(W, H), 0, 0);
@@ -78,6 +79,8 @@ const BOB_MS = [1200, 300];
 
 // ═════════════ 관 (pipe, 상자 222,184 24×24) ═════════════
 // 막힘 = 공이 관 끝에 반쯤 삐져나옴. 열림(R2·T7 뒤) = 공 없음 + 관 끝 똑똑(`prop: 'wet'`, 엔진).
+// T7 뒤(대야가 아직 위) = 열림 + 바닥 웅덩이·공(결정 525029e6). 대야가 떨어지면 대야 몸이 덮는 자리라 이 줄이 꺼진다.
+//   이 줄은 그린 칸 상자 아래가 웅덩이라 `prop: 'wet'`이 바닥 밑에 붙는다. 그래서 똑똑을 반복 칸으로 직접 그린다(2/2-a).
 
 export const OBJECTS = {
   // 적은 순서 = 뒤 → 앞(같은 층 안). 바닥 깔판·대야가 먼저, 관은 대야 위로 내려오니 대야 다음, 수건·스카프는 건조대 앞.
@@ -102,7 +105,10 @@ export const OBJECTS = {
   },
   pipe: {
     draw: full(pipeStuck),
-    states: [{ when: { flags: { 'pipe.open': true } }, draw: full(pipeOpen), prop: 'wet' }],
+    states: [
+      { when: { flags: { 'pipe.open': true, 'basin.down': false } }, draw: PIPE_SPILL_STILL, loop: PIPE_SPILL_LOOP },
+      { when: { flags: { 'pipe.open': true } }, draw: full(pipeOpen), prop: 'wet' },
+    ],
   },
   towel: {
     draw: full(rackTowel),
@@ -125,8 +131,8 @@ export const OBJECTS = {
   },
 };
 
-/** 2/2에서 채운다. */
-export const ANIMS = {};
+/** 2/2-a(물 고리 9개, rooftop_scarf.water-anims.mjs). 스카프·수건·깔판 11개는 2/2-b. */
+export const ANIMS = { ...WATER_ANIMS };
 
 export const SCENE = {
   id: 'rooftop_scarf',
