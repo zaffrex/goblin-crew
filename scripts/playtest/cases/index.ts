@@ -2,8 +2,9 @@
 import laundromat from './laundromat.ts';
 import magpie_nest from './magpie_nest.ts';
 import park_fountain from './park_fountain.ts';
+import rooftop_scarf from './rooftop_scarf.ts';
 import type { FrameCase } from './types.ts';
 
 export type { FrameCase } from './types.ts';
 
-export const CASES_BY_SCREEN: Readonly<Record<string, readonly FrameCase[]>> = { magpie_nest, park_fountain, laundromat };
+export const CASES_BY_SCREEN: Readonly<Record<string, readonly FrameCase[]>> = { magpie_nest, park_fountain, laundromat, rooftop_scarf };
