@@ -164,25 +164,64 @@ const floatRows = (bob) => BALL_ROWS.slice(0, 4 + bob);
  * 공 yel(Y208)과 물 aqua(Y233)는 25 차라 붙으면 녹는다. white(Y249)는 공과 41 차.
  */
 export function basinFull(w, h, at, { ball = false, bob = 0 } = {}) {
+  return basinWith(w, h, at, { full: true, ball, bob });
+}
+
+/**
+ * 대야 + (공) 공통. full false + ball은 시트 2/2 `basin.fill` 둘째 칸(빈 대야에 공이 퐁당, 0칸)이다:
+ * 빈 입구(tealD) 위에 같은 자리 뜬 공을 얹고, 잔물결 대신 white 물방울 넷을 테 위로 튀긴다(아직 물이 없어 "퐁"만).
+ */
+export function basinWith(w, h, at, { full = true, ball = false, bob = 0, plop = false } = {}) {
   const t = new Image(w, h);
-  basinRaw(t, at, true);
-  if (ball) {
-    const rows = floatRows(bob);
-    const bx = at[0] + FLOAT_DX - 3, by = at[1] - 2 - bob; // 공 아래 줄(물에 닿는 줄)이 입구 안 첫 줄 y+1
-    const out0 = outlined(t);
-    // 대야 외곽선을 두른 뒤 공(자기 외곽선 포함)을 얹는다. 공 외곽선은 빈 곳·대야 외곽선 자리에만 그린다.
-    const outB = new Image(w, h);
-    ballRaw(outB, bx, by, rows);
-    const ballOut = outlined(outB);
-    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-      const c = ballOut.get(x, y);
-      if (c === EMPTY) continue;
-      if (c === C.ink && out0.get(x, y) !== EMPTY && out0.get(x, y) !== C.ink) continue; // 공 외곽선은 대야 그림 위로는 안 그린다(물·테를 안 먹음)
-      out0.set(x, y, c);
-    }
-    const wy = by + rows.length - 1; // 물에 닿는 줄(at y + 1, bob과 상관없이 같다)
-    for (let x = bx - 1; x <= bx + 6; x++) if (rows[rows.length - 1][x - bx] !== 'r' && rows[rows.length - 1][x - bx] !== 'L') out0.set(x, wy, C.white); // 잔물결
-    return out0;
+  basinRaw(t, at, full);
+  if (!ball) return outlined(t);
+  const rows = floatRows(bob);
+  const bx = at[0] + FLOAT_DX - 3, by = at[1] - 2 - bob; // 공 아래 줄(물에 닿는 줄)이 입구 안 첫 줄 y+1
+  const out0 = outlined(t);
+  // 대야 외곽선을 두른 뒤 공(자기 외곽선 포함)을 얹는다. 공 외곽선은 빈 곳·대야 외곽선 자리에만 그린다.
+  const outB = new Image(w, h);
+  ballRaw(outB, bx, by, rows);
+  const ballOut = outlined(outB);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const c = ballOut.get(x, y);
+    if (c === EMPTY) continue;
+    if (c === C.ink && out0.get(x, y) !== EMPTY && out0.get(x, y) !== C.ink) continue; // 공 외곽선은 대야 그림 위로는 안 그린다(물·테를 안 먹음)
+    out0.set(x, y, c);
   }
+  const wy = by + rows.length - 1; // 물에 닿는 줄(at y + 1, bob과 상관없이 같다)
+  if (full) {
+    for (let x = bx - 1; x <= bx + 6; x++) if (rows[rows.length - 1][x - bx] !== 'r' && rows[rows.length - 1][x - bx] !== 'L') out0.set(x, wy, C.white); // 잔물결
+  }
+  if (plop) for (const [dx, dy] of [[-3, -2], [-2, -5], [8, -4], [9, -1]]) out0.set(bx + dx, by + dy, C.white);
+  return out0;
+}
+
+// ───────────── 바닥 웅덩이 + 공 (T7, 대야가 아직 탱크 위일 때 관을 울림) ─────────────
+// 결정 525029e6: 공은 바닥 웅덩이로 떨어지고, 나중에 떨어진 대야에 깔려 안 보인다. 그래서 웅덩이·공은 **떨어진 대야 몸 안**에 들어가게 둔다:
+// 웅덩이 15×3(x 227~241, y 219~221)은 대야 5~7줄 폭(x 224~243) 안, 공 6×5(+외곽선 x 230~237, y 215~221)는 대야 2~6줄 안.
+// 색: 몸 teal(Y86), 가장자리 tealD(Y53), 반사 aqua(Y233). 바닥 lint(Y178)와 92·125·55 차. tealL(Y188)은 바닥과 10 차라 안 쓴다.
+// 외곽선 없음(물), 공만 외곽선(만질 수 있는 공과 같은 그림). 새 칸 0: 빨래방 N12와 같은 셈의 작은 웅덩이 + 관 공 그대로.
+const FLOOR_PUDDLE_ROWS = ['..DTTAATTTTTD..', 'DTTTTTTTTAATTTD', '..DTTTTTTTTTD..'];
+const FLOOR_PUDDLE_KEY = { T: C.teal, D: C.tealD, A: C.aqua };
+export const FLOOR_PUDDLE_AT = [227, 219];
+export const FLOOR_BALL_AT = [PIPE_X - 3, 216];
+/** 바닥 웅덩이만(외곽선 없음). */
+export function floorPuddle(img) {
+  stamp(img, ...FLOOR_PUDDLE_AT, FLOOR_PUDDLE_ROWS, FLOOR_PUDDLE_KEY);
+}
+/** 웅덩이에 앉은 공(외곽선 포함) 화면 크기 그림. at = 공 왼쪽 위(외곽선 뺀). */
+export function ballAt(w, h, [x, y]) {
+  const t = new Image(w, h);
+  ballRaw(t, x, y);
   return outlined(t);
+}
+/** 웅덩이 + 공(T7 뒤 멈춘 모습에 합성). */
+export function floorSpill(img, { ball = true } = {}) {
+  floorPuddle(img);
+  if (ball) img.blit(ballAt(img.w, img.h, FLOOR_BALL_AT), 0, 0);
+}
+
+/** 물줄기(외곽선 없음): 관 끝(y PIPE_END)에서 y1-1까지. 가운데 aqua 1px + 양옆 teal(S4와 같은 색), thin이면 가운데 aqua 한 줄만. */
+export function stream(img, y1, { thin = false } = {}) {
+  for (let y = PIPE_END; y < y1; y++) for (let dx = thin ? 0 : -1; dx <= (thin ? 0 : 1); dx++) img.set(PIPE_X + dx, y, dx === 0 ? C.aqua : C.teal);
 }

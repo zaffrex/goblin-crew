@@ -1294,6 +1294,13 @@
           ]
         },
         {
+          "anim": [
+            "basin",
+            "fill"
+          ],
+          "with": true
+        },
+        {
           "say": [
             "ppik",
             "rooftop_scarf.pipe_spill_fill"
