@@ -361,6 +361,66 @@ const H5_PLAIN: Record<string, string[] | { skip: string }> = {
     "anim:mat.splash",
     "anim:scarf.droop",
   ],
+  // ── 스테이지 5 `shop_tree`(PENDING, Kai 12/15, 설계 3-3). 능력 + 결과 anim + 결과를 말하는 줄만 남긴다.
+  // R1 뱉기: 두 줄이 한 문장(ポストが / 何か吐き出しました)이라 통째. 떨림(`rattle`)이 정답지 R1 원인 낱말.
+  "shop_tree/mailbox_squeak_plug": [
+    "anim:ppik.common.squeeze_chicken",
+    "fx:squeak_text@ppik",
+    "fx:wind@ppik",
+    "anim:mailbox.rattle",
+    "anim:plug.pop",
+    "say:shop_tree.mailbox_squeak_plug",
+  ],
+  // R6 되받기: 첫 줄 `プピッ！`은 감탄이라 덧붙임, 둘째 줄(결과)만 남김.
+  "shop_tree/mailbox_squeak_sock": [
+    "anim:ppik.common.squeeze_chicken",
+    "fx:squeak_text@ppik",
+    "fx:wind@ppik",
+    "anim:mailbox.rattle",
+    "anim:sock_floor.pop",
+    "anim:plug.slot_sock_rattle",
+    "say:shop_tree.mailbox_squeak_sock#2",
+  ],
+  "shop_tree/plug_pick": ["anim:jjuk.common.pick"],
+  "shop_tree/plug_put": ["anim:jjuk.common.put"],
+  // R3 묶기: 대사 없음. 팽팽한 줄은 멈춘 모습(N4)이 말한다.
+  "shop_tree/bucket_tie": ["anim:jjuk.common.stretch"],
+  // R4 ★: 쿵 → 물통 낙하·줄 당김 → 한 바퀴 → 양말 날기·장식 튐. `tree.spin_more`(더 도는 바퀴)만 덧붙임(설계 3-3).
+  "shop_tree/bucket_drop_spin": [
+    "anim:mukjik.common.stomp",
+    "fx:stomp_text@mukjik",
+    "anim:bucket.fall",
+    "anim:tree.cord_pull",
+    "anim:tree.spin",
+    "anim:sock_awning.fly",
+    "anim:sock_floor.fly_slot",
+    "anim:tree.burst",
+  ],
+  // T5 물통만 떨어짐: 둘째 줄(결과)만 남김.
+  "shop_tree/bucket_drop": [
+    "anim:mukjik.common.stomp",
+    "fx:stomp_text@mukjik",
+    "anim:bucket.fall",
+    "say:shop_tree.bucket_drop#2",
+  ],
+  "shop_tree/bucket_rehang": {
+    skip: "바닥 물통을 차양 끝에 다시 거는 되돌리기 규칙(T5 되돌림). 중간 성공 박자가 아니다",
+  },
+  // R5 차양 양말 쏙: 둘째 줄(결과)만 남김.
+  "shop_tree/sock_awning_stomp": [
+    "anim:mukjik.common.stomp",
+    "fx:stomp_text@mukjik",
+    "anim:sock_awning.slide",
+    "anim:bucket.catch",
+    "say:shop_tree.sock_awning_stomp#2",
+  ],
+  "shop_tree/sock_pick": ["anim:jjuk.common.pick"],
+  "shop_tree/sock_put": ["anim:jjuk.common.put"],
+  // R8' 한 짝 먼저: 첫 줄(결과)만 남기고 `もう片方はどこや`는 덧붙임.
+  "shop_tree/bucket_sock_first": [
+    "anim:jjuk.common.stretch",
+    "say:shop_tree.sock_first#1",
+  ],
 };
 
 /**
@@ -381,7 +441,7 @@ const ORDER_JSON = load<string[]>("content", "screens", "order.json");
  * 그 전에 Mia 묶음이 돌면 판이 묶이니, H5·H6를 묶음 전에 같은 검사로 잠근다(#1584, 12/15).
  * 요청 PR에서 order.json에 넣을 때 여기서 뺀다(아래 검사가 알려 준다).
  */
-const PENDING = ["rooftop_scarf"];
+const PENDING = ["rooftop_scarf", "shop_tree"];
 const ORDER = [
   ...ORDER_JSON,
   ...PENDING.filter((id) => !ORDER_JSON.includes(id)),
