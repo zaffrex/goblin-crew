@@ -74,7 +74,7 @@
 | 감긴 줄 | `tree` 기본과 `cord` 기본 둘 다 | **감김은 `tree`에만**(T1·T4 flipAx 칸에서 같이 뒤집힘, 회전 뒤 트리엔 없음). `cord` 기본 = 줄기 가운데 나가는 점 → 우체통 발치(끝이 플러그 쪽으로 풀린 모양). 2-1 끝 줄 · 2-4 `cord` 줄 · 6-3 | Luna 2, Theo 찬성 |
 | R4·R5 쿵 뒤 | 쿵 칸 신호에 결과 줄 `with { frame }` | **`common.stomp` → `stomp_text` → 결과 줄 `with: true`.** 쿵 바로 뒤엔 `stomp_text`가 와야 하고(`missingSignatures`), `with { frame }`은 캐릭터 연출 바로 뒤에만 된다(`show-with`). 시작 틱 400ms(24틱) 그대로(결정 9e42fa85) | Theo A |
 | R5 미끄러짐 길이 | "쿵 끝보다 먼저 끝나도 비지 않는다" (틀림) | **`sock_awning.slide` 합 = 700ms = 42틱** = 쿵 1100ms − 칸 신호 400ms. 칸 신호로 뜬 묶음은 다음 줄을 안 막아서(결정 fec93685) `bucket.catch`는 늘 쿵 끝 다음 틱(67틱)에 시작한다. 그림은 버팀 500 + 떨어짐 200(3-3절 표) | Theo B, Luna |
-| R6 뱉기 | `sock_slot.rattle` + `mailbox.rattle`(`with`) → `sock_floor.pop`(차례) | **셋 다 묶음**: `sock_slot.rattle` + `mailbox.rattle` + `sock_floor.pop`(모두 `with`). 차례로 두면 プピ 연출 끝(61틱)까지 기다려 약 36틱(600ms) 동안 양말이 아무 데도 없다. `pop` 0·1번 칸 = `sock_slot.rattle` 0·1번 칸(같은 N10 그림 함수, 같은 px·ms), 2번 칸부터 `sock_slot`은 `draw: null`. `sock_slot.rattle`을 빼면 N10이 끝까지 남아 양말이 둘(`deferShown`). 0칸 | Theo C, Luna |
+| R6 뱉기 | `sock_slot.rattle` + `mailbox.rattle`(`with`) → `sock_floor.pop`(차례) | **셋 다 묶음**: `sock_slot.rattle` + `mailbox.rattle` + `sock_floor.pop`(모두 `with`). 차례로 두면 プピ 연출 끝(61틱)까지 기다려 약 36틱(600ms) 동안 양말이 아무 데도 없다. `pop` 0·1번 칸 = `sock_slot.rattle` 0·1번 칸(같은 N10 그림 함수, 같은 px·ms), 2번 칸부터 `sock_slot`은 `draw: null`(12/16부터 떨림 4칸 = 0~3번, 4번 칸부터. 아래 "떨림 2px" 줄). `sock_slot.rattle`을 빼면 N10이 끝까지 남아 양말이 둘(`deferShown`). 0칸 | Theo C, Luna |
 | Q13·Q14·Q15 | 열림 | **닫음**(Theo): Q13 `with` 줄도 바람 칸 1과 같은 틱 / Q14 재생 중 anim이 `absent`보다 먼저라 `slide` 끝까지 그려짐(결정 3652cc6f) / Q15 맞음, JSON 이름만 `tree.burst` + 메타 `object: "ornaments"`(결정 0d74c83f, 화면 JSON PR에서 Theo) | Theo |
 
 ### 0-0. 초안 2 → 초안 3 (PR #1587 리뷰 반영)
@@ -236,7 +236,7 @@ BFS 노드 수는 화면 JSON PR에서 적는다(결정 0d995a4a). 들 물건 2�
 |---|---|---|---|
 | `tree` | `[tree]` | `tree.spun` → 회전 뒤 트리(합성) / 기본 → 대롱 양말 + 감긴 줄 | T1 기본 ↔ flipAx 오감 · T4 flipAx 한 번 · R4 `tree.spin` → `tree.spin_more` · 1px 줄(T1 전구·プピ·회전 뒤) |
 | `mailbox` | `[mailbox]` | `plug.out` → **빔** / 기본 → **토막 꽂힘** | R1 `mailbox.rattle` + `plug.pop`(`with`) · R6 `sock_slot.rattle` + `mailbox.rattle` + `sock_floor.pop`(셋 다 `with`) · T3·빈 울림 `mailbox.rattle` |
-| `plug` | `[plug]`, `present` `plug.out` ∧ ¬`bucket.tied` | 하나(N11, `carry` 겸용) | R1 `plug.pop`(0·1번 칸 투입구 자리 떨림 → 낙하선) · R2 집기는 엔진 손 · R3 `take`는 ノビー 끝 |
+| `plug` | `[plug]`, `present` `plug.out` ∧ ¬`bucket.tied` | 하나(N11, `carry` 겸용) | R1 `plug.pop`(0~3번 칸 투입구 자리 2px 떨림 → 낙하선) · R2 집기는 엔진 손 · R3 `take`는 ノビー 끝 |
 | `bucket` | `[bucket]` | `sock_a.in_bucket` ∧ `sock_b.in_bucket` → N9' / 둘 중 하나 → N9 / `bucket.down` → N6' / 기본 → 차양 끝 기운 물통 | R4·T5 `bucket.fall` · R5 `bucket.catch`(N9 1px "쏙") · R5' `bucket.catch_pair`(N9' 1px) · R8·R8' ノビー 끝 · `bucket_rehang` ノビー 끝 · 1px 줄 |
 | `sock_awning` | `[sock_awning]`, `present` `sock_a.awning` ∧ ¬`sock_a.in_bucket` | 하나(N8) | R4 `sockA.fly`(Q5-1 그대로) · R5·R5' `sock_awning.slide` · T6 `sock_awning.rattle` |
 | `sock_floor` | `[sock_floor]`, `present` `sock_b.floor` ∧ ¬`sock_b.in_bucket` | 하나(`flySock` 바닥) | R6 `sock_floor.pop`(`with`, 떨림 4칸 = `sock_slot.rattle` 4칸과 같은 N10·같은 px·ms, 그다음 칸부터 낙하선) · R7 집기는 엔진 손 · 1px 줄 |
@@ -302,7 +302,7 @@ BFS 노드 수는 화면 JSON PR에서 적는다(결정 0d995a4a). 들 물건 2�
 - **R1·R6 뱉기** (Luna (가)(나)): `plug.pop`·`sock_floor.pop`은 **처음 4칸 50ms씩을 투입구 자리에서 우체통과 같은 2px(+2, −2, +2, −2)로 떤다**(12/16 1px 2칸에서 바꿈, 0-0절 "떨림 2px" 줄). 자리를 안 옮기는 칸이라 `MOTION_ALLOW`가 필요 없고(칸 사이 4px), 위 ms 상한(낙하선)은 5번째 칸부터 센다. 묶음이 プピ 연출 안에서 끝나 전체 틱은 그대로다. `plug.pop` 0번 칸 플러그 머리는 우체통 토막 끝 px에 딱 맞춘다(1px 어긋나면 꽂힘 → 빔이 바뀌는 틱에 튀는 게 보임, 토막 끝 점은 Luna 스케치 PR).
 - **R5 받기**: `bucket.catch`는 N9를 1px 흔드는 칸(0칸)이다. 박자 "쏙"에 맞는다.
 - **R5' 받기**: `bucket.catch_pair`는 N9'을 1px 흔드는 칸(N9'은 합성이라 0칸). R5'은 양말 B가 먼저 들어간 갈래라 물통이 이미 N9다. 여기서 N9로 받으면 양말 A가 입구에서 사라졌다가 anim 끝에 둘째 발끝이 생긴다(Luna 1). 받는 틱은 R5와 같이 67틱. R5'은 클리어 규칙이라 H5 표 밖이고 H6에서는 R5와 같은 길이다.
-- **R6 뱉기 묶음**: `sock_floor.pop`도 `with`라 바람 칸 1에 붙는다(2-4절 R6). 칸 0, `pop` 0·1번 칸 픽셀 = `sock_slot.rattle` 0·1번 칸 픽셀은 Luna 스케치 PR 미리보기 검사 한 줄로 본다.
+- **R6 뱉기 묶음**: `sock_floor.pop`도 `with`라 바람 칸 1에 붙는다(2-4절 R6). 칸 0, `pop` 떨림 4칸(0~3번) 픽셀 = `sock_slot.rattle` 떨림 4칸 픽셀은 Luna 스케치 PR 미리보기 검사 한 줄로 본다.
 
 - 한 바퀴 판 **약 107틱**(Luna 상한 셈). `tree.spin_more` 2바퀴 = 덧붙임 48틱으로 H5(덧붙임 ≤ 90틱) 안. 3바퀴(72틱)까지 넣을 수 있지만 2바퀴로 시작한다. 넘으면 데이터 한 줄(`spin_more` 바퀴 수)로 줄인다. A(큰 웃음 시간 예외)는 ★ 규칙이 90틱을 넘을 때만 다시 본다(결정 5bc5d948).
 - 위 ms는 상한이다. 실제 px·ms는 그림 PR에서 재서 `MOTION_ALLOW`에 그대로 적는다(Luna).
@@ -322,7 +322,7 @@ BFS 노드 수는 화면 JSON PR에서 적는다(결정 0d995a4a). 들 물건 2�
 | 트리 (회전 전) | **T1** 장대가 줄에 엉켜 트리가 받침대째 끌려 돌다(기본 트리 flipAx 칸 오감) 뽀잉 되돌아옴, 전구 1px · `tree_reach` | **T2** 장식 우수수(N7' 짧은 길), 양말 그대로 · `tree_stomp` | 장식이 짤랑 1px · `tree_squeak` |
 | 트리 (회전 뒤) | 장대가 빈 가지에 닿을 뿐 · `tree_reach_bare` | 장식 1px · `tree_stomp_bare` | 장식 1px · `tree_squeak` |
 | 우체통 (플러그 꽂힘) | **T3** 집게가 투입구보다 두꺼워 탁 막힘(`common.stretch` + 우체통 `rattle` fx, 0칸. 바닥 대상이라 `reach_wobble`은 장대 0px, 0-00000절) · `mailbox_reach` | 꿈쩍 안 함(땅에 박힘, 찌그러짐 막기) · `mailbox_stomp` | **R1** · `mailbox_squeak_plug` |
-| 우체통 (빔) | 투입구를 들여다볼 뿐 · `mailbox_reach_empty` | `mailbox_stomp` | 울리기만 1px · `mailbox_squeak_empty` |
+| 우체통 (빔) | 투입구를 들여다볼 뿐 · `mailbox_reach_empty` | `mailbox_stomp` | 울리기만 2px 200ms(R1·R6과 같은 `mailbox.rattle`, 12/16) · `mailbox_squeak_empty` |
 | 우체통 (양말 낌) | 같은 막힘 · `mailbox_reach_sock` | `mailbox_stomp` | **R6** · `mailbox_squeak_sock` |
 | 플러그 (바닥) | **R2** 집기 | 플러그가 1px 튐 · `plug_stomp` | 1px · `plug_squeak` |
 | 물통 (차양 끝, 안 묶음) | 밑에서 찌르면 덜컹 제자리(1px) · `bucket_reach` | **T5** 물통만 떨어져 바닥에 섬 · `bucket_drop` | 땡 울릴 뿐 1px · `bucket_squeak` |
@@ -535,6 +535,7 @@ PM이 Mia 첫 플레이 전에 고정한다. 그림 줄(원인이 행동 전 화
 - **스테이지 4 묶음 1 결과가 먼저 걸리는 경우**: 이 판 R1의 유일한 앞 판 다리가 4 R2다(1-3절). 4 묶음 1 판정에서 R2가 두 회차 다 ×(소리·떨림 없음)이면, 이 판 묶음 1 claim **전에** M2 ①을 넣는다. 4는 안 고치고 이 판 글 한 줄만이라 0칸이고, 이 판 묶음은 아직 안 돌았으니 결과를 보고 기준을 옮기는 일이 아니다.
 - 기록만 하는 줄: 바닥 물통 × ノビー `bucket_rehang` 헤맴(종이 시험), プピ × 차양 위 양말 "바람 못 닿음"이 읽혔나(4-1절), 플러그가 "줄 끝"으로 읽혔나(Q12, 공통 5번).
 - 묶음이 못 깬 회차는 막힌 고리 한 줄만 본다(M2·M3의 "넘음" 셈은 그 막힌 고리 줄에만 쓴다. 앞 고리에서 막혀 뒤 고리에 못 간 회차는 뒤 고리 줄 셈 밖). 두 줄이 같이 걸리면 앞 고리(정답 길 순서) 줄부터 넣는다.
+- M2·M3의 "R1·R3 전에 끝남"은 **플레이어가 멈춘 것**(포기, 회차 클릭 상한)만이다. 브라우저 오류·실행 끊김·도구 시간 초과로 끊긴 회차는 "넘음"으로 세지 않고 셈 밖이며, PM이 무효로 보면 같은 빌드로 다시 돌린다(결정 de9429d1과 같은 처리, Ben #1695 리뷰).
 
 ## 9. 다음
 
