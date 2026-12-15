@@ -63,7 +63,7 @@
 | T3 | 우체통 뚜껑 딸깍 | **우체통 1px 흔들기 + ノビー `common.reach_wobble`**(0칸) | Luna 3번 |
 | T6 | 차양 천 출렁 | **양말만** 통 튀었다 제자리(rattle, 0칸). 차양은 배경 | Luna 3번 |
 | R4 곁 두 사람 | `startle` | **プピ `startle`, ノビー `idle` 그대로**(ノビー 시트에 놀람 칸 없음, 새 몸 칸 0 조건) | Luna 3번 |
-| R4 그림 | 한 덩어리 | **넷 다 자기 anim 줄**: `bucket.fall`·`tree.spin`(+`tree.spin_more`)·`sockA.fly`·`sockB.fly`. 자기 줄이 없으면 쿵 끝에 양말이 먼저 도착해 있다(`deferShown`) | Theo Q5-1, Luna 덧 1번 |
+| R4 그림 | 한 덩어리 | **넷 다 자기 anim 줄**: `bucket.fall`·`tree.spin`(+`tree.spin_more`)·`sockA.fly`·`sockB.fly`. 자기 줄이 없으면 쿵 끝에 양말이 먼저 도착해 있다(`deferShown`). 줄도 `cord.pull`(`bucket.fall`과 `with`)로 떨어지는 물통을 따라간다(3-3절) | Theo Q5-1, Luna 덧 1번, Luna PR #1649 |
 | 회전 길이 | 반복 수 미정 | **`tree.spin`(1바퀴, 담백한 판) + `tree.spin_more`(더 도는 바퀴, 덧붙임)** 두 줄로 나눠 H5를 데이터 한 줄로 줄일 수 있게 | Theo Q5-4 |
 | 날기·낙하 ms | 미정 | Luna 상한 표(3-3절): 낙하 60·60·90, 양말 60·60·60·100, 장식 60·60 → 한 바퀴 판 **약 107틱** | Luna 덧 2번 |
 | 플래그 | 8개 | **`sockB.in_bucket` 추가**, 클리어 갈래는 규칙 4개(R5·R5'·R8·R8') | Theo "그 밖" |
@@ -198,7 +198,7 @@ BFS 노드 수는 화면 JSON PR에서 적는다(결정 0d995a4a). 들 물건 2�
 | `sock_awning` | `[sock_awning]`, `present` `sockA.awning` ∧ ¬`sockA.in_bucket` | 하나(N8) | R4 `sockA.fly`(Q5-1 그대로) · R5·R5' `sock_awning.slide` · T6 `sock_awning.rattle` |
 | `sock_floor` | `[sock_floor]`, `present` `sockB.floor` ∧ ¬`sockB.in_bucket` | 하나(`flySock` 바닥) | R6 `sock_floor.pop`(`with`, 0·1번 칸 = `sock_slot.rattle` 0·1번 칸과 같은 N10·같은 px·ms, 2번 칸부터 낙하선) · R7 집기는 엔진 손 · 1px 줄 |
 | `sock_slot` | `[]` | `sockB.slot` → N10 / 기본 `draw: null` | R4 `sockB.fly`(`object: "sock_slot"`) · R6 `sock_slot.rattle`(0·1번 칸 N10 1px, 2번 칸부터 `draw: null`. 빼면 N10이 プピ 연출 끝까지 남아 양말이 둘) |
-| `cord` | `[]` | `bucket.tied` ∧ `bucket.down` → N5 / `bucket.tied` → N4 / 기본 → 나가는 점(트리 축 위, 물통 높이 (196, 132)) → 우체통 발치(감김은 `tree` 쪽) | R3 ノビー 끝 · R4 쿵 끝 66틱(회전 시작, Theo 괜찮음) |
+| `cord` | `[]` | `bucket.tied` ∧ `bucket.down` → N5 / `bucket.tied` → N4 / 기본 → 나가는 점(트리 축 위, 물통 높이 (196, 132)) → 우체통 발치(감김은 `tree` 쪽) | R3 ノビー 끝 · R4 `cord.pull`(`bucket.fall`에 `with`, 24 → 66틱) 끝나면 N5(회전 시작) |
 | `ornaments` | `[]` | 기본 `draw: null` | T2·R4 `ornaments.burst`(N7', 길만 다름) |
 
 - **R5 순서**: ズッシー `common.stomp` → `stomp_text` → `sock_awning.slide`(`with: true`, 쿵 칸 신호 400ms = 24틱에 같이 뜸, 결정 9e42fa85) → `bucket.catch`. 칸 신호로 뜬 묶음은 다음 줄을 안 막으므로(결정 fec93685) `bucket.catch`는 늘 **쿵 끝 다음 틱(67틱)**에 시작한다. 그래서 **`sock_awning.slide` 합 = 700ms(42틱)**, 끝 칸이 물통 입구에 닿고 다음 틱에 `bucket.catch`(Luna (다)를 숫자로, Theo PR #1608). 짧으면 사이에 양말이 아무 데도 없고, 길면 차양 양말과 N9가 같이 보인다. 그림 나누기는 3-3절 표.
@@ -237,11 +237,12 @@ BFS 노드 수는 화면 JSON PR에서 적는다(결정 0d995a4a). 들 물건 2�
 
 ### 3-3. 길이
 
-- **R4 연출 순서** (Theo Q5-2, Luna 덧 2번): ズッシー `common.stomp` → `stomp_text` → `bucket.fall`(`with: true`, 쿵 칸 신호 400ms에 같이 뜸. 쿵 바로 뒤는 `stomp_text`여야 해서 `with { frame }`은 못 씀, Theo A · 결정 9e42fa85) → 쿵 끝 `tree.spin`(1바퀴) → `tree.spin_more`(덧붙임) → `sockA.fly` + `sockB.fly`(`object: "sock_slot"`) + `ornaments.burst` N7'(`with: true` 묶음). 줄 N4 → N5는 자기 anim 없이 66틱(쿵 끝 = 회전 시작)에 바뀐다(Theo: 괜찮음). R4에는 대사를 안 붙인다.
+- **R4 연출 순서** (Theo Q5-2, Luna 덧 2번): ズッシー `common.stomp` → `stomp_text` → `bucket.fall`(`with: true`, 쿵 칸 신호 400ms에 같이 뜸. 쿵 바로 뒤는 `stomp_text`여야 해서 `with { frame }`은 못 씀, Theo A · 결정 9e42fa85) → 쿵 끝 `tree.spin`(1바퀴) → `tree.spin_more`(덧붙임) → `sockA.fly` + `sockB.fly`(`object: "sock_slot"`) + `ornaments.burst` N7'(`with: true` 묶음). 줄은 `cord.pull`을 `bucket.fall`에 `with: true`로 붙여 떨어지는 물통 손잡이를 따라 팽팽하게 당겨지고, 66틱(쿵 끝 = 회전 시작)에 끝나 N5로 바뀐다(Luna PR #1649 제안, Kai 받음). 그전 안(줄이 자기 anim 없이 66틱까지 N4)은 물통이 바닥에 닿은 30틱부터 약 36틱 동안 줄이 빈 차양 끝을 가리켜서, R4 성질 문장 "떨어지는 물통이 줄을 홱 당기니"가 끈 사진에서 거짓이 됐다. R4에는 대사를 안 붙인다.
 
 | 줄 | 자리 | ms | 합 | `MOTION_ALLOW` |
 |---|---|---|---|---|
-| `bucket.fall` | 기운 물통 2자리 → N6' | 60·60·90 | 210ms ≈ 13틱 | `fall` |
+| `bucket.fall` | 기운 물통 2자리 → N6' | 50·50·100 (Luna PR #1649 실측) | 200ms = 12틱 | `fall` |
+| `cord.pull` (`bucket.fall`에 `with`) | N4 함수로 끝점만 낙하 손잡이 2자리 → 바닥 물통 손잡이까지 팽팽한 곧은 줄(길이 98 → 130px, +31px) | 50·50·**600** | **700ms = 42틱 고정** (24 + 42 = 66틱에 끝) | 끝점이 손잡이를 따라감, `fall`과 같은 폭(칸 사이 ≤ 34px) |
 | `tree.spin` | N1 → N2 → N3 → N2 | 100×4 | 24틱 | — |
 | `tree.spin_more` | 위 반복 (덧붙임) | 바퀴당 24틱 | 2바퀴 48틱 | — |
 | `sockA.fly`·`sockB.fly` (`with`) | `flySock` 3자리 → 도착 칸(N8·N10) | 60·60·60·100 | 280ms ≈ 17틱 | `flight` |
@@ -249,7 +250,8 @@ BFS 노드 수는 화면 JSON PR에서 적는다(결정 0d995a4a). 들 물건 2�
 | `sock_awning.slide` (R5·R5', `with`) | **버팀**: N8을 차양 끝 쪽으로 1 → 2 → 3px(한 방향만, 되돌아오지 않음) · **떨어짐**: `flySock` 낙하선 3자리 + 끝 칸이 물통 입구 | 200·150·150 + 50·50·50·50 | **700ms = 42틱 고정** | 떨어짐 칸당 21px 안이면 불필요 |
 
 - `sock_awning.slide` (Luna PR #1608): 쿵 맞고 반 박자 버티다 쏙 떨어진다. 버팀이 왔다 갔다 하면 T6 `sock_awning.rattle`과 같게 읽혀 "또 안 됐네"가 되니 한 방향으로만 간다. 차양 끝 → 물통 입구가 84px보다 길면 버팀에서 50ms씩 떼어 떨어짐 칸을 늘리고 합 700ms는 지킨다. 50ms = 3틱이라 반올림 오차 없이 24 + 42 = 66틱에 끝나고 받기는 67틱이다. R5 전체 길이는 쿵 끝에 묶여 있어 안 바뀐다.
-- 위 `bucket.fall`·`fly`·`burst` ms(60·90·100)는 50ms 배수가 아니라 콘텐츠 검사 경고 대상이다(ADR-0007 5절). Luna 스케치 PR에서 실제 ms를 잴 때 50ms 배수로 맞춘다.
+- `cord.pull` (Luna PR #1649, Kai 리뷰): 칸 3개는 0칸(N6과 같은 셈, 낙하선 자리마다 구움). 마지막 칸은 `hold` 대신 **600ms로 늘려 합 700ms**로 둔다. `sock_awning.slide`와 같은 셈이라 쿵 끝 66틱에 딱 끝나고, `hold`가 회전 중까지 팽팽한 줄을 붙들 걱정이 없다. 600ms 칸은 바닥 물통까지 팽팽한 줄이 버티다 회전과 함께 풀리는 "팽팽… 핑" 박자다. 쿵 안에서 끝나니 R4 덧붙임은 0틱이다. 종이 시험·Mia에서 R4 원인 답이 △("쿵 해서 돌았다", 당김 빠짐)로 많이 나오면 첫 조치는 600 → 300이다(그러면 30틱쯤 N4 틈이 다시 생기니 Luna와 같이 본다). 엔진에서 끝나는 틱과 N5로 바뀌는 틱이 맞는지는 화면 JSON PR에서 Theo가 본다.
+- 위 `fly`·`burst` ms(60·100)는 50ms 배수가 아니라 콘텐츠 검사 경고 대상이다(ADR-0007 5절). 그림 PR에서 실제 ms를 잴 때 50ms 배수로 맞춘다(`bucket.fall`은 #1649에서 맞춤).
 
 - **R1·R6 뱉기** (Luna (가)(나)): `plug.pop`·`sock_floor.pop`은 **처음 2칸 50·50ms를 투입구 자리에서 우체통과 같은 1px(+1, −1)로 떤다.** 자리를 안 옮기는 칸이라 `MOTION_ALLOW`가 필요 없고, 위 ms 상한(낙하선)은 3번째 칸부터 센다. 늘어나는 건 100ms ≈ 6틱, H5 안. `plug.pop` 0번 칸 플러그 머리는 우체통 토막 끝 px에 딱 맞춘다(1px 어긋나면 꽂힘 → 빔이 바뀌는 틱에 튀는 게 보임, 토막 끝 점은 Luna 스케치 PR).
 - **R5 받기**: `bucket.catch`는 N9를 1px 흔드는 칸(0칸)이다. 박자 "쏙"에 맞는다.
@@ -333,7 +335,7 @@ PM이 Mia 첫 플레이 전에 고정한다. 그림 줄(원인이 행동 전 화
 | — | 회전 뒤 트리(양말·감긴 줄 없음) | 0 | 기본 트리 코드에서 양말·감김만 뺀 합성 |
 | N4 | 줄 팽팽(곧은 줄, 거의 가로, 전구 없음), 장식 물건 `cord` 쪽 | 1 | R3 결과 = "묶였다" |
 | N5 | 줄 느슨(트리 → 바닥 물통), `cord` 쪽 | 1 | R4 뒤 상태 = "당겨서 돌았다" 원인 |
-| N6 | 물통 낙하 | 0 | 기운 물통을 낙하선 자리마다 구움. `bucket.fall` anim 줄은 있다 |
+| N6 | 물통 낙하 | 0 | 기운 물통을 낙하선 자리마다 구움. `bucket.fall` anim 줄은 있다. 줄 `cord.pull` 3칸도 같은 셈으로 0(N4 함수로 끝점만 바꿈, Luna PR #1649) |
 | N6' | 바닥에 똑바로 선 물통 | 1 | T5·R4 뒤. R5 받는 그릇 |
 | N7 | 날아가는 양말 | 0 | 빨래방 `flySock`(12×7) 재사용. 바닥 양말·장대 끝 양말도 같은 칸 |
 | N7' | 유리 장식 튐 | 1 | T2 우수수, R4 날아감(길만 다름). 트리에 달린 장식 수는 안 바꿈 |
