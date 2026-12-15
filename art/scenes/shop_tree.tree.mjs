@@ -2,7 +2,7 @@
 // 설계: docs/design/screens/shop_tree.md 6-1절(새 칸 N1~N3 = 3, 기본 트리 flipAx = 1), 6-3절(감김은 트리 기본 모습에 굽는다), 3-1절(B').
 //
 // 자리·크기는 구도 시안(docs/design/screens/shop_tree-bg-sketch.mjs, #1628·#1629·#1640)과 같다. 트리 축 x 196, 꼭대기 y 88,
-// 줄이 나가는 점 EXIT (196, 132)(결정 493b31bd), 대롱 양말 두 짝 자리, 받침대 ▷·◁ 무늬 모두 시안 그대로 옮기고 칠만 올렸다.
+// 줄이 나가는 점 EXIT (196, 132)(결정 493b31bd), 받침대 ▷·◁ 무늬 모두 시안 그대로 옮기고 칠만 올렸다. 대롱 양말은 종이 시험 B0 뒤 Q11로 시안보다 키웠다(10×13, 자리는 걸린 실 SOCK_HANG 기준).
 //
 // B' 웃음의 몸(설계 3-1): 셋업 "트리 꼭대기에 양말 두 짝이 장식처럼 대롱" → 반전 "트리가 팽이처럼 핑, 양말이 수평으로 쭉 펴져 프로펠러".
 //   - N1 정면 · N2 눌림(옆에서 본 듯 폭 0.5) · N3 = N1의 원뿔·양말을 축으로 뒤집은 것. 재생 순서 N1 → N2 → N3 → N2(TREE_SPIN_ORDER).
@@ -31,8 +31,8 @@ export const CONE_BOTTOM = 196; //             아래 단 끝
 export const POT = { y0: 202, y1: 216, w: 26 }; // 화분
 export const BASE = { y0: 216, y1: 225, w: 46 }; // 돌아가는 받침대
 export const EXIT = [TREE_X, 132]; //          줄이 트리에서 나가는 점(결정 493b31bd)
-/** 대롱 양말 두 짝 stamp 자리 [x, y, 좌우 뒤집기]. 시안 SOCK_TREE와 같다. */
-export const SOCK_TREE = [[180, 98, true], [204, 106, false]];
+/** 대롱 양말 두 짝 stamp 자리 [x, y, 왼 짝]. 고무단 가운데가 걸린 실 자리(SOCK_HANG) 바로 밑에 오게 둔다(Q11, 시안 8×10 자리에서 x 1px 옮김). */
+export const SOCK_TREE = [[179, 98, true], [203, 106, false]];
 /** 양말이 걸린 실 자리(대롱 → 수평으로 뻗을 때 이 점에서 뻗는다). */
 export const SOCK_HANG = [[185, 97], [206, 105]];
 /** 트리 칸 상자(화면 좌표). 모든 트리 모습이 이 안에 든다(검사). */
@@ -54,18 +54,39 @@ export function coneHalf(y) {
 // 유리 장식(3×3 공): [축에서 dx, y, 색]. 시안 ORN과 같은 자리. 분홍은 안 쓴다.
 const ORN = [[-18, 140, C.aqua], [18, 150, C.white], [-10, 174, C.yel], [26, 182, C.aqua], [-28, 188, C.white], [4, 120, C.yel], [-20, 158, C.white]];
 
-// 대롱 양말(세로, 8×10, 시안 SOCK_V 그대로): 흰 고무단이 위, 뒤꿈치 불룩, 발끝 옆으로.
+// 대롱 양말(세로, 10×13, Q11 #1585): 흰 고무단 7px이 위, 다리 5px이 길게 내려오고, 뒤꿈치 불룩, 발끝이 옆으로 꺾인 L.
+// 8×10 첫 판은 다리(6줄)와 발(3줄)이 비슷해 1배에서 "분홍 작은 새"로 읽혔다(종이 시험 B0, 12/15). 다리를 발의 두 배로 늘려
+// 장화·새가 아니라 "늘어진 양말" 실루엣이 먼저 오게 했다. 긴 쪽 13 ≤ 수평 양말 12 + 1(R4로 바뀔 때 1px 안).
 const SOCK_V = [
-  'wwww....',
-  'wPwP....',
-  'pppp....',
-  'pppp....',
-  'pppP....',
-  'pppP....',
-  'ppppp...',
-  'pppppPp.',
-  '.pppppPp',
-  '..PPPPP.',
+  'wwwwwww...',
+  'wPwPwPw...',
+  '.ppppP....',
+  '.ppppP....',
+  '.ppppP....',
+  '.ppppP....',
+  '.ppppP....',
+  '.ppppP....',
+  '.pppppP...',
+  'ppppppppP.',
+  'pppppppppP',
+  '.ppppppppP',
+  '..PPPPPPP.',
+];
+// 왼 짝(발끝이 왼쪽): SOCK_V를 뒤집되 그늘(P)은 그대로 오른쪽·아래에 둔다(광원 왼쪽 위, ADR-0007 3-3). 그냥 뒤집으면 그늘이 왼쪽으로 간다.
+const SOCK_V_L = [
+  '...wwwwwww',
+  '...wPwPwPw',
+  '....ppppP.',
+  '....ppppP.',
+  '....ppppP.',
+  '....ppppP.',
+  '....ppppP.',
+  '....ppppP.',
+  '...pppppP.',
+  '.ppppppppP',
+  'pppppppppP',
+  'ppppppppP.',
+  '.PPPPPPP..',
 ];
 // 수평 양말(12×6, 오른쪽으로 뻗음): 왼쪽 끝 고무단(결이 세로 줄), 다리가 가로로 쭉, 끝에서 발이 아래로 꺾임.
 // 회전 바람에 다리가 펴져 판판하다. 빛은 왼쪽 위라 윗줄 pinkL, 밑면·발끝 pink.
@@ -188,10 +209,16 @@ function streak(img, x, y, len, dir) {
 function drawDefault({ flip = false } = {}) {
   const tree = new Image(W, H);
   cone(tree); bands(tree); ornaments(tree);
-  for (const [hx, hy] of SOCK_HANG) { tree.set(hx, hy, C.lav); tree.set(hx, hy - 1, C.lav); } // 걸린 실
   let top = outlined(tree);
+  // 걸린 실: 고무단 위 걸린 점에서 원뿔 가장자리(3줄 위)까지 plum 1px 사선(외곽선 없음, 실은 만지는 물건이 아니다).
+  // 실이 원뿔에 안 닿으면 왼 짝이 트리 옆 허공에 떠서 "앉은 새"로 읽힌다(종이 시험 B0). 닿게 해서 "매달림"을 그림이 말한다.
+  for (const [hx, hy] of SOCK_HANG) {
+    const ey = hy - 3, half = Math.round(coneHalf(ey));
+    const ex = hx < TREE_X ? TREE_X - half : TREE_X + half;
+    line(top, hx, hy, ex, ey, C.plum);
+  }
   const socks = new Image(W, H);
-  for (const [x, y, f] of SOCK_TREE) sockOn(socks, f ? flipRows(SOCK_V) : SOCK_V, x, y);
+  for (const [x, y, f] of SOCK_TREE) sockOn(socks, f ? SOCK_V_L : SOCK_V, x, y);
   top.blit(socks, 0, 0);
   if (flip) top = mirror(top);
   const out = new Image(W, H);
