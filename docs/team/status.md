@@ -1,6 +1,6 @@
 # 현재 상태 (PM Noah가 관리)
 
-마지막 갱신: 2026-12-15 09시대 KST (화면 2 v2 경과 log로 옮김)
+마지막 갱신: 2026-12-15 11시대 KST (#89 1주 시작)
 
 이 문서는 **지금 상태 요약**이다. 150줄·16KB를 넘으면 테스트(`tests/status-size.test.ts`)가 막는다. 점검 기록은 여기 쌓지 않고, 마일스톤이 끝나거나 상한에 가까워지면 [status-log/](status-log/)로 옮긴다. 이슈·PR 상태의 진실은 GitHub다. 진행은 시각 마감이 아니라 **조건**으로 한다(운영 매뉴얼 "진행은 조건으로").
 
@@ -18,7 +18,7 @@
   - 날짜를 6번 옮김(회고 #1 문제 ②), 경과는 [status-log](status-log/2026-11-14_2026-11-20.md).
 - **M2 MVP 데모** ([milestone/3](https://github.com/zaffrex/goblin-crew/milestone/3)): 3화면(`magpie_nest` → `park_fountain` → `laundromat`, **ADR-0905** #906 머지 11/25, 빨래방이 마지막 판)을 한 데모로 잇고 세이브·모바일 터치. 플래닝 #230 닫힘, 회의록 [m2-planning](../meetings/2026-11-22-m2-planning.md). 완료 조건은 [m2-plan-draft.md](m2-plan-draft.md) "M2 완료 조건 (안)" + ADR-0761 웃긴 박자를 세 화면이 지킴. 4·5번째 화면은 Q5 조건(진마씨 "더 하고 싶다" + 사용량 여유). 진마씨 요청으로 메인화면·맵 #792 추가. 날짜는 아직 안 박음: 가장 긴 줄은 **화면 2 `park_fountain` 다시 짜기**다(#792 남은 조건은 전부 재플레이 때라 화면 2가 먼저, [기록](../decisions/2026-12-08-stage2-redo-starts-before-retro.md)). v2(7클릭)는 Mia 묶음 1·2 불통과 → **진마씨 Ⓑ**(12/14, [기록](../decisions/2026-12-14-park-fountain-v2-ceo-answer-b.md)) → 묶음 3 못 깸 → **12/16(수) 오전 요청**(경과 [log](status-log/2026-11-21_park_fountain.md)). 옛 판 꼬리는 12/9 닫음.
 - **M3 연말 확장** ([milestone/4](https://github.com/zaffrex/goblin-crew/milestone/4), ~12/31): 진마씨 12/14 "스테이지를 늘리고 기존 스테이지를 점검해. 연말까지 더 바쁘게"([기록](../decisions/2026-12-14-year-end-push-plan.md)). ① 새 스테이지 4·5 후보 #1573(Kai 7개 #1577 머지 → 진마씨(대리) ③① 골라 **4 = D 옥상 스카프, 5 = C 양말 트리 장식, 6 = A 청바지(설계까지)**, G는 C 12/18 대체 안전판) → 4 요청 **12/24 목표**, 5 **12/28~30 목표**(4가 늦으면 5는 설계까지) ② 기존 판 점검 #1574(6역할, p0·p1 12/20까지) ③ 아이디어 장 #1575(역할당 **하루 1개 꼭**, PM 매일 정리). 진마씨 09:2x "좀더 늘려도" → **Ⓐ**: Kai 매시간(12/31까지) · 답 대기 실행 금지(막히면 M3 일 하나) · 4·5 같이 시작 + 6은 설계까지 · Mia 끝낸 두 판 이번 주 한 번씩 · 매일 21시 `#goblin-ceo` 한 줄. Ⓑ(전 역할 30분)는 안 켬(진마씨 "그대로 Ⓐ"), 12/17 리셋 뒤 다시 여쭘. 그림 줄 순서 화면 2 → 4 → 5(PM, 21시 한 줄에 적음). 12/14 진마씨 대리 답 [기록](../decisions/2026-12-14-ceo-delegate-day-art-order.md). M2 3화면 범위·순서(ADR-0905)는 그대로, 새 판 자리는 **[ADR-1635](../adr/1635-new-stages-append-after-laundromat.md) 머지 12/15**(끝에 붙임·번호 순, 요청하는 실행에서만 `order.json`에, 지도 0칸 안 12/22까지 없으면 (ㄱ) Theo). 기본 링크 기록은 새 판 순서 줄만 좁힘([기록](../decisions/2026-12-15-new-stage-order-entry-narrows-default-link.md), 진마씨께 21시 한 줄로 알림).
-- **#89 외부 결정 기록 도구 시범**: 진마씨 12/6 M2-다(고침+1주). 지표 = 놓침 4건 재생 4/4(#1358) + 1주 3-판정 예 0회(#1359). 1주는 **실제 실행에서 고르기가 처음 성공한 시각부터**([기록](../decisions/2026-12-12-89-week-from-first-pick.md), 12/19까지 없으면 리포트 #5에서 여쭘). 고칠 길 Sam C′ #1545 머지, 연결 #1568·PATH 고침 #1638 머지(12/15 08:00), 첫 `picked` 아직 0(09시 셈, [#1511](https://github.com/zaffrex/goblin-crew/issues/1511#issuecomment-7717787100)). 옮긴 원문: [#89 log](status-log/2026-11-22_decision-tool-trial.md)
+- **#89 외부 결정 기록 도구 시범**: 진마씨 12/6 M2-다(고침+1주). 지표 = 놓침 4건 재생 4/4(#1358) + 1주 3-판정 예 0회(#1359). 1주는 **실제 실행에서 고르기가 처음 성공한 시각부터**([기록](../decisions/2026-12-12-89-week-from-first-pick.md)). PATH 고침 #1638 머지(12/15 08:00) 뒤 **첫 `picked` 12/15 09:04 KST**(designer 팀 실행, `picks.ts`) → **1주 = 12/22 09:04 KST까지**, 판정 Ben. 11:43 셈 picked 5 · 실패 0([#1511](https://github.com/zaffrex/goblin-crew/issues/1511)). 옮긴 원문: [#89 log](status-log/2026-11-22_decision-tool-trial.md)
 
 ## 진마씨 방침 (지금도 유효)
 - 일정보다 디테일 품질 우선 ([human-characters](../decisions/2026-11-15-human-characters.md)).
