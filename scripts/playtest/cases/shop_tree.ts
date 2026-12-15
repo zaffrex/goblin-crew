@@ -24,7 +24,7 @@ const CASES: FrameCase[] = [
   { id: 'enter', why: '진입: 트리 꼭대기 분홍 양말 두 짝(10×13 L자 + 실), 트리에 감긴 전구 줄이 우체통 투입구로 들어감, 차양 끝에 기운 물통이 처음부터 다 보이는가' },
 
   // 1절 정답 길. 5절 정답지 그림 줄(원인이 행동 전 그림에 보이나)은 `before` 칸으로 본다.
-  { id: 'aha-1-mailbox-plug', action: STEP[0], says: 'shop_tree.mailbox_squeak_plug', why: 'R1(떨림·속 빈 우체통): プピッ → 우체통 rattle 1px이 플러그 빠짐보다 먼저 → 플러그가 투입구에서 바닥으로. before 칸에서 투입구에 꽂힌 줄 끝이 보이는가' },
+  { id: 'aha-1-mailbox-plug', action: STEP[0], says: 'shop_tree.mailbox_squeak_plug', why: 'R1(떨림·속 빈 우체통): プピッ → 우체통 rattle 2px(200ms)이 플러그 빠짐보다 먼저 → 플러그가 투입구에서 바닥으로. before 칸에서 투입구에 꽂힌 줄 끝이 보이는가' },
   { id: 'aha-2-plug-pick', pre: upTo(1), action: STEP[1], why: '집기: 바닥 플러그가 장대 끝으로(14×8, 꼬리가 줄과 끊겨 보이지 않나, Theo #1681 우려)' },
   { id: 'aha-3-bucket-tie', pre: upTo(2), action: STEP[2], why: 'R3(줄 · 물통에 걸기): 늘어진 줄 → 트리 축 나가는 점(196,132)에서 물통 손잡이까지 팽팽한 곧은 줄 N4. 물통 기울기는 그대로인가' },
   {
