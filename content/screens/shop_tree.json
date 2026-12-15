@@ -1,0 +1,1559 @@
+{
+  "id": "shop_tree",
+  "note": "스테이지 5 양말 트리(설계 docs/design/screens/shop_tree.md 초안 3 + 12/15 스케치·종이 시험, #1585). 아직 order.json에 없다(ADR-1635, 요청하는 실행에서). 물건 anim(tree.spin 등)은 물건 시트 PR이 붙인다(결정 5e098725 방식). 상자는 Luna 스케치(art/scenes/shop_tree.*.mjs) 숫자에서 잡은 임시값.",
+  "start": {
+    "at": {
+      "jjuk": "floor",
+      "mukjik": "floor",
+      "ppik": "floor"
+    },
+    "items": []
+  },
+  "exitFlag": "socks.got",
+  "flags": {
+    "plug.out": false,
+    "bucket.tied": false,
+    "bucket.down": false,
+    "tree.spun": false,
+    "sock_a.awning": false,
+    "sock_a.in_bucket": false,
+    "sock_b.slot": false,
+    "sock_b.floor": false,
+    "sock_b.in_bucket": false,
+    "socks.got": false
+  },
+  "solution": [
+    {
+      "char": "ppik",
+      "verb": "squeak",
+      "target": "mailbox"
+    },
+    {
+      "char": "jjuk",
+      "verb": "stretch",
+      "target": "plug"
+    },
+    {
+      "char": "jjuk",
+      "verb": "item",
+      "target": "bucket",
+      "item": "plug"
+    },
+    {
+      "char": "mukjik",
+      "verb": "stomp",
+      "target": "bucket"
+    },
+    {
+      "char": "mukjik",
+      "verb": "stomp",
+      "target": "sock_awning"
+    },
+    {
+      "char": "ppik",
+      "verb": "squeak",
+      "target": "mailbox"
+    },
+    {
+      "char": "jjuk",
+      "verb": "stretch",
+      "target": "sock_floor"
+    },
+    {
+      "char": "jjuk",
+      "verb": "item",
+      "target": "bucket",
+      "item": "sock_floor"
+    }
+  ],
+  "spots": {
+    "floor": {
+      "x": 412,
+      "y": 244,
+      "free": true,
+      "note": "상점가 인도 하나. 시작 자리 jjuk 372 / mukjik 412 / ppik 452(스케치 START). 설계 6-3절 free 자리 (118, 244)는 바닥 전체 free로 받는다(놓는 점은 엔진이 바닥 퍼즐 대상을 피해 고름, 결정 3f2179a3)"
+    }
+  },
+  "hotspots": {
+    "tree": {
+      "box": [
+        166,
+        88,
+        60,
+        72
+      ],
+      "variants": [
+        {
+          "when": {
+            "flags": {
+              "tree.spun": true
+            }
+          },
+          "name": "tree_bare"
+        }
+      ],
+      "note": "트리 축 x 196, 꼭대기 88, 아래 단 끝 196, 화분 202~216, 받침대 216~225. 상자는 원뿔만(아래 끝 191 = 걷기 띠 위 끝 − 9, 결정 3dc85a6d). 대롱 양말 (180,98)·(204,106) 10×13"
+    },
+    "mailbox": {
+      "box": [
+        60,
+        148,
+        30,
+        78
+      ],
+      "hintAbility": "squeak",
+      "variants": [
+        {
+          "when": {
+            "flags": {
+              "sock_b.slot": true
+            }
+          },
+          "name": "mailbox_sock"
+        },
+        {
+          "when": {
+            "flags": {
+              "plug.out": false
+            }
+          },
+          "name": "mailbox_plug"
+        }
+      ],
+      "note": "우체통 x 62~87, 지붕 148, 받침 228. 투입구 68,166 14×3, 토막 끝 (81,167). 아래 끝 226이 띠 안이라 바닥 대상. 플러그·바닥 양말 상자(위 끝 228)와 안 겹친다"
+    },
+    "plug": {
+      "box": [
+        84,
+        228,
+        24,
+        24
+      ],
+      "present": {
+        "flags": {
+          "plug.out": true,
+          "bucket.tied": false
+        }
+      },
+      "note": "바닥 플러그 N11 PLUG_AT 87,231(머리 가운데 90,233). 아래 끝 252(결정 8378859a). 든 동안은 엔진이 손으로"
+    },
+    "bucket": {
+      "box": [
+        282,
+        118,
+        24,
+        24
+      ],
+      "hintAbility": "stomp",
+      "variants": [
+        {
+          "when": {
+            "flags": {
+              "sock_a.in_bucket": true
+            }
+          },
+          "box": [
+            282,
+            214,
+            24,
+            24
+          ],
+          "name": "bucket_sock"
+        },
+        {
+          "when": {
+            "flags": {
+              "sock_b.in_bucket": true
+            }
+          },
+          "box": [
+            282,
+            214,
+            24,
+            24
+          ],
+          "name": "bucket_sock"
+        },
+        {
+          "when": {
+            "flags": {
+              "bucket.down": true
+            }
+          },
+          "box": [
+            282,
+            214,
+            24,
+            24
+          ],
+          "name": "bucket_floor"
+        },
+        {
+          "when": {
+            "flags": {
+              "bucket.tied": true
+            }
+          },
+          "name": "bucket_tied"
+        }
+      ],
+      "note": "차양 끝에 기운 물통 286,122 16×13 + 손잡이 (294,123). 떨어진 뒤 N6' 286,220 16×13(밑 233). 높은 상자 아래 끝 142"
+    },
+    "sock_awning": {
+      "box": [
+        292,
+        124,
+        24,
+        24
+      ],
+      "hintAbility": "stomp",
+      "present": {
+        "flags": {
+          "sock_a.awning": true,
+          "sock_a.in_bucket": false
+        }
+      },
+      "note": "차양 위 양말 A N8 298,131 12×7. 아래 끝 148(프ピ 부리 y 172~224보다 위, 4-1절)"
+    },
+    "sock_floor": {
+      "box": [
+        82,
+        228,
+        24,
+        24
+      ],
+      "present": {
+        "flags": {
+          "sock_b.floor": true,
+          "sock_b.in_bucket": false
+        }
+      },
+      "note": "바닥 양말 B SOCK_FLOOR_AT 88,231 flySock 12×7. 아래 끝 252(결정 8378859a)"
+    }
+  },
+  "onEnter": [
+    {
+      "say": [
+        "jjuk",
+        "shop_tree.enter"
+      ]
+    }
+  ],
+  "rules": [
+    {
+      "id": "mailbox_squeak_sock",
+      "target": "mailbox",
+      "verb": "squeak",
+      "when": {
+        "flags": {
+          "sock_b.slot": true
+        }
+      },
+      "do": {
+        "set": {
+          "sock_b.slot": false,
+          "sock_b.floor": true
+        }
+      },
+      "chain": "change",
+      "show": [
+        {
+          "anim": [
+            "ppik",
+            "common.squeeze_chicken"
+          ]
+        },
+        {
+          "fx": [
+            "squeak_text",
+            "ppik"
+          ]
+        },
+        {
+          "fx": [
+            "wind",
+            "ppik"
+          ]
+        },
+        {
+          "anim": [
+            "mailbox",
+            "rattle"
+          ]
+        },
+        {
+          "anim": [
+            "sock_floor",
+            "pop"
+          ],
+          "with": true
+        },
+        {
+          "anim": [
+            "plug",
+            "slot_sock_rattle"
+          ],
+          "with": true
+        },
+        {
+          "say": [
+            "ppik",
+            "shop_tree.mailbox_squeak_sock"
+          ]
+        }
+      ],
+      "note": "R6(설계 2-4절 R6). 바람 칸 1에 셋이 같이 뜬다. plug.slot_sock_rattle은 메타 object sock_slot(N10 0·1번 칸 1px, 2번 칸부터 draw null). with 묶음에 같은 대상 키를 두 번 못 써서 sock_slot 줄은 R6에 그림이 없는 plug 키에 건다(plug은 R3 뒤 늘 없음)"
+    },
+    {
+      "id": "mailbox_squeak_plug",
+      "target": "mailbox",
+      "verb": "squeak",
+      "when": {
+        "flags": {
+          "plug.out": false
+        }
+      },
+      "do": {
+        "set": {
+          "plug.out": true
+        }
+      },
+      "chain": "change",
+      "show": [
+        {
+          "anim": [
+            "ppik",
+            "common.squeeze_chicken"
+          ]
+        },
+        {
+          "fx": [
+            "squeak_text",
+            "ppik"
+          ]
+        },
+        {
+          "fx": [
+            "wind",
+            "ppik"
+          ]
+        },
+        {
+          "anim": [
+            "mailbox",
+            "rattle"
+          ]
+        },
+        {
+          "anim": [
+            "plug",
+            "pop"
+          ],
+          "with": true
+        },
+        {
+          "say": [
+            "ppik",
+            "shop_tree.mailbox_squeak_plug"
+          ]
+        }
+      ],
+      "note": "R1. plug.pop 0·1번 칸은 투입구 자리 1px 떨림(Luna (가)), 그다음 낙하선"
+    },
+    {
+      "id": "mailbox_squeak_empty",
+      "target": "mailbox",
+      "verb": "squeak",
+      "show": [
+        {
+          "anim": [
+            "ppik",
+            "common.squeeze_chicken"
+          ]
+        },
+        {
+          "fx": [
+            "squeak_text",
+            "ppik"
+          ]
+        },
+        {
+          "fx": [
+            "wind",
+            "ppik"
+          ]
+        },
+        {
+          "anim": [
+            "mailbox",
+            "rattle"
+          ]
+        },
+        {
+          "say": [
+            "ppik",
+            "shop_tree.mailbox_squeak_empty"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "mailbox_reach_sock",
+      "target": "mailbox",
+      "verb": "stretch",
+      "when": {
+        "flags": {
+          "sock_b.slot": true
+        }
+      },
+      "show": [
+        {
+          "anim": [
+            "jjuk",
+            "common.stretch"
+          ]
+        },
+        {
+          "fx": [
+            "rattle",
+            "mailbox"
+          ]
+        },
+        {
+          "say": [
+            "jjuk",
+            "shop_tree.mailbox_reach_sock"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "mailbox_reach",
+      "target": "mailbox",
+      "verb": "stretch",
+      "when": {
+        "flags": {
+          "plug.out": false
+        }
+      },
+      "show": [
+        {
+          "anim": [
+            "jjuk",
+            "common.stretch"
+          ]
+        },
+        {
+          "fx": [
+            "rattle",
+            "mailbox"
+          ]
+        },
+        {
+          "say": [
+            "jjuk",
+            [
+              "shop_tree.mailbox_reach",
+              "shop_tree.mailbox_reach_again"
+            ]
+          ]
+        }
+      ],
+      "note": "T3 집게가 투입구보다 두꺼워 탁 막힘. 우체통은 바닥 대상이라 reach_wobble이어도 장대 0px(stretch-pole)이라 common.stretch + 1px, 글자 없음(안 A, #587)"
+    },
+    {
+      "id": "mailbox_reach_empty",
+      "target": "mailbox",
+      "verb": "stretch",
+      "show": [
+        {
+          "anim": [
+            "jjuk",
+            "common.stretch"
+          ]
+        },
+        {
+          "say": [
+            "jjuk",
+            "shop_tree.mailbox_reach_empty"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "mailbox_stomp",
+      "target": "mailbox",
+      "verb": "stomp",
+      "show": [
+        {
+          "anim": [
+            "mukjik",
+            "common.stomp"
+          ]
+        },
+        {
+          "fx": [
+            "stomp_text",
+            "mukjik"
+          ]
+        },
+        {
+          "say": [
+            "mukjik",
+            "shop_tree.mailbox_stomp"
+          ]
+        }
+      ],
+      "note": "땅에 박혀 꿈쩍 안 함(찌그러짐 막기)"
+    },
+    {
+      "id": "plug_mailbox",
+      "target": "mailbox",
+      "verb": "item",
+      "when": {
+        "item": "plug"
+      },
+      "show": [
+        {
+          "anim": [
+            "jjuk",
+            "common.stretch"
+          ]
+        },
+        {
+          "say": [
+            "jjuk",
+            "shop_tree.plug_mailbox"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sock_mailbox",
+      "target": "mailbox",
+      "verb": "item",
+      "when": {
+        "item": "sock_floor"
+      },
+      "show": [
+        {
+          "anim": [
+            "jjuk",
+            "common.stretch"
+          ]
+        },
+        {
+          "say": [
+            "jjuk",
+            "shop_tree.sock_mailbox"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "plug_pick",
+      "target": "plug",
+      "verb": "stretch",
+      "do": {
+        "pick": true
+      },
+      "show": [
+        {
+          "anim": [
+            "jjuk",
+            "common.pick"
+          ]
+        }
+      ],
+      "note": "R2"
+    },
+    {
+      "id": "plug_put",
+      "target": "plug",
+      "verb": "item",
+      "when": {
+        "item": "plug"
+      },
+      "do": {
+        "put": true
+      },
+      "show": [
+        {
+          "anim": [
+            "jjuk",
+            "common.put"
+          ]
+        }
+      ],
+      "note": "T5 뒤 나가는 길(플러그 내려놓기 → 빈손으로 다시 걸기)"
+    },
+    {
+      "id": "plug_stomp",
+      "target": "plug",
+      "verb": "stomp",
+      "show": [
+        {
+          "anim": [
+            "mukjik",
+            "common.stomp"
+          ]
+        },
+        {
+          "fx": [
+            "stomp_text",
+            "mukjik"
+          ]
+        },
+        {
+          "fx": [
+            "rattle",
+            "plug"
+          ]
+        },
+        {
+          "say": [
+            "mukjik",
+            "shop_tree.plug_stomp"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "plug_squeak",
+      "target": "plug",
+      "verb": "squeak",
+      "show": [
+        {
+          "anim": [
+            "ppik",
+            "common.squeeze_chicken"
+          ]
+        },
+        {
+          "fx": [
+            "squeak_text",
+            "ppik"
+          ]
+        },
+        {
+          "fx": [
+            "rattle",
+            "plug"
+          ]
+        },
+        {
+          "say": [
+            "ppik",
+            "shop_tree.plug_squeak"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "bucket_tie",
+      "target": "bucket",
+      "verb": "item",
+      "when": {
+        "item": "plug",
+        "flags": {
+          "bucket.down": false
+        }
+      },
+      "do": {
+        "set": {
+          "bucket.tied": true
+        },
+        "take": [
+          "plug"
+        ]
+      },
+      "chain": "combine",
+      "show": [
+        {
+          "anim": [
+            "jjuk",
+            "common.stretch"
+          ]
+        }
+      ],
+      "note": "R3. 대사 없음(그림이 말함). cord는 ノビー 끝에 N4로 바뀐다(2-4절)"
+    },
+    {
+      "id": "bucket_tie_floor",
+      "target": "bucket",
+      "verb": "item",
+      "when": {
+        "item": "plug",
+        "flags": {
+          "bucket.down": true
+        }
+      },
+      "putHint": true,
+      "show": [
+        {
+          "anim": [
+            "jjuk",
+            "common.stretch"
+          ]
+        },
+        {
+          "fx": [
+            "rattle",
+            "bucket"
+          ]
+        },
+        {
+          "say": [
+            "jjuk",
+            "shop_tree.bucket_tie_floor"
+          ]
+        }
+      ],
+      "note": "줄이 느슨해 아무 일 없음(C8). 나가는 길이 내려놓기라 putHint(결정 4c6e0105)"
+    },
+    {
+      "id": "bucket_sock_clear",
+      "target": "bucket",
+      "verb": "item",
+      "when": {
+        "item": "sock_floor",
+        "flags": {
+          "sock_a.in_bucket": true
+        }
+      },
+      "do": {
+        "set": {
+          "sock_b.in_bucket": true,
+          "socks.got": true
+        },
+        "take": [
+          "sock_floor"
+        ]
+      },
+      "chain": "use",
+      "show": [
+        {
+          "anim": [
+            "jjuk",
+            "common.stretch"
+          ]
+        },
+        {
+          "say": [
+            "jjuk",
+            "shop_tree.clear_put"
+          ]
+        }
+      ],
+      "note": "R8 클리어. in_bucket 둘 다 켠 채 끝난다(설계 1절)"
+    },
+    {
+      "id": "bucket_sock_first",
+      "target": "bucket",
+      "verb": "item",
+      "when": {
+        "item": "sock_floor"
+      },
+      "do": {
+        "set": {
+          "sock_b.in_bucket": true
+        },
+        "take": [
+          "sock_floor"
+        ]
+      },
+      "chain": "use",
+      "show": [
+        {
+          "anim": [
+            "jjuk",
+            "common.stretch"
+          ]
+        },
+        {
+          "say": [
+            "jjuk",
+            "shop_tree.sock_first"
+          ]
+        }
+      ],
+      "note": "R8' 양말 B 먼저"
+    },
+    {
+      "id": "bucket_drop_spin",
+      "target": "bucket",
+      "verb": "stomp",
+      "when": {
+        "flags": {
+          "bucket.tied": true,
+          "bucket.down": false
+        }
+      },
+      "do": {
+        "set": {
+          "bucket.down": true,
+          "tree.spun": true,
+          "sock_a.awning": true,
+          "sock_b.slot": true
+        }
+      },
+      "chain": "use",
+      "show": [
+        {
+          "anim": [
+            "mukjik",
+            "common.stomp"
+          ]
+        },
+        {
+          "fx": [
+            "stomp_text",
+            "mukjik"
+          ]
+        },
+        {
+          "anim": [
+            "bucket",
+            "fall"
+          ],
+          "with": true
+        },
+        {
+          "anim": [
+            "tree",
+            "cord_pull"
+          ],
+          "with": true
+        },
+        {
+          "anim": [
+            "tree",
+            "spin"
+          ],
+          "startle": [
+            "ppik"
+          ]
+        },
+        {
+          "anim": [
+            "tree",
+            "spin_more"
+          ]
+        },
+        {
+          "anim": [
+            "sock_awning",
+            "fly"
+          ]
+        },
+        {
+          "anim": [
+            "sock_floor",
+            "fly_slot"
+          ],
+          "with": true
+        },
+        {
+          "anim": [
+            "tree",
+            "burst"
+          ],
+          "with": true
+        }
+      ],
+      "note": "R4 ★ B'(설계 3-3절). 대사 없음. tree.cord_pull은 메타 object cord(50·50·600, 24 → 66틱), sock_floor.fly_slot은 object sock_slot, tree.burst는 object ornaments. spin_more는 덧붙임(H5_PLAIN에서 뺄 줄)"
+    },
+    {
+      "id": "bucket_drop",
+      "target": "bucket",
+      "verb": "stomp",
+      "when": {
+        "flags": {
+          "bucket.down": false
+        }
+      },
+      "do": {
+        "set": {
+          "bucket.down": true
+        }
+      },
+      "show": [
+        {
+          "anim": [
+            "mukjik",
+            "common.stomp"
+          ]
+        },
+        {
+          "fx": [
+            "stomp_text",
+            "mukjik"
+          ]
+        },
+        {
+          "anim": [
+            "bucket",
+            "fall"
+          ],
+          "with": true
+        },
+        {
+          "say": [
+            "mukjik",
+            [
+              "shop_tree.bucket_drop",
+              "shop_tree.bucket_drop_again"
+            ]
+          ]
+        }
+      ],
+      "note": "T5 물통만 떨어져 바닥에 섬"
+    },
+    {
+      "id": "bucket_stomp_floor",
+      "target": "bucket",
+      "verb": "stomp",
+      "show": [
+        {
+          "anim": [
+            "mukjik",
+            "common.stomp"
+          ]
+        },
+        {
+          "fx": [
+            "stomp_text",
+            "mukjik"
+          ]
+        },
+        {
+          "fx": [
+            "rattle",
+            "bucket"
+          ]
+        },
+        {
+          "say": [
+            "mukjik",
+            "shop_tree.bucket_stomp_floor"
+          ]
+        }
+      ],
+      "note": "찌그러짐 막기(weight.flatten 안 씀): 1px 튐"
+    },
+    {
+      "id": "bucket_reach",
+      "target": "bucket",
+      "verb": "stretch",
+      "when": {
+        "flags": {
+          "bucket.down": false
+        }
+      },
+      "show": [
+        {
+          "anim": [
+            "jjuk",
+            "common.reach_wobble"
+          ]
+        },
+        {
+          "fx": [
+            "stretch_text",
+            "jjuk"
+          ]
+        },
+        {
+          "fx": [
+            "rattle",
+            "bucket"
+          ]
+        },
+        {
+          "say": [
+            "jjuk",
+            "shop_tree.bucket_reach"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "bucket_rehang",
+      "target": "bucket",
+      "verb": "stretch",
+      "when": {
+        "flags": {
+          "bucket.tied": false
+        }
+      },
+      "do": {
+        "set": {
+          "bucket.down": false
+        }
+      },
+      "show": [
+        {
+          "anim": [
+            "jjuk",
+            "common.stretch"
+          ]
+        },
+        {
+          "say": [
+            "jjuk",
+            "shop_tree.bucket_rehang"
+          ]
+        }
+      ],
+      "note": "T5 되돌리기(정답 밖, H5 skip). 물통은 ノビー 끝에 차양 끝으로"
+    },
+    {
+      "id": "bucket_reach_tied",
+      "target": "bucket",
+      "verb": "stretch",
+      "show": [
+        {
+          "anim": [
+            "jjuk",
+            "common.stretch"
+          ]
+        },
+        {
+          "fx": [
+            "rattle",
+            "bucket"
+          ]
+        },
+        {
+          "say": [
+            "jjuk",
+            "shop_tree.bucket_reach_tied"
+          ]
+        }
+      ],
+      "note": "R4 뒤: 줄이 당겨 안 올라감"
+    },
+    {
+      "id": "bucket_squeak",
+      "target": "bucket",
+      "verb": "squeak",
+      "show": [
+        {
+          "anim": [
+            "ppik",
+            "common.squeeze_chicken"
+          ]
+        },
+        {
+          "fx": [
+            "squeak_text",
+            "ppik"
+          ]
+        },
+        {
+          "fx": [
+            "rattle",
+            "bucket"
+          ]
+        },
+        {
+          "say": [
+            "ppik",
+            "shop_tree.bucket_squeak"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sock_awning_stomp_clear",
+      "target": "sock_awning",
+      "verb": "stomp",
+      "when": {
+        "flags": {
+          "sock_b.in_bucket": true
+        }
+      },
+      "do": {
+        "set": {
+          "sock_a.in_bucket": true,
+          "socks.got": true
+        }
+      },
+      "chain": "change",
+      "show": [
+        {
+          "anim": [
+            "mukjik",
+            "common.stomp"
+          ]
+        },
+        {
+          "fx": [
+            "stomp_text",
+            "mukjik"
+          ]
+        },
+        {
+          "anim": [
+            "sock_awning",
+            "slide"
+          ],
+          "with": true
+        },
+        {
+          "anim": [
+            "bucket",
+            "catch_pair"
+          ]
+        },
+        {
+          "say": [
+            "mukjik",
+            "shop_tree.clear_stomp"
+          ]
+        }
+      ],
+      "note": "R5' 클리어(양말 B가 먼저 들어간 갈래). 받기 N9'(Luna 1)"
+    },
+    {
+      "id": "sock_awning_stomp",
+      "target": "sock_awning",
+      "verb": "stomp",
+      "do": {
+        "set": {
+          "sock_a.in_bucket": true
+        }
+      },
+      "chain": "change",
+      "show": [
+        {
+          "anim": [
+            "mukjik",
+            "common.stomp"
+          ]
+        },
+        {
+          "fx": [
+            "stomp_text",
+            "mukjik"
+          ]
+        },
+        {
+          "anim": [
+            "sock_awning",
+            "slide"
+          ],
+          "with": true
+        },
+        {
+          "anim": [
+            "bucket",
+            "catch"
+          ]
+        },
+        {
+          "say": [
+            "mukjik",
+            "shop_tree.sock_awning_stomp"
+          ]
+        }
+      ],
+      "note": "R5. slide 700ms = 42틱, catch는 67틱(설계 2-4절)"
+    },
+    {
+      "id": "sock_awning_reach",
+      "target": "sock_awning",
+      "verb": "stretch",
+      "show": [
+        {
+          "anim": [
+            "jjuk",
+            "common.reach_wobble"
+          ]
+        },
+        {
+          "fx": [
+            "stretch_text",
+            "jjuk"
+          ]
+        },
+        {
+          "anim": [
+            "sock_awning",
+            "rattle"
+          ]
+        },
+        {
+          "say": [
+            "jjuk",
+            "shop_tree.sock_awning_reach"
+          ]
+        }
+      ],
+      "note": "T6 양말만 통 튀었다 제자리"
+    },
+    {
+      "id": "sock_awning_squeak",
+      "target": "sock_awning",
+      "verb": "squeak",
+      "show": [
+        {
+          "anim": [
+            "ppik",
+            "common.squeeze_chicken"
+          ]
+        },
+        {
+          "fx": [
+            "squeak_text",
+            "ppik"
+          ]
+        },
+        {
+          "fx": [
+            "wind",
+            "ppik"
+          ]
+        },
+        {
+          "say": [
+            "ppik",
+            "shop_tree.sock_awning_squeak"
+          ]
+        }
+      ],
+      "note": "바람이 차양 위까지 못 감"
+    },
+    {
+      "id": "sock_pick",
+      "target": "sock_floor",
+      "verb": "stretch",
+      "do": {
+        "pick": true
+      },
+      "show": [
+        {
+          "anim": [
+            "jjuk",
+            "common.pick"
+          ]
+        }
+      ],
+      "note": "R7"
+    },
+    {
+      "id": "sock_put",
+      "target": "sock_floor",
+      "verb": "item",
+      "when": {
+        "item": "sock_floor"
+      },
+      "do": {
+        "put": true
+      },
+      "show": [
+        {
+          "anim": [
+            "jjuk",
+            "common.put"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sock_floor_stomp",
+      "target": "sock_floor",
+      "verb": "stomp",
+      "show": [
+        {
+          "anim": [
+            "mukjik",
+            "common.stomp"
+          ]
+        },
+        {
+          "fx": [
+            "stomp_text",
+            "mukjik"
+          ]
+        },
+        {
+          "fx": [
+            "rattle",
+            "sock_floor"
+          ]
+        },
+        {
+          "say": [
+            "mukjik",
+            "shop_tree.sock_floor_stomp"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sock_floor_squeak",
+      "target": "sock_floor",
+      "verb": "squeak",
+      "show": [
+        {
+          "anim": [
+            "ppik",
+            "common.squeeze_chicken"
+          ]
+        },
+        {
+          "fx": [
+            "squeak_text",
+            "ppik"
+          ]
+        },
+        {
+          "fx": [
+            "rattle",
+            "sock_floor"
+          ]
+        },
+        {
+          "say": [
+            "ppik",
+            "shop_tree.sock_floor_squeak"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "tree_reach",
+      "target": "tree",
+      "verb": "stretch",
+      "when": {
+        "flags": {
+          "tree.spun": false
+        }
+      },
+      "show": [
+        {
+          "anim": [
+            "jjuk",
+            "common.reach_wobble"
+          ]
+        },
+        {
+          "fx": [
+            "stretch_text",
+            "jjuk"
+          ]
+        },
+        {
+          "anim": [
+            "tree",
+            "tug_spin"
+          ]
+        },
+        {
+          "say": [
+            "jjuk",
+            [
+              "shop_tree.tree_reach",
+              "shop_tree.tree_reach_again"
+            ]
+          ]
+        }
+      ],
+      "note": "T1 장대가 줄에 엉켜 받침대째 끌려 돌다 되돌아옴(기본 ↔ flipAx 칸), 전구 1px"
+    },
+    {
+      "id": "tree_reach_bare",
+      "target": "tree",
+      "verb": "stretch",
+      "show": [
+        {
+          "anim": [
+            "jjuk",
+            "common.reach_wobble"
+          ]
+        },
+        {
+          "fx": [
+            "stretch_text",
+            "jjuk"
+          ]
+        },
+        {
+          "fx": [
+            "rattle",
+            "tree"
+          ]
+        },
+        {
+          "say": [
+            "jjuk",
+            "shop_tree.tree_reach_bare"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "tree_stomp",
+      "target": "tree",
+      "verb": "stomp",
+      "when": {
+        "flags": {
+          "tree.spun": false
+        }
+      },
+      "show": [
+        {
+          "anim": [
+            "mukjik",
+            "common.stomp"
+          ]
+        },
+        {
+          "fx": [
+            "stomp_text",
+            "mukjik"
+          ]
+        },
+        {
+          "anim": [
+            "tree",
+            "burst_short"
+          ]
+        },
+        {
+          "say": [
+            "mukjik",
+            [
+              "shop_tree.tree_stomp",
+              "shop_tree.tree_stomp_again"
+            ]
+          ]
+        }
+      ],
+      "note": "T2 장식 우수수(N7' 짧은 길, object ornaments), 양말 그대로"
+    },
+    {
+      "id": "tree_stomp_bare",
+      "target": "tree",
+      "verb": "stomp",
+      "show": [
+        {
+          "anim": [
+            "mukjik",
+            "common.stomp"
+          ]
+        },
+        {
+          "fx": [
+            "stomp_text",
+            "mukjik"
+          ]
+        },
+        {
+          "fx": [
+            "rattle",
+            "tree"
+          ]
+        },
+        {
+          "say": [
+            "mukjik",
+            "shop_tree.tree_stomp_bare"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "tree_squeak",
+      "target": "tree",
+      "verb": "squeak",
+      "show": [
+        {
+          "anim": [
+            "ppik",
+            "common.squeeze_chicken"
+          ]
+        },
+        {
+          "fx": [
+            "squeak_text",
+            "ppik"
+          ]
+        },
+        {
+          "fx": [
+            "rattle",
+            "tree"
+          ]
+        },
+        {
+          "say": [
+            "ppik",
+            "shop_tree.tree_squeak"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "tree_pull",
+      "target": "tree",
+      "verb": "item",
+      "when": {
+        "item": "plug"
+      },
+      "show": [
+        {
+          "anim": [
+            "jjuk",
+            "common.stretch"
+          ]
+        },
+        {
+          "anim": [
+            "tree",
+            "jolt"
+          ]
+        },
+        {
+          "anim": [
+            "jjuk",
+            "common.bump_bottom"
+          ]
+        },
+        {
+          "say": [
+            "jjuk",
+            [
+              "shop_tree.tree_pull",
+              "shop_tree.tree_pull_again"
+            ]
+          ]
+        }
+      ],
+      "note": "T4 덜컥 한 칸(flipAx 한 번) + ノビー 꼬꾸라짐. 게이지 안 깎음(7절)"
+    },
+    {
+      "id": "sock_tree",
+      "target": "tree",
+      "verb": "item",
+      "when": {
+        "item": "sock_floor"
+      },
+      "show": [
+        {
+          "anim": [
+            "jjuk",
+            "common.stretch"
+          ]
+        },
+        {
+          "say": [
+            "jjuk",
+            "shop_tree.sock_tree"
+          ]
+        }
+      ]
+    }
+  ]
+}

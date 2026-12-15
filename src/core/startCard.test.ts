@@ -45,7 +45,7 @@ describe('시작 카드 (ui-interaction.md 6-2-1절, #285)', () => {
   });
 
   it('목표·이유 줄 검사는 세이브 매니페스트 화면 전부를 본다(새 판 포함)', () => {
-    expect(CARD_SCREENS).toEqual(expect.arrayContaining(['magpie_nest', 'park_fountain', 'laundromat', 'rooftop_scarf']));
+    expect(CARD_SCREENS).toEqual(expect.arrayContaining(['magpie_nest', 'park_fountain', 'laundromat', 'rooftop_scarf', 'shop_tree']));
   });
 
   it('카드 글은 줄마다 30자 이하(휴대폰 13px × 30 < 카드 폭, 6-2-6절). 화면마다 바뀌는 목표·이유 줄도(#380)', () => {
