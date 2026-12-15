@@ -12,7 +12,7 @@
 //           floor  바닥 양말(`sock_floor`, 빨래방 flySock 재사용 0칸)
 //           pop[]  `sock_floor.pop` 자리: 0~3번 = N10 ±2(= `sock_slot.rattle`과 같은 px·ms) → 낙하선 → floor
 //   플러그  N11    바닥 플러그 = 든 플러그(`carry` 겸용). 누운 머리 + 짧은 줄 꼬리가 줄 기본 끝(우체통 발치)에 닿는다
-//           pop[]  `plug.pop` 자리: 0~3번 = 머리가 토막 끝 자리 ±2 → 낙하선 → N11
+//           pop[]  `plug.pop` 자리: 0~3번 = 토막 줄 + 머리가 토막 끝 자리 ±2(줄째 떪) → 낙하선 → N11
 //
 // 외곽선(ADR-0007 3-1): 우체통·플러그 머리·양말은 만질 수 있는 것이라 ink 외곽선. 플러그 줄 꼬리는 줄 기본(`cord`, 장식)과
 //   이어지는 같은 줄이라 외곽선 없이 얹는다(N4 손잡이 매듭과 같은 처리). N10은 장식 물건이지만 같은 픽셀이 `sock_floor.pop` 0·1번
@@ -123,11 +123,27 @@ export const PLUG_AT = [87, 231];
 /** 줄 꼬리 점(줄 기본 끝 → 머리 왼쪽 가운데). 굵기 2(위 yelL, 아래 yel), 외곽선 없음. */
 const TAIL = [[CORD_FOOT[0] + 1, CORD_FOOT[1] + 1], [83, 231], [PLUG_AT[0] - 1, PLUG_AT[1] + 2]];
 
-/** 플러그 머리 + 꼬리를 (dx, dy)만큼 옮겨 그린다. tail=false면 머리만(뱉는 첫 2칸: 꼬리는 아직 토막 속). */
-function drawPlug(dx = 0, dy = 0, { tail = true } = {}) {
+/**
+ * 토막 픽셀만(우체통을 rdx만큼 옮긴 자리). 꽂힘 우체통 − 빔 우체통 차이라 흰 안내판 위 한 단 어두운 색·끝 white 점까지 그대로다.
+ * `plug.pop` 떨림 칸이 이걸 같이 그려서, 떠는 동안 투입구 → 받침까지 늘어진 줄이 우체통과 같이 떨고 튀는 칸에 비로소 빠진다.
+ * 전에는 떨림 칸이 머리만이라 우체통이 빔 모습으로 바뀌는 틱에 앞면 줄이 먼저 사라졌다(12/16 말풍선 끈 사진, 200ms 끊김).
+ */
+function stubOnly(rdx) {
+  const on = new Image(W, H), off = new Image(W, H), out = new Image(W, H);
+  on.blit(drawMailbox(true), rdx, 0); off.blit(drawMailbox(false), rdx, 0);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (on.get(x, y) !== off.get(x, y)) out.set(x, y, on.get(x, y));
+  return out;
+}
+
+/**
+ * 플러그 머리 + 꼬리를 (dx, dy)만큼 옮겨 그린다. tail=false면 머리만(뱉는 떨림 칸: 꼬리는 아직 토막 속).
+ * stub에 떨림 dx를 주면 그 칸에 토막(투입구 → 받침 앞면 줄)을 같이 그리고 머리를 그 위에 얹는다.
+ */
+function drawPlug(dx = 0, dy = 0, { tail = true, stub } = {}) {
   const head = new Image(W, H);
   stamp(head, PLUG_AT[0] + dx, PLUG_AT[1] + dy, PLUG_LYING, PLUG_KEY);
-  const out = outlined(head);
+  let out = outlined(head);
+  if (stub !== undefined) { const s = stubOnly(stub); s.blit(out, 0, 0); out = s; }
   if (tail) {
     for (let i = 0; i < TAIL.length - 1; i++) {
       const [ax, ay] = TAIL[i], [bx, by] = TAIL[i + 1];
@@ -177,6 +193,7 @@ export const SOCK_FLOOR_FULL = {
 };
 export const PLUG_FULL = {
   N11: drawPlug(),
-  pop: PLUG_POP_OFFSETS.map(([dx, dy], i) => drawPlug(dx, dy, { tail: i >= RATTLE_DX.length })),
+  pop: PLUG_POP_OFFSETS.map(([dx, dy], i) =>
+    i < RATTLE_DX.length ? drawPlug(dx, dy, { tail: false, stub: RATTLE_DX[i] }) : drawPlug(dx, dy)),
 };
 export { SOCK };
