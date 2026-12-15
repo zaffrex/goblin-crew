@@ -32,6 +32,7 @@ import {
   type PuzzleState,
   type RuleDef,
   type RuleShowItem,
+  type WithStart,
   type ScreenData,
 } from "../../src/core/puzzle/types";
 import {
@@ -384,6 +385,32 @@ function playTicks(
   return { ticks, s };
 }
 
+function withOf(item: RuleShowItem): WithStart | undefined {
+  return isDoHere(item) || "say" in item ? undefined : item.with;
+}
+
+/**
+ * 표가 `with` 줄은 남기고 그 줄이 붙은 앞 줄을 빼면 던진다(#1663 Luna 우려, 옥상 R2 `basin.fill`).
+ * 앞 줄이 빠지면 `with` 줄이 다른 줄에 붙거나 제 차례에 돌아서 담백한 판 길이가 틀린다.
+ * 빠진 앞 줄이 `with: true`면 그 줄의 앞 줄과 같은 틱이니 더 거슬러 본다. `{ frame }` 줄이나 맨 앞 줄이 빠졌으면 던진다.
+ */
+function withAnchorGuard(
+  screenId: string,
+  ruleId: string,
+  show: RuleShowItem[],
+  kept: boolean[],
+): void {
+  show.forEach((item, i) => {
+    if (!kept[i] || withOf(item) === undefined) return;
+    let j = i - 1;
+    while (j >= 0 && !kept[j] && withOf(show[j]!) === true) j--;
+    if (j < 0 || !kept[j])
+      throw new Error(
+        `${screenId}/${ruleId}: 표 줄 ${showKey(item)}는 with 줄인데 붙은 앞 줄${j >= 0 ? ` ${showKey(show[j]!)}` : ""}이 표에 없음 → 앞 줄도 표에 적기`,
+      );
+  });
+}
+
 /** 규칙 show를 담백한 판으로 줄인 화면과 글. */
 function plainOf(
   screen: ScreenData,
@@ -404,10 +431,13 @@ function plainOf(
     if (!known.has(base))
       throw new Error(`${screen.id}/${ruleId}: 표 줄 ${k}가 규칙 show에 없음`);
   }
-  rule.show = (rule.show ?? []).filter((item) => {
+  const all = rule.show ?? [];
+  const kept = all.map((item) => {
     const k = showKey(item);
     return k === null || keep.includes(k) || keepSay.has(k);
   });
+  withAnchorGuard(screen.id, ruleId, all, kept);
+  rule.show = all.filter((_, i) => kept[i]);
   for (const item of rule.show) {
     if (isDoHere(item) || !("say" in item)) continue;
     const n = keepSay.get(showKey(item)!);
@@ -463,6 +493,31 @@ describe("ADR-0761 H5 표: 잴 규칙과 표가 맞는다", () => {
     );
     expect(Object.keys(H5_PLAIN).filter((k) => !live.has(k))).toEqual([]);
     expect(Object.keys(KNOWN_OVER).filter((k) => !live.has(k))).toEqual([]);
+  });
+
+  it("with 줄만 남기고 붙은 앞 줄을 빼면 던진다(#1663)", () => {
+    const show: RuleShowItem[] = [
+      { anim: ["towel", "wring"] },
+      { anim: ["basin", "fill"], with: true },
+      { anim: ["pipe", "pop"], with: true },
+      { anim: ["jjuk", "pull_back"] },
+      { anim: ["bag", "squish"], with: { frame: 1 } },
+      { anim: ["floor", "turn"], with: true },
+    ];
+    const guard = (kept: boolean[]) => () =>
+      withAnchorGuard("s", "r", show, kept);
+    // 앞 줄 남김, with 줄 뺌 → 덧붙임으로 셈, 통과
+    expect(guard([true, false, false, true, false, false])).not.toThrow();
+    // 둘째 with 줄만 남김: 빠진 첫 with 줄을 거슬러 wring에 붙음 → 통과
+    expect(guard([true, false, true, true, true, true])).not.toThrow();
+    // 붙은 앞 줄 wring을 뺌 → 던짐
+    expect(guard([false, true, false, true, false, false])).toThrow(
+      /anim:basin\.fill는 with 줄인데 붙은 앞 줄 anim:towel\.wring/,
+    );
+    // { frame } 줄을 빼고 뒤 with: true만 남김 → 칸 지정이 사라지니 던짐
+    expect(guard([true, true, true, true, false, true])).toThrow(
+      /anim:floor\.turn.*anim:bag\.squish/,
+    );
   });
 });
 
