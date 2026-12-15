@@ -6,8 +6,7 @@
 //
 // 1/2(이 PR)는 빨래방 v3 방식(결정 5e098725)대로 **움직이지 않는 그림만** 붙인다: 다섯 대상의 멈춘 모습(states), 든 칸(carry),
 // 성질 효과(prop), 스카프 펄럭·뜬 공 둥둥 반복(loop). 손으로 새로 그린 칸은 0이다(S1~S5는 #1601·#1626·#1630에 이미 있음, 깔판은 시안 그림 그대로).
-// 2/2가 화면 JSON이 부르는 물건 anim 19개(fly_to_*, flap_hard, drop*, pop_*, splash, droop, lay, lift 등)를 붙인다.
-// 그 사이 빠진 이름은 tests/art/screen-poses.test.ts `MISSING_OBJECT_ANIMS.rooftop_scarf`에 적어 둔다(엔진은 없는 anim을 30틱 쉬고 건너뛴다).
+// 2/2-a(물 고리 9개)·2/2-b(스카프·수건·깔판 11개)가 화면 JSON이 부르는 물건 anim 20개를 다 붙였다.
 //
 // 모든 그림은 480×270 투명 화면에 **제자리로** 그린다. 빌드(art/scene-build.mjs)가 잘라서 `at`을 적는다.
 // 만질 수 있는 것이라 바깥 1px ink 외곽선(ADR-0007 3-1)은 각 그림 함수가 두른다. 웅덩이·물기만 외곽선 밖이다.
@@ -22,6 +21,7 @@ import { rackTowel } from './rooftop_scarf.towel.mjs';
 import { floorTowel, poleTowel, soakedPile, soakPuddle, PILE_W, PUDDLE_AT } from './laundromat.towel.mjs';
 import { WRING_SRC } from './rooftop_scarf.splash.mjs';
 import { WATER_ANIMS, PIPE_SPILL_STILL, PIPE_SPILL_LOOP } from './rooftop_scarf.water-anims.mjs';
+import { SCARF_ANIMS, TOWEL_ANIMS, matAnims } from './rooftop_scarf.cloth-anims.mjs';
 
 /** 화면 크기 그림 함수(w, h) → Image를 물건 draw(img)로 바꾼다. */
 const full = (make) => (img) => img.blit(make(W, H), 0, 0);
@@ -83,14 +83,8 @@ const BOB_MS = [1200, 300];
 //   이 줄은 그린 칸 상자 아래가 웅덩이라 `prop: 'wet'`이 바닥 밑에 붙는다. 그래서 똑똑을 반복 칸으로 직접 그린다(2/2-a).
 
 export const OBJECTS = {
-  // 적은 순서 = 뒤 → 앞(같은 층 안). 바닥 깔판·대야가 먼저, 관은 대야 위로 내려오니 대야 다음, 수건·스카프는 건조대 앞.
-  mat: {
-    draw: matBody,
-    states: [
-      { when: { flags: { 'towel.on_mat': true, 'towel.soaked': true } }, draw: matWith(pileAt(MAT_PILE_AT, { wet: true }), matPuddle) },
-      { when: { flags: { 'towel.on_mat': true } }, draw: matWith(pileAt(MAT_PILE_AT, { wet: true })) },
-    ],
-  },
+  // 적은 순서 = 뒤 → 앞(같은 층 안). 대야가 먼저, 관은 대야 위로 내려오니 대야 다음, 수건·스카프는 건조대 앞.
+  // 깔판은 맨 끝: 짜기 물 튐(`mat.splash` S7)이 건조대 스카프·수건 앞을 지나야 한다(2/2-b). 깔판 상자는 다른 물건과 안 겹친다.
   basin: {
     draw: full((w, h) => basinEmpty(w, h, BASIN_TOP)),
     states: [
@@ -129,10 +123,22 @@ export const OBJECTS = {
       { when: { flags: { 'scarf.on_vent': true } }, ...flutterAt(SPOT.vent), carry: scarfCarry },
     ],
   },
+  mat: {
+    draw: matBody,
+    states: [
+      { when: { flags: { 'towel.on_mat': true, 'towel.soaked': true } }, draw: matWith(pileAt(MAT_PILE_AT, { wet: true }), matPuddle) },
+      { when: { flags: { 'towel.on_mat': true } }, draw: matWith(pileAt(MAT_PILE_AT, { wet: true })) },
+    ],
+  },
 };
 
-/** 2/2-a(물 고리 9개, rooftop_scarf.water-anims.mjs). 스카프·수건·깔판 11개는 2/2-b. */
-export const ANIMS = { ...WATER_ANIMS };
+/** 2/2-a 물 고리 9개(rooftop_scarf.water-anims.mjs) + 2/2-b 스카프 5 · 수건 3 · 깔판 3(rooftop_scarf.cloth-anims.mjs). */
+export const ANIMS = {
+  ...WATER_ANIMS,
+  ...SCARF_ANIMS,
+  ...TOWEL_ANIMS,
+  ...matAnims({ matBody, pileOn: (dy) => pileAt([MAT_PILE_AT[0], MAT_PILE_AT[1] + dy], { wet: true }), puddle: matPuddle }),
+};
 
 export const SCENE = {
   id: 'rooftop_scarf',

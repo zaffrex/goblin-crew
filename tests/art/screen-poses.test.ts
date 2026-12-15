@@ -147,12 +147,8 @@ const MISSING_OBJECT_ANIMS: Record<string, string[]> = {
   park_fountain: [],
   // v3 화면 JSON(#1181)이 먼저 들어가고 v3 새 anim은 시트 PR 1/3(R1~R3)·2/3(R4·R4'·R6·T7)·3/3(진입·셔터)이 다 붙였다.
   laundromat: [],
-  // 스테이지 4 시트 1/2(#1584, 결정 5e098725 방식): 멈춘 모습만 붙였다. 2/2-a가 물 고리(대야·관 9개)를 붙였고, 2/2-b가 아래를 다 붙이고 이 줄을 []로 만든다.
-  rooftop_scarf: [
-    'mat.lay', 'mat.lift', 'mat.splash',
-    'scarf.droop', 'scarf.flap_hard', 'scarf.fly_to_antenna', 'scarf.fly_to_rack', 'scarf.fly_to_vent',
-    'towel.flap_pinned', 'towel.hop', 'towel.splash',
-  ],
+  // 스테이지 4(#1584): 시트 1/2가 멈춘 모습, 2/2-a가 물 고리 9개, 2/2-b가 스카프·수건·깔판 11개를 붙였다.
+  rooftop_scarf: [],
 };
 
 describe('물건 anim 장부 (#764, 실패 반응 그림)', () => {
