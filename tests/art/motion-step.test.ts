@@ -54,6 +54,7 @@ const MOTION_ALLOW: Record<string, Allow> = {
   'laundromat/magpie.key_drop': { reason: 'fall', px: 32, ms: 40 },
   'laundromat/gap.key_slip': { reason: 'fall', px: 26, ms: 60 },
   'laundromat/soap_vending.spill_coin': { reason: 'bug', px: 31, ms: 120, issue: '#1574 p2: 122→123 동전이 120ms 칸에서 26px를 건너 사라져 보임(Luna). 고칠 안 = 사이 칸 하나 + 60+60' },
+  'shop_tree/bucket.fall': { reason: 'fall', px: 32, ms: 100, slow: '끝 칸 = 멈춘 모습 N6\'(100ms, 착지 뒤 그대로). 설계 3-3 50·50·100 = 12틱(#1649 실측)' },
 };
 
 type Box = { left: number; top: number; right: number; bottom: number };
@@ -124,7 +125,7 @@ const measured = measureAll();
 
 describe('G3 칸당 21px (#1570)', () => {
   it('배포 시트를 다 읽는다', () => {
-    // 스테이지 4 `rooftop_scarf`는 시트 1/2(#1584)부터. 스테이지 5 `shop_tree`는 시트 1/2(#1585)부터이고 2/2-a가 트리 쪽 anim 7개를 붙였다.
+    // 스테이지 4 `rooftop_scarf`는 시트 1/2(#1584)부터. 스테이지 5 `shop_tree`는 시트 1/2(#1585)부터이고 2/2-a가 트리 쪽 7개, 2/2-b가 나머지 11개를 붙였다.
     expect(sheets.map((s) => s.screen)).toEqual(['laundromat', 'magpie_nest', 'park_fountain', 'rooftop_scarf', 'shop_tree']);
     expect(measured.size).toBeGreaterThan(80);
   });
