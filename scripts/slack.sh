@@ -215,12 +215,18 @@ case "$CMD" in
     if [ "${SLACK_DRY_RUN:-}" = 1 ]; then echo "$body"; exit 0; fi
     posted=$(api chat.postMessage "$body" | jq -r '.ts')
     if [ "$gen" = 1 ]; then # 올린 뒤 다시 본다: 내 글보다 앞선 팀 새 글이 문을 닫았으면 내 글을 지운다
-      sleep 3
-      h=$(hist); why=$(general_gate "$h" "$posted" "$me")
+      sleep "${SLACK_GENERAL_RECHECK_SEC:-3}"
+      # 재조회는 최선 노력이다. 실패해도 글은 이미 올라갔으니 ts를 내고 exit 0(재시도로 중복 글 막기, #1655 Sam 리뷰 2).
+      if ! h=$(hist) || ! why=$(general_gate "$h" "$posted" "$me"); then
+        echo "slack.sh: general 새 글은 올라갔어요($posted). 올린 뒤 재조회가 실패해 겹침 확인은 건너뜀. 다시 올리지 마세요" >&2
+        echo "$posted"; exit 0
+      fi
       if [ -n "$why" ]; then
-        api chat.delete "$(jq -n --arg c "$ch" --arg t "$posted" '{channel:$c, ts:$t}')" >/dev/null \
-          || die "general 새 글이 동시에 올라왔는데 내 글($posted)을 못 지웠어요. 직접 지우세요: $why"
-        die "general 새 글이 거의 동시에 먼저 올라와서 내 글을 지웠어요: $why"
+        # api는 실패하면 die로 끝나므로 서브셸로 감싸 지우지 못한 글의 ts를 남긴다(#1655 Sam 리뷰 1).
+        if ! (api chat.delete "$(jq -n --arg c "$ch" --arg t "$posted" '{channel:$c, ts:$t}')" >/dev/null); then
+          die "general 새 글이 동시에 올라왔는데 내 글($posted)을 못 지웠어요. 직접 지우세요: $why"
+        fi
+        die "general 새 글이 거의 동시에 먼저 올라와서 내 글($posted)을 지웠어요: $why"
       fi
     fi
     echo "$posted"

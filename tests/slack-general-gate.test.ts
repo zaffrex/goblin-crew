@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -81,5 +81,74 @@ describe('scripts/slack.sh post general (new-post gate)', () => {
   it('never gates thread replies', () => {
     const r = postGeneral([at(TUE_NOON - 60, 'UOTHER')], TUE_NOON, 'UME', `${TUE_NOON - 60}.000100`);
     expect(r.status, r.stderr).toBe(0);
+  });
+});
+
+// 올린 뒤 재조회·지우기 실패 경로(#1655 Sam 리뷰): curl을 가짜로 바꿔 실제 post 길을 돈다.
+// 가짜 curl은 부른 API 이름으로 답을 고르고, history는 부른 차례대로 hist_1.json, hist_2.json을 준다(없으면 실패).
+function postGeneralLive(opts: { pre: Msg[]; after: Msg[] | null; postedTs: string; deleteOk: boolean }) {
+  const d = mkdtempSync(join(dir, 'live-'));
+  const binDir = mkdtempSync(join(d, 'b-'));
+  writeFileSync(join(d, 'hist_1.json'), JSON.stringify({ ok: true, messages: [...opts.pre].reverse() }));
+  if (opts.after) writeFileSync(join(d, 'hist_2.json'), JSON.stringify({ ok: true, messages: [...opts.after].reverse() }));
+  const curl = join(binDir, 'curl');
+  writeFileSync(
+    curl,
+    `#!/usr/bin/env bash
+D=${JSON.stringify(d)}
+echo "$*" >> "$D/calls.log"
+case "$*" in
+  *auth.test*) echo '{"ok":true,"user_id":"UME"}' ;;
+  *conversations.history*) n=$(( $(cat "$D/n" 2>/dev/null || echo 0) + 1 )); echo $n > "$D/n"
+    if [ -f "$D/hist_$n.json" ]; then cat "$D/hist_$n.json"; else echo '{"ok":false,"error":"ratelimited"}'; fi ;;
+  *chat.postMessage*) echo '{"ok":true,"ts":"${opts.postedTs}"}' ;;
+  *chat.delete*) ${opts.deleteOk ? `echo '{"ok":true}'` : `echo '{"ok":false,"error":"cant_delete_message"}'`} ;;
+  *) echo '{"ok":false,"error":"unexpected"}' ;;
+esac
+`,
+  );
+  chmodSync(curl, 0o755);
+  const r = spawnSync('bash', [script, '--as', 'pm', 'post', 'general', 'hello'], {
+    env: { PATH: `${binDir}:${process.env.PATH ?? ''}`, SLACK_TOKEN_PM: 'dummy', SLACK_GENERAL_RECHECK_SEC: '0' },
+    encoding: 'utf8',
+  });
+  const calls = existsSync(join(d, 'calls.log')) ? readFileSync(join(d, 'calls.log'), 'utf8') : '';
+  return { ...r, calls };
+}
+
+describe('scripts/slack.sh post general (after-post recheck)', () => {
+  const now = Math.floor(Date.now() / 1000);
+  const old = [at(now - 100 * H, 'UOTHER')];
+  const postedTs = `${now}.000200`;
+  const mine = { ts: postedTs, user: 'UME' };
+
+  it('deletes my post when another role posted just before it', () => {
+    const r = postGeneralLive({ pre: old, after: [...old, at(now - 2, 'URACE'), mine], postedTs, deleteOk: true });
+    expect(r.status).not.toBe(0);
+    expect(r.stderr).toContain('지웠어요');
+    expect(r.stderr).toContain(postedTs);
+    expect(r.calls).toContain('chat.delete');
+  });
+
+  it('prints the ts of a post it could not delete', () => {
+    const r = postGeneralLive({ pre: old, after: [...old, at(now - 2, 'URACE'), mine], postedTs, deleteOk: false });
+    expect(r.status).not.toBe(0);
+    expect(r.stderr).toContain('못 지웠어요');
+    expect(r.stderr).toContain(postedTs);
+  });
+
+  it('exits 0 with the ts when the recheck fails, so callers do not post twice', () => {
+    const r = postGeneralLive({ pre: old, after: null, postedTs, deleteOk: true });
+    expect(r.status, r.stderr).toBe(0);
+    expect(r.stdout.trim()).toBe(postedTs);
+    expect(r.stderr).toContain('다시 올리지 마세요');
+    expect(r.calls).not.toContain('chat.delete');
+  });
+
+  it('keeps my post when nothing raced it', () => {
+    const r = postGeneralLive({ pre: old, after: [...old, mine], postedTs, deleteOk: true });
+    expect(r.status, r.stderr).toBe(0);
+    expect(r.stdout.trim()).toBe(postedTs);
+    expect(r.calls).not.toContain('chat.delete');
   });
 });
