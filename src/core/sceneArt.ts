@@ -588,22 +588,35 @@ export function carriedProp(meta: SceneArtMeta, item: string, flagsOf: (objectKe
   return p?.prop ?? null;
 }
 
+/** `placedShifts`가 놓인 동안 붙잡아 두는 옮김(#1669). 놓인 점 `at`이 같으면 다음 프레임에도 이 dx·dy를 쓴다. */
+export type PlacedShiftMemo = Readonly<Record<string, { at: { x: number; y: number }; dx: number; dy: number }>>;
+
 /**
  * 내려놓은 물건(ADR-1031 4절, `SceneState.placed`)의 그림을 옮길 양. 대상 ID → 멈춘 모습 칸을 아래 가운데가 놓인 점에 오게 하는 dx·dy
  * (`carriedPlace`와 같은 셈). 바닥에 놓였으니 든 칸(`carry`)이 아니라 멈춘 모습(`frame`)을 쓴다. `frameNudges`에 넘기면 그 물건이 지금 그리는 칸(anim·앞판 포함)이 다 같이 옮겨진다.
  * 시트에 없거나 안 그리는 모습이면 뺀다(엔진은 옮긴 핫스팟 상자의 임시 상자를 그린다).
+ *
+ * 옮김 양은 **놓인 뒤 처음 셈한 모습**으로 정하고, `kept`(지난 프레임 결과)에 같은 점 `at`이 있으면 그 값을 그대로 쓴다(#1669).
+ * 그래서 놓여 있는 동안 모습이 바뀌어도(옥상 흠뻑 → 젖은 수건, 칸 상자 44×16 → 32×12) 그림 원본 속 상대 자리 그대로 통째로 옮겨지고
+ * 튀지 않는다. 다시 집으면 `placed`에서 빠지니 다음 놓기는 새로 센다. 핫스팟 상자(`placedBox`)는 이 값과 상관없다.
  */
 export function placedShifts(
   meta: SceneArtMeta,
   placed: Readonly<Record<string, { x: number; y: number }>>,
   flagsOf: (objectKey: string) => Flags,
-): Record<string, { dx: number; dy: number }> {
-  const out: Record<string, { dx: number; dy: number }> = {};
+  kept: PlacedShiftMemo = {},
+): Record<string, { at: { x: number; y: number }; dx: number; dy: number }> {
+  const out: Record<string, { at: { x: number; y: number }; dx: number; dy: number }> = {};
   for (const [id, at] of Object.entries(placed)) {
+    const k = kept[id];
+    if (k && k.at.x === at.x && k.at.y === at.y) {
+      out[id] = k;
+      continue;
+    }
     const o = objectOf(meta, id);
     const p = o ? bottomCenterAt(meta, pictureOf(o, flagsOf(o.key)).frame, at) : null;
     const f = p ? meta.frames[p.frame] : undefined;
-    if (p && f) out[id] = { dx: p.x - f.at[0], dy: p.y - f.at[1] };
+    if (p && f) out[id] = { at: { x: at.x, y: at.y }, dx: p.x - f.at[0], dy: p.y - f.at[1] };
   }
   return out;
 }

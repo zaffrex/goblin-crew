@@ -140,7 +140,7 @@ describe('carriedPlace', () => {
       const at = { x: 300, y: 244 };
       const f = m.frames[BASKET_FRAME]!;
       const [, , w, h] = f.src;
-      expect(placedShifts(m, { basket: at }, () => ({}))).toEqual({ basket: { dx: Math.round(300 - w / 2) - f.at[0], dy: 244 - h - f.at[1] } });
+      expect(placedShifts(m, { basket: at }, () => ({}))).toEqual({ basket: { at, dx: Math.round(300 - w / 2) - f.at[0], dy: 244 - h - f.at[1] } });
     });
 
     it('장식 물건에 carry가 있으면 메타 검사가 던진다', () => {

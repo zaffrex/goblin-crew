@@ -130,7 +130,7 @@ describe('놓인 자리 (ADR-1031 4절)', () => {
     const p = carriedPlace(art, 'basket', flagsOf, s.placed.basket!)!;
     const f = art.frames[BASKET_FRAME]!;
     expect(p.frame).toBe(BASKET_FRAME);
-    expect(shifts.basket).toEqual({ dx: p.x - f.at[0], dy: p.y - f.at[1] });
+    expect(shifts.basket).toEqual({ at: s.placed.basket, dx: p.x - f.at[0], dy: p.y - f.at[1] });
     const draws = sceneDraws(art, sceneArtView(d, s));
     expect(draws.byObject['basket']).toContain(BASKET_FRAME);
     expect(frameNudges(art, draws, shifts).get(BASKET_FRAME)).toEqual(shifts.basket);

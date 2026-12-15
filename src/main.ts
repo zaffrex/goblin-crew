@@ -29,7 +29,7 @@ import type { SaveData } from './core/save/schema';
 import orderJson from '../content/screens/order.json';
 import { activeFx, activeMarkerVisible, badgeItem, boardDrop, carried, charPose, headAnchor, charWalking, createScene, currentBubble, dismissFaintCut, drawOrder, speakerFaceBox, stepOffBubbleBox, gaugeDrop, introHoverScene, isBusy, isHanging, sceneArtView, shownFlags, sceneLayout, playingLines, mouseHoverThroughSay, sceneTap, sceneTick, selectsDuringSay, takeHeldTap, takeWalkStart, tapContext, type SceneData, type SceneState } from './core/scene';
 import { spentTable } from './core/hintSpent';
-import { animFrameBox, carriedFrame, carriedKeepBox, carriedPlace, carriedProp, coveredIds, placedShifts, liftPlaced, headKeepBoxes, headPlaces, litFrames, loopStarts, pictureKeepBoxes, sceneDraws, type HeadPlaced, type LoopStarts, type SceneDraws, type SceneView } from './core/sceneArt';
+import { animFrameBox, carriedFrame, carriedKeepBox, carriedPlace, carriedProp, coveredIds, placedShifts, liftPlaced, headKeepBoxes, headPlaces, litFrames, loopStarts, pictureKeepBoxes, sceneDraws, type HeadPlaced, type LoopStarts, type PlacedShiftMemo, type SceneDraws, type SceneView } from './core/sceneArt';
 import { internalToScreen, screenToInternal, type Point, type Rect } from './core/viewport';
 import { isTapKey } from './core/keys';
 import { createRestartButton, loadingDone, RESTART_BOX, restartArmed, restartPress } from './core/restart';
@@ -161,6 +161,8 @@ interface Session {
   scene: SceneState;
   /** 물건별 loop 시작 시각(#237). anim이 끝나거나 멈춘 모습이 바뀌면 그 물건만 0부터 다시 센다. */
   loopClock: LoopStarts;
+  /** 내려놓은 물건 그림 옮김(#1669). 놓인 뒤 처음 센 값을 놓인 동안 붙잡아, 모습이 바뀌어도 그림이 안 튄다. */
+  placedShift: PlacedShiftMemo;
   /** 이번 프레임에 시트 그림으로 그린 캐릭터의 앵커 높이. 실루엣으로 그렸으면 없다(히트 박스 위끝을 쓴다). */
   spriteTops: Partial<Record<CharacterId, SpriteTop>>;
 }
@@ -183,7 +185,7 @@ function enterScreen(id: string): Session {
   const data = screenData(id, art);
   // 힌트 ② "다 쓴 덫" 표(BFS, 305상태 화면에서 60ms)를 화면에 들어갈 때 만든다. 첫 힌트 때 끊기지 않게(PR #1107).
   spentTable(data.screen, data.characters);
-  return { data, art, covered: art ? coveredIds(art.meta) : new Set<string>(), scene: newScene(data), loopClock: {}, spriteTops: {} };
+  return { data, art, covered: art ? coveredIds(art.meta) : new Set<string>(), scene: newScene(data), loopClock: {}, placedShift: {}, spriteTops: {} };
 }
 
 /** 맵 썸네일(3-3절): 그 판 시작 상태의 그림 보기. 새 판 하나를 만들어 보기만 읽는다(캐릭터는 맵이 안 그린다). */
@@ -515,6 +517,7 @@ restartEl.addEventListener('click', () => {
   restartEl.blur();
   session.scene = newScene(session.data);
   session.loopClock = {};
+  session.placedShift = {};
   touchLabel = null;
   hoverLabel = null;
   hoverHud = null;
@@ -924,7 +927,9 @@ function render(): void {
   const putItem = putLit && putLit.scene === scene && noteShowing(notes, putLit.note, scene.tick) && Object.hasOwn(scene.placed, putLit.item) ? putLit.item : null;
   const shownLit = draws && putItem ? new Set([...lit, ...litFrames(art!.meta, draws, putItem)]) : lit;
   // 내려놓은 물건(ADR-1031 4절): 시트 칸을 놓인 자리로 옮긴다. 임시 상자는 `sceneLayout`이 이미 옮긴 상자라 위 `nudges`만 쓴다.
-  const shifts = art ? placedShifts(art.meta, scene.placed, (k) => shownFlags(scene, k)) : {};
+  if (art) s.placedShift = placedShifts(art.meta, scene.placed, (k) => shownFlags(scene, k), s.placedShift);
+  const shifts: Record<string, Nudge> = {};
+  for (const [id, k] of Object.entries(s.placedShift)) shifts[id] = { dx: k.dx, dy: k.dy };
   for (const [id, n] of Object.entries(nudges)) {
     const sh = shifts[id];
     if (sh) shifts[id] = { dx: sh.dx + n.dx, dy: sh.dy + n.dy };
