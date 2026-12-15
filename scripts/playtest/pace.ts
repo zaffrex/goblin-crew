@@ -5,13 +5,21 @@
 // 한 프레임에 최대 MAX_STEPS_PER_FRAME 틱만 돌고 남은 시간은 버린다. 그 상한에 걸리면 게임 시간이 벽시계보다 늦어진다.
 // 사용: node --import ./scripts/playtest/register.mjs scripts/playtest/pace.ts [--url <URL>] [--out <폴더>] [--rates 1,4,8,16] [--no-sandbox]
 // 자동 판정 없음(측정 도구). 결과는 <out>/pace.md, pace.json.
+//
+// 연출 모드(#1574 FE 꼬리): `--screen <id> --cases <사례 ID,...>`를 주면 걷기 대신 `cases/<id>.ts` 사례를 재생한다.
+// `pre`와 마지막 탭 전까지는 감속 없이 누르고, 감속을 건 뒤 마지막 탭부터 연출이 끝날 때(busy 풀림)까지 rAF 간격과
+// 걸린 시간을 잰다. 같은 뷰포트·사례의 ×1 시간 대비 비율이 "연출이 벽시계로 얼마나 늘어났나"다(1이면 안 늘어남).
+// 결과는 <out>/pace-show.md, pace-show.json.
 
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { parseArgs } from 'node:util';
+import type { ScreenData } from '../../src/core/puzzle/types.ts';
 import { closeStartCard } from './card.ts';
+import { CASES_BY_SCREEN, type FrameCase } from './cases/index.ts';
 import { Browser, sleep, type Page } from './cdp.ts';
 import { internalToPage, type Rect } from './coords.ts';
+import { planAction, type Layout as PlanLayout } from './plan.ts';
 import { MAX_STEPS_PER_FRAME, TICK_MS, WALK_AREA, WALK_SPEED } from '../../src/core/config.ts';
 import { consumeFrame } from '../../src/core/fixedStep.ts';
 
@@ -22,6 +30,10 @@ const parseCli = () => parseArgs({
     url: { type: 'string', default: 'https://zaffrex.github.io/goblin-crew/' },
     out: { type: 'string', default: 'playtest-out' },
     rates: { type: 'string', default: '1,4,8,16,32' },
+    /** 연출 모드: 사례 파일 화면 ID. 배포본에 없는 화면은 로컬 빌드 URL로 연다. */
+    screen: { type: 'string', default: '' },
+    /** 연출 모드: 잴 사례 ID(쉼표). 정확히 같은 ID만. */
+    cases: { type: 'string', default: '' },
     'no-sandbox': { type: 'boolean', default: false },
   },
 }).values;
@@ -212,10 +224,191 @@ function report(args: Cli, rows: PaceResult[]): string {
   return lines.join('\n') + '\n';
 }
 
+// ── 연출 모드 ──────────────────────────────────────────────────────────
+
+export interface ShowResult {
+  viewport: string;
+  rate: number;
+  caseId: string;
+  /** 마지막 탭부터 busy가 풀린 첫 샘플까지(ms). 50ms 샘플이라 ±50ms. */
+  showMs: number;
+  /** 같은 뷰포트·사례 ×1의 showMs ÷ 이 값. 1이면 연출이 벽시계로 안 늘어남. ×1 줄이 없으면 null. */
+  ratio: number | null;
+  frames: number;
+  frameMedianMs: number;
+  frameP90Ms: number;
+  frameMaxMs: number;
+  /** 33.4ms(두 프레임) 넘는 간격 수. 눈에 띄는 끊김 후보. */
+  longFrames: number;
+  predictedRatio: number;
+  error: string | null;
+}
+
+/** 탭 뒤 샘플에서 연출 시간: busy가 한 번 켜진 뒤 처음 꺼진 샘플의 시각 − 첫 샘플 시각. 한 번도 안 켜졌으면 null. */
+export function showSpan(samples: { t: number; busy: boolean }[]): number | null {
+  const on = samples.findIndex((s) => s.busy);
+  if (on < 0) return null;
+  const off = samples.findIndex((s, i) => i > on && !s.busy);
+  if (off < 0) return null;
+  return samples[off]!.t - samples[0]!.t;
+}
+
+/** 같은 뷰포트·사례의 ×1 줄을 기준으로 ratio를 채운다. */
+export function fillShowRatios(rows: ShowResult[]): ShowResult[] {
+  return rows.map((r) => {
+    const base = rows.find((b) => b.viewport === r.viewport && b.caseId === r.caseId && b.rate === 1 && !b.error);
+    return { ...r, ratio: base && !r.error && r.showMs > 0 ? Math.round((base.showMs / r.showMs) * 100) / 100 : null };
+  });
+}
+
+const planLayoutOf = (page: Page) => page.evaluate<PlanLayout>('window.__gcLayout()');
+
+async function waitIdle(page: Page, timeoutMs = 60_000): Promise<void> {
+  const deadline = Date.now() + timeoutMs;
+  while ((await planLayoutOf(page)).busy) {
+    if (Date.now() > deadline) throw new Error(`${timeoutMs}ms 안에 연출이 안 끝남`);
+    await sleep(50);
+  }
+}
+
+/** 몸 상자가 연속 4번(약 240ms) 같으면 멈춘 것(frames.ts `waitStill`과 같은 규칙, 바닥 걷기는 busy가 아니라서). */
+async function waitStill(page: Page, timeoutMs = 10_000): Promise<void> {
+  const deadline = Date.now() + timeoutMs;
+  let last = '';
+  for (let same = 0; same < 4; ) {
+    if (Date.now() > deadline) throw new Error(`${timeoutMs}ms 안에 캐릭터가 안 멈춤`);
+    const now = JSON.stringify((await planLayoutOf(page)).chars);
+    same = now === last ? same + 1 : 0;
+    last = now;
+    await sleep(60);
+  }
+}
+
+async function measureShow(args: Cli, browser: Browser, v: Viewport, rate: number, screen: ScreenData, c: FrameCase): Promise<ShowResult> {
+  const r: ShowResult = {
+    viewport: v.name, rate, caseId: c.id, showMs: 0, ratio: null, frames: 0,
+    frameMedianMs: NaN, frameP90Ms: NaN, frameMaxMs: NaN, longFrames: 0, predictedRatio: NaN, error: null,
+  };
+  if (!c.action) {
+    r.error = '행동 없는 사례(진입·대기)는 연출 모드 밖';
+    return r;
+  }
+  const page = await browser.newPage();
+  try {
+    await page.setViewport(v);
+    await page.addInitScript(FRAME_PROBE);
+    const url = new URL(args.url!);
+    url.searchParams.set('playtest', '1');
+    url.searchParams.set('screen', args.screen!);
+    await page.goto(url.toString());
+    for (let i = 0; !(await page.evaluate<boolean>(`typeof window.__gcLayout === 'function'`)); i++) {
+      if (i > 100) throw new Error('5초 안에 window.__gcLayout 훅이 안 생김');
+      await sleep(50);
+    }
+    const input = v.mobile ? 'touch' : 'mouse';
+    await closeStartCard(page, (at) => send(page, v, at));
+    await waitIdle(page);
+    const opts = c.floor ? { floorPoint: { x: c.floor[0], y: c.floor[1] } } : {};
+    for (const a of c.pre ?? []) {
+      for (const t of planAction(screen, await planLayoutOf(page), a, input, opts).taps) {
+        await send(page, v, t.at);
+        await sleep(80);
+        await waitIdle(page);
+      }
+      await waitStill(page);
+    }
+    const plan = planAction(screen, await planLayoutOf(page), c.action, input, opts);
+    for (const t of plan.taps.slice(0, -1)) {
+      await send(page, v, t.at);
+      await sleep(80);
+      await waitIdle(page);
+    }
+    await waitStill(page);
+    await page.send('Emulation.setCPUThrottlingRate', { rate });
+    await sleep(500);
+    await page.evaluate('(window.__ptFrameIv.length = 0, window.__ptRec = true)');
+    const t0 = await page.evaluate<number>('performance.now()');
+    await send(page, v, plan.taps[plan.taps.length - 1]!.at);
+    const samples: { t: number; busy: boolean }[] = [{ t: t0, busy: false }];
+    const deadline = Date.now() + 120_000;
+    for (;;) {
+      const s = await page.evaluate<{ t: number; busy: boolean }>('({ t: performance.now(), busy: window.__gcLayout().busy })');
+      samples.push(s);
+      const span = showSpan(samples);
+      if (span !== null) break;
+      if (!s.busy && s.t - t0 > 2000 && !samples.some((x) => x.busy)) throw new Error('탭 뒤 2초 동안 연출이 안 시작됨');
+      if (Date.now() > deadline) throw new Error('120초 안에 연출이 안 끝남');
+      await sleep(50);
+    }
+    const intervals = await page.evaluate<number[]>('(window.__ptRec = false, window.__ptFrameIv.slice())');
+    await page.send('Emulation.setCPUThrottlingRate', { rate: 1 });
+    if (page.errors.length > 0) console.warn(`${v.name} ×${rate} ${c.id}: 콘솔 에러 ${page.errors.length}개: ${page.errors[0]!.text}`);
+    r.showMs = Math.round(showSpan(samples)!);
+    r.frames = intervals.length;
+    r.frameMedianMs = Math.round(quantile(intervals, 0.5) * 10) / 10;
+    r.frameP90Ms = Math.round(quantile(intervals, 0.9) * 10) / 10;
+    r.frameMaxMs = Math.round(Math.max(...intervals) * 10) / 10;
+    r.longFrames = intervals.filter((ms) => ms > 2 * TICK_MS + 0.1).length;
+    r.predictedRatio = Math.round(predictRatio(intervals) * 100) / 100;
+  } catch (e) {
+    r.error = (e as Error).message;
+  } finally {
+    await page.close();
+  }
+  return r;
+}
+
+function showReport(args: Cli, rows: ShowResult[]): string {
+  const cell = (n: number) => (Number.isNaN(n) ? '-' : `${n}ms`);
+  return [
+    `# 연출 중 프레임 측정 (${args.screen}, #1574)`,
+    '',
+    `URL: ${args.url} · 한 프레임 최대 ${MAX_STEPS_PER_FRAME}틱(${Math.round(MAX_STEPS_PER_FRAME * TICK_MS * 10) / 10}ms) · 끊김 = 간격 ${Math.round(2 * TICK_MS * 10) / 10}ms 초과`,
+    '',
+    '| 사례 | 뷰포트 | CPU 감속 | 연출 시간 | ×1 대비 | 프레임 수 | 중앙 | p90 | 최대 | 끊김 | 루프 규칙 예상 | 오류 |',
+    '|---|---|---|---|---|---|---|---|---|---|---|---|',
+    ...rows.map((r) => `| ${r.caseId} | ${r.viewport} | ×${r.rate} | ${r.error ? '-' : (r.showMs / 1000).toFixed(2) + '초'} | ${r.ratio ?? '-'} | ${r.frames} | ${cell(r.frameMedianMs)} | ${cell(r.frameP90Ms)} | ${cell(r.frameMaxMs)} | ${r.longFrames} | ${Number.isNaN(r.predictedRatio) ? '-' : r.predictedRatio} | ${r.error ?? ''} |`),
+    '',
+    '- 연출 시간 = 마지막 탭부터 busy가 풀린 첫 샘플까지(50ms 샘플, ±50ms). ×1 대비 = ×1 연출 시간 ÷ 이 값(1이면 안 늘어남).',
+    '- 루프 규칙 예상 = 기록한 프레임 간격을 `consumeFrame`에 넣은 게임 시간 / 벽시계. ×1 대비와 같으면 늘어난 원인이 프레임당 틱 상한이다.',
+    '',
+  ].join('\n');
+}
+
+async function mainShow(args: Cli, rates: number[]): Promise<void> {
+  const id = args.screen!;
+  const all = CASES_BY_SCREEN[id];
+  if (!/^[a-z0-9_]+$/.test(id) || !all) throw new Error(`--screen ${id}: 사례 파일 없음 (있는 화면: ${Object.keys(CASES_BY_SCREEN).join(', ')})`);
+  const ids = args.cases!.split(',').filter(Boolean);
+  if (ids.length === 0) throw new Error('--cases <사례 ID,...>가 필요함');
+  const picked = ids.map((cid) => all.find((c) => c.id === cid) ?? (() => { throw new Error(`사례 없음: ${cid}`); })());
+  const screen = JSON.parse(readFileSync(`content/screens/${id}.json`, 'utf8')) as ScreenData;
+  const browser = await Browser.launch({ noSandbox: args['no-sandbox'] });
+  const rows: ShowResult[] = [];
+  try {
+    for (const c of picked) {
+      for (const v of VIEWPORTS) {
+        for (const rate of rates) {
+          const r = await measureShow(args, browser, v, rate, screen, c);
+          console.log(`${c.id} ${v.name} ×${rate}: ${r.error ?? `${r.showMs}ms, 프레임 중앙 ${r.frameMedianMs}ms p90 ${r.frameP90Ms}ms 최대 ${r.frameMaxMs}ms 끊김 ${r.longFrames}`}`);
+          rows.push(r);
+        }
+      }
+    }
+  } finally {
+    await browser.close();
+  }
+  const filled = fillShowRatios(rows);
+  writeFileSync(join(args.out!, 'pace-show.json'), JSON.stringify(filled, null, 2));
+  writeFileSync(join(args.out!, 'pace-show.md'), showReport(args, filled));
+  console.log(`→ ${join(args.out!, 'pace-show.md')}`);
+}
+
 async function main(): Promise<void> {
   const args = parseCli();
   const rates = args.rates!.split(',').map(Number);
   mkdirSync(args.out!, { recursive: true });
+  if (args.screen) return mainShow(args, rates);
   const browser = await Browser.launch({ noSandbox: args['no-sandbox'] });
   const rows: PaceResult[] = [];
   try {
