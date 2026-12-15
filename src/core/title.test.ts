@@ -3,7 +3,12 @@ import { saveOnCard } from './progress';
 import { RESTART_ARM_MS } from './restart';
 import type { SaveData } from './save/schema';
 import { FLOW_TIMING, flowTick, flowView, type Flow } from './flow';
-import { centerIn, createTitle, entryFadeCover, ENTRY_FADE_TICKS, loadingTextShown, saveNoticeKey, SAVE_NOTICE_KEYS, titleFadeCover, TITLE_FADE_OUT_MS, mapCards, mapPress, skipsTitle, titleArmed, titleButtonBox, titleCrew, titleMenu, titlePress, titleTextReady, TITLE_LAYOUT, TITLE_SECOND_PRESS_MIN_MS, withoutMap } from './title';
+import { centerIn, createTitle, entryFadeCover, ENTRY_FADE_TICKS, loadingTextShown, saveNoticeKey, SAVE_NOTICE_KEYS, titleFadeCover, TITLE_FADE_OUT_MS, mapCards, mapPress, skipsTitle, titleArmed, titleButtonBox, titleCrew, titleMenu, titlePress, titleTextReady, TITLE_LAYOUT, TITLE_SECOND_PRESS_MIN_MS, withoutMap, titleCrewTargets, titleGagPress, titleGagEvent, titleGagTiming, titleLogoDy, TITLE_GAG_ANIM, TITLE_LOGO_BUMP } from './title';
+import { distanceToBox, hitTest } from './hit';
+import { parseSpriteMeta } from './sprite';
+import jjukJson from '../../public/sprites/jjuk-base.json';
+import mukjikJson from '../../public/sprites/mukjik-base.json';
+import ppikJson from '../../public/sprites/ppik-base.json';
 import { CHARACTERS } from './characters';
 
 const ORDER = ['laundromat', 'magpie_nest', 'park_fountain'];
@@ -206,5 +211,64 @@ describe('saveNoticeKey (#1395 세이브 안내)', () => {
     expect(saveNoticeKey({}, { persistent: false, dropped: false })).toBeNull();
     expect(saveNoticeKey({ 'ui.save.memory_only': '' }, { persistent: false, dropped: false })).toBeNull();
     expect(saveNoticeKey({ 'ui.save.memory_only': 'x' }, { persistent: true, dropped: true })).toBeNull();
+  });
+});
+
+describe('타이틀 손장난 (#1607)', () => {
+  const metas = { jjuk: parseSpriteMeta(jjukJson), mukjik: parseSpriteMeta(mukjikJson), ppik: parseSpriteMeta(ppikJson) };
+  const timing = titleGagTiming(metas);
+  /** 터치 여유(`engine/input.ts` `TOUCH_SLOP`). core는 engine을 import하지 않아 숫자로 둔다. */
+  const TOUCH = 8;
+
+  it('셋의 연출은 판 안 시트에 있는 연출이다(새 칸 0)', () => {
+    for (const [id, name] of Object.entries(TITLE_GAG_ANIM)) expect(metas[id as keyof typeof metas].anims[name], `${id} ${name}`).toBeDefined();
+    expect(timing.length).toEqual({ jjuk: 800, mukjik: 1100, ppik: 1000 });
+    expect(timing.stompCueMs).toBe(400);
+  });
+
+  it('셋의 누르는 상자는 터치 여유를 더해도 버튼 세 칸(맵 포함)과 안 닿는다', () => {
+    // 버튼 DOM은 내부 px 비율로 놓여(`engine/title.ts`) 화면 크기·배율과 상관없이 내부 px 관계가 그대로다. 휴대폰 세로는 세로 안내가 입력을 막는다(9-5절).
+    const buttons = [0, 1, 2].map(titleButtonBox);
+    for (const t of titleCrewTargets()) {
+      for (const b of buttons) {
+        const gapX = Math.max(b.left - (t.box.left + t.box.width), t.box.left - (b.left + b.width), 0);
+        const gapY = Math.max(b.top - (t.box.top + t.box.height), t.box.top - (b.top + b.height), 0);
+        expect(Math.hypot(gapX, gapY), `${t.id} ↔ 버튼 y ${b.top}`).toBeGreaterThan(TOUCH);
+        // 버튼 네 모서리·가운데를 터치로 눌러도 셋은 안 맞는다
+        for (const p of [{ x: b.left, y: b.top }, { x: b.left, y: b.top + b.height - 1 }, { x: b.left + b.width / 2, y: b.top + b.height / 2 }]) {
+          expect(hitTest(titleCrewTargets(), p, TOUCH)).toBeNull();
+        }
+      }
+    }
+  });
+
+  it('겹친 자리는 앞에 그린 사람이 이긴다(묵직이가 맨 뒤)', () => {
+    const ts = titleCrewTargets();
+    const muk = ts.find((t) => t.id === 'mukjik')!.box;
+    const jjuk = ts.find((t) => t.id === 'jjuk')!.box;
+    const p = { x: muk.left + 1, y: muk.top + 30 };
+    expect(distanceToBox(p, jjuk)).toBe(0);
+    expect(hitTest(ts, p, 0)?.id).toBe('jjuk');
+    expect(hitTest(ts, { x: muk.left + muk.width / 2, y: muk.top + 2 }, 0)?.id).toBe('mukjik');
+  });
+
+  it('연출 중 다시 누르면 처음으로 안 돌아가고, 끝난 뒤엔 다시 한다', () => {
+    let g = titleGagPress({}, 'ppik', 1000, timing.length.ppik);
+    expect(titleGagEvent(g, 'ppik', 1500, timing.length.ppik)).toEqual({ name: 'common.squeeze_chicken', ms: 500 });
+    g = titleGagPress(g, 'ppik', 1900, timing.length.ppik);
+    expect(g.ppik).toBe(1000);
+    expect(titleGagEvent(g, 'ppik', 2000, timing.length.ppik)).toBeNull();
+    g = titleGagPress(g, 'ppik', 2000, timing.length.ppik);
+    expect(g.ppik).toBe(2000);
+    expect(titleGagEvent(g, 'jjuk', 2000, timing.length.jjuk)).toBeNull();
+    expect(titleGagPress({}, 'jjuk', 0, 0)).toEqual({}); // 시트가 없으면 아무 일 없음
+  });
+
+  it('로고는 묵직이 쿵 칸 신호에서만 3px → 1px 튀고 제자리', () => {
+    const g = titleGagPress({}, 'mukjik', 0, timing.length.mukjik);
+    const at = (ms: number): number => titleLogoDy(g, ms, timing.stompCueMs);
+    expect([0, 399, 400, 499, 500, 599, 600, 1100].map(at)).toEqual([0, 0, -3, -3, -1, -1, 0, 0]);
+    expect(TITLE_LOGO_BUMP.reduce((x, s) => x + s.ms, 0)).toBeLessThan(timing.length.mukjik - timing.stompCueMs);
+    expect(titleLogoDy(titleGagPress({}, 'ppik', 0, timing.length.ppik), 450, timing.stompCueMs)).toBe(0);
   });
 });
