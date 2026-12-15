@@ -149,6 +149,27 @@ const MISSING_OBJECT_ANIMS: Record<string, string[]> = {
   laundromat: [],
   // 스테이지 4(#1584): 시트 1/2가 멈춘 모습, 2/2-a가 물 고리 9개, 2/2-b가 스카프·수건·깔판 11개를 붙였다.
   rooftop_scarf: [],
+  // 스테이지 5(#1585): 시트 1/2가 멈춘 모습·든 칸만 붙였다. 아래 18개는 2/2가 붙이고 이 줄을 []로 지운다.
+  shop_tree: [
+    'bucket.catch',
+    'bucket.catch_pair',
+    'bucket.fall',
+    'mailbox.rattle',
+    'plug.pop',
+    'plug.slot_sock_rattle',
+    'sock_awning.fly',
+    'sock_awning.rattle',
+    'sock_awning.slide',
+    'sock_floor.fly_slot',
+    'sock_floor.pop',
+    'tree.burst',
+    'tree.burst_short',
+    'tree.cord_pull',
+    'tree.jolt',
+    'tree.spin',
+    'tree.spin_more',
+    'tree.tug_spin',
+  ],
 };
 
 describe('물건 anim 장부 (#764, 실패 반응 그림)', () => {

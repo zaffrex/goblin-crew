@@ -8,8 +8,7 @@
 //   가게 모서리 빛·창턱 빛을 타고 계속 가는 것처럼 보이면 "물통이 걸쳐만 있다"가 흐려진다(Kai #1643).
 //   진열창에 천(목도리·옷)은 두지 않는다: "날아간 손님 빨래" 세계라 천 더미는 단서로 읽힌다(Kai #1643).
 //   우체통·투입구 토막·트리·대롱 양말·물통·바닥 줄은 물건(이 파일 밖).
-// 아직 빌드(art/build.mjs)에 넣지 않는다: 화면 JSON(content/screens/shop_tree.json)과 물건 시트가 같이 들어가는 PR에서 SCENE을 더해 넣는다.
-//   그 전까지 이 파일은 배포 번들에 안 들어간다.
+// 빌드에는 SCENE(shop_tree.objects.mjs, 순환 import를 피해 물건 시트 파일에 둠)이 bgDraw를 배경으로 넣는다.
 // 미리보기·검사: node docs/design/screens/shop_tree-bg-preview.mjs
 
 import { C } from '../lib/pixel.mjs';

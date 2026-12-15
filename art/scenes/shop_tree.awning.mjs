@@ -18,7 +18,7 @@
 //   공은 외곽선 대신 몸 아래·오른쪽 한 단 그늘(광원 왼쪽 위, 3-3)로 둥글게, 위에 lav 고리 1px(트리에 달린 공과 같은 말).
 // 분홍(pink·pinkL)은 양말에만 쓴다(설계 3-1 "분홍 = 양말" 약속). 장식 공은 aqua·white·yel(트리 장식과 같은 셋).
 //
-// 아직 빌드(art/build.mjs)에 넣지 않는다: 화면 JSON(content/screens/shop_tree.json)과 물건 시트가 같이 들어가는 PR에서 붙인다.
+// 빌드에는 물건 시트 shop_tree.objects.mjs가 이 칸을 모아 넣는다(시트 1/2 멈춘 모습, 2/2 anim).
 // 미리보기·검사: node docs/design/screens/shop_tree-awning-preview.mjs
 
 import { C, Image } from '../lib/pixel.mjs';

@@ -18,7 +18,7 @@
 // 색: 원뿔 grn(Y105) 몸 + grnL 왼쪽 빛 + grnD 오른쪽·단 밑 그늘(광원 왼쪽 위, 3-3). 단 아래 끝은 잎 끝 톱니.
 // 만질 수 있는 물건이라 바깥 1px ink 외곽선(3-1)은 outlined()가 두른다. 양말은 따로 외곽선을 둘러 원뿔 위에 얹는다(초록 위 분홍이 끊겨 보이지 않게).
 //
-// 아직 빌드(art/build.mjs)에 넣지 않는다: 화면 JSON(content/screens/shop_tree.json)과 물건 시트가 같이 들어가는 PR에서 붙인다.
+// 빌드에는 물건 시트 shop_tree.objects.mjs가 이 칸을 모아 넣는다(시트 1/2 멈춘 모습, 2/2 anim).
 // 미리보기·검사: node docs/design/screens/shop_tree-tree-preview.mjs
 
 import { C, Image } from '../lib/pixel.mjs';
