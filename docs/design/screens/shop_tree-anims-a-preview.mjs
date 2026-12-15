@@ -4,7 +4,7 @@
 // 쓰는 그림은 art/scenes/shop_tree.objects.mjs OBJECTS·ANIMS 그대로다. 화면 중 트리·물통 쪽(x 136~319, y 84~251)만 잘라 붙인다.
 // 검사(실패하면 exit 1):
 //   1. 칸 시간: cord_pull 합 700ms(결정 145f6a5e, 24 + 42 = 66틱에 끝), spin 400ms(24틱), spin_more 800ms(H5 덧붙임 90틱 = 1500ms 안),
-//      burst·burst_short 합 ≤ 양말 fly 합(설계 3-3, fly는 2/2-b라 지금은 설계 상한 250ms로 본다). 모든 칸 50ms 배수(ADR-0007 5절).
+//      burst·burst_short 합 ≤ 양말 fly 합(설계 3-3, 2/2-b가 붙인 실제 합 = 둘 중 짧은 쪽). 모든 칸 50ms 배수(ADR-0007 5절).
 //   2. 실패 반응(tug_spin·jolt)의 끝 칸 = 트리 기본 멈춘 모습(형식 4-2절, 끝나고 튀지 않게).
 //   3. 트리 anim 칸은 전부 TREE_BOX 안(시트 1/2와 같은 칸 상자, 결정 212d2603 미리보기와 같은 뜻).
 // 사용: node docs/design/screens/shop_tree-anims-a-preview.mjs → shop_tree-anims-a-2x.png
@@ -27,7 +27,7 @@ const same = (a, b) => { for (let i = 0; i < W * H; i++) if (a.get(i % W, Math.f
 
 // 1. 칸 시간
 const sum = (k) => ANIMS[k].ms.reduce((a, b) => a + b, 0);
-const SOCK_FLY_MAX = 250; // 설계 3-3 양말 fly(60·60·60·100 → 50ms 배수) 상한. 2/2-b에서 실제 합으로 바꾼다.
+const SOCK_FLY_MAX = Math.min(sum('sock_awning.fly'), sum('sock_floor.fly_slot')); // 2/2-b 양말 날기 실제 합(R4 덧붙임 0틱 조건)
 for (const [k, want] of [['tree.cord_pull', 700], ['tree.spin', 400], ['tree.spin_more', 800]]) {
   console.log(`[1] ${k} ${sum(k)}ms`);
   if (sum(k) !== want) problems.push(`${k} 합 ${sum(k)}ms ≠ ${want}ms`);
@@ -53,7 +53,7 @@ for (const k of ['tree.tug_spin', 'tree.jolt']) {
 
 // 3. 트리 칸 상자
 for (const [k, a] of Object.entries(ANIMS)) {
-  if (a.object) continue;
+  if (a.object || !k.startsWith('tree.')) continue; // 트리가 그리는 anim만(2/2-b 물통·양말 anim은 b 미리보기)
   a.frames.forEach((f, i) => {
     const t = draw(f);
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
