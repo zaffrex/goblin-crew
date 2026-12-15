@@ -378,7 +378,7 @@
   "shop_tree.tree_pull_again": "あーあ、またや。\nもっと強く引っぱらな",
   "shop_tree.mailbox_reach": "おっと、入らへん！\n口が狭すぎや",
   "shop_tree.mailbox_reach_again": "あーあ、またや。\n奥で引っかかってる",
-  "shop_tree.mailbox_reach_sock": "おっと、靴下まで\nサオが入らへん",
+  "shop_tree.mailbox_reach_sock": "おっと、抜けへん！\n奥で引っかかってる",
   "shop_tree.mailbox_reach_empty": "のぞいても、\nもう何もないな",
   "shop_tree.mailbox_stomp": "…踏んでも、\nポストは、動かない。",
   "shop_tree.mailbox_squeak_plug": "ひゃっ、ポストが\n何か吐き出しました！",
@@ -419,6 +419,6 @@
   "shop_tree.name.sock_floor": "お客さんの靴下",
   "shop_tree.intro": "目標：ツリーから\u200b靴下を取り戻す",
   "shop_tree.card.goal": "お客さんの靴下を取り戻そう！",
-  "shop_tree.card.why": "靴下はツリーの上。今日お渡しなのに",
+  "shop_tree.card.why": "靴下はツリーのてっぺん。今日お渡しなのに",
   "shop_tree.clear_card": "靴下を取り戻した！"
 }
