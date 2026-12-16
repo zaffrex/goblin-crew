@@ -247,7 +247,7 @@ BFS 노드 수는 화면 JSON PR에서 적는다(결정 0d995a4a). 들 물건 2�
 
 - **R5 순서**: ズッシー `common.stomp` → `stomp_text` → `sock_awning.slide`(`with: true`, 쿵 칸 신호 400ms = 24틱에 같이 뜸, 결정 9e42fa85) → `bucket.catch`. 칸 신호로 뜬 묶음은 다음 줄을 안 막으므로(결정 fec93685) `bucket.catch`는 늘 **쿵 끝 다음 틱(67틱)**에 시작한다. 그래서 **`sock_awning.slide` 합 = 700ms(42틱)**, 끝 칸이 물통 입구에 닿고 다음 틱에 `bucket.catch`(Luna (다)를 숫자로, Theo PR #1608). 짧으면 사이에 양말이 아무 데도 없고, 길면 차양 양말과 N9가 같이 보인다. 그림 나누기는 3-3절 표.
 - **R5' 순서**: R5와 같고 받기만 `bucket.catch_pair`(N9'). 같은 `slide`를 쓰니 받는 틱도 67틱이다(Luna 1).
-- **R1 순서**: プピ `common.squeeze_chicken` → 바람 칸 1 틱에 `mailbox.rattle`과 `plug.pop`(`with: true`)이 같이 시작(결정 c1e980a8·fec93685). 같은 틱에 우체통이 빔 모습으로 바뀌고 같은 자리에 플러그 머리가 생겨, 둘이 2칸 같이 떨고 나서 플러그가 튄다. `with`로 묶은 둘째 줄도 바람 칸 1과 같은 틱에 뜬다(Q13 닫음, Theo가 빨래방 고정 데이터로 돌려 봄: 둘 다 바람 시작 + 6틱, `fireCue` → `startWith`).
+- **R1 순서**: プピ `common.squeeze_chicken` → 바람 칸 1 틱에 `mailbox.rattle`과 `plug.pop`(`with: true`)이 같이 시작(결정 c1e980a8·fec93685). 같은 틱에 우체통이 빔 모습으로 바뀌고 같은 자리에 플러그 머리가 생겨, 둘이 4칸(±2px, 50ms씩 200ms) 같이 떨고 나서 플러그가 튄다(12/16 2칸에서 바꿈, 0-0절 "떨림 2px" 줄). `with`로 묶은 둘째 줄도 바람 칸 1과 같은 틱에 뜬다(Q13 닫음, Theo가 빨래방 고정 데이터로 돌려 봄: 둘 다 바람 시작 + 6틱, `fireCue` → `startWith`).
 - **R6**: R1과 같은 모양이고 줄이 셋이다. プピ `common.squeeze_chicken` → 바람 칸 1 틱에 `sock_slot.rattle` + `mailbox.rattle` + `sock_floor.pop`(셋 다 `with: true`). 떨림 칸(4칸)은 셋 다 같은 2px 방향·같은 ms(위상이 어긋나면 낀 양말이 우체통에서 떨어졌다 붙었다 깜빡인다, Luna (나)). `pop`과 `sock_slot.rattle`의 떨림 칸은 같은 N10 그림이 겹쳐서 양말 하나로 보이고, 그다음 칸부터 `sock_slot`은 비고 `pop`만 떨어진다. `pop`을 차례(`→`)로 두면 プピ 연출 끝(61틱)까지 기다려 약 600ms 동안 양말이 없다(Theo C). 뱉기가 바람 바로 뒤에 붙어 R1과 R6이 같은 박자가 된다. R6은 R1 되받기라 박자가 같아야 산다.
 - `ornaments`는 초안 3에서 새로 뺐다. 트리 anim으로 두면 튀는 동안 트리가 사라진다. 칸 수는 그대로(N7' 1칸).
 
