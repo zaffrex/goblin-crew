@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import idsJson from '../../content/ids.json';
 import mapJson from '../../content/map.json';
 import orderJson from '../../content/screens/order.json';
 import texts from '../../content/text/ja.json';
@@ -92,8 +93,10 @@ describe('thumbOrigin (3-3절, content/map.json)', () => {
     expect(thumbOrigin({ thumbOrigin: { a: [360, 202] } }, 'a', SCENE).origin).toEqual({ x: 360, y: 202 });
   });
 
-  it('every origin in content/map.json belongs to a screen in the deploy order', () => {
-    for (const id of Object.keys(mapJson.thumbOrigin)) expect(orderJson).toContain(id);
+  // 배포 순서가 아니라 화면 매니페스트(content/ids.json, save-ids 테스트가 화면 파일과 맞춤)로 본다. 새 판(ADR-1635)은
+  // order.json 한 줄 PR보다 자르는 자리가 먼저 들어올 수 있다. 오타·지운 판은 그대로 잡는다.
+  it('every origin in content/map.json belongs to a known screen (content/ids.json)', () => {
+    for (const id of Object.keys(mapJson.thumbOrigin)) expect(idsJson.screens).toContain(id);
   });
 });
 
