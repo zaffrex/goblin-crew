@@ -82,10 +82,14 @@ describe('낮은 대상 뒤 비켜 서기 (#1093 ⓔ)', () => {
     for (const c of ['mukjik', 'ppik'] as const) expect(eatenPx(laundromat, s, dryer, c), c).toBe(0);
   });
 
-  it(`빨래방 ズッシー × 자판기 쿵: 동전을 안 덮는 자리가 ${STEP_OFF_LOW_MAX}px 밖(133px)이라 안 비킨다`, () => {
+  // 전: 기본 자리 417에서 쿵하면 바닥 100엔을 덮었는데, 안 덮는 자리가 ${STEP_OFF_LOW_MAX}px 밖(133px)이라 안 비켰다.
+  // #1574 Luna: 쿵 자리를 standX 430으로 옮겨 처음부터 동전을 안 덮는다(seams.ts 몸 가림 표 173틱 0% → 줄 없음).
+  it('빨래방 ズッシー × 자판기 쿵: standX 430에 서서 바닥 100엔을 안 덮고, 비키지도 않는다', () => {
     const s = ready(laundromat);
     act(laundromat, s, { char: 'mukjik', verb: 'stomp', target: 'soap_vending' });
-    expect(s.walkers.mukjik.x).toBe(417);
+    expect(s.walkers.mukjik.x).toBe(430);
+    // 클릭 상자(386,229 24×24)가 아니라 바닥에 멈춘 동전 그림 칸(spill_coin 마지막 칸)과 맞댄다
+    expect(boxesOverlap(bodies(laundromat, s).mukjik, lastCell('soap_vending.spill_coin'))).toBe(false);
   });
 
   it('튜토리얼 쭉이 × 왼쪽 시소 끝: 오른쪽 시소 끝 가운데가 더는 전환으로 안 먹힌다 (전: 56%·가운데 전환)', () => {
@@ -126,7 +130,7 @@ describe('낮은 대상 뒤 비켜 서기 (#1093 ⓔ)', () => {
     expect(s.walkers.mukjik.x).toBe(180.5); // 온 쪽(오른쪽)은 동료 둘 너머 355.5(126px)
     expect(Math.abs(s.walkers.mukjik.x - 229.5)).toBeLessThanOrEqual(STEP_OFF_LOW_MAX);
     expect(s.walkers.mukjik.facing).toBe(1); // 옷걸이 쪽
-    expect(fromX).toBe(417);
+    expect(fromX).toBe(430); // R5 쿵 자리(standX, #1574)
   });
 
   // Mia 6-1 #5(실행 7): ズッシー × 세로 덕트(높은 대상) 쿵으로 옷걸이가 떨어진 뒤, 비켜 서기가 "온 쪽 끝까지"(#862)를 따라

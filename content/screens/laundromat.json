@@ -70,8 +70,8 @@
     "soap_vending": {
       "box": [436, 148, 40, 87],
       "hintAbility": "stomp",
-      "variants": [{ "when": { "flags": { "coin.down": true } }, "name": "soap_vending_empty" }],
-      "note": "R5. 반환구 입(467,195)에 100엔이 걸쳐 있다(이름 おつり忘れの自販機). 떨어진 뒤 이름만 洗剤の自販機. 오른쪽 벽 구석이라 왼쪽에만 선다"
+      "variants": [{ "when": { "flags": { "coin.down": true } }, "name": "soap_vending_empty" }, { "when": { "flags": { "coin.down": false } }, "standX": { "stomp": 430 } }],
+      "note": "R5. 반환구 입(467,195)에 100엔이 걸쳐 있다(이름 おつり忘れの自販機). 떨어진 뒤 이름만 洗剤の自販機. 오른쪽 벽 구석이라 왼쪽에만 선다. R5 쿵은 발 x 430(standX, #1574 Luna): 기본 자리면 바닥에 멈춘 100엔(396~403)이 즈시 왼발 뒤에 숨어 쿵 뒤 끝까지 은색 조각만 보였다(#1703 몸 가림 표 173틱 0%). 424부터 몸 상자 밖이지만 426~428은 R5 전 문 앞에 내려놓은 옷걸이를 반 넘게 가려서(placed-visible) 430. 굴러가는 칸은 front 층이라 즈시 앞으로 지나간다"
     },
     "coin": {
       "box": [386, 229, 24, 24],
