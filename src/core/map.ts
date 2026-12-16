@@ -5,12 +5,20 @@
 export const MAP_LAYOUT = {
   back: { x: 8, y: 8, w: 72, h: 28 },
   card: { w: 128, h: 100, y: 76, xs: [24, 176, 328] },
+  /** 판이 4~6개일 때 두 줄(3-5절). 둘째 줄은 오른쪽 → 왼쪽(뱀 모양, 4번이 3번 바로 밑). 목업 `MAP2.rows`와 같다. */
+  rows2: [
+    { y: 44, xs: [24, 176, 328] },
+    { y: 158, xs: [328, 176, 24] },
+  ],
   thumb: { dx: 4, dy: 4, w: 120, h: 68 },
   name: { dy: 78, h: 16 },
   /** 깸 도장 보이는 16×16(외곽선 포함). 썸네일 오른쪽 위에서 2px 안쪽. */
   stamp: { size: 16, inset: 2 },
   /** 잠긴 카드 `？` 가운데. 썸네일 가운데와 같다. */
   locked: { y: 200, h: 14, w: 280 },
+  /** 두 줄일 때 잠금 안내 줄 y(3-5절). y 200은 둘째 줄 `？`를 덮어서 돌아가기 버튼 높이로 올린다. */
+  locked2Y: 15,
+  /** 한 줄일 때 길 y(= 카드 가운데 76 + 50). 두 줄이면 각 줄 카드 가운데다(`mapPathDots`). */
   pathY: 126,
   /** 길 점 2×2, 6px 간격(3절 표). */
   dot: { size: 2, step: 6 },
@@ -32,14 +40,28 @@ export interface Box {
   height: number;
 }
 
+/** 카드 자리 수. 판이 이보다 많으면 `mapCardBox` null → `mapReady` false(동네 지도 2단계, 3-5절). */
+export const MAP_MAX_CARDS = MAP_LAYOUT.rows2.reduce((n, r) => n + r.xs.length, 0);
+
 /**
- * `k`번째 카드 상자(배포 순서 왼쪽 → 오른쪽). 카드 자리는 3개뿐이다(3절 표).
- * 4번째 판이 생기면 null. 그 판은 지금 그릴 자리가 없으니 맵이 아니라 설계(동네 지도 2단계)부터 다시 본다.
+ * 판이 `n`개일 때 `k`번째 카드 상자(배포 순서). `n` ≤ 3이면 한 줄(3절 표), 4~6이면 두 줄 뱀 모양(3-5절).
+ * 자리가 없으면(`n` > 6, `k`가 범위 밖) null. 그 판은 지금 그릴 자리가 없으니 맵이 아니라 설계부터 다시 본다.
  */
-export function mapCardBox(k: number): Box | null {
+export function mapCardBox(k: number, n: number): Box | null {
   const c = MAP_LAYOUT.card;
-  const x = c.xs[k];
-  return x === undefined ? null : { left: x, top: c.y, width: c.w, height: c.h };
+  if (!Number.isInteger(k) || k < 0 || k >= n || n > MAP_MAX_CARDS) return null;
+  if (n <= c.xs.length) return { left: c.xs[k]!, top: c.y, width: c.w, height: c.h };
+  let i = k;
+  for (const row of MAP_LAYOUT.rows2) {
+    if (i < row.xs.length) return { left: row.xs[i]!, top: row.y, width: c.w, height: c.h };
+    i -= row.xs.length;
+  }
+  return null;
+}
+
+/** 판이 `n`개일 때 잠금 안내 줄 y(내부 px). 한 줄 200, 두 줄 15(3-5절). */
+export function mapLockedY(n: number): number {
+  return n <= MAP_LAYOUT.card.xs.length ? MAP_LAYOUT.locked.y : MAP_LAYOUT.locked2Y;
 }
 
 /** 카드 안 썸네일 상자(내부 px). */
@@ -60,20 +82,36 @@ export function mapStampAt(card: Box): { x: number; y: number } {
   return { x: sx - 2, y: sy - 2 };
 }
 
+/** 길 점 하나의 왼쪽 위(내부 px). 크기는 `MAP_LAYOUT.dot.size`. */
+export interface Dot {
+  x: number;
+  y: number;
+}
+
 /**
- * 길 점 왼쪽 위 x들(y는 `pathY`). 첫 카드 오른쪽부터 마지막 카드까지 6px마다, 카드(양옆 2px 포함) 위는 뺀다.
- * 마지막 카드 오른쪽으로는 잇지 않는다. 끝 카드가 `おしまい！`인데 길이 화면 밖으로 이어지면 둘이 반대로 말한다(3절 표, #792).
- * "더 있다"는 잠긴 카드가 맡는다(3-1절). 목업과 같은 셈이다.
+ * 길 점(배포 순서의 이웃 카드 쌍 k → k+1 사이에만, 3절 표·3-5절). 목업 `drawMap`과 같은 셈이다.
+ * - 같은 줄: 카드 가운데 y, x는 6px 눈금, 두 카드 양옆 2px는 비운다.
+ * - 위아래(3번 → 4번): 카드 가운데 x − 1, 위 카드 아래 +3부터 6px마다, 아래 카드 위 −3 안.
+ * 마지막 카드 뒤로는 잇지 않는다. 끝 카드가 `おしまい！`인데 길이 이어지면 둘이 반대로 말한다(#792).
+ * "더 있다"는 잠긴 카드가 맡는다(3-1절).
  */
-export function mapPathDots(cards: readonly Box[], width: number): number[] {
-  const first = cards[0];
-  if (!first) return [];
-  const end = Math.min(width, Math.max(...cards.map((c) => c.left + c.width)));
-  const out: number[] = [];
-  for (let x = 0; x < end; x += MAP_LAYOUT.dot.step) {
-    if (x <= first.left) continue;
-    if (cards.some((c) => x >= c.left - 2 && x < c.left + c.width + 2)) continue;
-    out.push(x);
+export function mapPathDots(cards: readonly Box[]): Dot[] {
+  const { size, step } = MAP_LAYOUT.dot;
+  const gap = 2;
+  const out: Dot[] = [];
+  for (let i = 0; i + 1 < cards.length; i++) {
+    const a = cards[i]!;
+    const b = cards[i + 1]!;
+    if (a.top === b.top) {
+      const y = a.top + a.height / 2;
+      const lo = Math.min(a.left, b.left) + a.width + gap;
+      const hi = Math.max(a.left, b.left) - gap;
+      for (let x = Math.ceil(lo / step) * step; x < hi; x += step) out.push({ x, y });
+    } else if (a.left === b.left) {
+      const [up, down] = a.top < b.top ? [a, b] : [b, a];
+      const x = up.left + up.width / 2 - size / 2;
+      for (let y = up.top + up.height + 3; y + size <= down.top - 3; y += step) out.push({ x, y });
+    }
   }
   return out;
 }
@@ -109,9 +147,9 @@ export const MAP_TEXT_KEYS = { back: 'ui.map.back', locked: 'ui.map.locked', but
 
 /**
  * 맵 글이 다 있나. 없으면 타이틀에서 `マップ`를 뺀다(키 이름이 버튼·카드에 찍히는 판이 기본 링크로 나가지 않게).
- * 카드 자리(3개)보다 판이 많아도 뺀다(`mapCardBox` null).
+ * 카드 자리(6개, 3-5절)보다 판이 많아도 뺀다(`mapCardBox` null).
  */
 export function mapReady(text: Readonly<Record<string, string>>, order: readonly string[]): boolean {
   const has = (k: string): boolean => typeof text[k] === 'string' && text[k] !== '';
-  return Object.values(MAP_TEXT_KEYS).every(has) && order.every((id, k) => has(`${id}.map.name`) && mapCardBox(k) !== null);
+  return Object.values(MAP_TEXT_KEYS).every(has) && order.every((id, k) => has(`${id}.map.name`) && mapCardBox(k, order.length) !== null);
 }
