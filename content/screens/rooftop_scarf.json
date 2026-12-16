@@ -1292,12 +1292,6 @@
           ]
         },
         {
-          "fx": [
-            "rattle",
-            "pipe"
-          ]
-        },
-        {
           "anim": [
             "pipe",
             "pop_fill"
@@ -1345,12 +1339,6 @@
           "fx": [
             "squeak_text",
             "ppik"
-          ]
-        },
-        {
-          "fx": [
-            "rattle",
-            "pipe"
           ]
         },
         {
