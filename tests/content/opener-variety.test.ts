@@ -30,8 +30,6 @@ const CHARS = ['jjuk', 'mukjik', 'ppik'];
  * - rooftop_scarf: 스테이지 4 Mia 묶음 1(#1673) 비교 표본이라 판정 뒤 Kai #1728이 고친다(결정 190e5686).
  */
 const PENDING: Record<string, string> = {
-  'rooftop_scarf/mukjik': '#1728 (Mia 묶음 1 판정 뒤)',
-  'rooftop_scarf/ppik': '#1728 (Mia 묶음 1 판정 뒤)',
 };
 
 /** say 줄 → (화자, 글 키). `self`는 규칙 `char`로 풀고, 모르면 화자 변형 키(`<키>.<캐릭터>`)로 나눈다. */
