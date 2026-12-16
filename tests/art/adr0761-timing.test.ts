@@ -224,6 +224,7 @@ const H5_PLAIN: Record<string, string[] | { skip: string }> = {
   "laundromat/key_put": ["anim:jjuk.common.put"],
   // ── 스테이지 4 `rooftop_scarf`(PENDING, Theo 초안 12/15 → Kai 확인). 대사는 결과를 말하는 줄만 남긴다(빨래방과 같은 셈).
   // 스카프가 달아남(ノビー·プピ 첫 시도 셋 × 자리 셋): 능력 + 날아감 + 첫 줄. 둘째 줄이 덧붙임.
+  // ノビー 건조대·환기구 자리(`_rack`·`_vent`)는 `_again` 줄 하나만 띄운다(#1584 X1, 단서 둘째 줄이 첫 바퀴에 뜨게). 셈 모양은 같다.
   "rooftop_scarf/scarf_flee": [
     "anim:jjuk.common.reach_wobble",
     "fx:stretch_text@jjuk",
@@ -233,13 +234,13 @@ const H5_PLAIN: Record<string, string[] | { skip: string }> = {
   "rooftop_scarf/scarf_flee_rack": [
     "anim:jjuk.common.stretch",
     "anim:scarf.fly_to_vent",
-    "say:rooftop_scarf.scarf_flee#1",
+    "say:rooftop_scarf.scarf_flee_again#1",
   ],
   "rooftop_scarf/scarf_flee_vent": [
     "anim:jjuk.common.reach_wobble",
     "fx:stretch_text@jjuk",
     "anim:scarf.fly_to_antenna",
-    "say:rooftop_scarf.scarf_flee#1",
+    "say:rooftop_scarf.scarf_flee_again#1",
   ],
   "rooftop_scarf/scarf_blow": [
     "anim:ppik.common.squeeze_chicken",
@@ -270,12 +271,12 @@ const H5_PLAIN: Record<string, string[] | { skip: string }> = {
   "rooftop_scarf/scarf_dodge_rack": [
     "anim:jjuk.common.stretch",
     "anim:scarf.fly_to_vent",
-    "say:rooftop_scarf.scarf_dodge#1",
+    "say:rooftop_scarf.scarf_dodge_again#1",
   ],
   "rooftop_scarf/scarf_dodge_vent": [
     "anim:jjuk.common.stretch",
     "anim:scarf.fly_to_antenna",
-    "say:rooftop_scarf.scarf_dodge#1",
+    "say:rooftop_scarf.scarf_dodge_again#1",
   ],
   // R1 대야 떨굼: 두 줄이 한 문장(…たらいが / 落ちて、水がたまった。)이라 통째.
   "rooftop_scarf/basin_drop_fill": [
