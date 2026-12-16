@@ -2,7 +2,7 @@
 schema: 1
 id: 3db76b3e-4604-485a-bfeb-0e91e6725877
 title: 맵 썸네일 자르는 자리는 content/map.json 한 곳에만 두고, マップ 버튼은 맵 글이 다 있고 판이 카드 3자리에 들어갈 때만 띄운다
-status: accepted
+status: superseded
 accepted_via: pr-merge
 decided_at: 2026-11-24
 owner: "@zaffrex"
