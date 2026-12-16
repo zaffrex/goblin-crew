@@ -101,6 +101,8 @@ const LINE_END_GAP = GAP + 2;
 const ACT_PUT_STEP = 16;
 /** 다른 행동 검사 한도(ms). 혼자 돌면 약 2.7초인데 `npm test` 전체 병렬에서 기본 5초를 넘었다. */
 const ACT_TIMEOUT_MS = 60_000;
+/** 걸어오기 검사 한도(ms). 스테이지 4 `rooftop_scarf`가 혼자 3.8초, `order.json`에 넣고 병렬로 돌면 7.4초라 기본 5초를 넘었다(12/16). */
+const WALK_TIMEOUT_MS = 60_000;
 /**
  * 놓인 물건이 바닥 퍼즐 대상 그림을 이 비율 넘게 덮으면 센다(#1243 묶음 3-1 r26: 옷걸이가 틈 너머 길바닥 열쇠를 반쯤 덮음).
  * 고치기 전 main `b73660c` 빨래방: 놓기 1,181회 중 150회(옷걸이 → 틈 최대 64%, 옷걸이 → 100엔 최대 96%). 고친 뒤 63회, 전부 옷걸이 → 틈.
@@ -446,6 +448,7 @@ describe("내려놓은 물건은 어느 자리에서도 0px로 숨지 않는다 
       expect(bad.slice(0, 10), `${bad.length}건`).toEqual([]);
       expect(maxShift).toBeLessThanOrEqual(WALK_UP_MAX_SHIFT);
     },
+    WALK_TIMEOUT_MS,
   );
 
   // #1289: 놓은 뒤 누가 *다른 대상에 행동*하러 걸어가면 설 곳(`approachPoint`)이 놓인 물건 위일 수 있다. 빨래방 바닥은 대상이 촘촘해서
