@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { loadSceneData, replaySeams, screenIds, seamsMarkdown, seamsOf, type Frame, type Seen } from './seams';
+import { bodyCoverOf, loadSceneData, replaySeams, screenIds, seamsMarkdown, seamsOf, visibleShare, type Frame, type Seen } from './seams';
 
 const obj = (seq: number, label: string, object: string, slot: Seen['slot'] = 'current', bundle: string | null = null): Seen => ({
   seq,
@@ -69,5 +69,48 @@ describe('replaySeams: content/screens 화면 전부를 정답 길로 끝까지 
     expect(steps.length).toBe(1 + (loadSceneData(id).screen.solution ?? []).length);
     const md = seamsMarkdown(id, steps);
     expect(md).toMatch(/① 같은 물건 겹침: \*\*\d+틱\*\*/);
+  });
+});
+
+describe('bodyCoverOf: anim이 끝난 뒤 몸 가림 (#1703 ②)', () => {
+  it('도는 동안은 안 세고, 끝난 뒤 50% 미만 틱·최소·가린 사람을 센다', () => {
+    const r = bodyCoverOf([
+      { playing: ['bucket'], samples: [{ object: 'bucket', share: 0, by: ['mukjik'] }] },
+      { playing: [], samples: [{ object: 'bucket', share: 0.9, by: [] }] },
+      { playing: [], samples: [{ object: 'bucket', share: 0.2, by: ['mukjik'] }] },
+      { playing: [], samples: [{ object: 'bucket', share: 0.4, by: ['jjuk', 'mukjik'] }] },
+    ]);
+    expect(r).toEqual([{ object: 'bucket', after: 3, low: 2, min: 0.2, by: ['mukjik', 'jjuk'] }]);
+  });
+
+  it('visibleShare: 몸 상자 밖 픽셀 비율', () => {
+    expect(visibleShare({ left: 0, top: 0, width: 10, height: 10 }, [{ left: 5, top: 0, width: 10, height: 10 }])).toBe(0.5);
+    expect(visibleShare({ left: 0, top: 0, width: 4, height: 4 }, [])).toBe(1);
+  });
+});
+
+describe('replaySeams 몸 가림: 사람이 사진으로 찾은 두 건을 잡는다 (#1703 ② 버림 조건)', () => {
+  const coverOf = (id: string, step: string, object: string, edit?: (d: ReturnType<typeof loadSceneData>) => void) => {
+    const data = loadSceneData(id);
+    edit?.(data);
+    return replaySeams(data)
+      .find((st) => st.name.startsWith(step))!
+      .body.find((b) => b.object === object);
+  };
+
+  it('#1688 모양: shop_tree R5에서 즈시가 차양 밑(standX 없음)에 서면 받은 물통이 몸 뒤에 숨는다. 지금 판(발 x 262)은 0틱', () => {
+    const before = coverOf('shop_tree', '5. mukjik stomp sock_awning', 'bucket', (d) => {
+      for (const v of d.screen.hotspots.sock_awning!.variants ?? []) delete v.standX;
+    });
+    expect(before!.low).toBeGreaterThan(0);
+    expect(before!.min).toBe(0);
+    expect(coverOf('shop_tree', '5. mukjik stomp sock_awning', 'bucket')?.low ?? 0).toBe(0);
+  });
+
+  // #1692 고칠 안(#1698, 떨어진 높은 대상 비키기)이 머지되면 이 줄이 0이 된다. 그때 기대를 0으로 뒤집는다.
+  it('#1691 모양: shop_tree R4 떨어진 물통이 쿵 끝난 뒤 즈시 몸 뒤에 있다(#1698 전)', () => {
+    const r4 = coverOf('shop_tree', '4. mukjik stomp bucket', 'bucket');
+    expect(r4!.low).toBeGreaterThan(60);
+    expect(r4!.by).toEqual(['mukjik']);
   });
 });
