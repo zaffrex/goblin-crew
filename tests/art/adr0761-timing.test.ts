@@ -22,7 +22,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { TICK_MS } from "../../src/core/config";
 import { CHARACTERS } from "../../src/core/characters";
-import { stateKey } from "../../src/core/puzzle/bfs";
+import { pathTo } from "./path-to";
 import { screenHost } from "../../src/core/puzzle/check";
 import { step } from "../../src/core/puzzle/step";
 import {
@@ -508,42 +508,6 @@ function stepRules(screen: ScreenData): string[] {
     .map((r) => r.id);
 }
 
-/** 처음부터 그 규칙이 맞는 행동까지(마지막이 그 행동). `solution`에서 맞으면 그 앞부분, 아니면 BFS 최단. */
-function pathTo(screen: ScreenData, ruleId: string): Action[] | null {
-  const host = screenHost(screen, characters);
-  let s = host.initial;
-  const sol = screen.solution ?? [];
-  for (let i = 0; i < sol.length; i++) {
-    const r = step(screen, s, sol[i]!, characters);
-    if (r.ruleId === ruleId) return sol.slice(0, i + 1);
-    s = r.state;
-  }
-  const parent = new Map<string, { from: string; a: Action } | null>([
-    [stateKey(host.initial), null],
-  ]);
-  const queue: PuzzleState[] = [host.initial];
-  while (queue.length) {
-    const cur = queue.shift()!;
-    const k = stateKey(cur);
-    if (host.isClear(cur)) continue;
-    for (const a of host.actions(cur)) {
-      const r = step(screen, cur, a, characters);
-      if (r.source === "invalid") continue;
-      if (r.ruleId === ruleId) {
-        const path: Action[] = [a];
-        for (let p = parent.get(k); p; p = parent.get(p.from))
-          path.unshift(p.a);
-        return path;
-      }
-      const nk = stateKey(r.state);
-      if (parent.has(nk)) continue;
-      parent.set(nk, { from: k, a });
-      queue.push(r.state);
-    }
-  }
-  return null;
-}
-
 const puzzleKey = (p: PuzzleState): string =>
   JSON.stringify({ flags: p.flags, items: p.items, hands: p.hands ?? null });
 
@@ -673,7 +637,7 @@ interface H5Row {
 }
 
 function measureH5(screen: ScreenData, ruleId: string, keep: string[]): H5Row {
-  const path = pathTo(screen, ruleId);
+  const path = pathTo(screen, characters, ruleId);
   if (!path) throw new Error(`${screen.id}/${ruleId}: 처음부터 닿는 길 없음`);
   const full = playTicks(sceneDataOf(screen), path, "mouse").ticks;
   const p = plainOf(screen, ruleId, keep);
@@ -862,7 +826,7 @@ function startleTail(
   const bare = withoutStartle(screen);
   const paths: [string, Action[]][] = stepRules(screen).flatMap(
     (r): [string, Action[]][] => {
-      const p = pathTo(screen, r);
+      const p = pathTo(screen, characters, r);
       return p ? [[r, p]] : [];
     },
   );

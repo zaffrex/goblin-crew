@@ -2391,6 +2391,18 @@ export function activeFx(s: SceneState): { effect: string; target: string; t: nu
   return out;
 }
 
+/**
+ * 대기열 맨 앞이 물건 anim이고, 같은 물건(이벤트 대상)의 anim이 겹쳐 떠 있나(#1685).
+ * 같은 물건 이어 붙이기(#955)로 겹쳐 뜬 줄이 캐릭터 연출보다 늦게 끝나면, 다음 같은 물건 줄이 `current`가 되어 같이 돌았다
+ * (양말 트리 R4: 쿵 끝 틱에 `spin`이 이어 붙고 `spin_more`가 같은 틱에 시작 → `artNow`가 `spin_more`만 그려 3바퀴가 2바퀴).
+ * 그 줄이 끝날 때까지 다음 줄을 막는다. fx·캐릭터 연출·대사는 안 막는다(빨래방 `gap.lean` 위 `snap_text`는 그대로 같은 틱).
+ */
+function waitsForSameObject(s: SceneState): boolean {
+  const next = s.queue[0];
+  if (next?.type !== 'anim' || isCharacter(next.target)) return false;
+  return s.overlays.some((o) => o.ev.type === 'anim' && o.ev.target === next.target);
+}
+
 function finished(s: SceneState, p: Playing): boolean {
   if (p.ev.type === 'walk') return s.walkers[p.ev.char].target === null && !s.hops[p.ev.char] && !p.legs?.length;
   return p.duration !== null && p.t >= p.duration;
@@ -2409,6 +2421,8 @@ export function sceneTick(data: SceneData, s: SceneState): void {
     if (s.current === null) {
       // `with` 묶음(#1440): 앞 `current`와 같이 시작한 줄이 다 끝나야 다음 줄을 시작한다(가장 긴 줄 기준).
       if (s.overlays.some((o) => o.blocks)) return;
+      // 같은 물건 anim은 겹쳐 돌지 않는다(#1685): 겹쳐 뜬 그 물건 anim이 끝나야 차례를 받는다.
+      if (waitsForSameObject(s)) return;
       const next = s.queue.shift();
       if (!next) {
         prunePlaced(data, s);

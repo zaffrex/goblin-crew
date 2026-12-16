@@ -10,7 +10,7 @@
 //   - 빔 우체통: 줄 색(yelL·yel·yelD) 0, 투입구 안이 전부 plum / 토막 꽂힘: 토막 끝 white 한 점
 //   - N10: 투입구 안(y 166~168)에 분홍이 있고(꽂힘), 투입구 윗줄 위에는 외곽선 0, 투입구 양옆 plum이 남음, 칸 ≤ 16×12
 //   - N11: 머리+꼬리 상자 ≤ 20×20(ADR-1031 5절), 꼬리 시작이 줄 기본 끝(CORD_FOOT)에서 1px 안, 머리 dusk vs 인도 명도 차 ≥ 30, 밑이 걷기 영역 안
-//   - 뱉기: 0·1번 칸 = 제자리 + RATTLE_DX, plug.pop 0번 머리 가운데 = 토막 끝, sock_floor.pop 0·1번 픽셀 = sock_slot.rattle 0·1번 픽셀
+//   - 뱉기: 떨림 칸(RATTLE_DX 수) = 제자리 + RATTLE_DX, plug.pop 0번 머리 가운데 = 토막 끝, sock_floor.pop 0·1번 픽셀 = sock_slot.rattle 0·1번 픽셀
 //   - 칸 사이 움직임 ≤ 21px(G3, MOTION_ALLOW 없이), 칸 시간 50ms 배수
 
 import { writeFileSync } from 'node:fs';
@@ -115,7 +115,7 @@ check(count(MAILBOX_FULL.stub, (c) => c === C.ink) > 60, '우체통: 외곽선 �
 }
 
 // ── 뱉기·떨림
-check(RATTLE_DX[0] === 1 && RATTLE_DX[1] === -1, '떨림 (+1, −1)');
+check(RATTLE_DX.join() === '2,-2,2,-2', `떨림 ${RATTLE_DX.join(', ')} (±2 두 번, 공용 fx rattle과 같은 폭)`);
 check(POP_MS.every((ms) => ms % 50 === 0), `뱉기 칸 시간 ${POP_MS.join('·')}ms (50ms 배수)`);
 check(PLUG_FULL.pop.length === POP_MS.length && SOCK_FLOOR_FULL.pop.length === POP_MS.length, `뱉기 칸 수 ${POP_MS.length}`);
 {
@@ -127,7 +127,20 @@ check(PLUG_FULL.pop.length === POP_MS.length && SOCK_FLOOR_FULL.pop.length === P
   const h0 = head(PLUG_FULL.pop[0]), h1 = head(PLUG_FULL.pop[1]);
   check(h0[0] - RATTLE_DX[0] === STUB_END[0] && h0[1] === STUB_END[1], `plug.pop 0번 머리 가운데 ${h0} = 토막 끝 ${STUB_END} + 떨림`);
   check(h1[0] - h0[0] === RATTLE_DX[1] - RATTLE_DX[0] && h1[1] === h0[1], `plug.pop 1번 = 0번에서 x ${RATTLE_DX[1] - RATTLE_DX[0]}`);
-  check(count(PLUG_FULL.pop[0], (c) => CORD.has(c)) === 0, 'plug.pop 0·1번: 꼬리 없음(아직 토막 속)');
+  RATTLE_DX.forEach((dx, i) => { const h = head(PLUG_FULL.pop[i]); check(h[0] - dx === STUB_END[0] && h[1] === STUB_END[1], `plug.pop ${i}번 머리 가운데 = 토막 끝 + ${dx}`); });
+  // 떨림 칸은 꼬리 대신 토막(투입구 → 받침 앞면 줄)을 같이 그린다(12/16): 줄 색 픽셀이 전부 꽂힘 우체통 토막을 dx 옮긴 자리이고 수도 같다.
+  // 그래야 우체통이 빔 모습으로 바뀌는 틱에 앞면 줄이 먼저 사라지지 않고, 줄째 떨다가 튀는 칸에 빠진다.
+  const stubCord = count(MAILBOX_FULL.stub, (c) => CORD.has(c));
+  RATTLE_DX.forEach((dx, i) => {
+    const im = PLUG_FULL.pop[i];
+    let n = 0, off = 0, hidden = 0;
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const c = im.get(x, y);
+      if (CORD.has(c)) { n++; if (MAILBOX_FULL.stub.get(x - dx, y) !== c) off++; }
+      else if (c !== EMPTY && CORD.has(MAILBOX_FULL.stub.get(x - dx, y))) hidden++; // 머리 밑에 깔린 토막 끝
+    }
+    check(n + hidden === stubCord && off === 0, `plug.pop ${i}번: 토막 줄 ${n}px + 머리 밑 ${hidden}px = 꽂힘 토막 ${stubCord}px를 ${dx} 옮긴 자리(어긋남 ${off}), 꼬리 없음`);
+  });
   const hn = head(PLUG_FULL.N11);
   check(hn[0] === PLUG_HEAD_CENTER[0] && hn[1] === PLUG_HEAD_CENTER[1], `N11 머리 가운데 ${hn}`);
 }

@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import fixture from '../../../tests/fixtures/saves/v1.json';
+import { startFromSave } from '../progress';
 import { parseSave } from './schema';
 import { LocalSaveStore, MemoryStorage, dropReason, probeStorage } from './store';
 import { BACKUP_KEY, MAX_SAVE_BYTES, SAVE_KEY } from './schema';
@@ -65,6 +66,50 @@ describe('LocalSaveStore', () => {
     m.removeItem(SAVE_KEY);
     await st.load();
     expect(st.dropped).toBeNull(); // 빈 세이브는 버린 게 아니다
+  });
+  describe('backupStale (#1704)', () => {
+    const rooftop = JSON.parse(v1);
+    rooftop.checkpoint.screenId = 'rooftop_scarf';
+    const standing = JSON.stringify(rooftop);
+    rooftop.progress.solvedScreens = [...rooftop.progress.solvedScreens, 'rooftop_scarf'];
+    const cleared = JSON.stringify(rooftop);
+    for (const [name, text] of [['standing on 4', standing], ['cleared 4', cleared]] as const) {
+      it(`keeps the original text in backup: ${name}`, async () => {
+        const m = new MemoryStorage();
+        m.setItem(SAVE_KEY, text);
+        const st = new LocalSaveStore(m);
+        const start = startFromSave(await st.load(), ['s01', 's02']);
+        expect(start.dropped).toBe('stale');
+        st.backupStale();
+        expect(m.getItem(BACKUP_KEY)).toBe(text);
+        expect(m.getItem(SAVE_KEY)).toBe(text);
+      });
+    }
+    it('latest wins over an existing backup, corrupt or stale', async () => {
+      const m = new MemoryStorage();
+      m.setItem(BACKUP_KEY, 'garbage');
+      m.setItem(SAVE_KEY, standing);
+      const st = new LocalSaveStore(m);
+      await st.load();
+      st.backupStale();
+      expect(m.getItem(BACKUP_KEY)).toBe(standing);
+      m.setItem(SAVE_KEY, cleared);
+      await st.load();
+      st.backupStale();
+      expect(m.getItem(BACKUP_KEY)).toBe(cleared);
+    });
+    it('does nothing without a loaded save, and ignores quota errors', async () => {
+      const m = new MemoryStorage();
+      m.setItem(BACKUP_KEY, 'keep');
+      const st = new LocalSaveStore(m);
+      await st.load();
+      st.backupStale();
+      expect(m.getItem(BACKUP_KEY)).toBe('keep');
+      m.setItem(SAVE_KEY, standing);
+      await st.load();
+      m.setItem = () => { throw new Error('Quota'); };
+      expect(() => st.backupStale()).not.toThrow();
+    });
   });
   it('dropReason: null/array/non-numeric version are corrupt', () => {
     for (const t of ['null', '[]', '{"version":"2"}', '{"version":0}']) expect(dropReason(t)).toBe('corrupt');
