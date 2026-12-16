@@ -99,6 +99,7 @@ const START = saveStore && ORDER ? startFromSave(LOADED_SAVE, ORDER) : null;
  * 이번에 버린 옛 세이브의 사유(#1395, 기록 cbb86177). 첫 `load()` 직후에 한 번 받아 둔다.
  * 이어 하기·맵의 `reload()`가 같은 store를 다시 읽으면 `corrupt`/`version`은 백업으로 옮겨진 뒤라 null로 덮인다.
  */
+if (START?.dropped === 'stale') saveStore?.backupStale(); // 순서에서 빠진 화면의 세이브는 버리기 전에 백업(#1704)
 const DROPPED = saveStore?.dropped ?? START?.dropped ?? null;
 
 // 타이틀이 먼저 캔버스를 쓴다(아래 판보다 앞).
