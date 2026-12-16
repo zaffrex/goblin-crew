@@ -303,11 +303,11 @@ const H5_PLAIN: Record<string, string[] | { skip: string }> = {
     "anim:basin.drop",
     "say:rooftop_scarf.basin_drop#2",
   ],
-  // R2 관 울림: 떨림(`rattle`)이 정답지 R2 원인 낱말이라 담백한 판. `basin.fill`은 `pop_fill`에 with(#1663).
+  // R2 관 울림: 떨림이 정답지 R2 원인 낱말이라 담백한 판. 떨림은 공용 `fx rattle` 대신 `pop_fill` 앞 시트 칸 4개(#1584 8-1절 M3 ①).
+  // `basin.fill`은 `pop_fill`에 with(#1663).
   "rooftop_scarf/pipe_spill_fill": [
     "anim:ppik.common.squeeze_chicken",
     "fx:squeak_text@ppik",
-    "fx:rattle@pipe",
     "anim:pipe.pop_fill",
     "anim:basin.fill",
     "say:rooftop_scarf.pipe_spill_fill#2",
@@ -315,7 +315,6 @@ const H5_PLAIN: Record<string, string[] | { skip: string }> = {
   "rooftop_scarf/pipe_spill": [
     "anim:ppik.common.squeeze_chicken",
     "fx:squeak_text@ppik",
-    "fx:rattle@pipe",
     "anim:pipe.pop_spill",
     "say:rooftop_scarf.pipe_spill#2",
   ],

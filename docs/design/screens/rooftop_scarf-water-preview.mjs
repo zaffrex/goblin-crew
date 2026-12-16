@@ -5,7 +5,7 @@
 //   rooftop_scarf-water-r2-4x.png      R2 연출 차례(APNG, 배경 위 관·대야 자리 잘라 4배): 막힘 → 떨림 → S4 → 공 떨어짐 2자리 → S5 + 공 → 둥둥
 //   rooftop_scarf-water-before-after-1x.png  R1 전(대야 탱크 위·관 막힘) | R2 뒤(S5 + 공·관 열림) 1배, 위 컬러 / 아래 흑백. 12/16 종이 시험 크기 감
 // 검사(어기면 종료 코드 1):
-//   - 색: 관·공 ink·lav·lint·dusk·yel·yelL, 대야 ink·lint·white·lav·teal·tealM·tealD·tealL·aqua, 물줄기 teal·aqua·white
+//   - 색: 관·공 ink·lav·lint·dusk·yel·yelL(+공 반짝 white 1점·솔기 ink, #1584 X3), 대야 ink·lint·white·lav·teal·tealM·tealD·tealL·aqua, 물줄기 teal·aqua·white
 //   - S5 입구 물 aqua vs 빈 대야 입구 tealD 명도 차 ≥ 30 (빔 ↔ 참이 흑백에서 갈림)
 //   - S5 그린 상자 = 빈 대야 그린 상자(몸은 같은 그림, 입구 색만 다름)
 //   - S4: 공이 관 끝 테 아래로 빠짐(공 윗줄 ≥ 관 끝 + 3), 공과 관 끝 사이 세로줄이 물(teal·aqua)로 이어짐, 물줄기 색 vs 뒤 배경 명도 차 ≥ 30
@@ -58,11 +58,11 @@ const problems = [];
 const check = (ok, msg) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${msg}`); if (!ok) problems.push(msg); };
 
 {
-  const pipeOk = new Set([C.ink, C.lav, C.lint, C.dusk, C.yel, C.yelL]);
+  const pipeOk = new Set([C.ink, C.lav, C.lint, C.dusk, C.yel, C.yelL, C.white]); // white = 공 반짝 1점(X3)
   const water = new Set([C.teal, C.aqua, C.white]);
   const bad = [stuck, open].flatMap((im) => [...colors(im)].filter((v) => !pipeOk.has(v)));
   const badPop = [...colors(pop)].filter((v) => !pipeOk.has(v) && !water.has(v));
-  check(bad.length === 0 && badPop.length === 0, `관·공 색 ink·lav·lint·dusk·yel·yelL, S4 물 teal·aqua·white (밖 ${bad.length + badPop.length}색)`);
+  check(bad.length === 0 && badPop.length === 0, `관·공 색 ink·lav·lint·dusk·yel·yelL(+공 반짝 white), S4 물 teal·aqua·white (밖 ${bad.length + badPop.length}색)`);
   const basinOk = new Set([C.ink, C.lint, C.white, C.lav, C.teal, C.tealM, C.tealD, C.tealL, C.aqua, C.yel, C.yelL]);
   const badB = [eTop, eLand, full, fullBall, fullBob].flatMap((im) => [...colors(im)].filter((v) => !basinOk.has(v) && !(im === eTop && v === C.dusk)));
   check(badB.length === 0, `대야 색 ink·lint·white·lav·teal 4단·aqua(+뜬 공 yel·yelL, 탱크 위 접촉 그늘 dusk) (밖 ${badB.length}색)`);
