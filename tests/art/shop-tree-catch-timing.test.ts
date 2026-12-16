@@ -6,16 +6,14 @@ import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { CHARACTERS } from '../../src/core/characters';
-import { stateKey } from '../../src/core/puzzle/bfs';
-import { screenHost } from '../../src/core/puzzle/check';
-import { step } from '../../src/core/puzzle/step';
-import type { Action, CharactersData, PuzzleState, ScreenData } from '../../src/core/puzzle/types';
+import type { Action, CharactersData, ScreenData } from '../../src/core/puzzle/types';
 import { createScene, sceneLayout, sceneTap, sceneTick, type Playing, type SceneData, type SceneState } from '../../src/core/scene';
 import { parseSceneArt } from '../../src/core/sceneArt';
 import { parseSpriteMeta } from '../../src/core/sprite';
 import { parsePropFxMeta } from '../../src/core/propFx';
 import { planAction } from '../../scripts/playtest/plan';
 import { stillBusy } from '../../src/core/testkit';
+import { pathTo } from './path-to';
 
 const ROOT = join(import.meta.dirname, '..', '..');
 const load = (...p: string[]): unknown => JSON.parse(readFileSync(join(ROOT, ...p), 'utf8'));
@@ -29,39 +27,6 @@ const data: SceneData = {
   texts: Object.fromEntries(Object.entries(load('content', 'text', 'ja.json') as Record<string, unknown>).filter((e): e is [string, string] => typeof e[1] === 'string')),
   propFx: parsePropFxMeta(load('public', 'ui', 'prop-fx.json')),
 };
-
-/** 처음부터 그 규칙이 맞는 행동까지. `solution`에서 맞으면 그 앞부분, 아니면 BFS 최단. */
-function pathTo(ruleId: string): Action[] | null {
-  const host = screenHost(screen, characters);
-  let s = host.initial;
-  const sol = screen.solution ?? [];
-  for (let i = 0; i < sol.length; i++) {
-    const r = step(screen, s, sol[i]!, characters);
-    if (r.ruleId === ruleId) return sol.slice(0, i + 1);
-    s = r.state;
-  }
-  const parent = new Map<string, { from: string; a: Action } | null>([[stateKey(host.initial), null]]);
-  const queue: PuzzleState[] = [host.initial];
-  while (queue.length) {
-    const cur = queue.shift()!;
-    const k = stateKey(cur);
-    if (host.isClear(cur)) continue;
-    for (const a of host.actions(cur)) {
-      const r = step(screen, cur, a, characters);
-      if (r.source === 'invalid') continue;
-      if (r.ruleId === ruleId) {
-        const path: Action[] = [a];
-        for (let p = parent.get(k); p; p = parent.get(p.from)) path.unshift(p.a);
-        return path;
-      }
-      const nk = stateKey(r.state);
-      if (parent.has(nk)) continue;
-      parent.set(nk, { from: k, a });
-      queue.push(r.state);
-    }
-  }
-  return null;
-}
 
 const playing = (s: SceneState, target: string, name: (n: string) => boolean): boolean =>
   [s.current, ...s.overlays].some((p: Playing | null) => p?.ev.type === 'anim' && p.ev.target === target && name(p.ev.name));
@@ -104,7 +69,7 @@ describe('shop_tree 차양 양말: slide 끝 다음 틱에 물통 받기가 시�
   });
 
   it.each(RULES)('%s: 빈 틱 0, 겹친 틱 0', (ruleId) => {
-    const path = pathTo(ruleId);
+    const path = pathTo(screen, characters, ruleId);
     expect(path, `${ruleId}에 닿는 길이 없음`).not.toBeNull();
     const { slide, caught } = slideAndCatch(path!);
     expect(slide.length, 'slide가 안 돎').toBeGreaterThan(0);
