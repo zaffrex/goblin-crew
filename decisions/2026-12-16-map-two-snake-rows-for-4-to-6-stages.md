@@ -2,7 +2,7 @@
 schema: 1
 id: c1a10863-4151-4643-ab9a-1001a9c229e7
 title: 지도는 판이 4~6개면 같은 카드를 두 줄 뱀 모양(4번이 3번 밑)으로 놓고, 3개 이하면 지금 한 줄 그대로 둔다
-status: accepted
+status: superseded
 accepted_via: pr-merge
 decided_at: 2026-12-16
 owner: "@zaffrex"
