@@ -4,7 +4,7 @@
 // 형식 4-2절: 상태를 바꾸는 anim은 첫 칸 = 출발 모습, 마지막 칸 = 도착 멈춘 모습이다. 1px 흔들림 anim은 마지막 칸 = 지금 멈춘 모습.
 //
 // 화면 JSON과 한 줄 다른 곳: R2 `pipe_spill_fill`에 `basin.fill`(with)을 더한다.
-//   대야에 자기 anim이 없으면 보이는 플래그가 첫 anim(プピ 쥐어짜기) 끝에 바뀌어서, 관 공이 아직 낀 채 `rattle` 30틱 동안 대야가 먼저 물 찬 모습이었다
+//   대야에 자기 anim이 없으면 보이는 플래그가 첫 anim(プピ 쥐어짜기) 끝에 바뀌어서, 관 공이 아직 낀 채 (그때) `fx rattle` 30틱 동안 대야가 먼저 물 찬 모습이었다
 //   (실측: 쥐어짜기 끝 t61 → `pipe.pop_fill` t91). `basin.fill`이 `pipe.pop_fill`과 같은 틱에 시작해서 공 하나가 관 → 대야로 이어진다.
 // T7(대야가 아직 위에 있을 때 관을 울림) 뒤 바닥 웅덩이 + 공은 `pipe` 멈춘 모습 줄이 그린다(결정 525029e6 "나중에 떨어진 대야에 깔려 안 보인다").
 //   `basin_drop_fill`에서 관은 자기 anim이 없어 쿵 끝에 웅덩이를 지우고, 같은 틱에 `basin.drop_fill`이 웅덩이 + 공을 깔고 떨어지기 시작한다.
@@ -14,7 +14,7 @@
 import { C } from '../lib/pixel.mjs';
 import { W, H } from './rooftop_scarf.mjs';
 import {
-  BASIN_TOP, BASIN_LANDED, PIPE_X, basinEmpty, basinWith, pipeOpen, pipePop, floorPuddle, floorSpill, ballAt, FLOOR_BALL_AT, stream,
+  BASIN_TOP, BASIN_LANDED, PIPE_X, basinEmpty, basinWith, pipeStuck, pipeOpen, pipePop, floorPuddle, floorSpill, ballAt, FLOOR_BALL_AT, stream,
 } from './rooftop_scarf.water.mjs';
 
 const full = (make) => (img) => img.blit(make(W, H), 0, 0);
@@ -62,6 +62,15 @@ function basinTrickle(img) {
 }
 
 // ───────────── 관 공 빠짐 (R2 `pipe.pop_fill` · T7 `pipe.pop_spill`) ─────────────
+/**
+ * 빠짐 전 관 떨림(설계 8-1 M3 ①, 묶음 1 R2 × 두 번): 막힌 관을 ±2px 옮겨 찍은 4칸 200ms.
+ * 전에는 화면 JSON의 공용 `fx rattle`(2·2·1·1px 0.4초, 엔진이 따로 돌림)이었다. 묶음 1 두 회차 다 R2 "왜" 줄에 떨림이 안 나와서(M3),
+ * 떨림을 빠짐 anim 첫 4칸으로 붙여 "떨림 → 바로 공이 빠짐"을 한 줄로 잇는다. 스테이지 5 우체통(`RATTLE_DX`, 결정 3b6235be)과 같은 폭·칸 수다.
+ * 손그림 0칸(막힌 관을 ±2 옮겨 찍은 두 장, R1 장부 +2). 관 그림 전체(엘보·와셔 포함)를 옮기는 건 fx `rattle`이 하던 것과 같다.
+ */
+export const PIPE_RATTLE_DX = [2, -2, 2, -2];
+const RATTLE_MS = PIPE_RATTLE_DX.map(() => 50);
+const RATTLE = PIPE_RATTLE_DX.map((dx) => (img) => img.blit(pipeStuck(W, H), dx, 0));
 const S4 = full(pipePop);
 const open = full(pipeOpen);
 /** 대야 테(y 214)까지 꽂히는 물줄기(R2). thin = 끝물. */
@@ -97,9 +106,10 @@ export const WATER_ANIMS = {
     ],
   },
   // R2 짝(with): 관 S4 동안 빈 대야 → 공 퐁당(빈 입구 + 물방울) → 물이 차며 공이 뜸 → 둥 떠오름(멈춘 모습 반복 위 칸). 600ms = pop_fill과 같은 길이.
+  // 앞 200ms 빈 대야는 관 떨림 4칸과 맞춘 자리다(설계 8-1 "그림 넣는 조건", 결정 680c27fe `with`).
   'basin.fill': {
-    ms: [150, 150, 150, 150],
-    frames: [basinAt({ full: false }), basinAt({ full: false, ball: true, plop: true }), basinAt({ ball: true }), basinAt({ ball: true, bob: 1 })],
+    ms: [...RATTLE_MS, 150, 150, 150, 150],
+    frames: [...RATTLE_MS.map(() => basinAt({ full: false })), basinAt({ full: false }), basinAt({ full: false, ball: true, plop: true }), basinAt({ ball: true }), basinAt({ ball: true, bob: 1 })],
   },
   // ズッシー × 바닥 빈 대야: 1px 튐(찌그러짐 막기, 설계 4-1). 250ms.
   'basin.bounce': { ms: [80, 80, 90], frames: [basinAt({ full: false }, at(0, -1, BASIN_LANDED)), basinAt({ full: false }), basinAt({ full: false })] },
@@ -120,12 +130,12 @@ export const WATER_ANIMS = {
     frames: [ripple(false, 4), ripple(false, 9), basinAt({ full: true })],
     variants: [{ when: { flags: { 'ball.in_basin': true } }, ms: [100, 100, 100], frames: [ripple(true, 4), ripple(true, 9), basinAt({ ball: true })] }],
   },
-  // R2: プピ 울림 → 관 떨림(rattle fx) 뒤 S4(물이 공을 밀어냄) → 대야 테까지 물줄기 → 끝물 → 열림(prop wet 똑똑). 600ms.
-  'pipe.pop_fill': { ms: [150, 150, 150, 150], frames: [S4, pourInto(), pourInto(true), open] },
-  // T7: S4 → 공이 물줄기와 같이 떨어짐 → 바닥 웅덩이에 철퍼덕(물보라) → 끝물 → 웅덩이 + 공 멈춘 모습. 600ms.
+  // R2: プピ 울림 → 관 떨림 ±2px 4칸 → S4(물이 공을 밀어냄) → 대야 테까지 물줄기 → 끝물 → 열림(prop wet 똑똑). 800ms.
+  'pipe.pop_fill': { ms: [...RATTLE_MS, 150, 150, 150, 150], frames: [...RATTLE, S4, pourInto(), pourInto(true), open] },
+  // T7: 관 떨림 ±2px 4칸 → S4 → 공이 물줄기와 같이 떨어짐 → 바닥 웅덩이에 철퍼덕(물보라) → 끝물 → 웅덩이 + 공 멈춘 모습. 800ms.
   'pipe.pop_spill': {
-    ms: [150, 100, 150, 100, 100],
-    frames: [S4, pourFloor({ ballY: 212 }), pourFloor({ ballY: FLOOR_BALL_AT[1], puddle: true, splash: true }), pourFloor({ ballY: FLOOR_BALL_AT[1], puddle: true, thin: true }), PIPE_SPILL_STILL],
+    ms: [...RATTLE_MS, 150, 100, 150, 100, 100],
+    frames: [...RATTLE, S4, pourFloor({ ballY: 212 }), pourFloor({ ballY: FLOOR_BALL_AT[1], puddle: true, splash: true }), pourFloor({ ballY: FLOOR_BALL_AT[1], puddle: true, thin: true }), PIPE_SPILL_STILL],
   },
 };
 
