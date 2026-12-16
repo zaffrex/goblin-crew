@@ -58,14 +58,14 @@ describe("얼린 세이브가 새 빌드에서 읽힌다", () => {
 });
 
 // 스테이지를 붙인 PR이 얼린 세이브를 빼먹지 않게 한다(처음 안 #1575 Ben 12/17, 12/17 PM 정리).
-// 순서의 k번째 화면까지 깬(solvedScreens가 앞 k개와 정확히 같은) 세이브가 k >= M2_SCREENS 마다 하나 이상 있어야 한다.
+// 순서의 k번째 화면까지 깬(solvedScreens가 앞 k개와 집합이 같은, 깬 순서는 무관) 세이브가 k >= M2_SCREENS 마다 하나 이상 있어야 한다.
 // M2 3판 이전(k < 3)은 요구하지 않는다(그때는 얼린 세이브가 없었다). 4를 order.json에 넣으면 k=4 파일이 없어 여기서 처음 빨개진다.
 const M2_SCREENS = 3;
 
 describe("스테이지마다 그때까지 깬 얼린 세이브가 있다", () => {
   const solvedSets = FILES.map((f) => {
     const save = parseSave(readFileSync(`${DIR}/${f}`, "utf8"));
-    return save ? save.progress.solvedScreens.join(",") : "";
+    return save ? [...save.progress.solvedScreens].sort().join(",") : "";
   });
   const ks = ORDER.map((_, i) => i + 1).filter((k) => k >= M2_SCREENS);
 
@@ -73,6 +73,6 @@ describe("스테이지마다 그때까지 깬 얼린 세이브가 있다", () =>
     expect(
       solvedSets,
       `order.json 앞 ${k}판(${ORDER[k - 1]})까지 깬 세이브를 ${DIR}/에 한 파일 더하세요`,
-    ).toContain(ORDER.slice(0, k).join(","));
+    ).toContain([...ORDER.slice(0, k)].sort().join(","));
   });
 });
