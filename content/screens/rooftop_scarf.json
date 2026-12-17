@@ -9,6 +9,9 @@
     },
     "items": []
   },
+  "walkArea": {
+    "top": 207
+  },
   "exitFlag": "scarf.got",
   "flags": {
     "basin.down": false,
