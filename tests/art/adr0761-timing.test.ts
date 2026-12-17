@@ -303,6 +303,19 @@ const H5_PLAIN: Record<string, string[] | { skip: string }> = {
     "anim:basin.drop",
     "say:rooftop_scarf.basin_drop#2",
   ],
+  // F2(#1584 묶음 2): 탱크 몸 쿵 = R1 그대로(basin_drop_fill·basin_drop과 같은 show).
+  "rooftop_scarf/tank_drop_fill": [
+    "anim:mukjik.common.stomp",
+    "fx:stomp_text@mukjik",
+    "anim:basin.drop_fill",
+    "say:rooftop_scarf.basin_drop_fill",
+  ],
+  "rooftop_scarf/tank_drop": [
+    "anim:mukjik.common.stomp",
+    "fx:stomp_text@mukjik",
+    "anim:basin.drop",
+    "say:rooftop_scarf.basin_drop#2",
+  ],
   // R2 관 울림: 떨림이 정답지 R2 원인 낱말이라 담백한 판. 떨림은 공용 `fx rattle` 대신 `pop_fill` 앞 시트 칸 4개(#1584 8-1절 M3 ①).
   // `basin.fill`은 `pop_fill`에 with(#1663).
   "rooftop_scarf/pipe_spill_fill": [
