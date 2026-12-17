@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bubbleBounds, bubbleFontPx, bubbleMaxWidth, bubbleTailInset, placeBubble, type BubbleOptions } from './bubble';
+import { bubbleBounds, bubbleFontPx, bubbleMaxWidth, bubbleTailInset, liftAnchorOverHeld, placeBubble, type BubbleOptions } from './bubble';
 
 const OPTS: BubbleOptions = { margin: 4, gap: 6, tailInset: 12 };
 // 667×375 @2 = CSS 1.0배: 게임 화면 480×270이 가운데.
@@ -438,5 +438,38 @@ describe('placeBubble slide above (#1145: 위 자리를 옆으로 밀어 작은 
     const under = g(180, 80, 12, 8);
     expect(hit(boxOf(old, size), under)).toBe(true);
     expect(placeBubble(high, size, PHONE, O, [], [under, g(220, 10, 12, 8)])).toEqual(old);
+  });
+});
+
+describe('liftAnchorOverHeld (#1584 aha-4: 든 물건 위로 기준점)', () => {
+  // 노비가 장대 끝에 젖은 수건을 든 모습. 머리 위 끝 200, 수건 칸은 192부터(머리와 겹쳐 내려온다).
+  // 머리 기준이면 말풍선 아래 끝 194가 수건 위 2/30(약 7%)를 밟는다. `COST_EPS` 10% 안이라 옮기지 않는다(Luna 휴대폰 1배 7%).
+  const SPEAKER = { x: 300, top: 200, bottom: 280, left: 280, right: 320 };
+  const TOWEL = { left: 290, top: 192, width: 20, height: 30 };
+
+  it('raises the top to the held item top and keeps the rest', () => {
+    expect(liftAnchorOverHeld(SPEAKER, TOWEL)).toEqual({ ...SPEAKER, top: 192 });
+  });
+
+  it('keeps the head top when nothing is held or the item is lower than the head', () => {
+    expect(liftAnchorOverHeld(SPEAKER, null)).toBe(SPEAKER);
+    expect(liftAnchorOverHeld(SPEAKER, { top: 230 })).toBe(SPEAKER);
+  });
+
+  it('stops the above bubble from sitting on the held item (head anchor covers it, lifted does not)', () => {
+    const small = { width: 120, height: 40 };
+    const keep = [TOWEL];
+    const cover = (p: { left: number; top: number }): boolean =>
+      p.left < TOWEL.left + TOWEL.width && p.left + small.width > TOWEL.left && p.top < TOWEL.top + TOWEL.height && p.top + small.height > TOWEL.top;
+    // 옥상 `aha-4`처럼 옆 자리가 막힌 경우(여기선 몸 좌우 끝을 안 줘서 옆 배치를 끈다).
+    const upright = { x: SPEAKER.x, top: SPEAKER.top, bottom: SPEAKER.bottom };
+    const head = placeBubble(upright, small, PHONE, OPTS, [], keep);
+    const lifted = placeBubble(liftAnchorOverHeld(upright, TOWEL), small, PHONE, OPTS, [], keep);
+    expect(cover(head)).toBe(true);
+    expect(head.side).toBeUndefined();
+    expect(lifted.below).toBe(false);
+    expect(cover(lifted)).toBe(false);
+    expect(lifted.top + small.height).toBe(TOWEL.top - OPTS.gap);
+    expect(lifted.left + lifted.tailX).toBe(upright.x);
   });
 });

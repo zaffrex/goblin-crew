@@ -6,7 +6,7 @@
 import charactersJson from '../content/characters.json';
 import texts from '../content/text/ja.json';
 import { sayText } from './core/sayText';
-import { bubbleBounds, bubbleFontPx, bubbleMaxWidth, bubbleTailInset, placeBubble, type BubbleAnchor, type BubbleOptions, type KeepBox } from './core/bubble';
+import { bubbleBounds, bubbleFontPx, bubbleMaxWidth, bubbleTailInset, liftAnchorOverHeld, placeBubble, type BubbleAnchor, type BubbleOptions, type KeepBox } from './core/bubble';
 import { CHARACTERS, type CharacterId } from './core/characters';
 import { spriteBeak, spriteFacing } from './core/sprite';
 import { INTERNAL_HEIGHT, INTERNAL_WIDTH, TICK_MS, walkAreaOf } from './core/config';
@@ -1186,7 +1186,10 @@ function render(): void {
     const at = stepBox ? { ...layout, chars: { ...layout.chars, [b.speaker]: stepBox } } : layout;
     // 화자 얼굴(#967·#970)은 말풍선이 가장 나중에 덮는다. 물건 화자는 얼굴이 없다.
     const face = !frameBox && b.speaker in layout.chars ? speakerFaceBox(data, scene, b.speaker as CharacterId) : null;
-    placeBubbleDom(sayText(TEXT, b.text, b.speaker), speakerBox(b.speaker, at, frameBox), bubbleKeepBoxes(b.speaker, layout, heads, [...pictureKeepBoxes(draws?.keeps, b.speaker, (f) => nudged.get(f)), ...(handKeep ? [handKeep] : [])]), bubbleBodyBoxes(b.speaker, layout), face);
+    // 쭉이가 물건을 들고 말하면 기준점을 그 물건 위로 올린다(#1584 `aha-4`). 든 물건 keep은 그대로 둔다.
+    const anchor = speakerBox(b.speaker, at, frameBox);
+    const lifted = anchor && b.speaker === PICKER ? liftAnchorOverHeld(anchor, handKeep) : anchor;
+    placeBubbleDom(sayText(TEXT, b.text, b.speaker), lifted, bubbleKeepBoxes(b.speaker, layout, heads, [...pictureKeepBoxes(draws?.keeps, b.speaker, (f) => nudged.get(f)), ...(handKeep ? [handKeep] : [])]), bubbleBodyBoxes(b.speaker, layout), face);
   }
 }
 

@@ -49,6 +49,16 @@ export interface BubblePlacement {
 }
 
 /**
+ * 물건을 든 화자(#1584 `aha-4`, Luna 진단): 기준점 위 끝을 든 물건 칸 위 끝까지 올린다. 모자 쓴 사람 머리 위에 놓는 것과 같다.
+ * 머리 위 끝 기준이면 말풍선이 머리와 장대 끝 물건 사이 틈에 앉아 그 물건을 밟고, 꼬리는 물건을 찌른다.
+ * 든 물건 keep(결정 9d92b8b7)만으로는 안 비킨다: 꼬리 때문에 옆으로 못 가고, 몇 %는 `COST_EPS` 안이다.
+ * 물건이 머리보다 아래면(내린 장대) 그대로다. 좌표계는 anchor와 held가 같기만 하면 된다.
+ */
+export function liftAnchorOverHeld<A extends { top: number }>(anchor: A, held: { top: number } | null): A {
+  return held && held.top < anchor.top ? { ...anchor, top: held.top } : anchor;
+}
+
+/**
  * 말풍선이 놓일 수 있는 영역(#601 묶음 1-1 `r2-b.png`): 게임 화면에서 **아래 라벨 줄 + 게이지 띠**를 뺀 것.
  * 예전에는 게임 화면 전체여서, 발 아래로 뒤집힌 바닥 화자 말풍선이 아래끝까지 밀려 게이지 막대와 첫 감소 안내
  * (`ゲージが1マス減った！…`)를 함께 덮었다. 첫 감소는 다치는 실패의 첫 말풍선과 같은 순간이라 늘 겹친다.
