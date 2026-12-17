@@ -2,7 +2,7 @@
 schema: 1
 id: 8d506786-9d0f-4a31-9f76-82e10897873d
 title: "진마씨 답이 늦으면 스테이지 4는 12/19 21시 뒤 Ⓑ, 화면 2 멈춤은 12/20 09시에 #1745·#1698만 풀고, 12/22까지 없으면 #1711 먼저"
-status: accepted
+status: superseded
 accepted_via: pr-merge
 decided_at: 2026-12-17
 owner: "@zaffrex"
