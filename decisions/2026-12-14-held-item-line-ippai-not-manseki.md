@@ -2,7 +2,7 @@
 schema: 1
 id: d33e3836-1072-4c86-a2ce-c708d9147e19
 title: 쭉이 든 물건 안 맞음 줄은 비유 `満席` 대신 `おっと、サオの先が\nいっぱい。おろさな`·`あーあ、まだ\nいっぱいやん`으로 쓰고, 줄마다 9자 이하는 그대로다(`_again`은 6자 이하)
-status: accepted
+status: superseded
 accepted_via: pr-merge
 decided_at: 2026-12-14
 owner: "@zaffrex"
