@@ -2,7 +2,7 @@
 schema: 1
 id: 87c8b948-57e8-4889-8aa7-1c4554c3b3c3
 title: 옥상 관 떨림은 R2·T7 둘 다 공용 fx 대신 시트 칸 ±2px 4칸(200ms)으로 빠짐 앞에 두고, 막힌 공은 솔기·반짝 + 1px 기울임으로 칠한다
-status: accepted
+status: superseded
 accepted_via: pr-merge
 decided_at: 2026-12-16
 owner: "@zaffrex"

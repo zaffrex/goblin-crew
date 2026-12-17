@@ -76,13 +76,30 @@ function pipeRim(img) {
   img.set(PIPE_X - 3, PIPE_END - 2, C.lav); // 테 왼쪽 위 빛 1px
 }
 
-/** 관 막힘(멈춘 모습, 0칸): 공이 관 끝 밖으로 반쯤 삐져나옴. 테를 공 뒤에 그려 공 윗줄을 문다. 화면 크기 그림. */
+/**
+ * 막힌 공 둘레에 배어 나온 물 자국(#1584 8-1절 X5, Luna (ㄱ)): 관 끝 테와 공 사이 이음매 바로 밖에 물 3점.
+ * 노리는 읽기는 "관 안에 물이 차 있는데 공이 막고 있다"까지다. "울려서 뺀다"는 말하지 않는다.
+ * 떨어지는 방울은 그리지 않는다: 그리면 Mia 1-1 「しずく」 읽기를 키운다. 그래서 세 점 다 테·공 외곽선(ink)에 붙어 있다.
+ * 자리: 오른쪽은 테 외곽선 밑 · 공 외곽선 옆 오목한 구석(공이 1px 기울어 생긴 틈)에 aqua 위 + teal 아래 두 점(물줄기 S4와 같은 두 색),
+ * 왼쪽은 테·공 외곽선이 만나는 줄 바깥에 teal 한 점. S4 튀는 물방울(x 229)과 같은 자리라 "배어 나던 물이 쏴" 로 이어진다.
+ * 외곽선 안(공 몸 yel 옆)에 두지 않는다: aqua(Y233)와 yel(Y208)은 25 차라 녹는다. 뒤 바닥 lint(Y178)와 teal 92·aqua 55 차.
+ * 떨림 칸(pipeStuckAt)이 이 그림을 그대로 옮긴다.
+ */
+export const PIPE_SEEP = [
+  [PIPE_X + 4, PIPE_END, C.aqua], // 오른쪽 구석(테 외곽선 밑, 공 외곽선 옆) 빛
+  [PIPE_X + 4, PIPE_END + 1, C.teal], // 그 밑 물 몸(공 외곽선에 붙음)
+  [PIPE_X - 5, PIPE_END, C.teal], // 왼쪽 이음매 바깥(공 외곽선에 붙음)
+];
+
+/** 관 막힘(멈춘 모습, 0칸): 공이 관 끝 밖으로 반쯤 삐져나옴. 테를 공 뒤에 그려 공 윗줄을 문다. 공 둘레에 물 자국 3점(X5). 화면 크기 그림. */
 export function pipeStuck(w, h) {
   const t = new Image(w, h);
   pipeRaw(t);
   ballRaw(t, PIPE_X - 3, PIPE_END - 1, BALL_STUCK_ROWS);
   pipeRim(t);
-  return outlined(t);
+  const out = outlined(t);
+  for (const [x, y, c] of PIPE_SEEP) out.set(x, y, c);
+  return out;
 }
 
 /**
