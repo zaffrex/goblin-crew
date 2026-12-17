@@ -23,7 +23,7 @@ PM 묶음 1 판정(#1711) 4절 G5로 `shop_tree` 정답 길 밖 6줄을 고친�
 - `tree_reach_again` = `あーあ、またや。\nコードがからまってるやん`
 - `bucket_reach` = `おっと、ぐらついた！\nつついても落ちへん`
 - `tree_stomp_again` = `…踏み直した。\nコードが、からまってる。`
-- `sock_awning_reach` = `うわっ、靴下が跳ねた！\nサオやと取れへんな`
+- `sock_awning_reach` = `靴下が跳ねた！\nサオやと取れへん`
 - `sock_awning_squeak` = `うう…プピッが\n上まで届きません`
 - `tree_stomp`는 안 고침(그림 탓, G3 뒤 다시 봄). M3 ① `tree_pull` `重いもんで引っぱらな`는 안 넣음(M3 한 회차만, 결정 0603a07f).
 - 근거 표: `docs/design/screens/shop_tree.md` 8-2절.
