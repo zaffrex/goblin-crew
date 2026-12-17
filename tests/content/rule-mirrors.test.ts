@@ -30,6 +30,12 @@ const MIRRORS: [
   // K1(설계 laundromat-v3 10-2, 결정 a1bb218d): 건조기 쿵도 R2. 연출·대사는 `hanger_shake`와 같고
   // 조건에 `magpie.awake: true`만 더 붙는다. `hanger_shake`에만 칸을 더하면 K1이 몰래 갈라진다(#1254 Kai 리뷰).
   ["laundromat", "hanger_shake", "hanger_shake_dryer", true],
+  // #1584 F2(#1747): 탱크 몸 핫스팟은 대야가 위에 있을 때만 있는 대야의 거울. 대야 쪽 연출·대사를
+  // 고치면 탱크 몸이 몰래 갈라진다. `tank_squeak`만 `basin.down: false`를 더 붙인다.
+  ["rooftop_scarf", "basin_drop_fill", "tank_drop_fill"],
+  ["rooftop_scarf", "basin_drop", "tank_drop"],
+  ["rooftop_scarf", "basin_reach", "tank_reach"],
+  ["rooftop_scarf", "basin_squeak", "tank_squeak", true],
 ];
 
 const rulesOf = (screen: string): Rule[] =>
