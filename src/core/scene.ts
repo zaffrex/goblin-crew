@@ -1401,22 +1401,27 @@ function makeRoom(data: SceneData, s: SceneState, prev: PuzzleState, action: Act
   // 이번 행동이 붙들 그림(`hold` 물건 anim 마지막 칸, #1181)도 피하고, 그 자리에 서 있는 동료도 비킨다.
   // 빨래방 v3: R3 뒤 ズッシー(x 186, 몸 164~203)가 R4 기댄 옷걸이(172~197) 자리에 서 있어서 끌어올 때 옷걸이·까치를 다 가렸다.
   const held = heldLowBoxes(data, s.puzzle, events);
-  // 높은 대상이 이 행동으로 바닥에 내려오면(행동 앞 상자는 `HIGH_TARGET_LINE` 위, 뒤 상자는 아래) 그 뒤 상자도 붙든 그림처럼 본다(#1692).
-  // 스테이지 5 R4: R3 뒤 물통 밑(x 294)에 선 ノビー가 착지한 물통(286~301)을 1.9초 가렸다. `stepOffPoint`의 `dropped`와 같은 판정이다.
-  const fellFrom = targetBox(data.screen, prev, action.target, s.placed);
-  const fellTo = fellFrom && fellFrom.top + fellFrom.height <= HIGH_TARGET_LINE ? targetBox(data.screen, s.puzzle, action.target, s.placed) : null;
-  if (fellTo && fellTo.top + fellTo.height > HIGH_TARGET_LINE) held.push(fellTo);
   shown.push(...held);
+  const was = targetBox(data.screen, prev, action.target, s.placed);
+  const moved = targetBox(data.screen, s.puzzle, action.target, s.placed);
   // 이 행동으로 몸 높이 안(띠 위 끝에 선 몸이 닿는 높이)의 높은 자리로 옮겨 온 대상(#1584 Luna (나) 둘째 줄): 옥상 プピ × 안테나 스카프는
   // 스카프를 건조대(아래 끝 191)로 날려 보내는데, 그 앞 y 200에 서 있던 ノビー·ズッシー가 스카프를 79%·21% 가렸다(Mia 묶음 2-1 #21).
   // 옮겨 온 자리 앞에 서 있는 동료도 비킨다. 원래 거기 있던 높은 대상은 안 본다(다른 판 정답 길·한 걸음 벗어난 행동 1,218개 diff 0).
-  const was = targetBox(data.screen, prev, action.target, s.placed);
-  const moved = targetBox(data.screen, s.puzzle, action.target, s.placed);
   const landed =
     moved && moved.top + moved.height > bodyBandTop(data) && moved.top + moved.height <= HIGH_TARGET_LINE && !(was && was.left === moved.left && was.top === moved.top && was.width === moved.width && was.height === moved.height)
       ? [moved]
       : [];
   shown.push(...landed);
+  // 높은 대상이 이 행동으로 바닥에 내려오면(행동 앞 상자 아래 끝 ≤ `HIGH_TARGET_LINE` < 뒤 상자 아래 끝, `stepOffPoint`의 `dropped`와 같은 판정)
+  // 그 그림을 **절반 넘게**(`HIDE_MAX`, `clearOf`와 같은 셈: 대상 지금 그림, 시트 없으면 핫스팟 상자) 가리는 동료도 비킨다(#1692).
+  // 뒤 상자는 이미 `shown`(이번 행동 대상 뒤 상태)에 있어서 비켜 설 곳은 원래 이 상자를 피한다. 여기서는 "누가 비키나"만 넓힌다.
+  // 스테이지 5 R4: R3 뒤 물통 밑(x 294)에 선 ノビー가 착지한 물통 그림을 100% 가렸다 → 비킴.
+  // 화면 2 1번(プピ × 봉지): 즈시(x 376)는 떨어진 봉지 그림을 41.7% 가린다 → 안 비킴(Luna #1698: 걷기가 바람·봉지보다 눈을 끈다).
+  // 문턱 근처는 1px로 갈린다(즈시 377 = 50% 안 비킴, 378 = 58% 비킴). `tests/art/park-fountain-r1-make-room-half.test.ts`가 고정한다.
+  const fellArt =
+    was && moved && was.top + was.height <= HIGH_TARGET_LINE && moved.top + moved.height > HIGH_TARGET_LINE
+      ? ((data.art && restingBox(data.art, action.target, s.puzzle.flags)) ?? moved)
+      : null;
   low.push(...shown);
   const items = placedNow(data, s);
   const placed: Partial<Record<CharacterId, HitBox>> = {};
@@ -1425,7 +1430,7 @@ function makeRoom(data: SceneData, s: SceneState, prev: PuzzleState, action: Act
     const o = s.walkers[c.id];
     if (o.target || s.hops[c.id] || !isFree(data, s.puzzle.at[c.id] ?? '')) continue;
     if (events.some((e) => ('char' in e && e.char === c.id) || (e.type === 'anim' && e.target === c.id))) continue;
-    if (!boxesOverlap(actor, now[c.id]) && ![...held, ...landed].some((b) => boxesOverlap(now[c.id], b))) continue;
+    if (!boxesOverlap(actor, now[c.id]) && ![...held, ...landed].some((b) => boxesOverlap(now[c.id], b)) && !(fellArt && hiddenShare(fellArt, now[c.id]) > HIDE_MAX)) continue;
     const def = characterDef(c.id);
     const mates: HitBox[] = [actor];
     for (const m of CHARACTERS) {

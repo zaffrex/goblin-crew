@@ -17,16 +17,16 @@ function settle(s: SceneState): void {
   for (let i = 0; i < 20000 && (stillBusy(s) || Object.values(s.walkers).some((w) => w.target)); i++) sceneTick(data, s);
 }
 
-// #1692 뒤: 1번 자체가 봉지를 바닥으로 떨어뜨리므로(행동 앞 상자 156~180 → 뒤 182~206) `makeRoom`이 1번 때 봉지 위 ズッシー를 바로 비킨다.
-// 그래서 T3까지 기다리지 않고 1번에서 같은 길 갈래(지금 몸이 그림과 겹침 → 멀어지는 쪽)를 탄다. T3 때는 이미 비켜 있어 다시 안 움직인다.
-describe('makeRoom 길 갈래: 처음부터 그림과 겹친 동료 (#802 T3 바닥, #1692 뒤 1번)', () => {
-  it('1번: 떨어진 봉지 위 ズッシー가 봉지에서 멀어지는 왼쪽으로 96px 안에서 비키고 봉지를 안 덮는다', () => {
+describe('makeRoom 길 갈래: 처음부터 그림과 겹친 동료 (#802 T3 바닥)', () => {
+  it('1번 뒤 T3: ズッシー가 봉지에서 멀어지는 왼쪽으로 96px 안에서 비키고 봉지를 안 덮는다', () => {
     const s = createScene(data);
     settle(s);
     takeWalkStart(s);
+    runAction(data, s, sol[0]!, null);
+    settle(s);
     const from = s.walkers.mukjik.x;
     expect(from).toBe(376);
-    runAction(data, s, sol[0]!, null);
+    runAction(data, s, T3, null);
     const to = s.stepOff.mukjik?.to.x;
     expect(to).toBeDefined();
     expect(to!).toBeLessThan(from);
@@ -34,18 +34,5 @@ describe('makeRoom 길 갈래: 처음부터 그림과 겹친 동료 (#802 T3 바
     settle(s);
     expect(s.walkers.mukjik.x).toBe(to);
     expect(s.walkers.mukjik.facing).toBe(1);
-  });
-
-  it('1번 뒤 T3: ズッシー는 이미 비켜 있어 다시 안 움직인다', () => {
-    const s = createScene(data);
-    settle(s);
-    takeWalkStart(s);
-    runAction(data, s, sol[0]!, null);
-    settle(s);
-    const at = s.walkers.mukjik.x;
-    runAction(data, s, T3, null);
-    expect(s.stepOff.mukjik).toBeFalsy();
-    settle(s);
-    expect(s.walkers.mukjik.x).toBe(at);
   });
 });
