@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bubbleBounds, bubbleFontPx, bubbleMaxWidth, bubbleTailInset, placeBubble, type BubbleOptions } from './bubble';
+import { bubbleBounds, bubbleFontPx, bubbleMaxWidth, bubbleTailInset, liftAboveCarried, placeBubble, type BubbleOptions } from './bubble';
 
 const OPTS: BubbleOptions = { margin: 4, gap: 6, tailInset: 12 };
 // 667×375 @2 = CSS 1.0배: 게임 화면 480×270이 가운데.
@@ -438,5 +438,30 @@ describe('placeBubble slide above (#1145: 위 자리를 옆으로 밀어 작은 
     const under = g(180, 80, 12, 8);
     expect(hit(boxOf(old, size), under)).toBe(true);
     expect(placeBubble(high, size, PHONE, O, [], [under, g(220, 10, 12, 8)])).toEqual(old);
+  });
+});
+
+describe('liftAboveCarried', () => {
+  // #1584 `aha-4`: 쭉이가 장대 끝에 젖은 수건을 든 채 말하면 말풍선이 머리 위 틈에서 수건을 밟고 앉았다.
+  const head = { x: 333.5, top: 200, bottom: 280, left: 318.5, right: 348.5 };
+
+  it('raises the top edge to the carried item top when the item is above the head', () => {
+    expect(liftAboveCarried(head, { top: 170 })).toEqual({ ...head, top: 170 });
+  });
+
+  it('keeps the anchor when the item is lower than the head or there is none', () => {
+    expect(liftAboveCarried(head, { top: 210 })).toBe(head);
+    expect(liftAboveCarried(head, null)).toBe(head);
+  });
+
+  it('puts the bubble above the item instead of over it', () => {
+    const towel = { left: 326, top: 170, width: 32, height: 16 };
+    const keep = [towel];
+    const before = placeBubble(head, SIZE, PHONE, OPTS, [], keep);
+    const after = placeBubble(liftAboveCarried(head, towel), SIZE, PHONE, OPTS, [], keep);
+    const box = (p: typeof before) => ({ top: p.top, bottom: p.top + SIZE.height });
+    expect(box(before).bottom).toBeGreaterThan(towel.top);
+    expect(box(after).bottom).toBeLessThanOrEqual(towel.top);
+    expect(after.left + after.tailX).toBe(head.x);
   });
 });

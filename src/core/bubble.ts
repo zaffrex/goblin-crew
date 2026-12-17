@@ -22,6 +22,15 @@ export interface BubbleAnchor {
   face?: Rect;
 }
 
+/**
+ * 화자가 물건을 머리 위로 들고 있으면(쭉이 장대 끝, 형식 19절) 말풍선 기준 위 끝을 그 물건 칸 위 끝까지 올린다(#1584 `aha-4`).
+ * 모자 쓴 사람 머리 위에 놓는 것과 같다. 안 올리면 머리 위 틈(`gap`)에 앉은 말풍선과 꼬리가 든 물건을 밟고 앉는다.
+ * 물건이 머리보다 아래면 그대로다. x·좌우·발끝은 안 바꿔서 꼬리는 여전히 화자를 가리킨다. 좌표계는 넘긴 값 그대로다.
+ */
+export function liftAboveCarried<A extends { top: number }>(anchor: A, carried: { top: number } | null): A {
+  return carried && carried.top < anchor.top ? { ...anchor, top: carried.top } : anchor;
+}
+
 export interface BubbleOptions {
   /** 게임 화면 가장자리와 말풍선 사이 최소 틈. */
   margin: number;
