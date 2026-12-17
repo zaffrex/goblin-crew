@@ -5,7 +5,8 @@
 //   rooftop_scarf-water-r2-4x.png      R2 연출 차례(APNG, 배경 위 관·대야 자리 잘라 4배): 막힘 → 떨림 → S4 → 공 떨어짐 2자리 → S5 + 공 → 둥둥
 //   rooftop_scarf-water-before-after-1x.png  R1 전(대야 탱크 위·관 막힘) | R2 뒤(S5 + 공·관 열림) 1배, 위 컬러 / 아래 흑백. 12/16 종이 시험 크기 감
 // 검사(어기면 종료 코드 1):
-//   - 색: 관·공 ink·lav·lint·dusk·yel·yelL(+공 반짝 white 1점·솔기 ink, #1584 X3), 대야 ink·lint·white·lav·teal·tealM·tealD·tealL·aqua, 물줄기 teal·aqua·white
+//   - 색: 관·공 ink·lav·lint·dusk·yel·yelL(+공 반짝 white 1점·솔기 ink, #1584 X3, 막힌 공 둘레 물 자국 teal·aqua, X5)
+//   - 막힌 공 물 자국(X5): 2~3점, 점마다 관·공에 붙음(떨어지는 방울 0), 관 끝 테 바로 밑(y ≤ 관 끝 + 1), 뒤 배경과 명도 차 ≥ 30, 대야 ink·lint·white·lav·teal·tealM·tealD·tealL·aqua, 물줄기 teal·aqua·white
 //   - S5 입구 물 aqua vs 빈 대야 입구 tealD 명도 차 ≥ 30 (빔 ↔ 참이 흑백에서 갈림)
 //   - S5 그린 상자 = 빈 대야 그린 상자(몸은 같은 그림, 입구 색만 다름)
 //   - S4: 공이 관 끝 테 아래로 빠짐(공 윗줄 ≥ 관 끝 + 3), 공과 관 끝 사이 세로줄이 물(teal·aqua)로 이어짐, 물줄기 색 vs 뒤 배경 명도 차 ≥ 30
@@ -60,9 +61,20 @@ const check = (ok, msg) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${msg}`); if (
 {
   const pipeOk = new Set([C.ink, C.lav, C.lint, C.dusk, C.yel, C.yelL, C.white]); // white = 공 반짝 1점(X3)
   const water = new Set([C.teal, C.aqua, C.white]);
-  const bad = [stuck, open].flatMap((im) => [...colors(im)].filter((v) => !pipeOk.has(v)));
+  const seepOk = new Set([C.teal, C.aqua]); // 막힌 공 둘레 물 자국(X5)
+  const bad = [...[...colors(open)].filter((v) => !pipeOk.has(v)), ...[...colors(stuck)].filter((v) => !pipeOk.has(v) && !seepOk.has(v))];
   const badPop = [...colors(pop)].filter((v) => !pipeOk.has(v) && !water.has(v));
-  check(bad.length === 0 && badPop.length === 0, `관·공 색 ink·lav·lint·dusk·yel·yelL(+공 반짝 white), S4 물 teal·aqua·white (밖 ${bad.length + badPop.length}색)`);
+  check(bad.length === 0 && badPop.length === 0, `관·공 색 ink·lav·lint·dusk·yel·yelL(+공 반짝 white, 막힘 물 자국 teal·aqua), S4 물 teal·aqua·white (밖 ${bad.length + badPop.length}색)`);
+  // 막힌 공 물 자국(#1584 X5): 2~3점, 점마다 관·공(외곽선 포함) 픽셀과 4방향으로 붙음 = 떨어지는 방울 0(1-1 「しずく」 읽기를 안 키움)
+  const seep = [];
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (seepOk.has(stuck.get(x, y))) seep.push([x, y]);
+  const solid = (x, y) => { const v = stuck.get(x, y); return v !== EMPTY && !seepOk.has(v); };
+  const loose = seep.filter(([x, y]) => ![[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => solid(x + dx, y + dy)));
+  check(seep.length >= 2 && seep.length <= 3 && loose.length === 0, `막힌 공 물 자국 ${seep.length}점(2~3), 관·공에서 떨어진 점 ${loose.length} = 0 (방울 아님)`);
+  const seepYs = seep.map(([, y]) => y);
+  const seepDiff = Math.min(...seep.map(([x, y]) => Math.abs(Y[stuck.get(x, y)] - Y[bg.get(x, y)])));
+  check(seepDiff >= 30, `막힌 공 물 자국 vs 뒤 배경 명도 차 최소 ${seepDiff} ≥ 30 (외곽선 밖이라 공 yel에 안 녹음)`);
+  check(seep.length > 0 && Math.max(...seepYs) <= PIPE_END + 1, `막힌 공 물 자국은 관 끝 테 바로 밑(y ≤ ${PIPE_END + 1}), 아래 끝 y ${Math.max(...seepYs)}`);
   const basinOk = new Set([C.ink, C.lint, C.white, C.lav, C.teal, C.tealM, C.tealD, C.tealL, C.aqua, C.yel, C.yelL]);
   const badB = [eTop, eLand, full, fullBall, fullBob].flatMap((im) => [...colors(im)].filter((v) => !basinOk.has(v) && !(im === eTop && v === C.dusk)));
   check(badB.length === 0, `대야 색 ink·lint·white·lav·teal 4단·aqua(+뜬 공 yel·yelL, 탱크 위 접촉 그늘 dusk) (밖 ${badB.length}색)`);
