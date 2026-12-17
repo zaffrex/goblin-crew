@@ -1356,15 +1356,23 @@ function lowPuzzleTargets(data: SceneData, puzzle: PuzzleState, placed: Placemen
   const low: HitBox[] = [];
   const ids = [...Object.keys(data.screen.hotspots), ...Object.keys(data.screen.spots)];
   const chain = chainTargets(data.screen);
+  // 몸 높이 안의 높은 대상(#1584 Luna (나)): 걷기 띠 위 끝에 선 가장 키 큰 몸이 닿는 높이까지 내려온 높은 대상도 넣는다.
+  // 옥상 건조대 스카프(아래 끝 191)는 y 200에 선 몸(136~200) 한가운데라, 동료가 그 앞에 서면 마지막 한 수가 안 보였다(Mia 묶음 2-1 #21).
+  const line = bodyBandTop(data);
   for (const id of ids) {
     if (id === skip || except?.has(id)) continue;
     const def = data.screen.hotspots[id] ?? data.screen.spots[id];
     if (def?.hintAbility === undefined && !chain.has(id)) continue;
     const b = targetBox(data.screen, puzzle, id, placed);
-    if (b && b.top + b.height > HIGH_TARGET_LINE) low.push(b);
+    if (b && b.top + b.height > line) low.push(b);
   }
   return low;
 }
+
+/** 서 있기 몸 상자 중 가장 큰 높이(지금 ノビー 64px). */
+const BODY_MAX_HEIGHT = Math.max(...CHARACTERS.map((c) => c.hit.height));
+/** 걷기 띠 위 끝에 선 가장 키 큰 몸의 위 끝 y. 상자 아래 끝이 이보다 아래인 대상은 바닥 몸과 겹칠 수 있다(#1584). */
+const bodyBandTop = (data: SceneData): number => walkAreaOf(data.screen).top - BODY_MAX_HEIGHT;
 
 /**
  * 자리 비켜 주기(#968, `ui-interaction.md` 5-2-7절). 행동하는 캐릭터가 대상 앞까지 걸어갈 때(5-1절) 설 곳(`ap`)의 서 있기 몸 상자가
@@ -1399,6 +1407,16 @@ function makeRoom(data: SceneData, s: SceneState, prev: PuzzleState, action: Act
   const fellTo = fellFrom && fellFrom.top + fellFrom.height <= HIGH_TARGET_LINE ? targetBox(data.screen, s.puzzle, action.target, s.placed) : null;
   if (fellTo && fellTo.top + fellTo.height > HIGH_TARGET_LINE) held.push(fellTo);
   shown.push(...held);
+  // 이 행동으로 몸 높이 안(띠 위 끝에 선 몸이 닿는 높이)의 높은 자리로 옮겨 온 대상(#1584 Luna (나) 둘째 줄): 옥상 プピ × 안테나 스카프는
+  // 스카프를 건조대(아래 끝 191)로 날려 보내는데, 그 앞 y 200에 서 있던 ノビー·ズッシー가 스카프를 79%·21% 가렸다(Mia 묶음 2-1 #21).
+  // 옮겨 온 자리 앞에 서 있는 동료도 비킨다. 원래 거기 있던 높은 대상은 안 본다(다른 판 정답 길·한 걸음 벗어난 행동 1,218개 diff 0).
+  const was = targetBox(data.screen, prev, action.target, s.placed);
+  const moved = targetBox(data.screen, s.puzzle, action.target, s.placed);
+  const landed =
+    moved && moved.top + moved.height > bodyBandTop(data) && moved.top + moved.height <= HIGH_TARGET_LINE && !(was && was.left === moved.left && was.top === moved.top && was.width === moved.width && was.height === moved.height)
+      ? [moved]
+      : [];
+  shown.push(...landed);
   low.push(...shown);
   const items = placedNow(data, s);
   const placed: Partial<Record<CharacterId, HitBox>> = {};
@@ -1407,7 +1425,7 @@ function makeRoom(data: SceneData, s: SceneState, prev: PuzzleState, action: Act
     const o = s.walkers[c.id];
     if (o.target || s.hops[c.id] || !isFree(data, s.puzzle.at[c.id] ?? '')) continue;
     if (events.some((e) => ('char' in e && e.char === c.id) || (e.type === 'anim' && e.target === c.id))) continue;
-    if (!boxesOverlap(actor, now[c.id]) && !held.some((b) => boxesOverlap(now[c.id], b))) continue;
+    if (!boxesOverlap(actor, now[c.id]) && ![...held, ...landed].some((b) => boxesOverlap(now[c.id], b))) continue;
     const def = characterDef(c.id);
     const mates: HitBox[] = [actor];
     for (const m of CHARACTERS) {

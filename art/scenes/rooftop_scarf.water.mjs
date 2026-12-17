@@ -31,9 +31,21 @@ export const BASIN_TOP = [223, 126, 22, 10];
 export const BASIN_LANDED = [223, 214, 22, 10];
 
 // ───────────── 공 ─────────────
-/** 관에 낀 공 6×5(외곽선 뺀). 노랑 몸 + 왼쪽 위 yelL 빛. */
-const BALL_ROWS = ['.rrrr.', 'rLLrrr', 'rLrrrr', 'rrrrrr', '.rrrr.'];
-const BALL_KEY = { r: C.yel, L: C.yelL };
+/**
+ * 관에 낀 공 6×5(외곽선 뺀). 노랑 몸 + 왼쪽 위 yelL 빛 + white 반짝 1점 + ink 솔기 1px(S자, 세 줄).
+ * 솔기·반짝은 Mia 묶음 1(#1673) 두 회차 다 공을 공으로 못 읽어서 더했다(1-1 「黄色い光・しずく」, 1-2 공 없이 「パイプからポタポタ」).
+ * 물방울·불빛에는 솔기가 없으니 "공"이라는 표지다(#1584 8-1절 X3, 새 칸 0: 같은 공 그림을 다시 칠함).
+ * 맨 윗줄은 관 끝 테가 문다(pipeRim). 솔기는 그 밑 세 줄이라 막힌 모습에서도 다 보인다.
+ */
+const BALL_ROWS = ['.rrrr.', 'rWLkrr', 'rLrrkr', 'rrrkrr', '.rrrr.'];
+const BALL_KEY = { r: C.yel, L: C.yelL, W: C.white, k: C.ink };
+/** 공 줄의 한 칸이 공 그림인지('.'·줄 밖은 아님). */
+const isBall = (ch) => ch !== undefined && ch !== '.';
+/**
+ * 막힌 공만 1px 비스듬히(#1584 8-1절 M3 ②, Q14): 아래 두 줄을 오른쪽으로 1px. 관 입구에 비뚜름히 끼어 "막혔다"로 읽히게 한다.
+ * 관 끝 테(x 231~237)는 위 두 줄 자리라 겹치지 않는다. 빠진 뒤(S4·대야·웅덩이)는 똑바른 공이다.
+ */
+const BALL_STUCK_ROWS = BALL_ROWS.map((r, i) => (i >= 3 ? `.${r.slice(0, -1)}` : r));
 export const BALL = { w: 6, h: 5 };
 function ballRaw(img, x, y, rows = BALL_ROWS) {
   stamp(img, x, y, rows, BALL_KEY);
@@ -64,13 +76,44 @@ function pipeRim(img) {
   img.set(PIPE_X - 3, PIPE_END - 2, C.lav); // 테 왼쪽 위 빛 1px
 }
 
-/** 관 막힘(멈춘 모습, 0칸): 공이 관 끝 밖으로 반쯤 삐져나옴. 테를 공 뒤에 그려 공 윗줄을 문다. 화면 크기 그림. */
+/**
+ * 막힌 공 둘레에 배어 나온 물 자국(#1584 8-1절 X5, Luna (ㄱ)): 관 끝 테와 공 사이 이음매 바로 밖에 물 3점.
+ * 노리는 읽기는 "관 안에 물이 차 있는데 공이 막고 있다"까지다. "울려서 뺀다"는 말하지 않는다.
+ * 떨어지는 방울은 그리지 않는다: 그리면 Mia 1-1 「しずく」 읽기를 키운다. 그래서 세 점 다 테·공 외곽선(ink)에 붙어 있다.
+ * 자리: 오른쪽은 테 외곽선 밑 · 공 외곽선 옆 오목한 구석(공이 1px 기울어 생긴 틈)에 aqua 위 + teal 아래 두 점(물줄기 S4와 같은 두 색),
+ * 왼쪽은 테·공 외곽선이 만나는 줄 바깥에 teal 한 점. S4 튀는 물방울(x 229)과 같은 자리라 "배어 나던 물이 쏴" 로 이어진다.
+ * 외곽선 안(공 몸 yel 옆)에 두지 않는다: aqua(Y233)와 yel(Y208)은 25 차라 녹는다. 뒤 바닥 lint(Y178)와 teal 92·aqua 55 차.
+ * 떨림 칸(pipeStuckAt)이 이 그림을 그대로 옮긴다.
+ */
+export const PIPE_SEEP = [
+  [PIPE_X + 4, PIPE_END, C.aqua], // 오른쪽 구석(테 외곽선 밑, 공 외곽선 옆) 빛
+  [PIPE_X + 4, PIPE_END + 1, C.teal], // 그 밑 물 몸(공 외곽선에 붙음)
+  [PIPE_X - 5, PIPE_END, C.teal], // 왼쪽 이음매 바깥(공 외곽선에 붙음)
+];
+
+/** 관 막힘(멈춘 모습, 0칸): 공이 관 끝 밖으로 반쯤 삐져나옴. 테를 공 뒤에 그려 공 윗줄을 문다. 공 둘레에 물 자국 3점(X5). 화면 크기 그림. */
 export function pipeStuck(w, h) {
   const t = new Image(w, h);
   pipeRaw(t);
-  ballRaw(t, PIPE_X - 3, PIPE_END - 1);
+  ballRaw(t, PIPE_X - 3, PIPE_END - 1, BALL_STUCK_ROWS);
   pipeRim(t);
-  return outlined(t);
+  const out = outlined(t);
+  for (const [x, y, c] of PIPE_SEEP) out.set(x, y, c);
+  return out;
+}
+
+/**
+ * 관 떨림 칸 dx(#1584 8-1절 M3 ①): 공용 `fx rattle`(한 박자) 대신 막힌 관을 ±2px로 4칸 50ms씩 = 200ms, 빠짐(S4) 바로 앞.
+ * 스테이지 5 우체통 `RATTLE_DX`(결정 3b6235be)와 같은 폭·같은 박자라 "울려서 떨린다"가 두 판에서 같은 그림 말이다.
+ * 그림은 ±2 두 장(빌드가 같은 그림을 합침), 손으로 새로 그린 칸 0.
+ */
+export const PIPE_RATTLE_DX = [2, -2, 2, -2];
+export const PIPE_RATTLE_MS = PIPE_RATTLE_DX.map(() => 50);
+/** 떨리는 막힌 관(공 포함) 화면 크기 그림. */
+export function pipeStuckAt(w, h, dx) {
+  const t = new Image(w, h);
+  t.blit(pipeStuck(w, h), dx, 0);
+  return t;
 }
 
 /** 관 열림(멈춘 모습, 0칸): 공 없음. 관 끝 똑똑은 이 모습 줄의 `prop: 'wet'`(엔진)이 얹는다. */
@@ -188,9 +231,10 @@ export function basinWith(w, h, at, { full = true, ball = false, bob = 0, plop =
     if (c === C.ink && out0.get(x, y) !== EMPTY && out0.get(x, y) !== C.ink) continue; // 공 외곽선은 대야 그림 위로는 안 그린다(물·테를 안 먹음)
     out0.set(x, y, c);
   }
+  ballRaw(out0, bx, by, rows); // 몸 다시 찍기: 솔기 ink는 외곽선이 아니라 공 몸이라, 위 줄이 대야 위에서 빼지 않게
   const wy = by + rows.length - 1; // 물에 닿는 줄(at y + 1, bob과 상관없이 같다)
   if (full) {
-    for (let x = bx - 1; x <= bx + 6; x++) if (rows[rows.length - 1][x - bx] !== 'r' && rows[rows.length - 1][x - bx] !== 'L') out0.set(x, wy, C.white); // 잔물결
+    for (let x = bx - 1; x <= bx + 6; x++) if (!isBall(rows[rows.length - 1][x - bx])) out0.set(x, wy, C.white); // 잔물결
   }
   if (plop) for (const [dx, dy] of [[-3, -2], [-2, -5], [8, -4], [9, -1]]) out0.set(bx + dx, by + dy, C.white);
   return out0;

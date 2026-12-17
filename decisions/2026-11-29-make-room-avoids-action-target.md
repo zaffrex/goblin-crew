@@ -2,7 +2,7 @@
 schema: 1
 id: 609befad-d76c-446a-9d23-9e5a540cfedb
 title: 자리 비켜 주기(makeRoom)의 비켜 설 곳은 낮은 퍼즐 대상에 더해 이번 행동 대상(낮을 때)과도 APPROACH_GAP 넘게 떨어진 곳으로 한다
-status: accepted
+status: superseded
 accepted_via: pr-merge
 decided_at: 2026-11-29
 owner: "@zaffrex"

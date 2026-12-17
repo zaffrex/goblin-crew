@@ -1,7 +1,7 @@
 // 메인화면(타이틀)·깬 판 맵 배치 목업 (#792). 설계 문서 docs/design/title-and-map.md의 숫자를 그대로 그린다.
 // 실행: node docs/design/title-map-mock.mjs
 // 입력: public/scenes/<id>-bg.png (배경, 썸네일 자리 확인용. 실제 썸네일은 시작 상태 장면을 자른다, 문서 3-3절)
-// 출력: docs/design/art/title-map-mock-2x.png (960×1080 = 2배 목업 두 장을 위아래로: 타이틀 / 맵)
+// 출력: docs/design/art/title-map-mock-2x.png (960×1620 = 2배 목업 세 장을 위아래로: 타이틀 / 맵(지금 배포 순서) / 맵 두 줄(판 4~6, 3-5절))
 // 글자는 그리지 않는다. 글자 자리는 막대(폭 = 글자 예산 × 글자 크기)로 보인다. 빌드에 들어가지 않는 설계 자료다.
 
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
@@ -36,8 +36,15 @@ export const MAP = {
   locked: { y: 200, h: 14, w: 280 },
   pathY: 126,
 };
-// 썸네일 자르는 자리(시작 상태 장면의 왼쪽 위). 그림 전 화면은 null(잠금 칸과 같은 회색).
-export const THUMB_ORIGIN = { magpie_nest: [88, 18], park_fountain: [165, 60], laundromat: null };
+// 판이 4~6개일 때 두 줄(3-5절). 둘째 줄은 오른쪽 → 왼쪽(뱀 모양, 4번째 카드가 3번째 바로 밑).
+export const MAP2 = {
+  rows: [{ y: 44, xs: [24, 176, 328] }, { y: 158, xs: [328, 176, 24] }],
+  locked: { y: 15, h: 14, w: 280 },
+};
+// 썸네일 자르는 자리(시작 상태 장면의 왼쪽 위). 진실은 content/map.json, 아직 order.json에 없는 판은 3-5절 표 숫자.
+const MAP_JSON = JSON.parse(readFileSync(join(ROOT, 'content/map.json'), 'utf8')).thumbOrigin;
+export const THUMB_ORIGIN = { ...MAP_JSON, rooftop_scarf: [64, 98], shop_tree: [138, 84] };
+const ORDER_2ROWS = [...ORDER, 'rooftop_scarf', 'shop_tree'].filter((id, i, a) => a.indexOf(id) === i);
 
 // ── 아주 작은 PNG 읽기(8비트 인덱스, 인터레이스 없음만) ──
 function readIndexedPng(path) {
@@ -71,9 +78,10 @@ function readIndexedPng(path) {
 }
 
 // ── 그리기 ──
-const img = new Uint8Array(W * H * 2 * 3); // 1배 목업 두 장(위 타이틀, 아래 맵)
+const PANES = 3;
+const img = new Uint8Array(W * H * PANES * 3); // 1배 목업 세 장(타이틀, 맵, 맵 두 줄)
 const put = (x, y, rgb, a = 1) => {
-  if (x < 0 || x >= W || y < 0 || y >= H * 2) return;
+  if (x < 0 || x >= W || y < 0 || y >= H * PANES) return;
   const i = (y * W + x) * 3;
   for (let k = 0; k < 3; k++) img[i + k] = Math.round(img[i + k] * (1 - a) + rgb[k] * a);
 };
@@ -107,22 +115,25 @@ const bgOf = (id) => { const f = join(ROOT, `public/scenes/${id}-bg.png`); retur
   for (const [x, hh] of [[16, 46], [42, 34], [68, 22]]) rect(x, 252 - hh, 20, hh, C.white, 0.85);
 }
 
-// 2) 맵 (y 270~539)
-{
-  const oy = H;
+// 2)·3) 맵. 카드 자리 표 하나(slots)로 그린다: 한 줄(3절 표) / 두 줄(3-5절)
+function drawMap(oy, order, slots, lockedRow, state) {
   rect(0, oy, W, H, C.ink);
-  const { back, card, thumb, name, stamp, locked, pathY } = MAP;
+  const { back, card, thumb, name, stamp } = MAP;
   rect(back.x, oy + back.y, back.w, back.h, C.ink); frame(back.x, oy + back.y, back.w, back.h, C.lav);
   rect(back.x + 8, oy + back.y + 7, 56, 14, C.white); // 4자 × 14px
-  // 길(점선) — 카드 사이만. 마지막 카드 오른쪽은 비운다(끝 카드 おしまい！와 맞춤, #792)
-  const pathEnd = card.xs[ORDER.length - 1] + card.w;
-  for (let x = 0; x < pathEnd; x += 6) {
-    const onCard = card.xs.some((cx) => x >= cx - 2 && x < cx + card.w + 2);
-    if (!onCard && x > card.xs[0]) rect(x, oy + pathY, 2, 2, C.lint);
+  // 길: 이웃 카드 사이만. 같은 줄이면 가로(카드 가운데 높이, x는 6px 눈금), 위아래면 세로(카드 가운데 x, 아래 카드 위 3px까지)
+  const boxes = order.map((_, i) => slots[i]);
+  for (let i = 0; i + 1 < boxes.length; i++) {
+    const a = boxes[i], b = boxes[i + 1];
+    if (a.y === b.y) {
+      const lo = Math.min(a.x, b.x) + card.w + 2, hi = Math.max(a.x, b.x) - 2;
+      for (let x = 0; x < W; x += 6) if (x >= lo && x < hi) rect(x, oy + a.y + card.h / 2, 2, 2, C.lint);
+    } else {
+      for (let y = a.y + card.h + 3; y + 2 <= b.y - 3; y += 6) rect(a.x + card.w / 2 - 1, oy + y, 2, 2, C.lint);
+    }
   }
-  const state = ['cleared', 'cleared', 'locked']; // 목업: 앞 두 판 깸, 셋째 잠금
-  ORDER.forEach((id, i) => {
-    const cx = card.xs[i], cy = oy + card.y, st = state[i];
+  order.forEach((id, i) => {
+    const { x: cx, y: cy0 } = slots[i], cy = oy + cy0, st = state[i] ?? 'locked';
     rect(cx, cy, card.w, card.h, C.plum);
     const org = THUMB_ORIGIN[id], bg = org && bgOf(id);
     for (let y = 0; y < thumb.h; y++) for (let x = 0; x < thumb.w; x++)
@@ -132,11 +143,15 @@ const bgOf = (id) => { const f = join(ROOT, `public/scenes/${id}-bg.png`); retur
     rect(cx + (card.w - 96) / 2, cy + name.dy, 96, name.h - 4, st === 'locked' ? C.lint : C.white); // 이름 8자 × 12px
     if (st === 'cleared') { const sx = cx + thumb.dx + thumb.w - stamp.size - 2, sy = cy + thumb.dy + 2; blitIcon('stamp', sx - 2, sy - 2); } // 칸 20×20의 (2,2)가 16×16 자리
   });
-  rect((W - locked.w) / 2, oy + locked.y, locked.w, locked.h, C.cotton, 0.5); // 잠금 칸을 눌렀을 때만 뜨는 줄
+  rect((W - lockedRow.w) / 2, oy + lockedRow.y, lockedRow.w, lockedRow.h, C.cotton, 0.5); // 잠금 칸을 눌렀을 때만 뜨는 줄
 }
+// 2) 맵, 지금 배포 순서 (y 270~539): 앞 두 판 깸, 셋째 잠금
+drawMap(H, ORDER, MAP.card.xs.map((x) => ({ x, y: MAP.card.y })), MAP.locked, ['cleared', 'cleared', 'locked']);
+// 3) 맵 두 줄 (y 540~809): 판 다섯, 앞 넷 깸, 다섯째 잠금. 썸네일은 배경만이라 물건(스카프 등)은 안 보인다
+drawMap(H * 2, ORDER_2ROWS, MAP2.rows.flatMap((r) => r.xs.map((x) => ({ x, y: r.y }))), MAP2.locked, ['cleared', 'cleared', 'cleared', 'cleared', 'locked']);
 
 // ── 2배로 키워 RGB PNG로 쓰기 ──
-const S = 2, OW = W * S, OH = H * 2 * S, rows = [];
+const S = 2, OW = W * S, OH = H * PANES * S, rows = [];
 for (let y = 0; y < OH; y++) {
   const r = Buffer.alloc(1 + OW * 3);
   for (let x = 0; x < OW; x++) { const i = ((y / S | 0) * W + (x / S | 0)) * 3; r[1 + x * 3] = img[i]; r[2 + x * 3] = img[i + 1]; r[3 + x * 3] = img[i + 2]; }

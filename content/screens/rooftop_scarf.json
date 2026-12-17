@@ -9,6 +9,9 @@
     },
     "items": []
   },
+  "walkArea": {
+    "top": 207
+  },
   "exitFlag": "scarf.got",
   "flags": {
     "basin.down": false,
@@ -494,10 +497,7 @@
         {
           "say": [
             "jjuk",
-            [
-              "rooftop_scarf.scarf_flee",
-              "rooftop_scarf.scarf_flee_again"
-            ]
+            "rooftop_scarf.scarf_flee_again"
           ]
         }
       ]
@@ -538,10 +538,7 @@
         {
           "say": [
             "jjuk",
-            [
-              "rooftop_scarf.scarf_flee",
-              "rooftop_scarf.scarf_flee_again"
-            ]
+            "rooftop_scarf.scarf_flee_again"
           ]
         }
       ]
@@ -768,10 +765,7 @@
         {
           "say": [
             "jjuk",
-            [
-              "rooftop_scarf.scarf_dodge",
-              "rooftop_scarf.scarf_dodge_again"
-            ]
+            "rooftop_scarf.scarf_dodge_again"
           ]
         }
       ]
@@ -807,10 +801,7 @@
         {
           "say": [
             "jjuk",
-            [
-              "rooftop_scarf.scarf_dodge",
-              "rooftop_scarf.scarf_dodge_again"
-            ]
+            "rooftop_scarf.scarf_dodge_again"
           ]
         }
       ]
@@ -1292,12 +1283,6 @@
           ]
         },
         {
-          "fx": [
-            "rattle",
-            "pipe"
-          ]
-        },
-        {
           "anim": [
             "pipe",
             "pop_fill"
@@ -1345,12 +1330,6 @@
           "fx": [
             "squeak_text",
             "ppik"
-          ]
-        },
-        {
-          "fx": [
-            "rattle",
-            "pipe"
           ]
         },
         {

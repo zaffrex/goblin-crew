@@ -175,9 +175,10 @@
         display: flex; align-items: center; justify-content: center; font-size: calc(24px * var(--s)); color: #e6dcd6;
       }
       #map button:focus-visible { outline: 2px solid #fffdf5; outline-offset: 2px; }
-      /* 잠금 안내 줄: y 200, 가운데, 2초만(3-2절). cotton 글자 + 잉크 테두리(타이틀 확인 줄과 같은 0.07em 8방향). */
+      /* 잠금 안내 줄: 가운데, 2초만(3-2절). y(판 3개 이하 200, 4~6개 15, 3-5절)는 engine/map.ts가 `mapLockedY`로 넣는다.
+         cotton 글자 + 잉크 테두리(타이틀 확인 줄과 같은 0.07em 8방향). */
       #map .locked {
-        position: absolute; left: 50%; top: calc(200 / 270 * 100%); transform: translateX(-50%); margin: 0; width: max-content;
+        position: absolute; left: 50%; transform: translateX(-50%); margin: 0; width: max-content;
         font: 600 calc(14px * var(--s)) / 1 system-ui, sans-serif; color: #e6dcd6; pointer-events: none;
         text-shadow: 0.07em 0 0 #000, -0.07em 0 0 #000, 0 0.07em 0 #000, 0 -0.07em 0 #000,
           0.07em 0.07em 0 #000, -0.07em -0.07em 0 #000, 0.07em -0.07em 0 #000, -0.07em 0.07em 0 #000;
@@ -212,7 +213,7 @@
   </head>
   <body>
     <canvas id="game"></canvas>
-    <p id="hud" aria-live="polite"></p>
+    <p id="hud" aria-live="polite" hidden></p>
     <p id="bubble" aria-live="polite" hidden></p>
     <p id="label" hidden></p>
     <div id="hudtags"></div>
