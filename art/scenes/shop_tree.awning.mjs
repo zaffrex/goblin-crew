@@ -8,9 +8,11 @@
 //   sock_awning  N8       차양 윗면에 누운 양말. 고무단은 차양 쪽(오른쪽), 뒤꿈치가 차양 끝 모서리에서 꺾여 발이 끝 밖으로 늘어짐
 //                         = "발끝이 차양 끝에 걸침"(R5 원인 낱말 `걸쳐짐`). 정답지 R5 그림 줄 "차양 끝에 발끝이 걸친 양말(N8)"
 //                rattle[] T6 "양말만 통 튀었다 제자리": N8 위로 3px → 1px(0칸, 다음 틱에 멈춘 모습 N8로 돌아옴)
-//                slide[]  R5·R5' 버팀 N8 왼쪽으로 1 → 2 → 3px(한 방향만) + 떨어짐 flySock 3자리 + 물통 입구 끝 칸(0칸, 설계 3-3)
+//                slide[]  R5·R5' 쿵 틱 튀기(rattle 두 장 그대로) + 버팀 N8 왼쪽으로 1 → 2 → 3px(한 방향만) + 떨어짐 flySock 3자리
+//                         + 물통 입구 끝 칸(0칸, 설계 3-3, G2-가 #1711 결정 docs/decisions/2026-12-18-shop-tree-g1-g2-pick.md)
 //   ornaments    N7'      유리 공 5개 + 반짝 2점 한 칸. 왼쪽 무리 3개 · 오른쪽 무리 2개(트리 축 양쪽)
-//                burst.short[]  T2 쿵 "장식 우수수": 원뿔 가운데 단 가장자리 → 16~19px 아래·4px 바깥(0칸, 칸 사이 21px 안)
+//                burst.short[]  T2 쿵 "장식 우수수": 원뿔 가운데 단 가장자리 → 16~19px 아래·4px 바깥 → 인도에 내려앉음(0칸, 칸 사이 21px 안).
+//                               공은 4×4 굵은 공(오른쪽·아래 그늘 테)이라 밝은 벽·인도 앞에서도 테가 명도 차 30을 넘긴다(G3 #1711 M5)
 //                burst.fly[]    R4 회전 "장식도 같이 튐": 원뿔 가운데 단 가장자리 → 17px 바깥·8px 위(0칸, 칸 사이 21px 안)
 //                         두 길은 같은 칸을 무리별로 옮겨 구운 것이다(물통 fall과 같은 셈). 트리에 달린 장식 수는 안 바꾼다(설계 6-1).
 //
@@ -59,7 +61,12 @@ function sockN8(dx = 0, dy = 0) {
 export const RATTLE_DY = [-3, -1];
 export const RATTLE_MS = [50, 50];
 
-/** R5·R5' `sock_awning.slide` 버팀: 차양 끝 쪽(왼쪽)으로 한 방향만. 설계 3-3 200·150·150. */
+/**
+ * R5·R5' `sock_awning.slide` 첫머리 튀기(G2-가, #1711): 쿵 화면 흔들림과 같은 틱에 양말이 위로 통 튄다. 그림은 T6 `rattle` 두 장 그대로(새 칸 0).
+ * 튄 뒤 N8로 안 돌아가고 바로 버팀(왼쪽)으로 넘어가서 T6 "또 안 됐네"(제자리로 돌아옴)와 갈린다.
+ */
+export const SLIDE_KICK_DY = RATTLE_DY;
+/** 버팀: 차양 끝 쪽(왼쪽)으로 한 방향만. 튀기 100ms를 첫 칸에서 떼어 100·150·150. */
 export const SLIDE_BRACE_DX = [-1, -2, -3];
 /**
  * 떨어짐: flySock(12×7) 몸 왼쪽 위 자리 3곳 + 끝 칸(물통 입구). 끝 칸은 발이 아래로 꺾인 쪽(오른쪽 끝)이 물통 입구 안쪽 tealD 줄(y 221)에
@@ -67,8 +74,8 @@ export const SLIDE_BRACE_DX = [-1, -2, -3];
  */
 const [BX, BY] = BUCKET_LANDED;
 export const SLIDE_FALL = [[SOCK_AWN_X - 2, 153], [SOCK_AWN_X - 3, 173], [SOCK_AWN_X - 2, 194], [BX + 2, BY - 5]];
-/** 버팀 3칸 + 떨어짐 4칸 = 200·150·150 + 50·50·50·50 = 700ms = 42틱(설계 3-3 고정). */
-export const SLIDE_MS = [200, 150, 150, 50, 50, 50, 50];
+/** 튀기 2칸 + 버팀 3칸 + 떨어짐 4칸 = 50·50 + 100·150·150 + 50·50·50·50 = 700ms = 42틱(설계 3-3 고정, `bucket.catch` 67틱 그대로). */
+export const SLIDE_MS = [50, 50, 100, 150, 150, 50, 50, 50, 50];
 
 function fallingSock([x, y]) {
   const t = new Image(W, H);
@@ -89,6 +96,19 @@ function ball(img, x, y, c) {
   img.set(x + 1, y + 2, BALL_SHADE[c]); // 가운데·위는 몸 색 그대로
   img.set(x + 1, y - 1, C.lav);
 }
+/**
+ * T2 `short` 굵은 공 4×4(G3, #1711 M5): 3×3 공은 원뿔 밖으로 나가는 순간 밝은 벽(lint 178·cotton 222)·진열창(aqua 233) 앞에서
+ * 몸·빛이 명도 차 30 아래로 묻혔다. 같은 색 셋으로 한 단 키우고 오른쪽·아래 테를 그늘색(teal 86·lav 131·wood 103)으로 둘러
+ * 어느 배경 앞에서도 테가 먼저 읽히게 한다. 광원 왼쪽 위(ADR-0007 3-3), ink 외곽선은 없음(연출, 3-1).
+ *   .bb.
+ *   blbs     b 몸 · l 빛 · s 그늘 테, 고리는 왼쪽 위 열 위 1px
+ *   bbbs
+ *   .ss.
+ */
+function boldBall(img, x, y, c) {
+  stamp(img, x, y, ['.bb.', 'blbs', 'bbbs', '.ss.'], { b: c, l: BALL_LIGHT[c], s: BALL_SHADE[c] });
+  img.set(x + 1, y - 1, C.lav);
+}
 /** 반짝 한 점(+ 모양 3px, white). 튀는 순간 유리가 부딪힌 빛. */
 function glint(img, x, y) { img.set(x, y, C.white); img.set(x - 1, y, C.lint); img.set(x + 1, y, C.lint); }
 
@@ -97,12 +117,25 @@ const LEFT = [[0, 0, C.aqua], [-5, 8, C.white], [-1, 17, C.yel]];
 const RIGHT = [[0, 3, C.white], [4, 13, C.aqua]];
 const GLINTS = { left: [-3, 4], right: [4, 9] };
 
-function ornamentsAt([lx, ly], [rx, ry]) {
+function ornamentsAt([lx, ly], [rx, ry], draw = ball) {
   const t = new Image(W, H);
-  for (const [dx, dy, c] of LEFT) ball(t, lx + dx, ly + dy, c);
-  for (const [dx, dy, c] of RIGHT) ball(t, rx + dx, ry + dy, c);
+  for (const [dx, dy, c] of LEFT) draw(t, lx + dx, ly + dy, c);
+  for (const [dx, dy, c] of RIGHT) draw(t, rx + dx, ry + dy, c);
   glint(t, lx + GLINTS.left[0], ly + GLINTS.left[1]);
   glint(t, rx + GLINTS.right[0], ry + GLINTS.right[1]);
+  return t;
+}
+
+// T2 셋째 칸: 인도에 내려앉은 공. 무리가 세로로 늘어서 있던 것이 바닥 한 줄로 흩어진다(공 아래 끝 = LANDED_Y + 3).
+// 반짝은 안 그린다(부딪힌 빛은 튀는 순간만).
+export const LANDED_Y = 204;
+const LANDED = {
+  left: [[TREE_X - 44, LANDED_Y, C.aqua], [TREE_X - 51, LANDED_Y + 2, C.white], [TREE_X - 38, LANDED_Y + 3, C.yel]],
+  right: [[TREE_X + 33, LANDED_Y + 1, C.white], [TREE_X + 40, LANDED_Y + 3, C.aqua]],
+};
+function ornamentsLanded() {
+  const t = new Image(W, H);
+  for (const [x, y, c] of [...LANDED.left, ...LANDED.right]) boldBall(t, x, y, c);
   return t;
 }
 
@@ -113,16 +146,18 @@ export const BURST_PATHS = {
 };
 /** `ornaments.burst` 칸 시간: 설계 3-3 60·60을 50ms 배수로(ADR-0007 5절). 양말 날기(약 250~280ms)보다 짧아 R4 덧붙임 0틱. */
 export const BURST_MS = [100, 100];
+/** T2 `burst_short`: 같은 두 칸 + 내려앉음 100ms = 300ms. 실패 반응이라 H5 셈 밖이고, R4 `fly`(BURST_MS)와 따로 둔다. */
+export const BURST_SHORT_MS = [100, 100, 100];
 
 // ───────────── 내보내기 ─────────────
 
 export const AWNING_FULL = {
   N8: sockN8(),
   rattle: RATTLE_DY.map((dy) => sockN8(0, dy)),
-  slide: [...SLIDE_BRACE_DX.map((dx) => sockN8(dx, 0)), ...SLIDE_FALL.map(fallingSock)],
+  slide: [...SLIDE_KICK_DY.map((dy) => sockN8(0, dy)), ...SLIDE_BRACE_DX.map((dx) => sockN8(dx, 0)), ...SLIDE_FALL.map(fallingSock)],
 };
 export const ORNAMENTS_FULL = {
   "N7'": ornamentsAt(...BURST_PATHS.fly[0]),
-  short: BURST_PATHS.short.map((p) => ornamentsAt(...p)),
+  short: [...BURST_PATHS.short.map((p) => ornamentsAt(...p, boldBall)), ornamentsLanded()],
   fly: BURST_PATHS.fly.map((p) => ornamentsAt(...p)),
 };

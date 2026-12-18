@@ -1,0 +1,137 @@
+# parsed 135 actions (40 clicks), done 135, clicks sent 40, settle 15000ms before fast→speed 1
+# fast replay vs r23.steps.txt: same
+1: speed 4
+2: wait 1500
+3: click 640 300
+4: wait 2500
+5: wait 2500
+6: click 788 80
+7: wait 500
+8: click 550 260
+9: wait 600
+10: wait 4400
+11: wait 3000
+12: click 862 80
+13: wait 500
+14: click 550 470
+15: wait 600
+16: wait 4400
+17: wait 3000
+18: click 862 80
+19: wait 500
+20: click 600 380
+21: wait 600
+22: wait 4400
+23: wait 3000
+24: click 936 80
+25: wait 500
+26: click 310 420
+27: wait 600
+28: wait 4400
+29: wait 3000
+30: click 788 80
+31: wait 500
+32: click 748 307
+33: wait 600
+34: wait 4400
+35: wait 3000
+36: click 788 80
+37: wait 500
+38: click 338 511
+39: wait 600
+40: wait 4400
+41: wait 3000
+42: click 936 80
+43: wait 500
+44: click 338 511
+45: wait 600
+46: wait 4400
+47: wait 3000
+48: click 788 80
+49: wait 500
+50: click 738 80
+51: wait 500
+52: click 297 185
+53: wait 600
+54: wait 4400
+55: wait 3000
+56: click 455 525
+57: wait 600
+58: wait 4400
+59: wait 3000
+60: click 297 185
+61: wait 600
+62: wait 4400
+63: wait 3000
+64: click 995 405
+65: wait 600
+66: wait 4400
+67: wait 3000
+68: click 550 330
+69: wait 600
+70: wait 4400
+71: wait 3000
+72: click 862 80
+73: wait 500
+74: click 550 330
+75: wait 600
+76: wait 4400
+77: wait 3000
+78: click 936 80
+79: wait 500
+80: click 995 405
+81: wait 600
+82: wait 4400
+83: wait 3000
+84: click 748 307
+85: wait 600
+86: wait 4400
+87: wait 3000
+88: click 862 80
+89: wait 500
+90: click 748 307
+91: wait 600
+92: wait 4400
+93: wait 3000
+94: click 748 495
+95: wait 600
+96: wait 4400
+97: wait 3000
+98: click 788 80
+99: wait 500
+100: click 748 495
+101: wait 600
+102: wait 4400
+103: wait 3000
+104: click 738 80
+105: wait 500
+106: click 748 495
+107: wait 600
+108: wait 4400
+109: wait 3000
+110: click 540 487
+111: wait 600
+112: wait 4400
+113: wait 3000
+114: click 748 307
+115: wait 600
+116: wait 4400
+117: wait 3000
+118: click 550 260
+119: wait 600
+120: wait 4400
+121: wait 3000
+122: click 862 80
+123: wait 500
+124: click 550 330
+125: wait 600
+126: wait 4400
+127: wait 3000
+128: speed 1
+129: click 748 307
+130: wait 600
+131: shot after24
+132: wait 2400
+133: shot after24b
+134: wait 2000
+135: wait 3000

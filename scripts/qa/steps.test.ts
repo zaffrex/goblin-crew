@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { MAX_SHOTS, MAX_WAIT_MS, midShotPath, parseSteps, SETTLE_MS } from './steps.ts';
+import { clicksFromStepsLog, fastClickCount, fastReplayDrift, MAX_SHOTS, MAX_WAIT_MS, midShotPath, parseSteps, SETTLE_MS } from './steps.ts';
 
 describe('parseSteps (#603)', () => {
   it('reads a file body and an inline --steps string the same way', () => {
@@ -80,5 +80,55 @@ describe('SETTLE_MS (#1243 6-2 다시 #26)', () => {
     expect(SETTLE_MS).toBeGreaterThanOrEqual(12000);
     // 실행마다 실제 SETTLE_MS / 4가 는다. 40클릭 회차에서 22번 실행이면 20초 상한일 때 약 110초.
     expect(SETTLE_MS).toBeLessThanOrEqual(20000);
+  });
+});
+
+describe('fast replay drift (#1757)', () => {
+  // #1711 1-1 다시 r10 → r11 모양을 줄였다: r11이 빨리 감기 앞부분에 r10에 없던 클릭 한 쌍을 넣었다.
+  const r10Log = [
+    '# parsed 9 actions (4 clicks), done 9, clicks sent 4, settle 15000ms before fast→speed 1',
+    '1: speed 4',
+    '2: click 100 200',
+    '3: click 300 400',
+    '4: speed 1',
+    '5: click 500 600',
+    '6: wait 2000',
+    '7: click 700 80',
+    '8 (안 함): click 9 9',
+    '9 (안 함): shot end',
+  ].join('\n');
+
+  it('reads only the clicks that were sent from a steps log', () => {
+    expect(clicksFromStepsLog(r10Log)).toEqual([{ x: 100, y: 200 }, { x: 300, y: 400 }, { x: 500, y: 600 }, { x: 700, y: 80 }]);
+    expect(clicksFromStepsLog('')).toEqual([]);
+  });
+
+  it('counts clicks up to the last return from a fast rate to speed 1', () => {
+    expect(fastClickCount(parseSteps('click 1 1; click 2 2'))).toBe(0);
+    expect(fastClickCount(parseSteps('speed 4; click 1 1; click 2 2; speed 1; click 3 3'))).toBe(2);
+    expect(fastClickCount(parseSteps('speed 1; click 1 1'))).toBe(0);
+    expect(fastClickCount(parseSteps('speed 4; click 1 1; speed 1; click 2 2; speed 2; click 3 3; speed 1; click 4 4'))).toBe(3);
+  });
+
+  it('is quiet when the fast part repeats the previous run and new clicks come after speed 1', () => {
+    const prev = clicksFromStepsLog(r10Log);
+    expect(fastReplayDrift(prev, parseSteps('speed 4; click 100 200; click 300 400; click 500 600; click 700 80; speed 1; click 1 2'))).toBeNull();
+    // 앞 실행 일부만 빨리 감고 나머지를 보통 속도로 다시 보는 것도 괜찮다.
+    expect(fastReplayDrift(prev, parseSteps('speed 4; click 100 200; speed 1; click 300 400; click 9 9'))).toBeNull();
+    // 빨리 감기가 없으면 글이 다 남으니 안 본다.
+    expect(fastReplayDrift(prev, parseSteps('click 5 5'))).toBeNull();
+    expect(fastReplayDrift([], parseSteps('click 5 5'))).toBeNull();
+  });
+
+  it('flags a click inside the fast part that the previous run did not have', () => {
+    const prev = clicksFromStepsLog(r10Log);
+    const d = fastReplayDrift(prev, parseSteps('speed 4; click 100 200; click 300 400; click 500 600; click 700 80; click 862 80; speed 1; click 1 2'));
+    expect(d).toEqual({ click: 5, reason: expect.stringContaining('click 862 80는 앞 실행에 없던 클릭') });
+  });
+
+  it('flags a fast click that differs from the previous run at the same place', () => {
+    const prev = clicksFromStepsLog(r10Log);
+    const d = fastReplayDrift(prev, parseSteps('speed 4; click 100 200; click 862 80; click 300 400; speed 1; click 1 2'));
+    expect(d).toEqual({ click: 2, reason: '앞 실행은 click 300 400, 이번은 click 862 80예요' });
   });
 });

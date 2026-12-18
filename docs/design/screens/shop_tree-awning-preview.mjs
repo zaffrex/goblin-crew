@@ -2,18 +2,19 @@
 // 실행: node docs/design/screens/shop_tree-awning-preview.mjs
 // 출력(같은 폴더):
 //   shop_tree-awning-cells-4x.png   N8 · rattle 위 칸 · 떨어짐 끝 칸 + 물통 | N7' 한 칸(공 5 + 반짝 2), 4배
-//   shop_tree-awning-r5-2x.png      R4 끝(N8 생김) → R5 버팀 3칸 → 떨어짐 4칸 → N9, 말풍선 없이 2배(APNG, 실제 ms)
-//   shop_tree-awning-burst-2x.png   T2 우수수(short) → R4 날아감(fly), 2배(APNG, 실제 ms. 앞뒤 멈춤은 보기용)
+//   shop_tree-awning-r5-2x.png      R4 끝(N8 생김) → R5 튀기 2칸 → 버팀 3칸 → 떨어짐 4칸 → N9, 말풍선 없이 2배(APNG, 실제 ms)
+//   shop_tree-awning-burst-2x.png   T2 우수수(short, 굵은 공 → 인도에 내려앉음) → R4 날아감(fly), 2배(APNG, 실제 ms. 앞뒤 멈춤은 보기용)
 //   shop_tree-awning-1x.png         R4 뒤 판(N8 + 물통 N6') | 떨어짐 둘째 칸 | T2 둘째 칸 | R4 fly 첫 칸, 1배
 //   shop_tree-awning-gray-2x.png    위 1배 네 장면의 명도(흑백) 2배 (ADR-0007 3-6)
 // 검사(어기면 종료 코드 1):
 //   - N8: 분홍·white·ink만, 양말 덩이(분홍+고무단 white) 1. 다리 밑면 y 137(차양 윗면 바로 위), 발은 차양 끝 바깥(x < 294)으로 윗면 아래까지 늘어짐(≥ 3줄)
 //   - N8 분홍 vs 바로 뒤 배경 명도 차: 외곽선을 빼고 봐도 차양 위(white)·그 밖 배경과 픽셀마다 ≥ 30 아니면 외곽선이 받친다 → 외곽선 없는 맞닿음 0
 //   - rattle: 위로만(dy < 0), 칸 시간 50ms 배수
-//   - slide: 버팀은 왼쪽으로만 1 → 2 → 3px, 합 700ms(42틱), 50ms 배수. 떨어짐 칸 사이 움직임(G3 재는 법) ≤ 21px → `MOTION_ALLOW` 불필요
+//   - slide: 첫 두 칸 = T6 rattle 두 장과 같은 픽셀(쿵 틱 튀기, 새 칸 0, G2-가 #1711). 버팀은 왼쪽으로만 1 → 2 → 3px, 합 700ms(42틱), 50ms 배수. 떨어짐 칸 사이 움직임(G3 재는 법) ≤ 21px → `MOTION_ALLOW` 불필요
 //            끝 칸이 물통 입구 줄(y 221)에 닿음, 차양 위 양말과 물통 N9 걸친 양말이 같은 분홍 덩이 수(한 짝)
-//   - N7': ink 0·분홍 0(분홍은 양말만), 공마다 뒤 배경과 명도 차 ≥ 30인 픽셀이 공 하나(5px)에 3개 이상(외곽선 없이 읽힘)
-//   - burst short: 칸 사이 ≤ 21px(MOTION_ALLOW 불필요) / fly: 칸 사이 px를 적는다(> 21이면 `flight` 목록 줄, 설계 3-3대로)
+//   - N7': ink 0·분홍 0(분홍은 양말만). fly 공(3×3, 5px)마다 뒤 배경과 명도 차 ≥ 30인 픽셀 3개 이상(외곽선 없이 읽힘)
+//          short 굵은 공(4×4, 13px)마다 6개 이상(그늘 테 4 + 몸·빛 둘, G3 #1711 M5). short 끝 칸은 인도(y 200~212)에 내려앉음
+//   - burst short: 칸 수 = BURST_SHORT_MS, 칸 사이 ≤ 21px(MOTION_ALLOW 불필요) / fly: 칸 사이 px를 적는다(> 21이면 `flight` 목록 줄, 설계 3-3대로)
 //   - burst ms 50ms 배수, 합 < 양말 날기 250ms(R4 덧붙임 0틱)
 //   - N7' fly 둘째 칸 공이 차양 위 양말 N8 자리와 안 겹침(R4 끝에 양말 A가 내려앉는 자리를 안 가림)
 
@@ -29,7 +30,7 @@ import { W, H, AWN, bgDraw } from '../../../art/scenes/shop_tree.mjs';
 import { TREE_FULL } from '../../../art/scenes/shop_tree.tree.mjs';
 import { BUCKET_FULL, CORD_FULL } from '../../../art/scenes/shop_tree.bucket.mjs';
 import {
-  AWNING_FULL, ORNAMENTS_FULL, N8_BOX, RATTLE_DY, RATTLE_MS, SLIDE_BRACE_DX, SLIDE_MS, BURST_MS,
+  AWNING_FULL, ORNAMENTS_FULL, N8_BOX, RATTLE_DY, RATTLE_MS, SLIDE_BRACE_DX, SLIDE_MS, BURST_MS, BURST_SHORT_MS,
 } from '../../../art/scenes/shop_tree.awning.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -64,6 +65,7 @@ function bounds(img) {
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (img.get(x, y) !== EMPTY) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
   return { x0, y0, x1, y1 };
 }
+const samePixels = (a, b) => { for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (a.get(x, y) !== b.get(x, y)) return false; return true; };
 /** G3 재는 법(tests/art/motion-step.test.ts): 왼·오른 끝 중 덜 움직인 쪽(dx), 위·아래 끝 중 덜 움직인 쪽(dy)의 큰 값. */
 const step = (a, b) => {
   const A = bounds(a), B = bounds(b);
@@ -108,31 +110,43 @@ const step = (a, b) => {
   const all = [ORNAMENTS_FULL["N7'"], ...ORNAMENTS_FULL.short, ...ORNAMENTS_FULL.fly];
   check(all.every((im) => px(im, (c) => c === C.ink || PINK.has(c)).length === 0), "N7' ink 0 · 분홍 0 (외곽선 없음, 분홍은 양말만)");
   // 공마다(3×3 덩이) 뒤 배경과 명도 차 ≥ 30인 픽셀 수. 공 아닌 반짝 점(lint·white 한 줄)은 빼고 덩이로 센다.
-  let worst = 99, where = '';
-  const looks = { short0: ORNAMENTS_FULL.short[0], short1: ORNAMENTS_FULL.short[1], fly0: ORNAMENTS_FULL.fly[0], fly1: ORNAMENTS_FULL.fly[1] };
-  for (const [k, im] of Object.entries(looks)) {
-    const scene = new Image(W, H); scene.blit(bg, 0, 0);
-    scene.blit(k.startsWith('fly') ? TREE_FULL.N1 : TREE_FULL.default, 0, 0);
-    const seen = new Set();
-    for (const [x, y, c] of px(im, (c) => c !== C.lav)) {
-      if (seen.has(`${x},${y}`)) continue;
-      const blob = []; const st = [[x, y]]; seen.add(`${x},${y}`);
-      while (st.length) {
-        const [cx, cy] = st.pop(); blob.push([cx, cy]);
-        for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
-          const nx = cx + dx, ny = cy + dy, key = `${nx},${ny}`;
-          if (!seen.has(key) && im.get(nx, ny) !== EMPTY && im.get(nx, ny) !== C.lav) { seen.add(key); st.push([nx, ny]); }
+  // fly(3×3 공): lav 고리·white 공 그늘(lav)은 덩이에서 뺀다(전과 같은 셈). short(4×4 굵은 공, G3): 그늘 테(white 공은 lav)까지 덩이로 센다.
+  const worstOf = (looks, withLav) => {
+    let worst = 99, where = '';
+    for (const [k, im] of Object.entries(looks)) {
+      const scene = new Image(W, H); scene.blit(bg, 0, 0);
+      scene.blit(k.startsWith('fly') ? TREE_FULL.N1 : TREE_FULL.default, 0, 0);
+      const inBlob = (c) => c !== EMPTY && (withLav || c !== C.lav);
+      const seen = new Set();
+      for (const [x, y] of px(im, inBlob)) {
+        if (seen.has(`${x},${y}`)) continue;
+        const blob = []; const st = [[x, y]]; seen.add(`${x},${y}`);
+        while (st.length) {
+          const [cx, cy] = st.pop(); blob.push([cx, cy]);
+          for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+            const nx = cx + dx, ny = cy + dy, key = `${nx},${ny}`;
+            if (!seen.has(key) && inBlob(im.get(nx, ny))) { seen.add(key); st.push([nx, ny]); }
+          }
         }
+        if (blob.length < 5) continue; // 반짝 점
+        const good = blob.filter(([bx, by]) => dY(im.get(bx, by), scene.get(bx, by)) >= 30).length;
+        if (good < worst) { worst = good; where = `${k} 공 @${x},${y} (${blob.length}px)`; }
       }
-      if (blob.length < 5) continue; // 반짝 점
-      const good = blob.filter(([bx, by]) => dY(im.get(bx, by), scene.get(bx, by)) >= 30).length;
-      if (good < worst) { worst = good; where = `${k} 공 @${x},${y}`; }
-      void c;
     }
-  }
-  check(worst >= 3, `공마다 배경과 명도 차 ≥ 30인 픽셀 최소 ${worst}개 (≥ 3 / 5: 트리 왼쪽은 밝은 창(cotton) 앞이라 빛 점이 묻혀도 몸·그늘 셋이 받친다, ${where})`);
-  const sh = step(...ORNAMENTS_FULL.short);
-  check(sh <= 21, `burst short 칸 사이 ${sh}px ≤ 21 (MOTION_ALLOW 불필요)`);
+    return { worst, where };
+  };
+  const fw = worstOf({ fly0: ORNAMENTS_FULL.fly[0], fly1: ORNAMENTS_FULL.fly[1] }, false);
+  check(fw.worst >= 3, `fly 공마다 배경과 명도 차 ≥ 30인 픽셀 최소 ${fw.worst}개 (≥ 3 / 5: 트리 왼쪽은 밝은 창(cotton) 앞이라 빛 점이 묻혀도 몸·그늘 셋이 받친다, ${fw.where})`);
+  const sw = worstOf(Object.fromEntries(ORNAMENTS_FULL.short.map((im, i) => [`short${i}`, im])), true);
+  check(sw.worst >= 6, `short 굵은 공마다 배경과 명도 차 ≥ 30인 픽셀 최소 ${sw.worst}개 (≥ 6 / 13: 그늘 테 4 + 몸·빛 둘 이상, G3 #1711 M5, ${sw.where})`);
+  check(ORNAMENTS_FULL.short.length === BURST_SHORT_MS.length && BURST_SHORT_MS.every((m) => m % 50 === 0),
+    `burst_short ${BURST_SHORT_MS.join('·')}ms (칸 수 ${ORNAMENTS_FULL.short.length}, 50ms 배수)`);
+  const land = bounds(ORNAMENTS_FULL.short.at(-1));
+  check(land.y0 >= 200 && land.y1 <= 212, `short 끝 칸 공이 인도(걷기 띠 y 200~) 위: y ${land.y0}~${land.y1}`);
+  const shs = ORNAMENTS_FULL.short.slice(1).map((im, i) => step(ORNAMENTS_FULL.short[i], im));
+  check(Math.max(...shs) <= 21, `burst short 칸 사이 ${shs.join(' · ')}px ≤ 21 (MOTION_ALLOW 불필요)`);
+  const kick = AWNING_FULL.slide.slice(0, RATTLE_DY.length);
+  check(kick.every((im, i) => samePixels(im, AWNING_FULL.rattle[i])), 'slide 첫 두 칸 = T6 rattle 두 장과 같은 픽셀(새 칸 0, G2-가)');
   const fl = step(...ORNAMENTS_FULL.fly);
   console.log(`note burst fly 칸 사이 ${fl}px → ${fl > 21 ? `MOTION_ALLOW flight ${fl}px · ${BURST_MS[1]}ms 줄 필요(설계 3-3대로)` : '목록 불필요'}`);
   const bsum = BURST_MS.reduce((a, b) => a + b, 0);
@@ -176,7 +190,7 @@ const after = (...rest) => scene(TREE_FULL.after, BUCKET_FULL["N6'"], CORD_FULL.
   const cut = (im) => { const o = new Image(cw, ch); for (let y = 0; y < ch; y++) for (let x = 0; x < cw; x++) o.set(x, y, im.get(cx + x, cy + y)); return o; };
   const before = scene(TREE_FULL.default, BUCKET_FULL.default, CORD_FULL.default);
   const frames = [{ img: cut(before), ms: 800 }];
-  ORNAMENTS_FULL.short.forEach((o, i) => frames.push({ img: cut(scene(TREE_FULL.default, BUCKET_FULL.default, CORD_FULL.default, o)), ms: BURST_MS[i] }));
+  ORNAMENTS_FULL.short.forEach((o, i) => frames.push({ img: cut(scene(TREE_FULL.default, BUCKET_FULL.default, CORD_FULL.default, o)), ms: BURST_SHORT_MS[i] }));
   frames.push({ img: cut(before), ms: 800 });
   ORNAMENTS_FULL.fly.forEach((o, i) => frames.push({ img: cut(scene(TREE_FULL[i ? 'N2' : 'N1'], BUCKET_FULL["N6'"], CORD_FULL.N5, o)), ms: BURST_MS[i] }));
   frames.push({ img: cut(scene(TREE_FULL.N3, BUCKET_FULL["N6'"], CORD_FULL.N5)), ms: 800 });
@@ -184,7 +198,7 @@ const after = (...rest) => scene(TREE_FULL.after, BUCKET_FULL["N6'"], CORD_FULL.
 }
 const four = new Image(W * 2 + 4, H * 2 + 4, C.dusk);
 four.blit(after(AWNING_FULL.N8), 0, 0);
-four.blit(after(AWNING_FULL.slide[4]), W + 4, 0);
+four.blit(after(AWNING_FULL.slide[SLIDE_MS.length - 3]), W + 4, 0); // 떨어짐 둘째 칸
 four.blit(scene(TREE_FULL.default, BUCKET_FULL.default, CORD_FULL.default, ORNAMENTS_FULL.short[1]), 0, H + 4);
 four.blit(scene(TREE_FULL.N1, BUCKET_FULL["N6'"], CORD_FULL.N5, ORNAMENTS_FULL.fly[0]), W + 4, H + 4);
 writeFileSync(join(HERE, 'shop_tree-awning-1x.png'), indexedPng(four, 1));

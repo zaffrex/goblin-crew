@@ -16,7 +16,7 @@ import { bgDraw } from './shop_tree.mjs';
 import { TREE_FULL, TREE_SPIN_ORDER, TREE_SPIN_MS } from './shop_tree.tree.mjs';
 import { BUCKET_FULL, BUCKET_FALL_MS, CORD_FULL } from './shop_tree.bucket.mjs';
 import { MAILBOX_FULL, SOCK_SLOT_FULL, SOCK_FLOOR_FULL, PLUG_FULL, CORD_FOOT, POP_MS, RATTLE_DX } from './shop_tree.mailbox.mjs';
-import { AWNING_FULL, ORNAMENTS_FULL, BURST_MS, RATTLE_MS, SLIDE_MS } from './shop_tree.awning.mjs';
+import { AWNING_FULL, ORNAMENTS_FULL, BURST_MS, BURST_SHORT_MS, RATTLE_MS, SLIDE_MS } from './shop_tree.awning.mjs';
 
 /** 화면 크기 칸(Image)을 물건 draw(img)로 바꾼다. */
 const pic = (full) => (img) => img.blit(full, 0, 0);
@@ -149,8 +149,9 @@ export const ANIMS = {
   // R4 with 묶음: 유리 장식이 가운데 단 가장자리에서 바깥 위로 17px씩 튐(N7' fly 길). 100·100 = 200ms ≤ 양말 fly 합(설계 3-3 Kai 리뷰).
   // 장식 물건 `ornaments`가 그린다(결정 0d74c83f). 멈춘 모습이 없어(draw: null) 끝나면 사라진다.
   'tree.burst': { object: 'ornaments', ms: BURST_MS, frames: ORNAMENTS_FULL.fly.map(pic) },
-  // T2 ズッシー × 트리: 장식만 우수수(아래 단 가장자리에서 아래로 16px). 양말·감긴 줄은 트리 기본 그대로. 100·100 = 200ms.
-  'tree.burst_short': { object: 'ornaments', ms: BURST_MS, frames: ORNAMENTS_FULL.short.map(pic) },
+  // T2 ズッシー × 트리: 장식만 우수수(아래 단 가장자리에서 아래로 16px → 인도에 내려앉음, 4×4 굵은 공). 양말·감긴 줄은 트리 기본 그대로.
+  // 100·100·100 = 300ms(G3 #1711 M5). 끝나면 draw: null이라 사라진다(트리 장식 수는 안 바뀜, 설계 6-1).
+  'tree.burst_short': { object: 'ornaments', ms: BURST_SHORT_MS, frames: ORNAMENTS_FULL.short.map(pic) },
   // R4 with(`bucket.fall`과 같은 틱): 줄이 떨어지는 물통 손잡이를 따라 팽팽하게 당겨짐. N4 함수로 끝점만 기운 2자리 → 바닥 손잡이.
   // 50·50·600 = 700ms = 42틱, 24 + 42 = 66틱(쿵 끝 = 회전 시작)에 끝나고 멈춘 모습 N5로 풀린다(결정 145f6a5e). 장식 물건 `cord`가 그린다.
   'tree.cord_pull': { object: 'cord', ms: [50, 50, 600], frames: CORD_FULL.pull.map(pic) },
@@ -179,7 +180,8 @@ export const ANIMS = {
 
   // T6 ノビー × 차양 위 양말: 위로 3px → 1px 통 튀었다 제자리. 50·50 = 100ms.
   'sock_awning.rattle': { ms: RATTLE_MS, frames: AWNING_FULL.rattle.map(pic) },
-  // R5·R5': 버팀(왼쪽으로 1 → 2 → 3px, 한 방향만) + 떨어짐 3자리 + 물통 입구. 200·150·150 + 50×4 = 700ms = 42틱 고정
+  // R5·R5': 쿵 틱 튀기(위 3 → 1px, T6 rattle 두 장, G2-가 #1711) + 버팀(왼쪽으로 1 → 2 → 3px, 한 방향만) + 떨어짐 3자리 + 물통 입구.
+  // 50·50 + 100·150·150 + 50×4 = 700ms = 42틱 고정
   // (24 + 42 = 66틱 = 쿵 끝, 다음 틱 bucket.catch). 끝나면 `sock_awning` present가 꺼져 안 그린다.
   'sock_awning.slide': { ms: SLIDE_MS, frames: AWNING_FULL.slide.map(pic) },
 
