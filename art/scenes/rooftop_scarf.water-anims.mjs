@@ -14,7 +14,7 @@
 import { C } from '../lib/pixel.mjs';
 import { W, H } from './rooftop_scarf.mjs';
 import {
-  BASIN_TOP, BASIN_LANDED, PIPE_X, basinEmpty, basinWith, pipeOpen, pipePop, floorPuddle, floorSpill, ballAt, FLOOR_BALL_AT, stream,
+  BASIN_TOP, BASIN_LANDED, PIPE_X, basinEmpty, basinWith, pipeOpen, pipePop, floorSpill, ballAt, FLOOR_BALL_AT, FLOOR_PUDDLE_AT, stream,
   PIPE_RATTLE_DX, PIPE_RATTLE_MS, pipeStuckAt,
 } from './rooftop_scarf.water.mjs';
 
@@ -73,9 +73,9 @@ const pourInto = (thin = false) => (img) => { open(img); stream(img, BASIN_LANDE
 /** 바닥까지 쏟아지는 물줄기(T7). ballY = 떨어지는 공 위 줄(null이면 공 없음), puddle = 웅덩이 있음. */
 const pourFloor = ({ ballY = null, puddle = false, thin = false, splash = false } = {}) => (img) => {
   open(img);
-  if (puddle) floorPuddle(img);
-  stream(img, puddle ? 220 : 222, { thin });
-  if (ballY !== null) img.blit(ballAt(W, H, [FLOOR_BALL_AT[0], ballY]), 0, 0);
+  stream(img, puddle ? FLOOR_PUDDLE_AT[1] : 222, { thin });
+  if (puddle) floorSpill(img, { ball: ballY !== null }); // 웅덩이에 닿은 공은 반쯤 잠긴 그림(F8-a)
+  else if (ballY !== null) img.blit(ballAt(W, H, [FLOOR_BALL_AT[0], ballY]), 0, 0);
   if (splash) for (const [x, y, c] of [[PIPE_X - 7, 218, C.aqua], [PIPE_X - 9, 216, C.white], [PIPE_X + 8, 218, C.aqua], [PIPE_X + 10, 215, C.white]]) img.set(x, y, c);
 };
 
