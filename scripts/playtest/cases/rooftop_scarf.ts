@@ -49,7 +49,7 @@ const CASES: FrameCase[] = [
   },
   {
     id: 'try-f7-towel-pipe-dry',
-    pre: [STEP[2]],
+    pre: STEP.slice(2, 3),
     action: { char: 'jjuk', verb: 'item', target: 'pipe', item: 'towel' },
     says: 'rooftop_scarf.towel_pipe_dry',
     why: 'F7(8-2절): 든 마른 수건을 막힌 관에 → 한 방울도 안 나옴. 11/10자 말풍선이 관 끝 공·대야를 안 덮는가, ノビー 얼굴 덮임이 안 느는가(Luna cover.ts D1·D4·M3·M1)',
