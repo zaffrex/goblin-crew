@@ -1353,6 +1353,44 @@
       ]
     },
     {
+      "id": "tree_reach_tied",
+      "target": "tree",
+      "verb": "stretch",
+      "when": {
+        "flags": {
+          "tree.spun": false,
+          "bucket.tied": true
+        }
+      },
+      "show": [
+        {
+          "anim": [
+            "jjuk",
+            "common.reach_wobble"
+          ]
+        },
+        {
+          "fx": [
+            "stretch_text",
+            "jjuk"
+          ]
+        },
+        {
+          "anim": [
+            "tree",
+            "tug_spin"
+          ]
+        },
+        {
+          "say": [
+            "jjuk",
+            "shop_tree.tree_reach_tied"
+          ]
+        }
+      ],
+      "note": "T1을 R3 뒤에 다시 누름(묶음 2-1 #22). 그림은 T1 그대로, 글만 '줄이 팽팽' 쪽으로(되풀이 からまってる가 '방금 한 게 틀림'으로 읽힘). 0칸"
+    },
+    {
       "id": "tree_reach",
       "target": "tree",
       "verb": "stretch",
@@ -1422,6 +1460,44 @@
           ]
         }
       ]
+    },
+    {
+      "id": "tree_stomp_tied",
+      "target": "tree",
+      "verb": "stomp",
+      "when": {
+        "flags": {
+          "tree.spun": false,
+          "bucket.tied": true
+        }
+      },
+      "show": [
+        {
+          "anim": [
+            "mukjik",
+            "common.stomp"
+          ]
+        },
+        {
+          "fx": [
+            "stomp_text",
+            "mukjik"
+          ]
+        },
+        {
+          "anim": [
+            "tree",
+            "burst_short"
+          ]
+        },
+        {
+          "say": [
+            "mukjik",
+            "shop_tree.tree_stomp_tied"
+          ]
+        }
+      ],
+      "note": "T2를 R3 뒤에 다시 누름(묶음 2-1 #23). 그림은 T2 그대로, 글만 바꿈. 0칸"
     },
     {
       "id": "tree_stomp",
