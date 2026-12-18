@@ -45,6 +45,7 @@ const CASES: FrameCase[] = [
   { id: 'try-t3-mailbox-reach', action: { char: 'jjuk', verb: 'stretch', target: 'mailbox' }, why: 'T3: 집게가 투입구보다 두꺼워 탁 막힘 + 우체통 rattle. 줄 끝 그대로' },
   { id: 'try-t4-tree-pull', pre: upTo(2), action: { char: 'jjuk', verb: 'item', target: 'tree', item: 'plug' }, says: 'shop_tree.tree_pull', why: 'T4: 플러그 든 채 트리 → 덜컥 한 칸(jolt) + ノビー 꼬꾸라짐(bump_bottom). "당기면 돈다, 손힘은 모자람"' },
   { id: 'try-t5-bucket-drop', action: { char: 'mukjik', verb: 'stomp', target: 'bucket' }, says: 'shop_tree.bucket_drop', why: 'T5: 묶기 전 쿵 → 물통만 떨어져 바닥에 섬(fall). R4 예고가 "물통이 떨어진다"까지만인가' },
+  { id: 'try-t6-sock-awning-reach', pre: upTo(4), action: { char: 'jjuk', verb: 'stretch', target: 'sock_awning' }, says: 'shop_tree.sock_awning_reach', why: 'T6: R4 뒤 차양 끝 양말만 튐. 말풍선이 R5 받는 물통을 안 가리는가(#1761, M1에서 오른쪽 옆 자리가 들어가려면 줄마다 7자 이하)' },
 ];
 
 export default CASES;
