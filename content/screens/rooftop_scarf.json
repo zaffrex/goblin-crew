@@ -1252,6 +1252,32 @@
       ]
     },
     {
+      "id": "towel_basin_up",
+      "target": "basin",
+      "verb": "item",
+      "when": {
+        "item": "towel",
+        "flags": {
+          "basin.down": false
+        }
+      },
+      "show": [
+        {
+          "anim": [
+            "jjuk",
+            "common.stretch"
+          ]
+        },
+        {
+          "say": [
+            "jjuk",
+            "rooftop_scarf.towel_basin_empty"
+          ]
+        }
+      ],
+      "note": "F7(#1584). 탱크 위 빈 대야에 든 수건 → towel_basin_empty 재사용(공용 hands_full \"おろさな\" 대신). basin.full은 basin.down 뒤에만 켜져서 down:false면 늘 빈 대야"
+    },
+    {
       "id": "pipe_spill_fill",
       "target": "pipe",
       "verb": "squeak",
@@ -1567,6 +1593,32 @@
         }
       ],
       "note": "똑똑으로는 모자람(설계 4-3절 약한 곳)"
+    },
+    {
+      "id": "towel_pipe_dry",
+      "target": "pipe",
+      "verb": "item",
+      "when": {
+        "item": "towel",
+        "flags": {
+          "pipe.open": false
+        }
+      },
+      "show": [
+        {
+          "anim": [
+            "jjuk",
+            "common.stretch"
+          ]
+        },
+        {
+          "say": [
+            "jjuk",
+            "rooftop_scarf.towel_pipe_dry"
+          ]
+        }
+      ],
+      "note": "F7(#1584). 막힌 관에 든 수건 → 한 방울도 안 나옴(공용 hands_full 대신). 뚫는 법은 안 말함"
     },
     {
       "id": "towel_pick",
