@@ -38,14 +38,20 @@ const STUB_X = 80, STUB_KINK = 198;
 /** 줄 기본(`cord`)이 받침 밑으로 넘어가는 점. shop_tree.bucket.mjs STUB_X·MB_FOOT와 같다. */
 export const CORD_FOOT = [STUB_X, MB.foot];
 /**
- * 우체통·투입구 양말·뱉는 물건 앞 칸의 떨림(x). 2px로 두 번 덜컹 = 200ms.
+ * 우체통·투입구 양말·뱉는 물건 앞 칸의 떨림(x). 2px로 두 번 덜컹 = 400ms(칸당 `MAILBOX_RATTLE_MS`).
  * 처음엔 1px 두 칸(100ms)이었는데, 같은 우체통의 실패 T3(`fx rattle`, 2px 0.4초)보다 약하고 1배 사진에서 안 보였다(#1691 PM 우려).
  * 2px는 공용 `fx rattle`(T3, 스테이지 4 R2 관)과 같은 폭이라 "울려서 떨린다"가 앞 판과 같은 그림 말이 된다.
  * 같은 그림이 되풀이되니 시트 그림은 ±2 두 장뿐이고(빌드가 같은 그림을 합침) 새 칸 0이다.
  */
 export const RATTLE_DX = [2, -2, 2, -2];
-/** 뱉기·떨림 칸 시간(ms). 떨림 4칸 + 낙하 3칸, 전부 50ms 배수(ADR-0007 5절). */
-export const POP_MS = [...RATTLE_DX.map(() => 50), 50, 50, 50];
+/**
+ * 떨림 한 칸 시간(ms). 50 → 100(#1711 H4 = G1-나). 묶음 2 두 회차 다 R1 "왜"에 떨림 낱말이 0이었다.
+ * 50ms 칸은 83ms 간격 사진에서 ±2가 한 번씩만 잡혀 "한 번 밀림"으로 읽혔다. 100ms면 어느 간격으로 찍어도 ±2가 다 보인다.
+ * 폭(±2)·칸 수(4)·그림 장 수(2)는 그대로라 새 칸 0이다.
+ */
+export const MAILBOX_RATTLE_MS = 100;
+/** 뱉기·떨림 칸 시간(ms). 떨림 4칸(100ms) + 낙하 3칸(50ms), 전부 50ms 배수(ADR-0007 5절). */
+export const POP_MS = [...RATTLE_DX.map(() => MAILBOX_RATTLE_MS), 50, 50, 50];
 
 const R = (img, x, y, w, h, c) => img.rect(x, y, w, h, c);
 
