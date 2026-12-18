@@ -242,27 +242,64 @@ export function basinWith(w, h, at, { full = true, ball = false, bob = 0, plop =
 
 // ───────────── 바닥 웅덩이 + 공 (T7, 대야가 아직 탱크 위일 때 관을 울림) ─────────────
 // 결정 525029e6: 공은 바닥 웅덩이로 떨어지고, 나중에 떨어진 대야에 깔려 안 보인다. 그래서 웅덩이·공은 **떨어진 대야 몸 안**에 들어가게 둔다:
-// 웅덩이 15×3(x 227~241, y 219~221)은 대야 5~7줄 폭(x 224~243) 안, 공 6×5(+외곽선 x 230~237, y 215~221)는 대야 2~6줄 안.
-// 색: 몸 teal(Y86), 가장자리 tealD(Y53), 반사 aqua(Y233). 바닥 lint(Y178)와 92·125·55 차. tealL(Y188)은 바닥과 10 차라 안 쓴다.
-// 외곽선 없음(물), 공만 외곽선(만질 수 있는 공과 같은 그림). 새 칸 0: 빨래방 N12와 같은 셈의 작은 웅덩이 + 관 공 그대로.
-const FLOOR_PUDDLE_ROWS = ['..DTTAATTTTTD..', 'DTTTTTTTTAATTTD', '..DTTTTTTTTTD..'];
-const FLOOR_PUDDLE_KEY = { T: C.teal, D: C.tealD, A: C.aqua };
-export const FLOOR_PUDDLE_AT = [227, 219];
+// 웅덩이 19×4(x 225~243, y 218~221)는 대야 4~7줄(+외곽선) 폭 안, 공 위 3줄(+외곽선 x 230~237, y 215~218)은 대야 1~4줄 안.
+// F8-a(#1584): 옛 웅덩이 15×3은 공이 가운데를 덮어 보이는 물이 양옆 어두운 teal 20px뿐이라, 노란 공 + 솔기 눈 + 어두운 발 = "병아리"로 읽혔다(묶음 2 두 회차).
+//   그래서 물을 밝게(aqua 가운데 + teal 테 + white 반짝 2점) 키우고, 공은 아래 두 줄을 물에 잠가 "물에 빠진 공"으로 둔다.
+//   대야에 뜬 공(결정 9b7e43c7)과 같은 그림 말: 물 닿는 줄 양옆 white 잔물결, 잠긴 몸은 물속 그늘(teal).
+// 색: 물 aqua(Y233), 테 teal(Y86)·tealD(Y53). 바닥 lint(Y178)와 55·92·125 차. tealL(Y188)은 바닥과 10 차라 안 쓴다.
+// 외곽선 없음(물), 공만 외곽선(만질 수 있는 공과 같은 그림). 새 칸 0: 같은 웅덩이·공 그림을 다시 칠함.
+const FLOOR_PUDDLE_ROWS = [
+  '...DTTTTTTTTTTTD...',
+  '.DTMAAMMMMMMMAAMTD.',
+  'DTMMMAAMMMMMAAMMMTD',
+  '..DTTTTTTTTTTTTTD..',
+];
+const FLOOR_PUDDLE_KEY = { T: C.teal, D: C.tealD, M: C.tealM, A: C.aqua };
+export const FLOOR_PUDDLE_AT = [225, 218];
+export const FLOOR_PUDDLE = { w: FLOOR_PUDDLE_ROWS[0].length, h: FLOOR_PUDDLE_ROWS.length };
+/** 반짝 2점(왼쪽 위 해, 잠긴 공 왼쪽 물 위). */
+const FLOOR_PUDDLE_GLINT = [[229, 219], [230, 220]];
 export const FLOOR_BALL_AT = [PIPE_X - 3, 216];
+/** 바닥 공이 물 위로 내놓는 줄 수(아래 두 줄은 물속). 물 닿는 줄 = 공 위 끝 + 2 = 웅덩이 첫 줄. */
+const FLOOR_BALL_SHOWN = 3;
 /** 바닥 웅덩이만(외곽선 없음). */
 export function floorPuddle(img) {
   stamp(img, ...FLOOR_PUDDLE_AT, FLOOR_PUDDLE_ROWS, FLOOR_PUDDLE_KEY);
+  for (const [x, y] of FLOOR_PUDDLE_GLINT) img.set(x, y, C.white);
 }
-/** 웅덩이에 앉은 공(외곽선 포함) 화면 크기 그림. at = 공 왼쪽 위(외곽선 뺀). */
+/** 웅덩이에 앉은 공(외곽선 포함) 화면 크기 그림. at = 공 왼쪽 위(외곽선 뺀). 떨어지는 길(웅덩이 없음)에 쓴다. */
 export function ballAt(w, h, [x, y]) {
   const t = new Image(w, h);
   ballRaw(t, x, y);
   return outlined(t);
 }
+/**
+ * 웅덩이에 반쯤 잠긴 공: 위 3줄만 물 위, 외곽선은 물 위로는 안 그린다(물을 안 먹음).
+ * 물 닿는 줄 양옆은 white 잔물결(공 yel Y208과 물 aqua Y233은 25 차라 붙으면 녹는다), 잠긴 몸 2줄은 물속 그늘 teal.
+ */
+function sunkBall(img) {
+  const [bx, by] = FLOOR_BALL_AT;
+  const rows = BALL_ROWS.slice(0, FLOOR_BALL_SHOWN);
+  for (let dx = 0; dx < BALL.w; dx++) if (isBall(BALL_ROWS[BALL.h - 1][dx])) img.set(bx + dx, by + FLOOR_BALL_SHOWN, C.teal); // 물속 그늘 한 줄(공 밑 4px)
+  const t = new Image(img.w, img.h);
+  ballRaw(t, bx, by, rows);
+  const out = outlined(t);
+  const water = new Image(img.w, img.h);
+  floorPuddle(water);
+  for (let y = 0; y < img.h; y++) for (let x = 0; x < img.w; x++) {
+    const c = out.get(x, y);
+    if (c === EMPTY) continue;
+    if (c === C.ink && water.get(x, y) !== EMPTY) continue; // 공 외곽선은 물 위로 안 그린다(뒤 그림과 상관없이 웅덩이 자리로 가름)
+    img.set(x, y, c);
+  }
+  ballRaw(img, bx, by, rows); // 몸 다시 찍기: 솔기 ink는 외곽선이 아니라 공 몸이라, 물 닿는 줄에서도 남긴다
+  const wy = by + FLOOR_BALL_SHOWN - 1;
+  for (const x of [bx - 1, bx + BALL.w]) img.set(x, wy, C.white); // 잔물결
+}
 /** 웅덩이 + 공(T7 뒤 멈춘 모습에 합성). */
 export function floorSpill(img, { ball = true } = {}) {
   floorPuddle(img);
-  if (ball) img.blit(ballAt(img.w, img.h, FLOOR_BALL_AT), 0, 0);
+  if (ball) sunkBall(img);
 }
 
 /** 물줄기(외곽선 없음): 관 끝(y PIPE_END)에서 y1-1까지. 가운데 aqua 1px + 양옆 teal(S4와 같은 색), thin이면 가운데 aqua 한 줄만. */
