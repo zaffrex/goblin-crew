@@ -2,7 +2,7 @@
 schema: 1
 id: 70fc8d46-49de-4de7-b478-9b13358ccd09
 title: 스테이지 5 묶음 1 뒤 G5는 어색한 6줄만 고치고, 바닥 물통 `ゆるゆる` 탓은 무게가 아니라 땅 높이로 돌리며 M3 ①은 안 넣는다
-status: accepted
+status: superseded
 accepted_via: pr-merge
 decided_at: 2026-12-17
 owner: "@zaffrex"
