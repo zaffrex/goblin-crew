@@ -69,6 +69,12 @@ const CASES: FrameCase[] = [
     says: 'rooftop_scarf.towel_basin_empty',
     why: 'F7 거울(#1747): 든 수건으로 탱크 몸 → 대야와 같은 자리(`standX.item` 214, 오른쪽 봄)·같은 말풍선인가(Luna #1745 로컬 사례)',
   },
+  {
+    id: 'try-put-r4',
+    pre: upTo(3),
+    action: { char: 'jjuk', verb: 'item', item: 'towel', target: 'towel' },
+    why: '12/24 전 고침 ③④(#1584, 묶음 3-2 덫 자리): 대야가 내려와 물이 찬 채 마른 수건을 든 ノビー가 골라진 자기 얼굴을 또 누름 → 내려놓기 + `{item}、ここ置いとくで`(`char.jjuk.put`, 글 파일이 있어야 떠서 `says`는 안 씀 · `cases.test.ts`는 손이 비었는지로 봄). 말풍선이 물 찬 대야를 덮지 않는가(Luna #1809 잰 값: 대야 네 화면 0%, D4 세로 관 윗부분 5% · 관 끝 공 자리는 보임), 놓인 수건 테두리가 보이는가',
+  },
 ];
 
 export default CASES;
