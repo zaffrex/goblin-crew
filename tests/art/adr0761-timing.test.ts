@@ -22,7 +22,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { TICK_MS } from "../../src/core/config";
 import { CHARACTERS } from "../../src/core/characters";
-import { stateKey } from "../../src/core/puzzle/bfs";
+import { pathTo } from "./path-to";
 import { screenHost } from "../../src/core/puzzle/check";
 import { step } from "../../src/core/puzzle/step";
 import {
@@ -224,6 +224,7 @@ const H5_PLAIN: Record<string, string[] | { skip: string }> = {
   "laundromat/key_put": ["anim:jjuk.common.put"],
   // ── 스테이지 4 `rooftop_scarf`(PENDING, Theo 초안 12/15 → Kai 확인). 대사는 결과를 말하는 줄만 남긴다(빨래방과 같은 셈).
   // 스카프가 달아남(ノビー·プピ 첫 시도 셋 × 자리 셋): 능력 + 날아감 + 첫 줄. 둘째 줄이 덧붙임.
+  // ノビー 건조대·환기구 자리(`_rack`·`_vent`)는 `_again` 줄 하나만 띄운다(#1584 X1, 단서 둘째 줄이 첫 바퀴에 뜨게). 셈 모양은 같다.
   "rooftop_scarf/scarf_flee": [
     "anim:jjuk.common.reach_wobble",
     "fx:stretch_text@jjuk",
@@ -233,13 +234,13 @@ const H5_PLAIN: Record<string, string[] | { skip: string }> = {
   "rooftop_scarf/scarf_flee_rack": [
     "anim:jjuk.common.stretch",
     "anim:scarf.fly_to_vent",
-    "say:rooftop_scarf.scarf_flee#1",
+    "say:rooftop_scarf.scarf_flee_again#1",
   ],
   "rooftop_scarf/scarf_flee_vent": [
     "anim:jjuk.common.reach_wobble",
     "fx:stretch_text@jjuk",
     "anim:scarf.fly_to_antenna",
-    "say:rooftop_scarf.scarf_flee#1",
+    "say:rooftop_scarf.scarf_flee_again#1",
   ],
   "rooftop_scarf/scarf_blow": [
     "anim:ppik.common.squeeze_chicken",
@@ -270,12 +271,12 @@ const H5_PLAIN: Record<string, string[] | { skip: string }> = {
   "rooftop_scarf/scarf_dodge_rack": [
     "anim:jjuk.common.stretch",
     "anim:scarf.fly_to_vent",
-    "say:rooftop_scarf.scarf_dodge#1",
+    "say:rooftop_scarf.scarf_dodge_again#1",
   ],
   "rooftop_scarf/scarf_dodge_vent": [
     "anim:jjuk.common.stretch",
     "anim:scarf.fly_to_antenna",
-    "say:rooftop_scarf.scarf_dodge#1",
+    "say:rooftop_scarf.scarf_dodge_again#1",
   ],
   // R1 대야 떨굼: 두 줄이 한 문장(…たらいが / 落ちて、水がたまった。)이라 통째.
   "rooftop_scarf/basin_drop_fill": [
@@ -302,11 +303,24 @@ const H5_PLAIN: Record<string, string[] | { skip: string }> = {
     "anim:basin.drop",
     "say:rooftop_scarf.basin_drop#2",
   ],
-  // R2 관 울림: 떨림(`rattle`)이 정답지 R2 원인 낱말이라 담백한 판. `basin.fill`은 `pop_fill`에 with(#1663).
+  // F2(#1584 묶음 2): 탱크 몸 쿵 = R1 그대로(basin_drop_fill·basin_drop과 같은 show).
+  "rooftop_scarf/tank_drop_fill": [
+    "anim:mukjik.common.stomp",
+    "fx:stomp_text@mukjik",
+    "anim:basin.drop_fill",
+    "say:rooftop_scarf.basin_drop_fill",
+  ],
+  "rooftop_scarf/tank_drop": [
+    "anim:mukjik.common.stomp",
+    "fx:stomp_text@mukjik",
+    "anim:basin.drop",
+    "say:rooftop_scarf.basin_drop#2",
+  ],
+  // R2 관 울림: 떨림이 정답지 R2 원인 낱말이라 담백한 판. 떨림은 공용 `fx rattle` 대신 `pop_fill` 앞 시트 칸 4개(#1584 8-1절 M3 ①).
+  // `basin.fill`은 `pop_fill`에 with(#1663).
   "rooftop_scarf/pipe_spill_fill": [
     "anim:ppik.common.squeeze_chicken",
     "fx:squeak_text@ppik",
-    "fx:rattle@pipe",
     "anim:pipe.pop_fill",
     "anim:basin.fill",
     "say:rooftop_scarf.pipe_spill_fill#2",
@@ -314,7 +328,6 @@ const H5_PLAIN: Record<string, string[] | { skip: string }> = {
   "rooftop_scarf/pipe_spill": [
     "anim:ppik.common.squeeze_chicken",
     "fx:squeak_text@ppik",
-    "fx:rattle@pipe",
     "anim:pipe.pop_spill",
     "say:rooftop_scarf.pipe_spill#2",
   ],
@@ -508,42 +521,6 @@ function stepRules(screen: ScreenData): string[] {
     .map((r) => r.id);
 }
 
-/** 처음부터 그 규칙이 맞는 행동까지(마지막이 그 행동). `solution`에서 맞으면 그 앞부분, 아니면 BFS 최단. */
-function pathTo(screen: ScreenData, ruleId: string): Action[] | null {
-  const host = screenHost(screen, characters);
-  let s = host.initial;
-  const sol = screen.solution ?? [];
-  for (let i = 0; i < sol.length; i++) {
-    const r = step(screen, s, sol[i]!, characters);
-    if (r.ruleId === ruleId) return sol.slice(0, i + 1);
-    s = r.state;
-  }
-  const parent = new Map<string, { from: string; a: Action } | null>([
-    [stateKey(host.initial), null],
-  ]);
-  const queue: PuzzleState[] = [host.initial];
-  while (queue.length) {
-    const cur = queue.shift()!;
-    const k = stateKey(cur);
-    if (host.isClear(cur)) continue;
-    for (const a of host.actions(cur)) {
-      const r = step(screen, cur, a, characters);
-      if (r.source === "invalid") continue;
-      if (r.ruleId === ruleId) {
-        const path: Action[] = [a];
-        for (let p = parent.get(k); p; p = parent.get(p.from))
-          path.unshift(p.a);
-        return path;
-      }
-      const nk = stateKey(r.state);
-      if (parent.has(nk)) continue;
-      parent.set(nk, { from: k, a });
-      queue.push(r.state);
-    }
-  }
-  return null;
-}
-
 const puzzleKey = (p: PuzzleState): string =>
   JSON.stringify({ flags: p.flags, items: p.items, hands: p.hands ?? null });
 
@@ -673,7 +650,7 @@ interface H5Row {
 }
 
 function measureH5(screen: ScreenData, ruleId: string, keep: string[]): H5Row {
-  const path = pathTo(screen, ruleId);
+  const path = pathTo(screen, characters, ruleId);
   if (!path) throw new Error(`${screen.id}/${ruleId}: 처음부터 닿는 길 없음`);
   const full = playTicks(sceneDataOf(screen), path, "mouse").ticks;
   const p = plainOf(screen, ruleId, keep);
@@ -862,7 +839,7 @@ function startleTail(
   const bare = withoutStartle(screen);
   const paths: [string, Action[]][] = stepRules(screen).flatMap(
     (r): [string, Action[]][] => {
-      const p = pathTo(screen, r);
+      const p = pathTo(screen, characters, r);
       return p ? [[r, p]] : [];
     },
   );

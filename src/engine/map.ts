@@ -3,7 +3,7 @@
 // 여기서는 캔버스에 바탕·길·카드·썸네일·도장을 그리고 DOM 버튼(`#map`)을 놓는다. 타이틀처럼 게임 루프 전에 돈다.
 
 import mapJson from '../../content/map.json';
-import { MAP_COLORS, MAP_LAYOUT, MAP_LOCKED_DIM, MAP_TEXT_KEYS, mapCardBox, mapLockedShown, mapPathDots, mapStampAt, mapThumbBox, thumbOrigin, type Box } from '../core/map';
+import { MAP_COLORS, MAP_LAYOUT, MAP_LOCKED_DIM, MAP_TEXT_KEYS, mapCardBox, mapLockedShown, mapLockedY, mapPathDots, mapStampAt, mapThumbBox, thumbOrigin, type Box } from '../core/map';
 import { mapCards, mapPress, type MapCard } from '../core/title';
 import { INTERNAL_WIDTH } from '../core/config';
 import { BOSONG_32 } from '../core/sceneFx';
@@ -65,8 +65,8 @@ export function runMap(deps: MapDeps): Promise<MapResult> {
   const { internal } = display;
 
   const cards = mapCards(deps.prev, order);
-  const boxes = cards.map((c) => mapCardBox(c.index)).filter((b): b is Box => b !== null);
-  const dots = mapPathDots(boxes, internal.width);
+  const boxes = cards.map((c) => mapCardBox(c.index, cards.length)).filter((b): b is Box => b !== null);
+  const dots = mapPathDots(boxes);
   const thumbs: Thumb[] = cards.map((c) => {
     const { origin, error } = thumbOrigin(mapJson, c.screenId, internal);
     if (error) console.warn(error);
@@ -82,6 +82,8 @@ export function runMap(deps: MapDeps): Promise<MapResult> {
   };
   const L = MAP_LAYOUT;
   place(back, { left: L.back.x, top: L.back.y, width: L.back.w, height: L.back.h });
+  // 잠금 안내 줄 y는 판 수로 고른다(3-5절). 가로 가운데·폭은 CSS(`max-content`)가 맡는다.
+  lockedEl.style.top = pct(mapLockedY(cards.length), internal.height);
 
   const buttons = cards.map((c, k) => {
     const el = document.createElement('button');
@@ -174,7 +176,7 @@ export function runMap(deps: MapDeps): Promise<MapResult> {
       ctx.fillStyle = color('ink');
       ctx.fillRect(0, 0, internal.width, internal.height);
       ctx.fillStyle = color('lint');
-      for (const x of dots) ctx.fillRect(x, L.pathY, L.dot.size, L.dot.size);
+      for (const d of dots) ctx.fillRect(d.x, d.y, L.dot.size, L.dot.size);
       cards.forEach((c, k) => {
         const box = boxes[k]!;
         const th = mapThumbBox(box);

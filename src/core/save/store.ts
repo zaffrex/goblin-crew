@@ -52,18 +52,30 @@ export class LocalSaveStore implements SaveStore {
   /** 가장 최근 `load()`가 세이브를 버렸으면 그 사유, 아니면 null. `SaveStore` 인터페이스(ADR-0006)는 바꾸지 않는다. */
   dropped: DropReason | null = null;
 
+  /** 마지막으로 읽어 파싱된 세이브의 원문. `backupStale`이 그대로 옮긴다(재직렬화로 모르는 필드를 잃지 않게). */
+  private lastText: string | null = null;
+
   constructor(private s: StorageLike) {}
 
   async load(): Promise<SaveData | null> {
     this.dropped = null;
+    this.lastText = null;
     const text = this.s.getItem(SAVE_KEY);
     if (text === null) return null;
     const data = parseSave(text);
-    if (data) return data;
+    if (data) { this.lastText = text; return data; }
     this.dropped = dropReason(text);
     // 손상/상위 버전: 덮어쓰지 않고 백업에 보관한 뒤 새 세이브로 시작한다.
     try { this.s.setItem(BACKUP_KEY, text); } catch { /* 백업 실패는 무시 */ }
     return null;
+  }
+
+  /** `startFromSave`가 'stale'(checkpoint 화면이 배포 순서에 없음)로 버리기로 한 세이브를 백업 키로 옮긴다(#1704).
+   *  백업은 한 칸: 가장 최근에 버린 것이 이긴다(손상·상위 버전 백업도 덮는다). 원본 세이브 키는 건드리지 않는다
+   *  (13d50386 "새로 쓴다"는 다음 `save`가 그대로 한다). 마지막 `load()`가 읽은 세이브가 없으면 아무것도 안 한다. */
+  backupStale(): void {
+    if (this.lastText === null) return;
+    try { this.s.setItem(BACKUP_KEY, this.lastText); } catch { /* 백업 실패는 무시 */ }
   }
 
   async save(d: SaveData): Promise<void> {

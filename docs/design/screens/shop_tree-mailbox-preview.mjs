@@ -128,7 +128,19 @@ check(PLUG_FULL.pop.length === POP_MS.length && SOCK_FLOOR_FULL.pop.length === P
   check(h0[0] - RATTLE_DX[0] === STUB_END[0] && h0[1] === STUB_END[1], `plug.pop 0번 머리 가운데 ${h0} = 토막 끝 ${STUB_END} + 떨림`);
   check(h1[0] - h0[0] === RATTLE_DX[1] - RATTLE_DX[0] && h1[1] === h0[1], `plug.pop 1번 = 0번에서 x ${RATTLE_DX[1] - RATTLE_DX[0]}`);
   RATTLE_DX.forEach((dx, i) => { const h = head(PLUG_FULL.pop[i]); check(h[0] - dx === STUB_END[0] && h[1] === STUB_END[1], `plug.pop ${i}번 머리 가운데 = 토막 끝 + ${dx}`); });
-  RATTLE_DX.forEach((_, i) => check(count(PLUG_FULL.pop[i], (c) => CORD.has(c)) === 0, `plug.pop ${i}번: 꼬리 없음(아직 토막 속)`));
+  // 떨림 칸은 꼬리 대신 토막(투입구 → 받침 앞면 줄)을 같이 그린다(12/16): 줄 색 픽셀이 전부 꽂힘 우체통 토막을 dx 옮긴 자리이고 수도 같다.
+  // 그래야 우체통이 빔 모습으로 바뀌는 틱에 앞면 줄이 먼저 사라지지 않고, 줄째 떨다가 튀는 칸에 빠진다.
+  const stubCord = count(MAILBOX_FULL.stub, (c) => CORD.has(c));
+  RATTLE_DX.forEach((dx, i) => {
+    const im = PLUG_FULL.pop[i];
+    let n = 0, off = 0, hidden = 0;
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const c = im.get(x, y);
+      if (CORD.has(c)) { n++; if (MAILBOX_FULL.stub.get(x - dx, y) !== c) off++; }
+      else if (c !== EMPTY && CORD.has(MAILBOX_FULL.stub.get(x - dx, y))) hidden++; // 머리 밑에 깔린 토막 끝
+    }
+    check(n + hidden === stubCord && off === 0, `plug.pop ${i}번: 토막 줄 ${n}px + 머리 밑 ${hidden}px = 꽂힘 토막 ${stubCord}px를 ${dx} 옮긴 자리(어긋남 ${off}), 꼬리 없음`);
+  });
   const hn = head(PLUG_FULL.N11);
   check(hn[0] === PLUG_HEAD_CENTER[0] && hn[1] === PLUG_HEAD_CENTER[1], `N11 머리 가운데 ${hn}`);
 }
