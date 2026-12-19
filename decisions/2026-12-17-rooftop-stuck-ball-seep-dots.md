@@ -2,7 +2,7 @@
 schema: 1
 id: 8435c144-ed58-4b15-9ec9-926ff601a854
 title: 옥상 막힌 공은 솔기·반짝·1px 기울임에 더해, 관 끝 테와 공 이음매 바로 밖에 물 3점(외곽선에 붙음, 떨어지는 방울 0)을 칠한다
-status: accepted
+status: superseded
 accepted_via: pr-merge
 decided_at: 2026-12-17
 owner: "@zaffrex"

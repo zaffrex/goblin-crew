@@ -32,13 +32,16 @@ export const BASIN_LANDED = [223, 214, 22, 10];
 
 // ───────────── 공 ─────────────
 /**
- * 관에 낀 공 6×5(외곽선 뺀). 노랑 몸 + 왼쪽 위 yelL 빛 + white 반짝 1점 + ink 솔기 1px(S자, 세 줄).
- * 솔기·반짝은 Mia 묶음 1(#1673) 두 회차 다 공을 공으로 못 읽어서 더했다(1-1 「黄色い光・しずく」, 1-2 공 없이 「パイプからポタポタ」).
- * 물방울·불빛에는 솔기가 없으니 "공"이라는 표지다(#1584 8-1절 X3, 새 칸 0: 같은 공 그림을 다시 칠함).
- * 맨 윗줄은 관 끝 테가 문다(pipeRim). 솔기는 그 밑 세 줄이라 막힌 모습에서도 다 보인다.
+ * 관에 낀 공 6×5(외곽선 뺀). 노랑 몸 + 가운데 세로 pur 띠 2px + 왼쪽 위 yelL 빛 + white 반짝 1점.
+ * 반짝은 Mia 묶음 1(#1673) 두 회차 다 공을 공으로 못 읽어서 더했다(1-1 「黄色い光・しずく」, 1-2 공 없이 「パイプからポタポタ」, #1584 8-1절 X3).
+ * 그때 더한 ink 솔기(S자)로도 묶음 3 두 회차 다 「黄色いもの」였고, 바닥 웅덩이에서는 솔기가 눈처럼 보여 "병아리"로 읽혔다(F8-a).
+ * 그래서 솔기를 빼고 두 색 띠 공(장난감 고무공)으로 다시 칠한다(#1584 묶음 3 고침 ⑤, 새 칸 0: 같은 공 그림을 다시 칠함).
+ * 물방울·불빛은 두 색이 아니니 띠가 "공" 표지다. 띠 색 pur(Y116)는 yel(Y208)과 92 차라 흑백 1배에서도 갈린다.
+ * 빨강 계열은 안 쓴다(빨강은 스카프 하나, #1589 Q9). teal·aqua는 물 색이라 안 쓴다.
+ * 맨 윗줄은 관 끝 테가 문다(pipeRim). 띠는 다섯 줄 다라 막힌 모습(아래 두 줄 1px 기울임)에서도 보인다.
  */
-const BALL_ROWS = ['.rrrr.', 'rWLkrr', 'rLrrkr', 'rrrkrr', '.rrrr.'];
-const BALL_KEY = { r: C.yel, L: C.yelL, W: C.white, k: C.ink };
+const BALL_ROWS = ['.rRRr.', 'rWRRrr', 'rLRRrr', 'rrRRrr', '.rRRr.'];
+const BALL_KEY = { r: C.yel, L: C.yelL, W: C.white, R: C.pur };
 /** 공 줄의 한 칸이 공 그림인지('.'·줄 밖은 아님). */
 const isBall = (ch) => ch !== undefined && ch !== '.';
 /**
@@ -231,7 +234,7 @@ export function basinWith(w, h, at, { full = true, ball = false, bob = 0, plop =
     if (c === C.ink && out0.get(x, y) !== EMPTY && out0.get(x, y) !== C.ink) continue; // 공 외곽선은 대야 그림 위로는 안 그린다(물·테를 안 먹음)
     out0.set(x, y, c);
   }
-  ballRaw(out0, bx, by, rows); // 몸 다시 찍기: 솔기 ink는 외곽선이 아니라 공 몸이라, 위 줄이 대야 위에서 빼지 않게
+  ballRaw(out0, bx, by, rows); // 몸 다시 찍기: 공 몸(띠 포함)이 대야 외곽선 위에서 빠지지 않게
   const wy = by + rows.length - 1; // 물에 닿는 줄(at y + 1, bob과 상관없이 같다)
   if (full) {
     for (let x = bx - 1; x <= bx + 6; x++) if (!isBall(rows[rows.length - 1][x - bx])) out0.set(x, wy, C.white); // 잔물결
@@ -292,7 +295,7 @@ function sunkBall(img) {
     if (c === C.ink && water.get(x, y) !== EMPTY) continue; // 공 외곽선은 물 위로 안 그린다(뒤 그림과 상관없이 웅덩이 자리로 가름)
     img.set(x, y, c);
   }
-  ballRaw(img, bx, by, rows); // 몸 다시 찍기: 솔기 ink는 외곽선이 아니라 공 몸이라, 물 닿는 줄에서도 남긴다
+  ballRaw(img, bx, by, rows); // 몸 다시 찍기: 공 몸(띠 포함)을 물 닿는 줄에서도 남긴다
   const wy = by + FLOOR_BALL_SHOWN - 1;
   for (const x of [bx - 1, bx + BALL.w]) img.set(x, wy, C.white); // 잔물결
 }
