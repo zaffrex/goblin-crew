@@ -21,3 +21,8 @@
 
 - (진행 중 표 #802 줄) | #802 퍼즐 다시 보기(새 기준) | Kai (그림 Luna, 엔진 Theo) | 화면 2 v2: Ⓑ 고침 B1~B5 머지·배포 `7026217`, 묶음 3 두 회차 다 **못 깸(어려웠다)** → 끝([판정](https://github.com/zaffrex/goblin-crew/issues/1521#issuecomment-7692217430)) | **12/16(수) 오전 요청**. 체크리스트 미리 돌림 ✅(데스크톱 막는 것 0, 휴대폰 가로 말풍선 가림 4장면 → 요청 글 "알고 있는 것" ⑤, [결과](https://github.com/zaffrex/goblin-crew/issues/1521#issuecomment-7726604521)) · Luna 조건 4 ✅ · 안 흘림 ✅. 21시 뒤 diff `63f0e6d`까지 이 판 변화 0, 그 뒤 셋은 `shop_tree`만. `park_fountain` 화면은 진마씨 플레이 뒤까지 안 바꿈. 경과 [#1521](https://github.com/zaffrex/goblin-crew/issues/1521) |
 - (진마씨 결정 대기 줄, 12/16 07:5x 화면 2 요청 글 "바뀐 것 ②"로 여쭘) 끝난 두 판 놀람 동작(#1480) 다시 보기: 따로 안 여쭙고 **화면 2 요청 글에 묶음**(기본 링크로 세 판 이어서, [기록](../../decisions/2026-12-12-startle-relook-bundled-with-stage2-request.md)).
+
+## 2026-12-19 PM Noah가 status.md "한눈에"에서 옮긴 줄 (16KB 상한)
+
+- **M1**: 11/22 통과, 닫음([#257](https://github.com/zaffrex/goblin-crew/issues/257)). 후속 #736 닫힘. 진마씨 우려 "웃긴 순간 별로 없었다" → M2 플래닝 안건 1 → **ADR-0761 머지**(#784 #787, 정답 길 웃긴 박자, 클리어 연출 8초 안·`park_fountain` 12초 예외).
+- **화면 2 `park_fountain`**: 진마씨 11/24 **뻔함, 웃긴 곳 0** → 멈춤. 진마씨 A "스테이지 3은 획기적 아이디어로"([기록](../../decisions/2026-11-24-stage2-stop-stage3-breakthrough.md)) → **B「거꾸로 도는 건조기」**([기록](../../decisions/2026-11-24-stage3-candidate-b.md)) → 설계 #900. 경과: [status-log](2026-11-21_park_fountain.md), 기준 [기록](../../decisions/2026-11-22-puzzle-unexpected-but-obvious.md). Mia는 이슈 **본문만** 본다 → 회차 지시는 본문 "이번 회차" 절에만.

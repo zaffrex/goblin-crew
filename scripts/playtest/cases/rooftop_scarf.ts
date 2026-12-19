@@ -40,6 +40,7 @@ const CASES: FrameCase[] = [
 
   // 4절 첫 시도(B' 반전이 T5·T6에서 먼저 보이는지, "또 같은 거" 우려용).
   { id: 'try-t1-flee', action: { char: 'jjuk', verb: 'stretch', target: 'scarf' }, why: 'T1: 장대가 닿기 직전 스카프가 휙 → 다음 자리(`flee`, 바람 선). "가벼워서 날린다"가 그림으로 읽히는가' },
+  { id: 'try-f2-tank-reach', action: { char: 'jjuk', verb: 'stretch', target: 'tank' }, why: 'F2(#1747): 탱크 몸 × 장대 = T8 거울. 오른쪽(+1)을 보고 장대가 탱크 다리 앞으로 올라가는가, 말풍선이 대야를 안 덮는가(Luna 잰 값: 대야 0~1%, 탱크 몸 ⚠️ 63~78%)' },
   {
     id: 'try-t6-wring-empty',
     pre: upTo(5),
