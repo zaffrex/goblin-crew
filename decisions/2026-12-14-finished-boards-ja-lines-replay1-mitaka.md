@@ -2,7 +2,7 @@
 schema: 1
 id: e927611c-a12d-44e0-b9c7-50fe6edbbf77
 title: 끝낸 두 판 대사 8줄을 고치고, 빨래방 R4 ノビー 줄은 허세 `わざとや` 대신 뽐내기 `釣れた！\n見たか！`(4/4자, H5 그대로)로 쓴다
-status: accepted
+status: superseded
 accepted_via: pr-merge
 decided_at: 2026-12-14
 owner: "@zaffrex"
