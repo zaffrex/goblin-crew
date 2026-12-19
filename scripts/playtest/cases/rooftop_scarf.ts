@@ -60,7 +60,14 @@ const CASES: FrameCase[] = [
     pre: STEP.slice(2, 3),
     action: { char: 'jjuk', verb: 'item', target: 'basin', item: 'towel' },
     says: 'rooftop_scarf.towel_basin_empty',
-    why: 'F7(8-2절): 든 마른 수건을 탱크 위 빈 대야에(`basin.down: false`) → `towel_basin_empty` 재사용. 장대를 위로 뻗은 자리에서 말풍선이 대야·관 끝 공·ノビー 얼굴을 덮지 않는가(Luna #1745 합친 판 "안 잰 것" 줄)',
+    why: 'F7(8-2절): 든 마른 수건을 탱크 위 빈 대야에(`basin.down: false`) → `towel_basin_empty` 재사용. 장대를 위로 뻗은 자리에서 말풍선이 대야·관 끝 공·ノビー 얼굴을 덮지 않는가(Luna #1745 합친 판 "안 잰 것" 줄). `standX.item` 214: 대야 왼쪽에 서서 오른쪽을 보고, 든 수건이 대야 밑(x 233)에 오는가',
+  },
+  {
+    id: 'try-f7-towel-tank-up',
+    pre: STEP.slice(2, 3),
+    action: { char: 'jjuk', verb: 'item', target: 'tank', item: 'towel' },
+    says: 'rooftop_scarf.towel_basin_empty',
+    why: 'F7 거울(#1747): 든 수건으로 탱크 몸 → 대야와 같은 자리(`standX.item` 214, 오른쪽 봄)·같은 말풍선인가(Luna #1745 로컬 사례)',
   },
 ];
 
