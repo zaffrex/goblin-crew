@@ -289,6 +289,12 @@ export function titleGagEvent(gags: TitleGags, id: CharacterId, now: number, len
 export const TITLE_GAG_FX: Readonly<Partial<Record<CharacterId, string>>> = { ppik: SIGNATURES.ppik.fx };
 
 /**
+ * 소리 글자를 누르는 상자 위 끝 가운데에서 오른쪽으로 옮기는 폭(내부 px). 타이틀엔 즈시가 푸피 왼쪽에 바짝 서 있어서,
+ * 가운데 그대로면 `プ`가 즈시 머리띠 꼬리와 2~3px라 즈시 소리로 읽힐 틈이 있다. 4px 옮기면 글자 가운데가 닭 머리 위로 온다(#1683 Luna 리뷰).
+ */
+export const TITLE_GAG_FX_DX: Readonly<Partial<Record<CharacterId, number>>> = { ppik: 4 };
+
+/**
  * 그 사람 소리 글자가 지금 몇 틱째인지(`fxTextAt`의 `t`). 연출 칸 신호(`cueMs`)에 떠서 판 안 시그니처와 같은 `SIGNATURE_TICKS` 동안 있다.
  * 글자가 없거나 신호 전·끝난 뒤면 null.
  */

@@ -3,7 +3,7 @@ import { saveOnCard } from './progress';
 import { RESTART_ARM_MS } from './restart';
 import type { SaveData } from './save/schema';
 import { FLOW_TIMING, flowTick, flowView, type Flow } from './flow';
-import { centerIn, createTitle, entryFadeCover, ENTRY_FADE_TICKS, loadingTextShown, saveNoticeKey, SAVE_NOTICE_KEYS, titleFadeCover, TITLE_FADE_OUT_MS, mapCards, mapPress, skipsTitle, titleArmed, titleButtonBox, titleCrew, titleMenu, titlePress, titleTextReady, TITLE_LAYOUT, TITLE_SECOND_PRESS_MIN_MS, withoutMap, titleCrewTargets, titleGagPress, titleGagEvent, titleGagTiming, titleLogoDy, TITLE_GAG_ANIM, TITLE_LOGO_BUMP, TITLE_GAG_FX, titleGagFxTick } from './title';
+import { centerIn, createTitle, entryFadeCover, ENTRY_FADE_TICKS, loadingTextShown, saveNoticeKey, SAVE_NOTICE_KEYS, titleFadeCover, TITLE_FADE_OUT_MS, mapCards, mapPress, skipsTitle, titleArmed, titleButtonBox, titleCrew, titleMenu, titlePress, titleTextReady, TITLE_LAYOUT, TITLE_SECOND_PRESS_MIN_MS, withoutMap, titleCrewTargets, titleGagPress, titleGagEvent, titleGagTiming, titleLogoDy, TITLE_GAG_ANIM, TITLE_LOGO_BUMP, TITLE_GAG_FX, TITLE_GAG_FX_DX, titleGagFxTick } from './title';
 import { SIGNATURES, SIGNATURE_TICKS } from './fx';
 import { distanceToBox, hitTest } from './hit';
 import { parseSpriteMeta } from './sprite';
@@ -241,6 +241,11 @@ describe('타이틀 손장난 (#1607)', () => {
     expect([0, 199, 200, 300, 799, 800].map(at)).toEqual([null, null, 0, 6, 35, null]);
     expect(timing.fxCueMs.ppik + (SIGNATURE_TICKS * 1000) / 60).toBeLessThanOrEqual(timing.length.ppik);
     expect(titleGagFxTick(g, 'jjuk', 500, timing.fxCueMs.jjuk)).toBeNull();
+  });
+
+  it('소리 글자는 즈시 머리띠에서 떨어지게 푸피 쪽으로 4px 옮긴다(Luna #1683 nit)', () => {
+    expect(TITLE_GAG_FX_DX).toEqual({ ppik: 4 });
+    for (const id of Object.keys(TITLE_GAG_FX_DX)) expect(TITLE_GAG_FX).toHaveProperty(id);
   });
 
   it('셋의 누르는 상자는 터치 여유를 더해도 버튼 세 칸(맵 포함)과 안 닿는다', () => {
