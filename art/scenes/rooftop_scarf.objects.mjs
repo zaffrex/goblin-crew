@@ -52,17 +52,29 @@ const soakedAt = ([x, y]) => (img) => soakedPile(img, x, y);
 const towelCarry = (wet) => (img) => poleTowel(img, 1, 1, { wet });
 
 // ═════════════ 깔판 (mat, 상자 162,210 50×24) ═════════════
-// 바닥에 깐 낮은 나무 깔판(높이 0). 시안(#1593)·이름 맞히기 사진(#1584)에 쓴 그림 그대로 옮긴다: 판 넷 + 틈 셋, 윗줄 빛 woodL, 아랫줄 woodD.
-// 이름 맞히기에서 "칸 네 개짜리 낮은 판(상자)"로 읽혔지만 Kai 판정 ④대로 안 고친다(종이 시험 4는 이 그림으로 깸).
+// 바닥에 깐 낮은 나무 깔판(すのこ). 가로 살 셋(살마다 woodL 빛 1줄 + wood 2줄) 사이에 plum 틈 1줄, 앞 살 옆면 woodD 1줄,
+// 그 밑 2줄은 받침목 셋(4px)만 칠하고 사이를 비운다. 외곽선이 받침목을 다리처럼 두르고, 살 밑으로 바닥이 보여 "떠 있는 깔판"이 된다.
+// 옛 그림(판 넷 + 세로 틈 셋)은 이름 맞히기에서 "낮은 상자"로 읽혔고, Mia 묶음 3 두 회차 다 「木箱」였다(#1584 묶음 3 고침 ⑤).
+// 가로 살 + 비치는 틈은 상자 옆면에 없는 모양이라 "깔개"로 읽힌다. 상자·자리·높이(14줄)는 그대로라 더미·웅덩이 자리는 안 바뀐다(새 칸 0).
+// 틈 plum(Y54)은 wood(Y103)와 49 차, 받침목 woodD(Y66) 사이 빈 곳은 바닥 lint(Y178)가 보인다.
 // 흠뻑 수건을 놓으면(R5 `towel_lay`) 수건 꼭대기 가운데가 짜기 물 튐 원점 WRING_SRC(187,210)에 오게 더미를 얹는다.
 // 웅덩이(N12)는 빨래방처럼 더미 바로 밑(깔판 나무 위)에 두면 teal(Y86)이 wood(Y103)와 17 차라 녹는다(미리보기 검사 2에서 21/206).
 // 그래서 물이 판 틈으로 빠져 **깔판 앞 콘크리트**(lint Y178, 92 차)에 고인 모습으로 둔다: 깔판 앞 외곽선 바로 밑 y 227부터 6줄.
 // 짠 뒤(R7)는 N3 젖음만 남고 웅덩이는 사라진다(흠뻑 ↔ 짬을 가르는 그림은 웅덩이 하나, 빨래방 v2와 같은 말).
 const MAT = [162, 212, 50, 14];
+/** 깔판 줄(위 → 아래): 살 셋(woodL 빛 + wood 2줄) 사이 틈 plum 1줄, 앞 살 옆면 woodD 1줄, 그 밑 2줄은 받침목만. */
+const MAT_ROWS = ['L', 'w', 'w', 'g', 'L', 'w', 'w', 'g', 'L', 'w', 'w', 'D', 'B', 'B'];
+const MAT_ROW_C = { L: C.woodL, w: C.wood, g: C.plum, D: C.woodD };
+/** 받침목 셋(깔판 왼쪽 끝 기준 x, 폭 4). 사이는 비워서 외곽선이 다리처럼 두르고 그 밑으로 바닥이 보인다. */
+const MAT_BATTENS = [2, 23, 44];
 function matBody(img) {
   const t = new Image(W, H);
   const [x0, y0, w, h] = MAT;
-  fill(t, x0, y0, w, h, (x, y) => (y === y0 ? C.woodL : (x - x0) % 13 === 12 ? C.woodD : y === y0 + h - 1 ? C.woodD : C.wood));
+  fill(t, x0, y0, w, h, (x, y) => {
+    const r = MAT_ROWS[y - y0];
+    if (r !== 'B') return MAT_ROW_C[r];
+    return MAT_BATTENS.some((b) => x - x0 >= b && x - x0 < b + 4) ? C.woodD : undefined;
+  });
   img.blit(outlined(t), 0, 0);
 }
 /** 깔판 위 더미 왼쪽 위(외곽선 포함). 꼭대기 줄(y + 1) = WRING_SRC y, 가운데 = WRING_SRC x. */
