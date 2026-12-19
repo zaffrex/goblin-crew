@@ -297,6 +297,16 @@
             24
           ],
           "name": "basin_empty"
+        },
+        {
+          "when": {
+            "flags": {
+              "basin.down": false
+            }
+          },
+          "standX": {
+            "item": 214
+          }
         }
       ],
       "note": "탱크 위 그림 223,126 22×10, 떨어진 뒤 223,214. 떠 있는 공은 대야 상자 안(설계 4-1절)"
@@ -327,7 +337,8 @@
           "name": "basin",
           "standX": {
             "stomp": 234,
-            "stretch": 234
+            "stretch": 234,
+            "item": 214
           }
         }
       ],
