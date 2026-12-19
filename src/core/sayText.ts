@@ -6,8 +6,10 @@ import { CHARACTERS } from './characters';
  * 예: 대상별 みる(`magpie_nest.look.hook`)는 데이터에 화자 `self` 한 줄만 두고,
  * 글 파일의 `magpie_nest.look.hook.mukjik` 같은 변형으로 말투를 나눈다. 코어(`step`)는 이걸 모른다.
  */
-export function sayText(texts: Readonly<Record<string, string>>, id: string, speaker: string): string {
-  return texts[`${id}.${speaker}`] ?? texts[id] ?? id;
+export function sayText(texts: Readonly<Record<string, string>>, id: string, speaker: string, item?: string): string {
+  const s = texts[`${id}.${speaker}`] ?? texts[id] ?? id;
+  // `{item}` 자리(#1584 ④ 놓기 한 줄): `item`은 물건 이름 글 ID다. 이름 글이 없으면 ID 그대로 둔다.
+  return item === undefined ? s : s.replace(/\{item\}/g, texts[item] ?? item);
 }
 
 /**

@@ -11,7 +11,7 @@ import { hintSpent } from './hintSpent';
 import { hitTest, type HitBox } from './hit';
 import { inHudZone } from './hud';
 import type { AlphaMask } from './alpha';
-import { hotspotBox, hotspotHintOff, hotspotNoPutX, hotspotStandX, hotspotWalksUp, hotspotWalkUpBeak, hotspotWalkUpX, hudTargets, placedBox, tap, type DrawnBody, type Intent, type Placements, type TapContext, type UiState } from './interact';
+import { hotspotBox, hotspotHintOff, hotspotNameId, hotspotNoPutX, hotspotStandX, hotspotWalksUp, hotspotWalkUpBeak, hotspotWalkUpX, hudTargets, placedBox, tap, type DrawnBody, type Intent, type Placements, type TapContext, type UiState } from './interact';
 import { animObject, animOf, animTicks, coverFrames, frameOpaqueAt, restingBox, tiltDrop, timedIndex, type SceneAnim, type SceneArtMeta, type SceneObject, type SceneView } from './sceneArt';
 import { FX_TICKS, fxTextSpot, fxTicks } from './fx';
 import { sourceCueMs, sourceFx, sourceTotalMs, type PropFxMeta } from './propFx';
@@ -152,7 +152,7 @@ export type PlayEvent =
   /** `by`: 이 효과를 낸 행동의 캐릭터(#530). 소리 글자 자리 `'actor'`(`fx.ts` `fxTextSpot`)가 쓴다. 입장 연출은 없다. */
   | (Extract<PuzzleEvent, { type: 'fx' }> & { by?: CharacterId })
   /** `stepOff`: 이 대사가 시작될 때 그 캐릭터가 이 점으로 엔진 걷기를 시작한다(높은 대상 뒤 비켜 서기, #862, `stepOffPoint`). */
-  | { type: 'say'; speaker: string; text: string; stepOff?: StepOff };
+  | { type: 'say'; speaker: string; text: string; stepOff?: StepOff; item?: string };
 
 /** 높은 대상 뒤 비켜 서기(#862): `char`가 `to`로 걷고, 도착하면 `face`(처음 대상 쪽)로 돌아선다. */
 export interface StepOff {
@@ -1666,6 +1666,11 @@ export function runAction(data: SceneData, s: SceneState, action: Action, to: Po
     else if (ev.type === 'anim') s.queue.push({ ...ev, name: nthAnim(data, ev.target, ev.name, n) });
     else s.queue.push(ev === leaving?.walk && downFace !== null ? { ...ev, face: downFace } : ev);
   }
+  // 내려놓기 한 줄(#1584 ④, Luna 안 ⓒ): 놓는 연출 뒤에 ノビー가 무엇을 놓았는지 말한다. 얼굴·배지 클릭 놓기가 모르게 지나가지 않게,
+  // 다음 클릭은 말풍선 넘기기로 먼저 먹힌다. 퍼즐 상태·이벤트(`step`)는 그대로이고 엔진 연출만 붙인다. 글 키가 없으면 안 붙인다.
+  if (putItem(prev, s.puzzle, action) && data.texts?.[PUT_LINE] !== undefined) {
+    s.queue.push({ type: 'say', speaker: PICKER, text: PUT_LINE, item: `${data.screen.id}.name.${hotspotNameId(data.screen, s.puzzle, action.target)}` });
+  }
   // 그 캐릭터의 대사가 없는 행동(집기 등, #1093 ⓔ): 대기열이 빌 때 비켜 선다.
   if (off) s.stepOffIdle = { char: action.char, ...off };
   const hint = hintEvent(data, s, r.source, action);
@@ -1793,8 +1798,8 @@ export function sayChars(display: string): number {
 }
 
 /** 말풍선이 떠 있는 틱 수. `texts`가 있으면 화면 글(화자 변형 포함)로, 없으면 글 ID로 잰다(테스트용 폴백). */
-export function sayDuration(data: Pick<SceneData, 'texts'>, speaker: string, id: string): number {
-  const shown = data.texts ? sayText(data.texts, id, speaker) : id;
+export function sayDuration(data: Pick<SceneData, 'texts'>, speaker: string, id: string, item?: string): number {
+  const shown = data.texts ? sayText(data.texts, id, speaker, item) : id;
   return Math.min(TIMING.sayMax, TIMING.sayBase + TIMING.sayPerChar * sayChars(shown));
 }
 
@@ -1889,7 +1894,7 @@ function begin(data: SceneData, s: SceneState, ev: PlayEvent, seq: number): Play
         walkTo(s.walkers[ev.stepOff.char], ev.stepOff.to, walkAreaOf(data.screen));
         s.stepOff[ev.stepOff.char] = ev.stepOff;
       }
-      return { ev, t: 0, duration: sayDuration(data, ev.speaker, ev.text), seq };
+      return { ev, t: 0, duration: sayDuration(data, ev.speaker, ev.text, ev.item), seq };
     case 'anim': {
       const char = isCharacter(ev.target) ? ev.target : null;
       startleHops(data, s, ev, seq);
@@ -2646,6 +2651,9 @@ function mateBodies(data: SceneData, s: SceneState, char: CharacterId): HitBox[]
   return out;
 }
 
+/** 내려놓기 한 줄 글 ID(#1584 ④). `{item}` = 놓은 물건의 화면 이름(라벨·놓기 알림과 같은 `variants[].name` 반영). */
+export const PUT_LINE = 'char.jjuk.put';
+
 function putItem(before: PuzzleState, after: PuzzleState, action: Action): boolean {
   return (
     action.char === PICKER && action.verb === 'item' && action.item === action.target && before.hands === action.target && after.hands === undefined
@@ -2924,9 +2932,9 @@ export function gaugeDrop(s: SceneState): { from: number; to: number; t: number 
 }
 
 /** 지금 떠 있는 말풍선. 없으면 null. */
-export function currentBubble(s: SceneState): { speaker: string; text: string } | null {
+export function currentBubble(s: SceneState): { speaker: string; text: string; item?: string } | null {
   const ev = s.current?.ev;
-  return ev?.type === 'say' ? { speaker: ev.speaker, text: ev.text } : null;
+  return ev?.type === 'say' ? { speaker: ev.speaker, text: ev.text, ...(ev.item !== undefined ? { item: ev.item } : {}) } : null;
 }
 
 /**

@@ -84,6 +84,7 @@
   "char.jjuk.item_miss": "あかん、これは\nここで使えへん",
   "char.jjuk.hands_full": "おっと、ここには\n使えへん。おろさな",
   "char.jjuk.hands_full_again": "あーあ、\nまた使えへん",
+  "char.jjuk.put": "{item}、\nここ置いとくで",
   "char.mukjik.stomp": "…踏んでみた。\n何も、起きない。",
   "char.mukjik.held_stomp": "…それ、床に置いたら、\n踏める。",
   "char.ppik.squeak": "プピッ！\n…床は無反応です",
