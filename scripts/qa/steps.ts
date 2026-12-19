@@ -76,3 +76,53 @@ export function midShotPath(finalShot: string, name: string): string {
   const m = /^(.*?)(\.png)?$/i.exec(finalShot)!;
   return `${m[1]}-${name}.png`;
 }
+
+/**
+ * 빨리 감는 클릭 수(#1757). 빠른 배수(2·4)에서 `speed 1`로 마지막으로 돌아올 때까지 나온 클릭 수다.
+ * 그 클릭들의 글은 기록에서 빠진다(browse.ts). 빨리 감기가 없으면 0.
+ */
+export function fastClickCount(steps: Step[]): number {
+  let rate = 1;
+  let clicks = 0;
+  let fast = 0;
+  for (const s of steps) {
+    if (s.cmd === 'click') clicks++;
+    else if (s.cmd === 'speed') {
+      if (s.rate === 1 && rate > 1) fast = clicks;
+      rate = s.rate;
+    }
+  }
+  return fast;
+}
+
+type Click = { x: number; y: number };
+
+/** browse.ts가 남긴 `*.steps.txt`에서 실제로 보낸 클릭만 순서대로 읽는다(`(안 함)` 줄은 뺀다). */
+export function clicksFromStepsLog(text: string): Click[] {
+  const out: Click[] = [];
+  for (const line of text.split('\n')) {
+    const m = /^\d+: click (-?[\d.]+) (-?[\d.]+)$/.exec(line.trim());
+    if (m) out.push({ x: Number(m[1]), y: Number(m[2]) });
+  }
+  return out;
+}
+
+/**
+ * 빨리 감은 클릭이 앞 실행과 어긋나는지 본다(#1757, #1711 1-1 다시 r11).
+ * 빨리 감은 부분은 "이미 본 것"이라 그 사이 뜬 글을 기록에서 뺀다. 그래서 거기에 앞 실행에 없던 클릭을 넣으면
+ * 그 클릭의 반응 글을 아무도 못 보고, 플레이 표에도 안 남는다.
+ * 돌려주는 값: 어긋남이 없으면 null. 있으면 처음 어긋난 클릭 번호(1부터)와 이유.
+ * `speed 1` 뒤에서 앞 실행과 달라지는 건 새로 본 것이라 괜찮다(null).
+ */
+export function fastReplayDrift(prev: Click[], steps: Step[]): { click: number; reason: string } | null {
+  const fast = fastClickCount(steps);
+  if (fast === 0) return null;
+  const now = steps.flatMap((s) => (s.cmd === 'click' ? [{ x: s.x, y: s.y }] : []));
+  for (let i = 0; i < fast; i++) {
+    const c = now[i]!;
+    const p = prev[i];
+    if (!p) return { click: i + 1, reason: `click ${c.x} ${c.y}는 앞 실행에 없던 클릭이에요(앞 실행 클릭 ${prev.length}개)` };
+    if (p.x !== c.x || p.y !== c.y) return { click: i + 1, reason: `앞 실행은 click ${p.x} ${p.y}, 이번은 click ${c.x} ${c.y}예요` };
+  }
+  return null;
+}

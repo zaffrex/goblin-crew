@@ -107,10 +107,16 @@ describe('replaySeams 몸 가림: 사람이 사진으로 찾은 두 건을 잡�
     expect(coverOf('shop_tree', '5. mukjik stomp sock_awning', 'bucket')?.low ?? 0).toBe(0);
   });
 
-  // #1692 고칠 안(#1698, 떨어진 높은 대상 비키기)이 머지되면 이 줄이 0이 된다. 그때 기대를 0으로 뒤집는다.
-  it('#1691 모양: shop_tree R4 떨어진 물통이 쿵 끝난 뒤 즈시 몸 뒤에 있다(#1698 전)', () => {
-    const r4 = coverOf('shop_tree', '4. mukjik stomp bucket', 'bucket');
-    expect(r4!.low).toBeGreaterThan(60);
-    expect(r4!.by).toEqual(['mukjik']);
+  // #1698(#1692) 뒤 R4는 `bucket_tied` `standX.stomp: 262`로 즈시가 물통 옆에 선다. R5처럼 짝으로 둔다:
+  // 메모리에서 `standX`를 빼면 #1698 전 모양(94틱 0%, 즈시)이 다시 잡히고, 지금 판은 0틱이다.
+  // 엔진 `makeRoom` `dropped` 고침은 동료(노비)만 비키게 해서 행동한 즈시 자리는 안 바꾼다. 그래서 before가 0이 되지 않는다.
+  it('#1691 모양: shop_tree R4에서 즈시가 물통 밑(standX 없음)에 서면 떨어진 물통이 몸 뒤에 숨는다. 지금 판(발 x 262)은 0틱', () => {
+    const before = coverOf('shop_tree', '4. mukjik stomp bucket', 'bucket', (d) => {
+      for (const v of d.screen.hotspots.bucket!.variants ?? []) delete v.standX;
+    });
+    expect(before!.low).toBeGreaterThan(60);
+    expect(before!.min).toBe(0);
+    expect(before!.by).toEqual(['mukjik']);
+    expect(coverOf('shop_tree', '4. mukjik stomp bucket', 'bucket')?.low ?? 0).toBe(0);
   });
 });

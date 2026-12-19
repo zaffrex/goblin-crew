@@ -7,13 +7,13 @@
 //   | `speed <1|2|4>` (그 뒤 동작을 그 배수로 빨리 감기, `wait`·클릭 뒤 쉼도 게임 시간 기준, #1093).
 //   빨리 감다가 `speed 1`로 돌아올 때는 그 전에 게임 시간 `SETTLE_MS`(15초)를 자동으로 더 기다린다(#1243).
 // 파일은 한 줄에 하나, `--steps`는 `;`로 구분. `#`로 시작하면 메모.
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { dirname } from 'node:path';
+import { mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { basename, dirname, join } from 'node:path';
 import { parseArgs } from 'node:util';
 import { Browser, sleep } from '../playtest/cdp.ts';
 import { QA_CLOCK } from './clock.ts';
 import { formatSeen, SEEN_RECORDER, type Seen } from './seen.ts';
-import { midShotPath, parseSteps, SETTLE_MS } from './steps.ts';
+import { clicksFromStepsLog, fastReplayDrift, midShotPath, parseSteps, SETTLE_MS } from './steps.ts';
 import { assertPlayableUrl } from './url-guard.ts';
 
 const { values: args } = parseArgs({
@@ -48,8 +48,28 @@ mkdirSync(dirname(args.shot), { recursive: true });
 const stepsFile = args.shot.replace(/\.png$/i, '') + '.steps.txt';
 let sent = 0; // 실제로 보낸 클릭·탭 수
 let done = 0; // 끝낸 동작 수
+// 빨리 감은 클릭이 바로 앞 실행(같은 폴더에서 가장 최근 `*.steps.txt`)과 같은지 본다(#1757). 경고만 하고 재생은 그대로 한다.
+// 앞 기록이 없으면(작업 폴더 첫 실행) 안 본다. 읽는 건 Mia 작업 폴더뿐이다(결정 810f81a2).
+const prevLog = (() => {
+  try {
+    const dir = dirname(stepsFile);
+    const files = readdirSync(dir)
+      .filter((f) => f.endsWith('.steps.txt') && f !== basename(stepsFile))
+      .map((f) => ({ f, t: statSync(join(dir, f)).mtimeMs }))
+      .sort((a, b) => b.t - a.t);
+    return files[0] ? { name: files[0].f, text: readFileSync(join(dir, files[0].f), 'utf8') } : null;
+  } catch {
+    return null;
+  }
+})();
+const drift = prevLog ? fastReplayDrift(clicksFromStepsLog(prevLog.text), steps) : null;
+const driftLine = !prevLog ? 'fast replay vs previous run: no previous log' : drift ? `fast replay vs ${prevLog.name}: differs at click ${drift.click}` : `fast replay vs ${prevLog.name}: same`;
+if (drift) {
+  console.log(`주의: 빨리 감는 클릭 ${drift.click}번이 앞 실행(${prevLog!.name})과 달라요. ${drift.reason}.`);
+  console.log('  빨리 감는 부분에 뜬 글은 기록에서 빠져서, 그 클릭의 반응은 아래 글 목록에 안 나와요. 새로 해 볼 클릭은 `speed 1` 뒤에 두세요. 처음부터 새로 시작한 판이면 이 줄은 무시해도 돼요.');
+}
 const writeStepsLog = () => {
-  const head = `# parsed ${steps.length} actions (${steps.filter((s) => s.cmd === 'click').length} clicks), done ${done}, clicks sent ${sent}, settle ${SETTLE_MS}ms before fast→speed 1`;
+  const head = `# parsed ${steps.length} actions (${steps.filter((s) => s.cmd === 'click').length} clicks), done ${done}, clicks sent ${sent}, settle ${SETTLE_MS}ms before fast→speed 1\n# ${driftLine}`;
   const body = steps.map((s, i) => `${i + 1}${i < done ? '' : ' (안 함)'}: ${s.cmd === 'click' ? `click ${s.x} ${s.y}` : s.cmd === 'wait' ? `wait ${s.ms}` : s.cmd === 'shot' ? `shot ${s.name}` : `speed ${s.rate}`}`);
   writeFileSync(stepsFile, [head, ...body].join('\n') + '\n');
 };

@@ -9,6 +9,9 @@
     },
     "items": []
   },
+  "walkArea": {
+    "top": 207
+  },
   "exitFlag": "scarf.got",
   "flags": {
     "basin.down": false,
@@ -298,6 +301,38 @@
       ],
       "note": "탱크 위 그림 223,126 22×10, 떨어진 뒤 223,214. 떠 있는 공은 대야 상자 안(설계 4-1절)"
     },
+    "tank": {
+      "box": [
+        236,
+        136,
+        44,
+        30
+      ],
+      "present": {
+        "flags": {
+          "basin.down": false
+        }
+      },
+      "reachPoint": [
+        234,
+        144
+      ],
+      "variants": [
+        {
+          "when": {
+            "flags": {
+              "basin.down": false
+            }
+          },
+          "name": "basin",
+          "standX": {
+            "stomp": 234,
+            "stretch": 234
+          }
+        }
+      ],
+      "note": "F2(#1584 묶음 2, #1745 8-2절): 대야가 탱크 위에 있는 동안만 탱크 몸(그림 TANK 236,136 60×40 중 x 236~279·y 136~165. 오른쪽 16px은 환기관 스카프 상자, 아래는 관 엘보 y 166 위에서 멈춤, Luna 46)을 눌러도 대야 규칙이 돈다. 대야 상자와 겹친 곳(236~245, 136~143)은 id 순으로 basin이 이긴다(hit.ts). 라벨은 basin 이름, 서는 x·장대 끝 점은 대야와 같게 묶는다. hintAbility 없음(단서 무게 keep 상자를 안 키움). 그림은 basin 물건 ids에 같이 든다"
+    },
     "pipe": {
       "box": [
         222,
@@ -494,10 +529,7 @@
         {
           "say": [
             "jjuk",
-            [
-              "rooftop_scarf.scarf_flee",
-              "rooftop_scarf.scarf_flee_again"
-            ]
+            "rooftop_scarf.scarf_flee_again"
           ]
         }
       ]
@@ -538,10 +570,7 @@
         {
           "say": [
             "jjuk",
-            [
-              "rooftop_scarf.scarf_flee",
-              "rooftop_scarf.scarf_flee_again"
-            ]
+            "rooftop_scarf.scarf_flee_again"
           ]
         }
       ]
@@ -768,10 +797,7 @@
         {
           "say": [
             "jjuk",
-            [
-              "rooftop_scarf.scarf_dodge",
-              "rooftop_scarf.scarf_dodge_again"
-            ]
+            "rooftop_scarf.scarf_dodge_again"
           ]
         }
       ]
@@ -807,10 +833,7 @@
         {
           "say": [
             "jjuk",
-            [
-              "rooftop_scarf.scarf_dodge",
-              "rooftop_scarf.scarf_dodge_again"
-            ]
+            "rooftop_scarf.scarf_dodge_again"
           ]
         }
       ]
@@ -933,6 +956,51 @@
       "note": "R1 갈래: 관이 먼저 열렸으면(T7) 떨어지며 똑똑으로 찬다(설계 4-3절)"
     },
     {
+      "id": "tank_drop_fill",
+      "target": "tank",
+      "verb": "stomp",
+      "when": {
+        "flags": {
+          "basin.down": false,
+          "pipe.open": true
+        }
+      },
+      "do": {
+        "set": {
+          "basin.down": true,
+          "basin.full": true
+        }
+      },
+      "chain": "change",
+      "show": [
+        {
+          "anim": [
+            "mukjik",
+            "common.stomp"
+          ]
+        },
+        {
+          "fx": [
+            "stomp_text",
+            "mukjik"
+          ]
+        },
+        {
+          "anim": [
+            "basin",
+            "drop_fill"
+          ]
+        },
+        {
+          "say": [
+            "mukjik",
+            "rooftop_scarf.basin_drop_fill"
+          ]
+        }
+      ],
+      "note": "F2: 탱크 몸 = basin_drop_fill 그대로(대야가 위에 있을 때만 있는 핫스팟)"
+    },
+    {
       "id": "basin_drop",
       "target": "basin",
       "verb": "stomp",
@@ -974,6 +1042,49 @@
         }
       ],
       "note": "R1"
+    },
+    {
+      "id": "tank_drop",
+      "target": "tank",
+      "verb": "stomp",
+      "when": {
+        "flags": {
+          "basin.down": false
+        }
+      },
+      "do": {
+        "set": {
+          "basin.down": true
+        }
+      },
+      "chain": "change",
+      "show": [
+        {
+          "anim": [
+            "mukjik",
+            "common.stomp"
+          ]
+        },
+        {
+          "fx": [
+            "stomp_text",
+            "mukjik"
+          ]
+        },
+        {
+          "anim": [
+            "basin",
+            "drop"
+          ]
+        },
+        {
+          "say": [
+            "mukjik",
+            "rooftop_scarf.basin_drop"
+          ]
+        }
+      ],
+      "note": "F2: 탱크 몸 = basin_drop 그대로(대야가 위에 있을 때만 있는 핫스팟)"
     },
     {
       "id": "basin_stomp_full",
@@ -1079,6 +1190,43 @@
         }
       ],
       "note": "T8"
+    },
+    {
+      "id": "tank_reach",
+      "target": "tank",
+      "verb": "stretch",
+      "when": {
+        "flags": {
+          "basin.down": false
+        }
+      },
+      "show": [
+        {
+          "anim": [
+            "jjuk",
+            "common.reach_wobble"
+          ]
+        },
+        {
+          "fx": [
+            "stretch_text",
+            "jjuk"
+          ]
+        },
+        {
+          "anim": [
+            "basin",
+            "tug"
+          ]
+        },
+        {
+          "say": [
+            "jjuk",
+            "rooftop_scarf.basin_reach"
+          ]
+        }
+      ],
+      "note": "F2: 탱크 몸 = basin_reach 그대로(대야가 위에 있을 때만 있는 핫스팟)"
     },
     {
       "id": "basin_reach_full",
@@ -1203,6 +1351,43 @@
       ]
     },
     {
+      "id": "tank_squeak",
+      "target": "tank",
+      "verb": "squeak",
+      "show": [
+        {
+          "anim": [
+            "ppik",
+            "common.squeeze_chicken"
+          ]
+        },
+        {
+          "fx": [
+            "squeak_text",
+            "ppik"
+          ]
+        },
+        {
+          "fx": [
+            "rattle",
+            "basin"
+          ]
+        },
+        {
+          "say": [
+            "ppik",
+            "rooftop_scarf.basin_squeak"
+          ]
+        }
+      ],
+      "when": {
+        "flags": {
+          "basin.down": false
+        }
+      },
+      "note": "F2: 탱크 몸 = basin_squeak 그대로(대야가 위에 있을 때만 있는 핫스팟)"
+    },
+    {
       "id": "towel_soak",
       "target": "basin",
       "verb": "item",
@@ -1292,12 +1477,6 @@
           ]
         },
         {
-          "fx": [
-            "rattle",
-            "pipe"
-          ]
-        },
-        {
           "anim": [
             "pipe",
             "pop_fill"
@@ -1345,12 +1524,6 @@
           "fx": [
             "squeak_text",
             "ppik"
-          ]
-        },
-        {
-          "fx": [
-            "rattle",
-            "pipe"
           ]
         },
         {

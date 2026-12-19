@@ -224,6 +224,7 @@ const H5_PLAIN: Record<string, string[] | { skip: string }> = {
   "laundromat/key_put": ["anim:jjuk.common.put"],
   // ── 스테이지 4 `rooftop_scarf`(PENDING, Theo 초안 12/15 → Kai 확인). 대사는 결과를 말하는 줄만 남긴다(빨래방과 같은 셈).
   // 스카프가 달아남(ノビー·プピ 첫 시도 셋 × 자리 셋): 능력 + 날아감 + 첫 줄. 둘째 줄이 덧붙임.
+  // ノビー 건조대·환기구 자리(`_rack`·`_vent`)는 `_again` 줄 하나만 띄운다(#1584 X1, 단서 둘째 줄이 첫 바퀴에 뜨게). 셈 모양은 같다.
   "rooftop_scarf/scarf_flee": [
     "anim:jjuk.common.reach_wobble",
     "fx:stretch_text@jjuk",
@@ -233,13 +234,13 @@ const H5_PLAIN: Record<string, string[] | { skip: string }> = {
   "rooftop_scarf/scarf_flee_rack": [
     "anim:jjuk.common.stretch",
     "anim:scarf.fly_to_vent",
-    "say:rooftop_scarf.scarf_flee#1",
+    "say:rooftop_scarf.scarf_flee_again#1",
   ],
   "rooftop_scarf/scarf_flee_vent": [
     "anim:jjuk.common.reach_wobble",
     "fx:stretch_text@jjuk",
     "anim:scarf.fly_to_antenna",
-    "say:rooftop_scarf.scarf_flee#1",
+    "say:rooftop_scarf.scarf_flee_again#1",
   ],
   "rooftop_scarf/scarf_blow": [
     "anim:ppik.common.squeeze_chicken",
@@ -270,12 +271,12 @@ const H5_PLAIN: Record<string, string[] | { skip: string }> = {
   "rooftop_scarf/scarf_dodge_rack": [
     "anim:jjuk.common.stretch",
     "anim:scarf.fly_to_vent",
-    "say:rooftop_scarf.scarf_dodge#1",
+    "say:rooftop_scarf.scarf_dodge_again#1",
   ],
   "rooftop_scarf/scarf_dodge_vent": [
     "anim:jjuk.common.stretch",
     "anim:scarf.fly_to_antenna",
-    "say:rooftop_scarf.scarf_dodge#1",
+    "say:rooftop_scarf.scarf_dodge_again#1",
   ],
   // R1 대야 떨굼: 두 줄이 한 문장(…たらいが / 落ちて、水がたまった。)이라 통째.
   "rooftop_scarf/basin_drop_fill": [
@@ -302,11 +303,24 @@ const H5_PLAIN: Record<string, string[] | { skip: string }> = {
     "anim:basin.drop",
     "say:rooftop_scarf.basin_drop#2",
   ],
-  // R2 관 울림: 떨림(`rattle`)이 정답지 R2 원인 낱말이라 담백한 판. `basin.fill`은 `pop_fill`에 with(#1663).
+  // F2(#1584 묶음 2): 탱크 몸 쿵 = R1 그대로(basin_drop_fill·basin_drop과 같은 show).
+  "rooftop_scarf/tank_drop_fill": [
+    "anim:mukjik.common.stomp",
+    "fx:stomp_text@mukjik",
+    "anim:basin.drop_fill",
+    "say:rooftop_scarf.basin_drop_fill",
+  ],
+  "rooftop_scarf/tank_drop": [
+    "anim:mukjik.common.stomp",
+    "fx:stomp_text@mukjik",
+    "anim:basin.drop",
+    "say:rooftop_scarf.basin_drop#2",
+  ],
+  // R2 관 울림: 떨림이 정답지 R2 원인 낱말이라 담백한 판. 떨림은 공용 `fx rattle` 대신 `pop_fill` 앞 시트 칸 4개(#1584 8-1절 M3 ①).
+  // `basin.fill`은 `pop_fill`에 with(#1663).
   "rooftop_scarf/pipe_spill_fill": [
     "anim:ppik.common.squeeze_chicken",
     "fx:squeak_text@ppik",
-    "fx:rattle@pipe",
     "anim:pipe.pop_fill",
     "anim:basin.fill",
     "say:rooftop_scarf.pipe_spill_fill#2",
@@ -314,7 +328,6 @@ const H5_PLAIN: Record<string, string[] | { skip: string }> = {
   "rooftop_scarf/pipe_spill": [
     "anim:ppik.common.squeeze_chicken",
     "fx:squeak_text@ppik",
-    "fx:rattle@pipe",
     "anim:pipe.pop_spill",
     "say:rooftop_scarf.pipe_spill#2",
   ],

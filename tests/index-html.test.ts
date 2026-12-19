@@ -33,6 +33,17 @@ describe('index.html', () => {
     expect(rule?.[1]).toMatch(/overflow-wrap:\s*anywhere/);
     expect(rule?.[1]).not.toMatch(/white-space:\s*nowrap/);
   });
+
+  // #1574: `#hud`(목표 줄)는 바탕이 rgb(0 0 0 / 0.6)라 글이 비어도 여백만큼 상자가 보인다. hidden 없이 시작하면
+  // 게임 루프 전 첫 타이틀 → 맵 길에서 화면 가운데에 빈 검은 상자(D1 8×2px)로 남았다. 게임 루프가 판마다 hidden을 정한다.
+  it('바탕이 있는 게임 위 글 줄은 hidden으로 시작한다(로딩 글만 예외)', () => {
+    // 속성 순서에 기대지 않는다(Luna #1726 리뷰): 여는 태그를 먼저 찾고, 그 안 어디에든 낱말 `hidden` 속성이 있으면 된다.
+    for (const id of ['hud', 'bubble', 'label', 'clear', 'faint', 'restart']) {
+      const tag = html.match(new RegExp(`<[a-z]+\\b[^>]*\\sid="${id}"[^>]*>`))?.[0];
+      expect(tag, id).toBeDefined();
+      expect(tag, id).toMatch(/\shidden(?=[\s>=])/);
+    }
+  });
 });
 
 // #624: 세로 화면 안내(설계 ui-interaction.md 9절). 안내는 JS 전부터 보여야 해서 index.html에 직접 있다.

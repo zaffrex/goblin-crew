@@ -6,14 +6,18 @@ import raw from '../../public/ui/title-logo.json';
 import { FX_COLORS } from '../core/fx';
 import type { Loaded } from '../core/fallbacks';
 import { INTERNAL_WIDTH } from '../core/config';
-import { centerIn, createTitle, titleArmed, titleButtonBox, titleCrew, titleFadeCover, titlePress, TITLE_CONFIRM_KEY, TITLE_LAYOUT, TITLE_TEXT_KEYS, type TitleMenu } from '../core/title';
+import { centerIn, createTitle, titleArmed, titleButtonBox, titleCrew, titleCrewTargets, titleFadeCover, titleGagEvent, titleGagFxTick, titleGagPress, titleGagTiming, titleLogoDy, TITLE_GAG_FX, TITLE_GAG_FX_DX, titlePress, TITLE_CONFIRM_KEY, TITLE_LAYOUT, TITLE_TEXT_KEYS, type TitleGags, type TitleMenu } from '../core/title';
+import { hitTest } from '../core/hit';
+import { screenToInternal } from '../core/viewport';
 import { loadingDone } from '../core/restart';
 import type { SaveData } from '../core/save/schema';
 import { startFromSave } from '../core/progress';
 import { assetUrl } from './assets';
 import type { Display } from './display';
 import { drawSceneBg, loadSceneArt } from './sceneArt';
-import { drawSprite, spriteState } from './sprites';
+import { drawSprite, spriteMetas, spriteState } from './sprites';
+import { slopFor } from './input';
+import { drawFxText } from './fxText';
 import type { MapResult } from './map';
 
 interface LogoMeta {
@@ -96,6 +100,10 @@ export function runTitle(deps: TitleDeps): Promise<TitleStart> {
   const art = loadSceneArt(order[0]!);
   const logo = loadLogo();
   const crew = titleCrew();
+  // 손장난(#1607): 셋을 누르면 특기 연출 한 번. 버튼·세이브와 따로 돌고 입력을 잠그지 않는다.
+  const gagTiming = titleGagTiming(spriteMetas());
+  const crewTargets = titleCrewTargets();
+  let gags: TitleGags = {};
   const states = (): Loaded[] => [!art?.bg ? 'none' : art.bgReady ? 'ready' : 'loading', logo.state(), ...crew.map((c) => spriteState(c.id))];
   const t0 = performance.now();
   const title = createTitle(menu);
@@ -133,6 +141,7 @@ export function runTitle(deps: TitleDeps): Promise<TitleStart> {
       // 어두워짐(2-4절, 11-1절 0.3초). 버튼 DOM은 바로 숨기고 캔버스(배경·셋·로고)만 ink로 덮어 간다. 다 검은 프레임을 그린 뒤 넘긴다.
       void (faded ? Promise.resolve() : fadeOutCanvas(draw)).then(() => {
         window.removeEventListener('resize', onResize);
+        root.removeEventListener('pointerdown', onCrewDown);
         resolve(start);
       });
     }
@@ -164,6 +173,16 @@ export function runTitle(deps: TitleDeps): Promise<TitleStart> {
     }
     for (const el of buttons) el.addEventListener('click', () => void press(el));
 
+    /** 셋 누르기. 버튼 위 누름은 버튼 몫이라 안 본다. 손장난은 진행을 안 바꾸니 버튼과 달리 아무 잠금도 안 건다. */
+    function onCrewDown(e: PointerEvent): void {
+      if (done || inMap || !shown || deps.rotating()) return;
+      if (e.target instanceof Element && e.target.closest('button')) return;
+      const p = screenToInternal({ x: e.clientX, y: e.clientY }, display.rect(), display.internal);
+      const hit = p && hitTest(crewTargets, p, slopFor(e.pointerType));
+      if (hit) gags = titleGagPress(gags, hit.id, performance.now(), gagTiming.length[hit.id]);
+    }
+    root.addEventListener('pointerdown', onCrewDown);
+
     function onResize(): void {
       display.resize();
     }
@@ -182,13 +201,25 @@ export function runTitle(deps: TitleDeps): Promise<TitleStart> {
       ctx.fillRect(0, 0, internal.width, internal.height);
       ctx.restore();
       // 셋은 덮개 위에 밝게(키 순서, 뒤 → 앞). 서 있기 첫 장, 오른쪽을 본다. 시트가 없으면 안 그린다(실루엣 대신 빈자리).
-      const clockMs = performance.now() - t0;
-      for (const c of crew) drawSprite(ctx, { id: c.id, x: c.x, y: c.y, target: null, facing: 1, walkTicks: 0 }, { walkedPx: null, holding: false, event: null, clockMs });
+      const now = performance.now();
+      const clockMs = now - t0;
+      for (const c of crew) {
+        const event = titleGagEvent(gags, c.id, now, gagTiming.length[c.id]);
+        drawSprite(ctx, { id: c.id, x: c.x, y: c.y, target: null, facing: 1, walkTicks: 0 }, { walkedPx: null, holding: false, event, clockMs });
+      }
+      // 소리 글자(푸피 `プピッ`, 시트 칸 하나). 판 안 기본 자리처럼 누르는 상자 위 끝 가운데에서 뜬다(푸피만 오른쪽으로 `TITLE_GAG_FX_DX`). 시트가 없으면 안 그린다.
+      for (const t of crewTargets) {
+        const effect = TITLE_GAG_FX[t.id];
+        const tick = effect ? titleGagFxTick(gags, t.id, now, gagTiming.fxCueMs[t.id]) : null;
+        if (effect && tick !== null) drawFxText(ctx, effect, { x: t.box.left + t.box.width / 2 + (TITLE_GAG_FX_DX[t.id] ?? 0), y: t.box.top }, tick, internal.width);
+      }
       if (logo.state() === 'ready') {
+        // 묵직이 쿵이면 로고가 한 번 튄다(좌표 이동만, 새 칸 0).
+        const dy = titleLogoDy(gags, now, gagTiming.stompCueMs);
         for (const key of ['ja', 'en'] as const) {
           const [sx = 0, sy = 0, w = 0, h = 0] = LOGO.cells[key];
           const at = centerIn(TITLE_LAYOUT[key], w, h);
-          ctx.drawImage(logo.image, sx, sy, w, h, at.x, at.y, w, h);
+          ctx.drawImage(logo.image, sx, sy, w, h, at.x, at.y + dy, w, h);
         }
       }
       if (cover > 0) {
