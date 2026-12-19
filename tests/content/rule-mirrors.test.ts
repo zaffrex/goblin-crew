@@ -46,6 +46,8 @@ const MIRRORS: [
   ["rooftop_scarf", "basin_drop", "tank_drop"],
   ["rooftop_scarf", "basin_reach", "tank_reach"],
   ["rooftop_scarf", "basin_squeak", "tank_squeak", true],
+  // F7(#1745): 든 수건 × 탱크 위 대야. 대야 쪽 대사만 고치면 탱크 몸이 공용 `hands_full`과 갈라진다.
+  ["rooftop_scarf", "towel_basin_up", "towel_tank_up"],
 ];
 
 const rulesOf = (screen: string): Rule[] =>

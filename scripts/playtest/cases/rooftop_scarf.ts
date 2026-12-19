@@ -48,6 +48,20 @@ const CASES: FrameCase[] = [
     every: 100,
     why: 'T6: 스카프가 건조대에 없을 때 깔판 쿵 → 빈 건조대에 물 튐 + ズッシー 흠뻑. R7보다 먼저 보면 ★ 새 웃음이 처짐 하나로 줄어드는가(3-1절 덤)',
   },
+  {
+    id: 'try-f7-towel-pipe-dry',
+    pre: STEP.slice(2, 3),
+    action: { char: 'jjuk', verb: 'item', target: 'pipe', item: 'towel' },
+    says: 'rooftop_scarf.towel_pipe_dry',
+    why: 'F7(8-2절): 든 마른 수건을 막힌 관에 → 한 방울도 안 나옴. 11/10자 말풍선이 관 끝 공·대야를 안 덮는가, ノビー 얼굴 덮임이 안 느는가(Luna cover.ts D1·D4·M3·M1)',
+  },
+  {
+    id: 'try-f7-towel-basin-up',
+    pre: STEP.slice(2, 3),
+    action: { char: 'jjuk', verb: 'item', target: 'basin', item: 'towel' },
+    says: 'rooftop_scarf.towel_basin_empty',
+    why: 'F7(8-2절): 든 마른 수건을 탱크 위 빈 대야에(`basin.down: false`) → `towel_basin_empty` 재사용. 장대를 위로 뻗은 자리에서 말풍선이 대야·관 끝 공·ノビー 얼굴을 덮지 않는가(Luna #1745 합친 판 "안 잰 것" 줄)',
+  },
 ];
 
 export default CASES;
