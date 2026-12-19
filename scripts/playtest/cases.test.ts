@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import type { Action, CharactersData, ScreenData } from '../../src/core/puzzle/types';
-import { createScene, currentBubble, currentCut, isBusy, sceneLayout, sceneTap, sceneTick, type SceneData, type SceneState } from '../../src/core/scene';
+import { createScene, currentBubble, currentCut, isBusy, PUT_LINE, sceneLayout, sceneTap, sceneTick, type SceneData, type SceneState } from '../../src/core/scene';
 import { parseSceneArt } from '../../src/core/sceneArt';
 import { CASES_BY_SCREEN } from './cases/index';
 import { planAction, type Input } from './plan';
@@ -11,6 +11,8 @@ import { planAction, type Input } from './plan';
 
 const load = (p: string): unknown => JSON.parse(readFileSync(p, 'utf8'));
 const characters = load('content/characters.json') as CharactersData;
+// 게임(`main.ts`)과 같은 글 파일. 글 키가 있어야 붙는 엔진 줄(내려놓기 한 줄 `char.jjuk.put`, #1584 ④)까지 사례에서 본다.
+const texts = load('content/text/ja.json') as Record<string, string>;
 const SCREEN_FILES = readdirSync('content/screens').filter((f) => f.endsWith('.json') && f !== 'order.json').map((f) => f.replace(/\.json$/, ''));
 
 describe('화면 파일 이름 = 화면 JSON id (#473 리뷰)', () => {
@@ -52,7 +54,7 @@ describe('frames.ts 사례 (#466 2부)', () => {
   });
 
   for (const [screenId, cases] of Object.entries(CASES_BY_SCREEN)) {
-    const data: SceneData = { screen: load(`content/screens/${screenId}.json`) as ScreenData, characters };
+    const data: SceneData = { screen: load(`content/screens/${screenId}.json`) as ScreenData, characters, texts };
 
     it(`${screenId}: 사례 ID는 겹치지 않고 폴더 이름으로 쓸 수 있다`, () => {
       const ids = cases.map((c) => c.id);
@@ -70,8 +72,11 @@ describe('frames.ts 사례 (#466 2부)', () => {
           const said = act(data, s, c.action, input, c.id, c.floor);
           // scene.ts 말풍선 글은 대사 키 그대로다(글 파일은 엔진 쪽에서 바꾼다).
           if (c.says) expect(said, c.id).toContain(c.says);
-          // 내려놓기(HUD 얼굴 칸, #1086)는 대사가 없으니 손이 비었는지로 본다.
-          if (c.action.verb === 'item' && c.action.target === c.action.item) expect(s.puzzle.hands, c.id).toBeUndefined();
+          // 내려놓기(HUD 얼굴 칸, #1086)는 손이 비었는지, 그리고 ノビー 한 줄(`char.jjuk.put`, #1584 ④)이 떴는지로 본다.
+          if (c.action.verb === 'item' && c.action.target === c.action.item) {
+            expect(s.puzzle.hands, c.id).toBeUndefined();
+            expect(said, `${c.id}: 내려놓기 한 줄`).toContain(PUT_LINE);
+          }
         }
       });
     }
