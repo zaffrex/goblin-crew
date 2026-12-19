@@ -19,7 +19,7 @@ import { cardFacePx, cardInput, cardPointer, cardRowGapPx, cardReady, cardText, 
 import { createFirstNotes, currentNote, labelKey, noteShowing, noteAction, noteGauge, noteHover, notePicked, noteStood, noteSwitch, noteSwitched, noteTap, noteWalkDone, noteWalkSkipped, noteWalkStart, noteWalkTap, selectLabelText, standLabel, standSelect, type FirstNotes } from './core/firstNotes';
 import { createHeldWatch, heldBadgeLook, settledHands, watchHands, type HeldWatch } from './core/heldBadge';
 import { cutFontPx, firstSwitchText, GAUGE_BAND, GAUGE_SEGS, GAUGE_TRACK, GOAL_AT, goalMaxWidthPx, heldBadgeBox, HUD_AREA, hudHoverText, pickedText, putDoneText, putNoticeX, hudTagFontPx, hudTags, hudTagTight, LABEL_BOTTOM, labelFontPx, switchText, type HudId } from './core/hud';
-import { hotspotNameId, labelText, resolveTap, type Label } from './core/interact';
+import { hotspotNameId, hudFaceLabel, labelText, resolveTap, type Label } from './core/interact';
 import { PICKER, type CharactersData, type ScreenData } from './core/puzzle/types';
 import { pickScreen, screenTextKey } from './core/screenPick';
 import { AFTER_MENU, cardLines, enterCharacter, flowTap, flowTick, flowView, nextIndex, parseOrder, PLAYING, playtestOrder, showCard, soloCardKey, startOrder, usesSave, type Flow } from './core/flow';
@@ -564,6 +564,13 @@ function updateHover(p: Point | null): void {
     // HUD 영역은 기본 화살표(PR #112 Luna 리뷰). 칸 위면 설명만 띄운다.
     const hit = Object.entries(sceneLayout(data, scene).hud).find(([, b]) => inBox(p, b));
     hoverHud = hit ? (hit[0] as HudId) : null;
+    // 지금 고른 사람 얼굴을 누르면 내려놓기가 될 때는 칸 설명 대신 `{item}をおろす`(배지와 같은 글, #1584 3-2 ⓐ).
+    // 쉴 때만: busy 중 얼굴 클릭은 말풍선 넘기기라 놓기가 안 된다.
+    const put = hit && !isBusy(scene) ? hudFaceLabel(tapContext(data, scene), scene.ui, (hit[0] as HudId).slice('char.'.length) as CharacterId) : null;
+    if (put) {
+      hoverLabel = put;
+      canvas.style.cursor = 'pointer';
+    }
     return;
   }
   // busy 중에는 끈다. 예외 둘:
