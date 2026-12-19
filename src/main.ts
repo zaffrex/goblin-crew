@@ -1190,7 +1190,7 @@ function render(): void {
     // 그대로 쓴다. 걷는 동안 든 물건은 x만 움직이고 위 끝은 같아서(옥상 `aha-4` 179) 말풍선이 튀지 않는다.
     const own = speakerBox(b.speaker, at, frameBox);
     const anchor = own && b.speaker === PICKER && !frameBox ? liftAboveCarried(own, handKeep) : own;
-    placeBubbleDom(sayText(TEXT, b.text, b.speaker), anchor, bubbleKeepBoxes(b.speaker, layout, heads, [...pictureKeepBoxes(draws?.keeps, b.speaker, (f) => nudged.get(f)), ...(handKeep ? [handKeep] : [])]), bubbleBodyBoxes(b.speaker, layout), face);
+    placeBubbleDom(sayText(TEXT, b.text, b.speaker, b.item), anchor, bubbleKeepBoxes(b.speaker, layout, heads, [...pictureKeepBoxes(draws?.keeps, b.speaker, (f) => nudged.get(f)), ...(handKeep ? [handKeep] : [])]), bubbleBodyBoxes(b.speaker, layout), face);
   }
 }
 
