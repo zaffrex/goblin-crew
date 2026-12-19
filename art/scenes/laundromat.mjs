@@ -492,13 +492,16 @@ const coinAt = (x, y, pose, glint = false) => (img) => { coin(img, x, y, pose); 
 const coinRest = coinAt(COIN_REST.x, COIN_REST.y, 'flat');
 const SPILL_COIN = {
   layer: 'front',
-  ms: [90, 80, 90, 100, 90, 120, 140],
+  // 칸 5(411)는 #1574 p2-2: 429 → 396 한 번에 33px를 건너 120ms 동안 사라져 보였다. 서 있는 동전을 가운데에 한 번 더 두고
+  //   120ms를 60 + 60으로 나눠 합은 그대로(시간 +0, 손그림 0칸). 뜀 18·15px로 G3(21px) 안.
+  ms: [90, 80, 90, 100, 90, 60, 60, 140],
   frames: [
     coinAt(CR.x + 1, CR.y + 1, 'stand'),
     coinAt(CR.x - 1, 214, 'stand'),
     coinAt(CR.x - 10, 233, 'stand'),
     coinAt(CR.x - 24, 238, 'stand'),
     coinAt(CR.x - 38, 238, 'stand'),
+    coinAt(CR.x - 56, 238, 'stand'),
     coinAt(COIN_REST.x, COIN_REST.y, 'flat', true),
     coinRest,
   ],
