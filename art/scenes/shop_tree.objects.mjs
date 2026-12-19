@@ -168,14 +168,14 @@ export const ANIMS = {
   // R5' 받기(클리어): 같은 쏙을 N9'으로. N9로 받으면 첫 짝이 사라졌다 생기니 처음부터 두 짝이다(설계 0-00 Luna 1).
   'bucket.catch_pair': { ms: [100, 50], frames: [picAt(BUCKET_FULL["N9'"], 0, 1), pic(BUCKET_FULL["N9'"])] },
 
-  // R1·R6·빈 울림: 우체통(빔 모습) ±2px 떨림 4칸, 50×4 = 200ms(그림은 ±2 두 장, `RATTLE_DX`). R1은 이 틱에 이미 `plug.out`이라 빔 모습이 맞다(설계 2-4 R1 순서).
+  // R1·R6·빈 울림: 우체통(빔 모습) ±2px 떨림 4칸, 100×4 = 400ms(그림은 ±2 두 장, `RATTLE_DX`). R1은 이 틱에 이미 `plug.out`이라 빔 모습이 맞다(설계 2-4 R1 순서).
   'mailbox.rattle': { ms: POP_MS.slice(0, RATTLE_DX.length), frames: MAILBOX_FULL.rattle.map(pic) },
-  // R1 뱉기: 떨림 4칸은 플러그 머리가 토막 끝 자리에서 우체통과 같은 ±2로 떨고, 그 뒤 3칸이 투입구 → 바닥 낙하선. 50×7 = 350ms.
+  // R1 뱉기: 떨림 4칸은 플러그 머리가 토막 끝 자리에서 우체통과 같은 ±2로 떨고, 그 뒤 3칸이 투입구 → 바닥 낙하선. 100×4 + 50×3 = 550ms.
   'plug.pop': { ms: POP_MS, frames: PLUG_FULL.pop.map(pic) },
   // R6 묶음 셋째 줄(대상 키는 plug, 그림은 투입구 양말 `sock_slot`, 결정 0d74c83f): N10 ±2 떨림 4칸만. 그다음은 `sock_slot`이
   // draw: null이라 `sock_floor.pop`만 떨어진다. 떨림 칸 픽셀·ms = `sock_floor.pop` 떨림 칸(설계 0-00 R6, 미리보기 검사 2).
   'plug.slot_sock_rattle': { object: 'sock_slot', ms: POP_MS.slice(0, RATTLE_DX.length), frames: SOCK_SLOT_FULL.rattle.map(pic) },
-  // R6 뱉기: 떨림 4칸 = N10 떨림(위와 같은 그림), 그 뒤 3칸 = flySock 낙하선 → 멈춘 모습 바닥 양말. 50×7 = 350ms.
+  // R6 뱉기: 떨림 4칸 = N10 떨림(위와 같은 그림), 그 뒤 3칸 = flySock 낙하선 → 멈춘 모습 바닥 양말. 100×4 + 50×3 = 550ms.
   'sock_floor.pop': { ms: POP_MS, frames: SOCK_FLOOR_FULL.pop.map(pic) },
 
   // T6 ノビー × 차양 위 양말: 위로 3px → 1px 통 튀었다 제자리. 50·50 = 100ms.
