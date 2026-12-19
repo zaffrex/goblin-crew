@@ -2,7 +2,7 @@
 schema: 1
 id: 30e94ab7-7b17-48ec-9a3c-187d43e5e120
 title: 스테이지 5 Mia 묶음 1(#1711)을 12/22까지 기다리지 않고 진마씨 답 대기 중인 Mia 빈 자리에 당겨 ②③이 모이면 claim한다
-status: accepted
+status: superseded
 accepted_via: pr-merge
 decided_at: 2026-12-17
 owner: "@zaffrex"
