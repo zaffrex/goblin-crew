@@ -6,7 +6,7 @@
 import charactersJson from '../content/characters.json';
 import texts from '../content/text/ja.json';
 import { sayText } from './core/sayText';
-import { bubbleBounds, bubbleFontPx, bubbleMaxWidth, bubbleTailInset, placeBubble, type BubbleAnchor, type BubbleOptions, type KeepBox } from './core/bubble';
+import { bubbleBounds, bubbleFontPx, bubbleMaxWidth, bubbleTailInset, liftAboveCarried, placeBubble, type BubbleAnchor, type BubbleOptions, type KeepBox } from './core/bubble';
 import { CHARACTERS, type CharacterId } from './core/characters';
 import { spriteBeak, spriteFacing } from './core/sprite';
 import { INTERNAL_HEIGHT, INTERNAL_WIDTH, TICK_MS, walkAreaOf } from './core/config';
@@ -1186,7 +1186,11 @@ function render(): void {
     const at = stepBox ? { ...layout, chars: { ...layout.chars, [b.speaker]: stepBox } } : layout;
     // 화자 얼굴(#967·#970)은 말풍선이 가장 나중에 덮는다. 물건 화자는 얼굴이 없다.
     const face = !frameBox && b.speaker in layout.chars ? speakerFaceBox(data, scene, b.speaker as CharacterId) : null;
-    placeBubbleDom(sayText(TEXT, b.text, b.speaker), speakerBox(b.speaker, at, frameBox), bubbleKeepBoxes(b.speaker, layout, heads, [...pictureKeepBoxes(draws?.keeps, b.speaker, (f) => nudged.get(f)), ...(handKeep ? [handKeep] : [])]), bubbleBodyBoxes(b.speaker, layout), face);
+    // 쭉이가 장대 끝에 물건을 든 채 말하면 기준 위 끝을 그 물건 위까지 올린다(#1584 `aha-4`). 위 끝 y만 쓰므로 비켜 서는 중(도착점 몸)에도
+    // 그대로 쓴다. 걷는 동안 든 물건은 x만 움직이고 위 끝은 같아서(옥상 `aha-4` 179) 말풍선이 튀지 않는다.
+    const own = speakerBox(b.speaker, at, frameBox);
+    const anchor = own && b.speaker === PICKER && !frameBox ? liftAboveCarried(own, handKeep) : own;
+    placeBubbleDom(sayText(TEXT, b.text, b.speaker), anchor, bubbleKeepBoxes(b.speaker, layout, heads, [...pictureKeepBoxes(draws?.keeps, b.speaker, (f) => nudged.get(f)), ...(handKeep ? [handKeep] : [])]), bubbleBodyBoxes(b.speaker, layout), face);
   }
 }
 
