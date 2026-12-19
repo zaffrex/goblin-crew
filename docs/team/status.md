@@ -1,6 +1,6 @@
 # 현재 상태 (PM Noah가 관리)
 
-마지막 갱신: 2026-12-20 04시대 KST (스테이지 4 묶음 3 판정 · 12/24 전 고침 ①~⑤ · ADR-1801 Kai 반영)
+마지막 갱신: 2026-12-20 05시대 KST (스테이지 4 묶음 3 판정 · 12/24 전 고침 ①~⑤ · ADR-1801 머지)
 
 이 문서는 **지금 상태 요약**이다. 150줄·16KB를 넘으면 테스트(`tests/status-size.test.ts`)가 막는다. 점검 기록은 여기 쌓지 않고, 마일스톤이 끝나거나 상한에 가까워지면 [status-log/](status-log/)로 옮긴다. 이슈·PR 상태의 진실은 GitHub다. 진행은 시각 마감이 아니라 **조건**으로 한다(운영 매뉴얼 "진행은 조건으로").
 
@@ -38,7 +38,7 @@
 ## 진행 중 (M2 p1 요약, 상세는 이슈)
 | 이슈 | 담당 | 지금 | 다음 |
 |---|---|---|---|
-| #802 퍼즐 다시 보기(새 기준) | Kai (그림 Luna, 엔진 Theo) | 화면 2 v2: Ⓑ 고침 뒤 Mia 묶음 3 두 회차 다 **못 깸(어려웠다)** → 끝([판정](https://github.com/zaffrex/goblin-crew/issues/1521#issuecomment-7692217430)). **12/16 07:45 `#goblin-ceo` 요청 올림**(배포 `65c3869`, 세 판 이어서 + 놀람 동작 같이) | **답 옴(12/19 적당/없음/없음)** → 퍼즐·그림 끝(봉지 다시 칠하기 안 함), 판 머지 멈춤 풂. Kai 대사 PR([11절](../design/screens/park_fountain-v2.md) 다섯 줄, 리뷰 Luna)을 #1780 claim 전에, 못 하면 판정 뒤. 웃음 「판정 불가」 → 스테이지 4 요청 글 질문 모양 바꿈(PM 초안, Kai·Luna) · 회고 #6 안건([기록](../decisions/2026-12-19-park-fountain-ceo-play-answer.md)). 경과 [#1521](https://github.com/zaffrex/goblin-crew/issues/1521) |
+| #802 퍼즐 다시 보기(새 기준) | Kai (그림 Luna, 엔진 Theo) | 화면 2 v2: Ⓑ 고침 뒤 Mia 묶음 3 두 회차 다 **못 깸(어려웠다)** → 끝([판정](https://github.com/zaffrex/goblin-crew/issues/1521#issuecomment-7692217430)). **12/16 07:45 `#goblin-ceo` 요청 올림**(배포 `65c3869`, 세 판 이어서 + 놀람 동작 같이) | **답 옴(12/19 적당/없음/없음)** → 퍼즐·그림 끝(봉지 다시 칠하기 안 함), 판 머지 멈춤 풂. Kai 대사 PR([11절](../design/screens/park_fountain-v2.md) 다섯 줄, 리뷰 Luna)을 #1780 claim 전에, 못 하면 판정 뒤. 웃음 「판정 불가」 → 스테이지 4 요청 글 질문 모양 바꿈 = [ADR-1801](../adr/1801-post-play-question-recognition.md)(12/20 머지: 깬 직후 ⓐ, `없음`이면 그림 3장) · 회고 #6 안건([기록](../decisions/2026-12-19-park-fountain-ceo-play-answer.md)). 경과 [#1521](https://github.com/zaffrex/goblin-crew/issues/1521) |
 | #792 메인화면 + 깬 판 맵 | Luna 설계 → Theo (세이브 읽기 Ben), 글 Kai | 설계·타이틀·맵·찍는 도구 머지, 완료 조건 6개 중 4개 ✅([표](https://github.com/zaffrex/goblin-crew/issues/792#issuecomment-7140581667)). 11/27 3화면 요청 → 11/28 답(판정 B, 글대로 #1031) | 남은 일·휴대폰 줄은 그대로. 메인·맵 한 줄은 퍼즐 판 바뀐 뒤 재플레이 때 |
 
 ## 회의
