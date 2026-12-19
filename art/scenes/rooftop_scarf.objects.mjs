@@ -86,6 +86,7 @@ export const OBJECTS = {
   // 적은 순서 = 뒤 → 앞(같은 층 안). 대야가 먼저, 관은 대야 위로 내려오니 대야 다음, 수건·스카프는 건조대 앞.
   // 깔판은 맨 끝: 짜기 물 튐(`mat.splash` S7)이 건조대 스카프·수건 앞을 지나야 한다(2/2-b). 깔판 상자는 다른 물건과 안 겹친다.
   basin: {
+    ids: ['basin', 'tank'], // F2: 탱크 몸 핫스팟(대야가 위에 있을 때만)도 이 그림이 맡는다(호버 외곽선 = 대야)
     draw: full((w, h) => basinEmpty(w, h, BASIN_TOP)),
     states: [
       {

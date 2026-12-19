@@ -1233,7 +1233,8 @@
     {
       "key": "basin",
       "ids": [
-        "basin"
+        "basin",
+        "tank"
       ],
       "default": {
         "frame": 0,
