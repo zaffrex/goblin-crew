@@ -53,7 +53,6 @@ const MOTION_ALLOW: Record<string, Allow> = {
   'laundromat/gap.lean': { reason: 'throw', px: 81, ms: 80 },
   'laundromat/magpie.key_drop': { reason: 'fall', px: 32, ms: 40 },
   'laundromat/gap.key_slip': { reason: 'fall', px: 26, ms: 60 },
-  'laundromat/soap_vending.spill_coin': { reason: 'bug', px: 31, ms: 120, issue: '#1574 p2: 122→123 동전이 120ms 칸에서 26px를 건너 사라져 보임(Luna). 고칠 안 = 사이 칸 하나 + 60+60' },
   'shop_tree/bucket.fall': { reason: 'fall', px: 32, ms: 100, slow: '끝 칸 = 멈춘 모습 N6\'(100ms, 착지 뒤 그대로). 설계 3-3 50·50·100 = 12틱(#1649 실측)' },
 };
 
