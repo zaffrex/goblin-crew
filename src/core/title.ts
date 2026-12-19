@@ -7,6 +7,9 @@ import { FLOW_TIMING } from './flow';
 import { isAllCleared, startFromSave, type Resume } from './progress';
 import { RESTART_ARM_MS } from './restart';
 import type { SaveData } from './save/schema';
+import { cueMs, type SpriteMeta } from './sprite';
+import { SIGNATURES, SIGNATURE_TICKS } from './fx';
+import { TICK_MS } from './config';
 
 /** 타이틀 버튼(문서 1절 자리 이름). 실제 글은 `ui.title.continue|new|map`(Kai). */
 export type TitleButton = 'continue' | 'new' | 'map';
@@ -237,4 +240,99 @@ export const TITLE_LOADING_TEXT_MS = (FLOW_TIMING.waitDots * 1000) / 60;
 
 export function loadingTextShown(afterTitle: boolean, elapsedMs: number): boolean {
   return !afterTitle || elapsedMs >= TITLE_LOADING_TEXT_MS;
+}
+
+/**
+ * 타이틀 손장난(#1607): 서 있는 셋을 누르면 각자 특기 연출을 한 번 한다. 진행·세이브와 상관없다.
+ * 새 그림 칸 0: 판 안 캐릭터 시트 연출을 그대로 쓴다. 글도 0줄이다.
+ */
+export const TITLE_GAG_ANIM: Readonly<Record<CharacterId, string>> = {
+  // `stretch`는 장대를 안 펴는 연출이라(#587) 타이틀에선 장대가 칸 안 길이로만 섰다. `reach_wobble`은 `tip`이 있어 `claw.max`까지 쭉 자란다(Luna #1683).
+  jjuk: 'common.reach_wobble',
+  mukjik: 'common.stomp',
+  ppik: 'common.squeeze_chicken',
+};
+
+/** 손장난 중인 사람과 시작 시각(벽시계 ms). 타이틀은 고정 틱 루프 전에 돌아서 ms로 센다(`titleFadeCover`와 같음). */
+export type TitleGags = Partial<Record<CharacterId, number>>;
+
+/** 셋의 누르는 상자(`CHARACTERS` 히트 상자, 발 자리 `titleCrew`). 앞뒤는 그리는 순서(배열 뒤가 앞). */
+export function titleCrewTargets(): { id: CharacterId; box: { left: number; top: number; width: number; height: number }; z: number }[] {
+  return titleCrew().map((m, k) => {
+    const { hit } = CHARACTERS.find((c) => c.id === m.id)!;
+    return { id: m.id, box: { left: m.x + hit.dx, top: m.y + hit.dy, width: hit.width, height: hit.height }, z: k };
+  });
+}
+
+/**
+ * 누른 사람의 손장난을 시작한다. 그 사람이 아직 연출 중이면 그대로 둔다(연타로 첫 칸만 반복되지 않게).
+ * `lengthMs`: 그 사람 연출 길이(시트 ms 합). 시트가 없으면 0이고 아무 일도 안 한다.
+ */
+export function titleGagPress(gags: TitleGags, id: CharacterId, now: number, lengthMs: number): TitleGags {
+  const since = gags[id];
+  if (lengthMs <= 0 || (since !== undefined && now - since < lengthMs)) return gags;
+  return { ...gags, [id]: now };
+}
+
+/** 지금 그 사람에게 그릴 연출(`Pose.event`). 끝났으면 null(서 있기). */
+export function titleGagEvent(gags: TitleGags, id: CharacterId, now: number, lengthMs: number): { name: string; ms: number } | null {
+  const since = gags[id];
+  if (since === undefined) return null;
+  const ms = now - since;
+  return ms >= 0 && ms < lengthMs ? { name: TITLE_GAG_ANIM[id], ms } : null;
+}
+
+/**
+ * 손장난에 붙이는 소리 글자(`fx-text` 칸 하나, 새 칸 0). 푸피만: 닭이 18px쯤이라 부리만으로는 "닭이 울었다"가 안 읽힌다(Luna #1683).
+ * 노비·즈시는 장대가 자라고 로고가 튀어서 그림으로 읽히니 안 붙인다(셋 다 붙이면 시끄럽다).
+ */
+export const TITLE_GAG_FX: Readonly<Partial<Record<CharacterId, string>>> = { ppik: SIGNATURES.ppik.fx };
+
+/**
+ * 소리 글자를 누르는 상자 위 끝 가운데에서 오른쪽으로 옮기는 폭(내부 px). 타이틀엔 즈시가 푸피 왼쪽에 바짝 서 있어서,
+ * 가운데 그대로면 `プ`가 즈시 머리띠 꼬리와 2~3px라 즈시 소리로 읽힐 틈이 있다. 4px 옮기면 글자 가운데가 닭 머리 위로 온다(#1683 Luna 리뷰).
+ */
+export const TITLE_GAG_FX_DX: Readonly<Partial<Record<CharacterId, number>>> = { ppik: 4 };
+
+/**
+ * 그 사람 소리 글자가 지금 몇 틱째인지(`fxTextAt`의 `t`). 연출 칸 신호(`cueMs`)에 떠서 판 안 시그니처와 같은 `SIGNATURE_TICKS` 동안 있다.
+ * 글자가 없거나 신호 전·끝난 뒤면 null.
+ */
+export function titleGagFxTick(gags: TitleGags, id: CharacterId, now: number, cueAtMs: number): number | null {
+  const since = gags[id];
+  if (since === undefined || !TITLE_GAG_FX[id]) return null;
+  const t = Math.floor((now - since - cueAtMs) / TICK_MS);
+  return t >= 0 && t < SIGNATURE_TICKS ? t : null;
+}
+
+/** 로고 튐(px, 위가 음수). 쿵 칸 신호부터 위로 3px 한 칸, 1px 한 칸, 그다음 제자리. 좌표 이동만이다. */
+export const TITLE_LOGO_BUMP: readonly { ms: number; dy: number }[] = [
+  { ms: 100, dy: -3 },
+  { ms: 100, dy: -1 },
+];
+
+/** `stompCueMs`: 묵직이 `common.stomp` 쿵 칸이 시작되는 ms(시트 칸 신호, `cue` 앞 칸 ms 합). */
+export function titleLogoDy(gags: TitleGags, now: number, stompCueMs: number): number {
+  const since = gags.mukjik;
+  if (since === undefined) return 0;
+  let t = now - since - stompCueMs;
+  if (t < 0) return 0;
+  for (const s of TITLE_LOGO_BUMP) {
+    if (t < s.ms) return s.dy;
+    t -= s.ms;
+  }
+  return 0;
+}
+
+/** 손장난 하나의 길이(ms)와 쿵 칸 신호(ms). 시트가 없거나 연출이 없으면 길이 0(눌러도 아무 일 없음). */
+export function titleGagTiming(metas: Readonly<Record<string, SpriteMeta>>): { length: Record<CharacterId, number>; stompCueMs: number; fxCueMs: Record<CharacterId, number> } {
+  const len = (id: CharacterId): number => {
+    const a = metas[id]?.anims[TITLE_GAG_ANIM[id]];
+    return a && 'ms' in a ? a.ms.reduce((x, y) => x + y, 0) : 0;
+  };
+  return {
+    length: { jjuk: len('jjuk'), mukjik: len('mukjik'), ppik: len('ppik') },
+    stompCueMs: cueMs(metas.mukjik, TITLE_GAG_ANIM.mukjik)[0] ?? 0,
+    fxCueMs: { jjuk: cueMs(metas.jjuk, TITLE_GAG_ANIM.jjuk)[0] ?? 0, mukjik: cueMs(metas.mukjik, TITLE_GAG_ANIM.mukjik)[0] ?? 0, ppik: cueMs(metas.ppik, TITLE_GAG_ANIM.ppik)[0] ?? 0 },
+  };
 }
