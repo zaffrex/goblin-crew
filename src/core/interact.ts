@@ -354,6 +354,17 @@ function ownFaceIntent(ctx: PuzzleView, me: CharacterId): Resolved {
 }
 
 /**
+ * 데스크톱 HUD 얼굴 칸 호버에서 칸 설명(`hudHoverText`) 대신 띄울 라벨. 지금 고른 사람 얼굴이고 누르면 내려놓기가 될 때만
+ * 그 라벨(`{item}をおろす`, 배지와 같은 글)을 주고, 아니면 null(칸 설명 그대로). 누르기 전에 "놓는다"가 보이게 한다
+ * (#1584 묶음 3-2 Luna 고칠 안 ⓐ: 얼굴부터 누르는 습관이 든 수건을 모르게 내려놓음). 입력 표(ADR-1031 4절)는 그대로다.
+ */
+export function hudFaceLabel(ctx: PuzzleView, ui: UiState, char: CharacterId): Label | null {
+  if (char !== ui.active) return null;
+  const r = ownFaceIntent(ctx, char);
+  return r.kind === 'act' ? r.label : null;
+}
+
+/**
  * 탭 하나를 판정한다(터치 2번 규칙은 빼고). 데스크톱 호버 라벨도 이것으로 만든다.
  * slop: 마우스 0, 터치 8(ADR-0007 결정 6). busy(연출 중) 처리는 엔진이 먼저 한다(설계 5절).
  */

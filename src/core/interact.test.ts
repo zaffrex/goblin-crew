@@ -5,7 +5,7 @@ import { characterDef, characterFaceBox, characterHitBox, CHARACTERS, type Chara
 import type { HitBox } from './hit';
 import { CHAR_SLOTS, HELD_BADGE_ZONE, HUD_AREA } from './hud';
 import { hitTest } from './hit';
-import { hotspotNameId, hudTargets, labelText, resolveTap, tap, targetIntent, worldTargets, type TapContext, type UiState } from './interact';
+import { hotspotNameId, hudFaceLabel, hudTargets, labelText, resolveTap, tap, targetIntent, worldTargets, type TapContext, type UiState } from './interact';
 import { initialState, step } from './puzzle/step';
 import type { PuzzleState, ScreenData } from './puzzle/types';
 import { HUD_BOX } from './puzzle/validate';
@@ -645,6 +645,19 @@ describe('쭉이 손 1칸 입력 (ADR-1031 4절 표)', () => {
     expect(after.state.hands).toBeUndefined();
     expect(after.events.some((e) => e.type === 'walk')).toBe(false);
     expect(labelText(r.label, hs.id, tx)).toBe('靴下をおろす');
+  });
+
+  it('HUD 얼굴 호버 라벨: 눌러서 내려놓기가 될 때만 `{item}をおろす`, 아니면 null(칸 설명 그대로, #1584 3-2)', () => {
+    const p = holding();
+    const label = hudFaceLabel(ctxFor(p, hs), ui('jjuk'), 'jjuk');
+    expect(label).toEqual((resolveTap(ctxFor(p, hs), ui('jjuk'), center(CHAR_SLOTS.jjuk), 0) as { label: unknown }).label);
+    expect(labelText(label!, hs.id, tx)).toBe('靴下をおろす');
+    // 빈손 · free 아닌 자리 · 다른 사람 얼굴(누르면 전환) · 다른 사람이 골라진 채 쭉이 얼굴(누르면 전환)은 칸 설명 그대로.
+    expect(hudFaceLabel(ctxFor(empty, hs), ui('jjuk'), 'jjuk')).toBeNull();
+    expect(hudFaceLabel(ctxFor(holding({ jjuk: 'stool' }), hs), ui('jjuk'), 'jjuk')).toBeNull();
+    expect(hudFaceLabel(ctxFor(p, hs), ui('jjuk'), 'mukjik')).toBeNull();
+    expect(hudFaceLabel(ctxFor(p, hs), ui('mukjik'), 'jjuk')).toBeNull();
+    expect(hudFaceLabel(ctxFor(p, hs), ui('mukjik'), 'mukjik')).toBeNull();
   });
 
   it('터치는 내려놓기도 2번(첫 탭 = 선택)', () => {
