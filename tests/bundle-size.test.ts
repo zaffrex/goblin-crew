@@ -8,6 +8,8 @@ import { build } from 'vite';
 import { afterAll, describe, expect, it } from 'vitest';
 
 const BUDGET_BYTES = 100 * 1024;
+// #1575: 한도 앞 경고 선. 넘어도 실패는 아니고 CI 로그에 ::warning:: 한 줄만 남긴다(95KB는 지금 바로 울려 잡음이라 98KB).
+const WARN_BYTES = 98 * 1024;
 const outDir = mkdtempSync(join(tmpdir(), 'bundle-size-'));
 
 afterAll(() => rmSync(outDir, { recursive: true, force: true }));
@@ -44,7 +46,10 @@ describe('initial JS gzip budget (ADR-0004 9)', () => {
     expect(files.length).toBeGreaterThan(0);
     const total = files.reduce((n, f) => n + gzipSync(readFileSync(join(outDir, f))).length, 0);
     const all = readdirSync(join(outDir, 'assets')).filter((f) => f.endsWith('.js')).length;
-    console.log(`initial JS gzip: ${(total / 1024).toFixed(1)}KB / 100KB (${files.length} of ${all} js files)`);
+    console.log(`initial JS gzip: ${total}B (${(total / 1024).toFixed(1)}KB) / ${BUDGET_BYTES}B, ${BUDGET_BYTES - total}B left (${files.length} of ${all} js files)`);
+    if (total > WARN_BYTES) {
+      console.log(`::warning title=initial JS gzip::${total}B > ${WARN_BYTES}B warn line (budget ${BUDGET_BYTES}B, ${BUDGET_BYTES - total}B left)`);
+    }
     expect(total).toBeLessThanOrEqual(BUDGET_BYTES);
   }, 120_000);
 });
