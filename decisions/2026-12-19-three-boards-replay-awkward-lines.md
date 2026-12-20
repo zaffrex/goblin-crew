@@ -24,6 +24,7 @@ links:
 - `laundromat.enter` = `ひいっ！ズッシー先輩、\nリモコン踏んでます！`
 - `laundromat.enter_remote` = `…踏んでた。\nぺしゃんこ。` (진입 614 → 590틱, 600 안. "넘으면 E3부터")
 - `laundromat.magpie_squeak` = `あれ？カササギさん、\nもう起きてます…` (e927611c의 이 줄을 바꿈)
+- `다시` 회차(빌드 `51f5159`) 덧붙임: `laundromat.shutter_stomp` = `…シャッター、上がらない。\n顔から転んで、痛い。`, `laundromat.hanger_flatten` = `…踏んだら、\nハンガーもぺしゃんこ。`(H5 차이 0), `laundromat.gap_stomp`·`key_stomp` 둘째 줄 = `カギが跳ねただけ。`
 - e927611c의 나머지 7줄과 `現金なやつや` 둠은 그대로 이어받는다.
 - 판정 전 머지 멈춤(a0cedad7)이라 드래프트, #1780 판정 뒤 머지.
 
