@@ -544,7 +544,11 @@ canvas.addEventListener('pointermove', (e) => {
   noteHover(notes, labelKey(hoverLabel));
 });
 canvas.addEventListener('pointerleave', (e) => {
-  if (e.pointerType === 'mouse') lastMouse = null;
+  if (e.pointerType !== 'mouse') return;
+  lastMouse = null;
+  // 라벨·외곽선·HUD 설명도 같이 끈다. 안 끄면 클릭 순간(쉴 때) 잰 `hoverLabel`이 남아서, 연출 중에 마우스를 캔버스 밖으로
+  // 빼면 연출이 끝난 뒤 이미 한 행동의 라벨(`タンクの上のたらい` + 동사)과 외곽선이 다시 뜬다(#1584, `frames.ts --mouse-out`).
+  updateHover(null);
 });
 
 /** 마우스 자리(내부 좌표, 캔버스 밖이면 null)로 호버 라벨·HUD 칸 설명·커서를 정한다. */

@@ -320,6 +320,11 @@ export class Page {
     await this.send('Input.dispatchMouseEvent', { ...base, type: 'mouseReleased' });
   }
 
+  /** 마우스를 누르지 않고 옮긴다 (CSS px). 화면 밖 점이면 캔버스 `pointerleave`가 나서 호버 라벨이 꺼진다(`frames.ts --mouse-out`). */
+  async mouseMove(p: Point): Promise<void> {
+    await this.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: p.x, y: p.y, button: 'none', buttons: 0, pointerType: 'mouse' });
+  }
+
   /** 손가락 한 번 탭 (CSS px). 선택+실행이 "탭 2번"인 UI라면 이걸 두 번 부른다 (ADR-0007 결정 5). */
   async tap(p: Point): Promise<void> {
     await this.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: p.x, y: p.y, id: 1 }] });

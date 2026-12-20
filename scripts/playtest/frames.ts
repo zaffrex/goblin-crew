@@ -5,10 +5,11 @@
 //
 // 사례 목록은 화면별 파일 `cases/<화면 ID>.ts`에 있다(#466 2부). `--screen`으로 고르고 `?screen=<id>`로 연다.
 //
-// 사용: node --import ./scripts/playtest/register.mjs scripts/playtest/frames.ts [--screen magpie_nest] [--url <URL>] [--out <폴더>] [--every 120] [--tail 1500] [--view D1|D4|M3|M1 | --mobile] [--no-sandbox] [--only <사례 ID 일부>] [--no-bubble]
+// 사용: node --import ./scripts/playtest/register.mjs scripts/playtest/frames.ts [--screen magpie_nest] [--url <URL>] [--out <폴더>] [--every 120] [--tail 1500] [--view D1|D4|M3|M1 | --mobile] [--no-sandbox] [--only <사례 ID 일부>] [--no-bubble] [--mouse-out]
 // 결과: <out>/<사례>/f00.png…, <out>/<사례>.png(모음), <out>/report.md(사례별 말풍선 글·게이지·프레임 수).
 // <out> 기본값은 `playtest-out/frames/<화면 ID>`(`--no-bubble`이면 `<화면 ID>-nobubble`).
 // `--no-bubble`은 말풍선 `#bubble`·클리어 컷 줄·클리어 카드 `#clear`를 숨긴다(게이지 0 컷은 남김, 글은 report.md "말풍선" 칸에 남음).
+// `--mouse-out`은 마지막 탭 직후 마우스를 캔버스 밖으로 옮겨 `idle` 칸에 호버 라벨·외곽선이 안 뜨게 한다(마우스 크기만, ADR-1801 3절).
 
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
@@ -45,6 +46,13 @@ const { values: args } = parseArgs({
      * 이름 라벨(`#label`)·게이지 0 컷(`#faint`의 `ui.faint`)은 그대로 둔다(라벨은 우리 판의 "보이는 것" 길 중 하나라서).
      */
     'no-bubble': { type: 'boolean', default: false },
+    /**
+     * 마지막 탭(행동이 없는 사례는 시작 카드 닫기) 직후 마우스를 캔버스 밖으로 옮긴다. 마우스를 누른 자리에 두면 연출이
+     * 끝나는 첫 `idle` 칸부터 누른 물건 이름 라벨·호버 외곽선이 다시 떠서, ADR-1801 3절 1번(라벨 없는 칸)과 2번(줄 끝 첫
+     * `idle` 칸)이 서로 부딪힌다(#1584 Luna 12/19). 기본은 꺼 둔다: 라벨은 우리 판의 "보이는 것" 길 중 하나라 B' 사진 셈에서는
+     * 남긴다(`--no-bubble` 주석). 터치 크기(M3·M1)에는 호버가 없어서 같이 주면 에러다.
+     */
+    'mouse-out': { type: 'boolean', default: false },
   },
 });
 
@@ -135,10 +143,21 @@ const HIDE_BUBBLE = `(() => {
 
 const PICKED = pickView(args.view, args.mobile!);
 const VIEWPORT = { ...PICKED, input: (PICKED.mobile ? 'touch' : 'mouse') as Input };
+if (args['mouse-out'] && VIEWPORT.input === 'touch') throw new Error(`--mouse-out은 마우스 크기(D1·D4)만: ${VIEWPORT.name}은 터치라 호버가 없음`);
 
 const layoutOf = (page: Page) => page.evaluate<Layout>('window.__gcLayout()');
 const canvasRect = (page: Page) =>
   page.evaluate<Rect>(`(() => { const b = document.querySelector('#game').getBoundingClientRect(); return { left: b.left, top: b.top, width: b.width, height: b.height }; })()`);
+
+/**
+ * 캔버스 밖 점(CSS px). 캔버스가 창을 다 채우면(D4 1920×1080 = 480×270 × 4) 창 안에 빈 곳이 없어서 창 왼쪽 위 밖 (-1, -1)로 보낸다.
+ * 어느 쪽이든 Chrome이 캔버스 `pointerleave`를 내서 `main.ts`가 `lastMouse = null`로 두고, 다음 `idle`에서 호버를 다시 안 잰다.
+ */
+function outsidePoint(r: Rect): { x: number; y: number } {
+  if (r.left >= 2) return { x: 1, y: Math.round(r.top + r.height / 2) };
+  if (r.top >= 2) return { x: Math.round(r.left + r.width / 2), y: 1 };
+  return { x: -1, y: -1 };
+}
 
 async function waitBusy(page: Page, busy: boolean, timeoutMs = 60_000): Promise<void> {
   const deadline = Date.now() + timeoutMs;
@@ -214,6 +233,7 @@ async function runCase(browser: Browser, c: FrameCase, outDir: string): Promise<
       from = await page.evaluate<number>('window.__ptSaid.length');
       tapAt = await pageNow();
       await closeStartCard(page, send);
+      if (args['mouse-out']) await page.mouseMove(outsidePoint(await canvasRect(page)));
     } else {
       await closeStartCard(page, send); // 시작 카드(#285): 닫아야 장면이 돈다
       await waitBusy(page, false); // 처음 연출(onEnter)
@@ -241,6 +261,8 @@ async function runCase(browser: Browser, c: FrameCase, outDir: string): Promise<
       from = await page.evaluate<number>('window.__ptSaid.length');
       tapAt = await pageNow();
       await send(plan.taps[plan.taps.length - 1]!.at);
+      // 누른 뒤에 옮긴다: 게임은 `pointerdown`에서 바로 처리하니 행동은 이미 들어갔다.
+      if (args['mouse-out']) await page.mouseMove(outsidePoint(await canvasRect(page)));
     }
     const every = c.every ?? EVERY;
     const minMs = c.minMs ?? 0;
@@ -308,7 +330,7 @@ async function main(): Promise<number> {
   const outDir = args.out || join('playtest-out', 'frames', args['no-bubble'] ? `${SCREEN_ID}-nobubble` : SCREEN_ID);
   mkdirSync(outDir, { recursive: true });
   const browser = await Browser.launch({ noSandbox: args['no-sandbox'] });
-  const L = [`# 특기 연출 프레임 \`${SCREEN_ID}\` (${new Date().toISOString()})`, '', `- URL: ${args.url} \`?screen=${SCREEN_ID}\` (${VIEWPORT.name} ${VIEWPORT.width}×${VIEWPORT.height})`, `- 마지막 탭(행동이 없는 사례는 시작 카드 닫기)부터 ${EVERY}ms마다(사례별 간격이 있으면 그 값), 연출이 끝난 뒤 ${TAIL}ms까지(한 사례 최대 ${MAX_MS / 1000}초, 넘으면 프레임 칸에 ⚠ 잘림)`, '- 행동이 있는 사례는 마지막 탭 **직전** 한 장(`before.png`)을 모음 맨 앞 칸에 둔다(#1181 "왜" 관문: 원인이 행동 전 그림에 있나)', '- 판정은 사람이 모음 그림을 보고 한다: **말풍선을 안 읽어도 특기를 썼다는 게 보이는가**', ...(args['no-bubble'] ? ['- **말풍선 끔**(`--no-bubble`): 모음 PNG에는 말풍선·클리어 컷 줄·클리어 카드가 없다. 아래 "말풍선" 칸(컷·카드 글 포함)은 모음을 보고 납득 한 줄을 적은 **뒤에** 읽는다(#1181)'] : []), '- 단서 대조(#468)의 판정자는 이 표의 "보는 것" 칸을 읽기 전에 모음 PNG만 보고 한 줄을 적는다', '- "설계 show 줄"은 코어 `step`으로 다시 돌린 그 반응의 anim·fx 줄이다(`say` 뺌, #1440). 웃음 자리 사진 셈 때 줄마다 모음에서 보였으면 ☐ → ☑, 안 보이면 ☒로 적는다', '- 줄 끝 `▶f07`은 그 줄이 처음 보이는 사진이다(모음 칸에도 ▶). 줄이 찍기 직전 바로 뒤(50ms 안)에 시작해 어느 장에 먼저 잡혔는지 모르면 `▶f07/f08`로 두 장을 달고, 둘 중 하나에 처음 보인다. 그 뒤에 `⚠f08엔 없음`(anim은 `끝 모습만`)이 붙으면 뒤 장 전에 끝난 줄이라, 앞 장에 없으면 사이로 지나간 것이다. `⚠f08엔 없을 수 있음`(anim은 `끝 모습만일 수 있음`)은 뒤 장 찍기 직후(50ms 안)에 끝나 두 장 다 빠질 수도 있는 줄이다. 확대해서 열 사진은 이 칸들이다. `(1칸 줄, 끝 모습)`은 시트에서 원래 한 칸인 짧은 줄이라 끝 모습만 보면 된다. `⚠f07 끝 모습만(…사이로 지나감)`·`⚠f07 지나간 뒤(…)`는 1칸보다 긴데 사진 사이로 빠진 줄이다. 도는 칸이 중요하면 `--every`를 줄여 다시 찍는다. `(브라우저에서 안 돎)`은 설계에는 있는데 화면에서 안 돈 줄이다(#1440)', '', '| 사례 | 보는 것 | 프레임 | 말풍선 | 게이지 | 설계 show 줄 | 모음 |', '|---|---|---|---|---|---|---|'];
+  const L = [`# 특기 연출 프레임 \`${SCREEN_ID}\` (${new Date().toISOString()})`, '', `- URL: ${args.url} \`?screen=${SCREEN_ID}\` (${VIEWPORT.name} ${VIEWPORT.width}×${VIEWPORT.height})`, `- 마지막 탭(행동이 없는 사례는 시작 카드 닫기)부터 ${EVERY}ms마다(사례별 간격이 있으면 그 값), 연출이 끝난 뒤 ${TAIL}ms까지(한 사례 최대 ${MAX_MS / 1000}초, 넘으면 프레임 칸에 ⚠ 잘림)`, '- 행동이 있는 사례는 마지막 탭 **직전** 한 장(`before.png`)을 모음 맨 앞 칸에 둔다(#1181 "왜" 관문: 원인이 행동 전 그림에 있나)', '- 판정은 사람이 모음 그림을 보고 한다: **말풍선을 안 읽어도 특기를 썼다는 게 보이는가**', ...(args['no-bubble'] ? ['- **말풍선 끔**(`--no-bubble`): 모음 PNG에는 말풍선·클리어 컷 줄·클리어 카드가 없다. 아래 "말풍선" 칸(컷·카드 글 포함)은 모음을 보고 납득 한 줄을 적은 **뒤에** 읽는다(#1181)'] : []), ...(args['mouse-out'] ? ['- **마우스 밖**(`--mouse-out`): 마지막 탭 직후 마우스를 캔버스 밖으로 옮겼다. `idle` 칸에 호버 라벨·외곽선이 없다'] : []), '- 단서 대조(#468)의 판정자는 이 표의 "보는 것" 칸을 읽기 전에 모음 PNG만 보고 한 줄을 적는다', '- "설계 show 줄"은 코어 `step`으로 다시 돌린 그 반응의 anim·fx 줄이다(`say` 뺌, #1440). 웃음 자리 사진 셈 때 줄마다 모음에서 보였으면 ☐ → ☑, 안 보이면 ☒로 적는다', '- 줄 끝 `▶f07`은 그 줄이 처음 보이는 사진이다(모음 칸에도 ▶). 줄이 찍기 직전 바로 뒤(50ms 안)에 시작해 어느 장에 먼저 잡혔는지 모르면 `▶f07/f08`로 두 장을 달고, 둘 중 하나에 처음 보인다. 그 뒤에 `⚠f08엔 없음`(anim은 `끝 모습만`)이 붙으면 뒤 장 전에 끝난 줄이라, 앞 장에 없으면 사이로 지나간 것이다. `⚠f08엔 없을 수 있음`(anim은 `끝 모습만일 수 있음`)은 뒤 장 찍기 직후(50ms 안)에 끝나 두 장 다 빠질 수도 있는 줄이다. 확대해서 열 사진은 이 칸들이다. `(1칸 줄, 끝 모습)`은 시트에서 원래 한 칸인 짧은 줄이라 끝 모습만 보면 된다. `⚠f07 끝 모습만(…사이로 지나감)`·`⚠f07 지나간 뒤(…)`는 1칸보다 긴데 사진 사이로 빠진 줄이다. 도는 칸이 중요하면 `--every`를 줄여 다시 찍는다. `(브라우저에서 안 돎)`은 설계에는 있는데 화면에서 안 돈 줄이다(#1440)', '', '| 사례 | 보는 것 | 프레임 | 말풍선 | 게이지 | 설계 show 줄 | 모음 |', '|---|---|---|---|---|---|---|'];
   let failed = false;
   try {
     for (const c of CASES.filter((x) => x.id.includes(args.only))) {
