@@ -64,6 +64,22 @@ const CASES: FrameCase[] = [
     says: 'magpie_nest.hook_pecked',
     why: '#664 3번(다치는 실패 #2): 까치 쪼기 → 쭉이 찌릿 → 바구니로 떨어짐 → 게이지 −1. 쪼는 까치와 「まずカササギやな」가 게이지 깎임과 같은 순간에 읽히나',
   },
+  // #1814 Luna 리뷰: 고리에 먼저 매달린 쪽(`@hook`)이 `magpie_nest.bump`를 말한다. 말풍선 글은 화자별 줄(`bump.ppik`·`bump.jjuk`)이라
+  // 화자마다 하나씩 둔다. 둘 다 떨어져 납작해진 뒤 말풍선이 뜨니, 바구니·고리·둥지를 덮는지 `cover.ts`로 잰다.
+  {
+    id: 'bump-ppik-on-hook',
+    pre: [{ char: 'ppik', verb: 'move', target: 'seesaw_left' }, { char: 'mukjik', verb: 'stomp', target: 'seesaw_right' }, { char: 'jjuk', verb: 'move', target: 'seesaw_left' }],
+    action: { char: 'mukjik', verb: 'stomp', target: 'seesaw_right' },
+    says: 'magpie_nest.bump',
+    why: '#13 다치는 실패: プピ가 고리에 있는데 ノビー 발사 → 부딪혀 둘 다 납작 → プピ 「ひいっ！ノビー先輩、/先客がいます！！」(bump.ppik 10/7자)',
+  },
+  {
+    id: 'bump-jjuk-on-hook',
+    pre: [{ char: 'jjuk', verb: 'move', target: 'seesaw_left' }, { char: 'mukjik', verb: 'stomp', target: 'seesaw_right' }, { char: 'ppik', verb: 'move', target: 'seesaw_left' }],
+    action: { char: 'mukjik', verb: 'stomp', target: 'seesaw_right' },
+    says: 'magpie_nest.bump',
+    why: '#13 거울: ノビー가 고리에 있는데 プピ 발사 → ノビー 「いてっ！プピ、/ここ先客おるで！！」(bump.jjuk)',
+  },
   // #763 U10: 정답 마지막 수(열쇠 집기) → 까치 반전 컷(magpie.twist) → 클리어 컷 글 L32. 카드 전까지 4초 안인지, 까치 급강하가 읽히는지 본다.
   {
     id: 'clear-twist',
