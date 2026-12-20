@@ -544,7 +544,11 @@ canvas.addEventListener('pointermove', (e) => {
   noteHover(notes, labelKey(hoverLabel));
 });
 canvas.addEventListener('pointerleave', (e) => {
-  if (e.pointerType === 'mouse') lastMouse = null;
+  if (e.pointerType !== 'mouse') return;
+  lastMouse = null;
+  // 마지막으로 잰 호버 라벨·외곽선·HUD 칸 설명도 지운다. 안 지우면 캔버스 밖에 있는 동안 그 라벨이 그대로 남고,
+  // 연출 중에 나갔으면 연출이 끝난 뒤 누르기 전 대상 라벨 + 외곽선이 다시 뜬다(#1584 Luna 12/20, `frames.ts --mouse-out`).
+  updateHover(null);
 });
 
 /** 마우스 자리(내부 좌표, 캔버스 밖이면 null)로 호버 라벨·HUD 칸 설명·커서를 정한다. */

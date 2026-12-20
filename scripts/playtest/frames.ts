@@ -18,7 +18,7 @@ import type { CharactersData, ScreenData } from '../../src/core/puzzle/types.ts'
 import { closeStartCard } from './card.ts';
 import { CASES_BY_SCREEN, type FrameCase } from './cases/index.ts';
 import { Browser, sleep, type Page } from './cdp.ts';
-import { internalToPage, type Rect } from './coords.ts';
+import { internalToPage, outsideCanvas, type Rect } from './coords.ts';
 import { planAction, type Input, type Layout } from './plan.ts';
 import { caseShowLines, lineShots, showLinesCell, startShots, type LineShot, type PlaySpan } from './showlines.ts';
 import { pickView } from './views.ts';
@@ -45,6 +45,13 @@ const { values: args } = parseArgs({
      * 이름 라벨(`#label`)·게이지 0 컷(`#faint`의 `ui.faint`)은 그대로 둔다(라벨은 우리 판의 "보이는 것" 길 중 하나라서).
      */
     'no-bubble': { type: 'boolean', default: false },
+    /**
+     * 마지막 탭 바로 뒤 마우스를 캔버스 밖(페이지 왼쪽 위 빈 곳)으로 뺀다(마우스 크기만, 터치는 할 일 없음).
+     * 그냥 두면 연출이 끝나 `idle`이 되는 틱부터 누른 물건 이름 라벨이 다시 뜬다(`main.ts` `lastMouse`).
+     * ADR-1801 3절 1번(라벨 없는 칸)과 2번(박자 끝 첫 `idle` 칸)이 같은 칸에서 같이 서게 하려고 둔다(#1584 Luna 12/20).
+     * `--no-bubble`과 따로 둔다: 그 옵션은 라벨을 "보이는 것" 길로 일부러 남긴다(결정 ea7cc11a).
+     */
+    'mouse-out': { type: 'boolean', default: false },
   },
 });
 
@@ -241,6 +248,7 @@ async function runCase(browser: Browser, c: FrameCase, outDir: string): Promise<
       from = await page.evaluate<number>('window.__ptSaid.length');
       tapAt = await pageNow();
       await send(plan.taps[plan.taps.length - 1]!.at);
+      if (args['mouse-out'] && VIEWPORT.input === 'mouse') await page.move(outsideCanvas(await canvasRect(page)));
     }
     const every = c.every ?? EVERY;
     const minMs = c.minMs ?? 0;

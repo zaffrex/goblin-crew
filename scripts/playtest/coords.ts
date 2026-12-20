@@ -98,3 +98,13 @@ export function bubbleCovers(
   }
   return out;
 }
+
+/**
+ * 캔버스 밖 한 점(CSS px). 왼쪽이나 위에 레터박스 여백이 있으면 그 한가운데, 없으면 (0, 0)이다. (0, 0)도 캔버스 안이면 던진다
+ * (그 크기에선 `pointerleave`가 안 나서 라벨이 그대로 뜬다).
+ */
+export function outsideCanvas(c: Rect): { x: number; y: number } {
+  if (c.left >= 2) return { x: Math.floor(c.left / 2), y: Math.floor(c.top + c.height / 2) };
+  if (c.top >= 2) return { x: Math.floor(c.left + c.width / 2), y: Math.floor(c.top / 2) };
+  throw new Error(`--mouse-out: 캔버스가 페이지 왼쪽·위 끝까지 차서 밖으로 뺄 자리가 없음 (${JSON.stringify(c)})`);
+}

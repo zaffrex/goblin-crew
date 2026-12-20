@@ -4,7 +4,7 @@ import { INTERNAL_HEIGHT, INTERNAL_WIDTH } from '../../src/core/config';
 import { distanceToBox } from '../../src/core/hit';
 import type { Box, ScreenData } from '../../src/core/puzzle/types';
 import { screenToInternal } from '../../src/core/viewport';
-import { bubbleCovers, boxCenter, INTERNAL, internalToPage, outsidePoint, targetBox, targetPagePoint } from './coords';
+import { bubbleCovers, boxCenter, INTERNAL, internalToPage, outsideCanvas, outsidePoint, targetBox, targetPagePoint } from './coords';
 
 const screen = JSON.parse(readFileSync('content/screens/magpie_nest.json', 'utf8')) as ScreenData;
 const asHit = ([left, top, width, height]: Box) => ({ left, top, width, height });
@@ -81,5 +81,14 @@ describe('bubbleCovers (C-7, #356)', () => {
     const s = 667 / 480;
     expect(bubbleCovers({ left: 164 * s, top: 30 * s, width: 50, height: 50 }, null, hotspots, rect)).toEqual([]);
     expect(bubbleCovers({ left: 0, top: 0, width: 667, height: 375 }, 'magpie', hotspots, rect).map((x) => x.id)).toEqual(['nest']);
+  });
+
+  it('--mouse-out 점은 캔버스 밖 레터박스 한가운데다 (#1584)', () => {
+    // D1 1280×720: 캔버스 960×540이 (160, 45)에 놓인다. 왼쪽 여백 한가운데.
+    expect(outsideCanvas({ left: 160, top: 45, width: 960, height: 540 })).toEqual({ x: 80, y: 315 });
+    // 왼쪽이 꽉 차고 위만 비면 위 여백 한가운데.
+    expect(outsideCanvas({ left: 0, top: 30, width: 640, height: 360 })).toEqual({ x: 320, y: 15 });
+    // 왼쪽·위가 다 꽉 차면 밖으로 뺄 자리가 없다(라벨이 그대로 남으니 조용히 넘기지 않는다).
+    expect(() => outsideCanvas({ left: 0, top: 0, width: 640, height: 360 })).toThrow();
   });
 });
