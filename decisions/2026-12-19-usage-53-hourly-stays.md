@@ -2,7 +2,7 @@
 schema: 1
 id: 6e34bc43-51c3-4b95-b7d8-00ea9820b631
 title: 새 주 구독 사용률은 53%로 세고 전 역할 매시간 그대로 두며, 90% 전에 닿을 속도라 PM이 돈 안 드는 감속 안을 12/20 아침에 드린다
-status: accepted
+status: superseded
 accepted_via: pr-merge
 decided_at: 2026-12-19
 owner: "@zaffrex"
