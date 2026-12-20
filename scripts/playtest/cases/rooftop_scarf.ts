@@ -40,6 +40,12 @@ const CASES: FrameCase[] = [
 
   // 4절 첫 시도(B' 반전이 T5·T6에서 먼저 보이는지, "또 같은 거" 우려용).
   { id: 'try-t1-flee', action: { char: 'jjuk', verb: 'stretch', target: 'scarf' }, why: 'T1: 장대가 닿기 직전 스카프가 휙 → 다음 자리(`flee`, 바람 선). "가벼워서 날린다"가 그림으로 읽히는가' },
+  {
+    id: 'try-t7-pipe-spill',
+    action: { char: 'ppik', verb: 'squeak', target: 'pipe' },
+    says: 'rooftop_scarf.pipe_spill',
+    why: 'T7(ADR-1801 P2, #1584): 대야가 아직 탱크 위일 때 プピ × 관 → 공이 빠져 물이 바닥에 쏟아짐(`pipe_spill`). 끝 모습에서 관 밑 웅덩이 + 공이 보이고 대야는 탱크 위 그대로인가. 12/24 요청 그림은 `--no-bubble --mouse-out` 첫 `idle` 칸',
+  },
   { id: 'try-f2-tank-reach', action: { char: 'jjuk', verb: 'stretch', target: 'tank' }, why: 'F2(#1747): 탱크 몸 × 장대 = T8 거울. 오른쪽(+1)을 보고 장대가 탱크 다리 앞으로 올라가는가, 말풍선이 대야를 안 덮는가(Luna 잰 값: 대야 0~1%, 탱크 몸 ⚠️ 63~78%)' },
   {
     id: 'try-t6-wring-empty',
