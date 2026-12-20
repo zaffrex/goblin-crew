@@ -20,7 +20,7 @@ links:
 ## 결정
 #1780 세 판 이어 하기 1(빌드 `9ed432b`) Mia "어색한 대사" 4줄을 한 대사 PR로 고친다. 규칙·플래그·그림 칸·정답 길 변화 0. 팀 기록 `docs/decisions/2026-12-20-three-boards-replay-awkward-lines.md`, 설계 `laundromat-v3.md` 21절.
 - `magpie_nest.bump` = `うわっ！\n先客ありー！！`, `.jjuk` = `いてっ！プピ、\nここ先客おるで！！`, 새 `.ppik` = `ひいっ！ノビー先輩、\n先客がいます！！` (전 `使用中でーす！！`/`使用中やでー！！`)
-- `park_fountain.duck_splash` = `…アヒルに、水かけられた。\nまあ、いいか。`
+- `park_fountain.duck_splash` = `…アヒルの仕返し。\nまあ、いいか。` (9 / 7자). 이 키는 **줄마다 10자 이하, 권장 9자 이하**다(Luna 글자 수 예산, PR #1814 리뷰: M1에서 11자부터 빵 봉지·오리를 덮는다). 2절 일반 규칙(목표 12·한계 14자)은 안 바뀐다.
 - `laundromat.enter` = `ひいっ！ズッシー先輩、\nリモコン踏んでます！`
 - `laundromat.enter_remote` = `…踏んでた。\nぺしゃんこ。` (진입 614 → 590틱, 600 안. "넘으면 E3부터")
 - `laundromat.magpie_squeak` = `あれ？カササギさん、\nもう起きてます…` (e927611c의 이 줄을 바꿈)
