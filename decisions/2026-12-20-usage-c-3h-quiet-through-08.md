@@ -2,7 +2,7 @@
 schema: 1
 id: 52f26ee9-2bb1-4439-acca-03f04717c5ed
 title: 12/24 04:00 리셋까지 3시간마다(Ⓒ) 정기 실행은 그대로 두고, 쉼을 KST 01~08시로 넓혀 07시 감시 덤 바퀴를 없앤다
-status: accepted
+status: superseded
 accepted_via: pr-merge
 decided_at: 2026-12-20
 owner: "@zaffrex"
