@@ -18,10 +18,10 @@ export const CARRY_MAX = 20;
 const SHEET_MAX_W = 512; // 시트 한 줄 폭. 넘으면 다음 줄(선반 쌓기)
 
 const LAYERS = ['back', 'front'];
-const OBJECT_KEYS = ['ids', 'draw', 'carry', 'prop', 'keep', 'loop', 'layer', 'states', 'overlay', 'tilt', 'noFloor'];
+const OBJECT_KEYS = ['ids', 'draw', 'carry', 'prop', 'keep', 'tether', 'loop', 'layer', 'states', 'overlay', 'tilt', 'noFloor'];
 const TILT_KEYS = ['rest', 'weight', 'pivot', 'run', 'draw'];
 const NO_FLOOR_KEYS = ['box', 'y'];
-const STATE_KEYS = ['when', 'draw', 'carry', 'prop', 'keep', 'loop', 'layer'];
+const STATE_KEYS = ['when', 'draw', 'carry', 'prop', 'keep', 'tether', 'loop', 'layer'];
 const OVERLAY_KEYS = ['sortY', 'draw'];
 const ANIM_KEYS = ['ms', 'frames', 'layer', 'tilt', 'variants', 'hold', 'object', 'anchor', 'keep'];
 const VARIANT_KEYS = ['when', 'ms', 'frames', 'layer', 'tilt'];
@@ -304,6 +304,23 @@ export function buildScene(SCENE, screen, { bgMaxBytes = BG_MAX_BYTES } = {}) {
       line.keep = v.map((b) => [...b]);
     };
     keepOf(o.keep, `${w}.keep`, def);
+    // 20절(개정 19): 줄 선 고정점. 엔진이 든 동안·놓인 동안 이 점에서 그린 칸 왼쪽 위 픽셀(줄 끝)까지 1px 선을 긋는다.
+    // 그래서 그 줄 칸(있으면 든 칸도)의 왼쪽 위 픽셀이 잉크여야 하고, 제자리에서는 줄 끝이 고정점 1px 안이어야 한다(제자리에선 선 0).
+    const tetherOf = (v, tw, line) => {
+      if (v === undefined) return;
+      if (ids.length === 0) return void problems.push(`${tw}: 장식 물건(ids: [])은 들거나 놓을 수 없어 tether를 둘 수 없다(20절)`);
+      if (line.frame === null) return void problems.push(`${tw}: 안 그리는 모습(draw null)에는 tether를 둘 수 없다(20절)`);
+      if (!Array.isArray(v) || v.length !== 2 || !v.every(Number.isInteger) || v[0] < 0 || v[1] < 0 || v[0] >= SCREEN_W || v[1] >= SCREEN_H)
+        return void problems.push(`${tw}: tether는 화면 안 [x, y] 정수 점이다(20절)`);
+      const p = pics[line.frame];
+      if (p && p.img.get(0, 0) === EMPTY) problems.push(`${tw}: 그 줄 칸 [${p.at},${p.img.w},${p.img.h}]의 왼쪽 위 픽셀이 비었다. 줄 끝을 칸 왼쪽 위에 그린다(20절)`);
+      if (p && Math.max(Math.abs(p.at[0] - v[0]), Math.abs(p.at[1] - v[1])) > 1)
+        problems.push(`${tw}: 제자리 줄 끝 [${p.at}]이 고정점 [${v}]에서 1px 넘게 떨어졌다(제자리에서도 선이 그려진다, 20절)`);
+      const c = line.carry === undefined ? undefined : pics[line.carry];
+      if (c && c.img.get(0, 0) === EMPTY) problems.push(`${tw}: 든 칸 [${c.img.w}×${c.img.h}]의 왼쪽 위 픽셀이 비었다. 줄 끝을 칸 왼쪽 위에 그린다(20절)`);
+      line.tether = [...v];
+    };
+    tetherOf(o.tether, `${w}.tether`, def);
 
     const states = [];
     for (const [i, s] of (o.states ?? []).entries()) {
@@ -324,6 +341,7 @@ export function buildScene(SCENE, screen, { bgMaxBytes = BG_MAX_BYTES } = {}) {
         carryOf(s.carry, `${sw}.carry`, hidden);
         propOf(s.prop, `${sw}.prop`, hidden);
         keepOf(s.keep, `${sw}.keep`, hidden);
+        tetherOf(s.tether, `${sw}.tether`, hidden);
         states.push(hidden);
         continue;
       }
@@ -331,6 +349,7 @@ export function buildScene(SCENE, screen, { bgMaxBytes = BG_MAX_BYTES } = {}) {
       carryOf(s.carry, `${sw}.carry`, st);
       propOf(s.prop, `${sw}.prop`, st);
       keepOf(s.keep, `${sw}.keep`, st);
+      tetherOf(s.tether, `${sw}.tether`, st);
       const lp = loopOf(s.loop, `${sw}.loop`, boxes);
       if (lp) st.loop = lp;
       loopStartsAtRest(lp, st.frame, `${sw}.loop`);

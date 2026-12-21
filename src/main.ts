@@ -29,7 +29,7 @@ import type { SaveData } from './core/save/schema';
 import orderJson from '../content/screens/order.json';
 import { activeFx, activeMarkerVisible, badgeItem, boardDrop, carried, charPose, headAnchor, charWalking, createScene, currentBubble, dismissFaintCut, drawOrder, speakerFaceBox, stepOffBubbleBox, gaugeDrop, introHoverScene, isBusy, isHanging, sceneArtView, shownFlags, sceneLayout, playingLines, mouseHoverThroughSay, sceneTap, sceneTick, selectsDuringSay, takeHeldTap, takeWalkStart, tapContext, type SceneData, type SceneState } from './core/scene';
 import { spentTable } from './core/hintSpent';
-import { animFrameBox, carriedFrame, carriedKeepBox, carriedPlace, carriedProp, coveredIds, placedShifts, liftPlaced, headKeepBoxes, headPlaces, litFrames, loopStarts, pictureKeepBoxes, sceneDraws, type HeadPlaced, type LoopStarts, type PlacedShiftMemo, type SceneDraws, type SceneView } from './core/sceneArt';
+import { animFrameBox, carriedFrame, carriedKeepBox, carriedPlace, carriedProp, coveredIds, placedShifts, liftPlaced, tetherLines, headKeepBoxes, headPlaces, litFrames, loopStarts, pictureKeepBoxes, sceneDraws, type HeadPlaced, type LoopStarts, type PlacedShiftMemo, type SceneDraws, type SceneView } from './core/sceneArt';
 import { internalToScreen, screenToInternal, type Point, type Rect } from './core/viewport';
 import { isTapKey } from './core/keys';
 import { createRestartButton, loadingDone, RESTART_BOX, restartArmed, restartPress } from './core/restart';
@@ -39,7 +39,7 @@ import { onPointerTap } from './engine/input';
 import { startLoop } from './engine/loop';
 import { drawHud } from './engine/hud';
 import { drawActiveMarker, drawCharacter, drawOutline, drawRoom, drawSpark, drawStompDust, drawTarget, drawTargets } from './engine/placeholder';
-import { drawHeadFrame, drawParticles, drawSceneBg, drawSceneFrame, drawSceneFrameScaled, drawSceneFx, loadSceneArt, sceneArtMeta, type SceneArt } from './engine/sceneArt';
+import { drawHeadFrame, drawParticles, drawSceneBg, drawSceneFrame, drawSceneFrameScaled, drawSceneFx, drawTether, loadSceneArt, sceneArtMeta, type SceneArt } from './engine/sceneArt';
 import { drawHead, drawSprite, spriteAlpha, spriteMetas, spriteState, type SpriteTop } from './engine/sprites';
 import { drawFxText, fxTextState, fxTextWidth } from './engine/fxText';
 import { drawPropFx, drawSourceFx, isSourceFx, propFxMeta } from './engine/propFx';
@@ -995,6 +995,9 @@ function render(): void {
   // 쭉이 손의 물건(ADR-1031 5절): 쭉이를 그린 바로 뒤에 `carry` 점에 얹는다. 앞에 선 동료·front 층은 그 위에 그린다.
   const hand = art ? carried(data, scene) : null;
   const handAt = hand?.at ? carriedPlace(art!.meta, hand.item, (k) => shownFlags(scene, k), hand.at) : null;
+  // 줄 선(형식 기록 20절, 개정 19, #1711 H1): 든·놓인 물건의 그린 칸 왼쪽 위(줄 끝)에서 모습 줄 `tether` 점까지.
+  // 물건 뒤층·효과 다음, 사람·앞판 앞이라 앞에 선 사람이 줄을 가린다. `tether`가 있는 시트가 없으면 아무것도 안 그린다.
+  if (art) for (const l of tetherLines(art.meta, (k) => shownFlags(scene, k), hand ? { item: hand.item, place: handAt } : null, shifts)) drawTether(ctx, l);
   for (const it of items) {
     if (it.char === undefined) {
       drawSceneFrame(ctx, art!, it.frame!, shownLit.has(it.frame!), nudged.get(it.frame!));

@@ -4,7 +4,7 @@
 // 이미지 로드 전·실패면 그리지 않고 false → main.ts가 임시 방·상자를 그린다(형식 기록 9절 폴백).
 
 import { alphaMask, type AlphaMask } from '../core/alpha';
-import { parseSceneArt, type SceneArtMeta } from '../core/sceneArt';
+import { linePixels, parseSceneArt, type SceneArtMeta, type TetherLine } from '../core/sceneArt';
 import type { Nudge } from '../core/fxShape';
 import { BOSONG_32, fxParticles, type FxParticle, type SceneFxDraw } from '../core/sceneFx';
 import { assetUrl } from './assets';
@@ -83,6 +83,22 @@ export function drawSceneFrame(ctx: CanvasRenderingContext2D, art: SceneArt, fra
   const [sx, sy, w, h] = f.src;
   const source = outlined && art.outlined ? art.outlined : art.objects;
   ctx.drawImage(source, sx, sy, w, h, f.at[0] + (nudge?.dx ?? 0), f.at[1] + (nudge?.dy ?? 0), w, h);
+}
+
+/** 줄 선 색(그림 형식 20절): 시트 줄 꼬리와 같은 굵기 2, 위 `yelL`(16) · 아래 `yel`(15). */
+const TETHER_TOP = BOSONG_32[16]!;
+const TETHER_UNDER = BOSONG_32[15]!;
+
+/**
+ * 줄 선 하나(20절, 개정 19, #1711 H1)를 1px 칸으로 칠한다. 아래 줄을 먼저, 위 줄을 나중에 칠해 겹치는 픽셀은 위 색이 이긴다.
+ * 반투명·안티앨리어싱 없음(ADR-0007). 시트가 아직이어도 그린다(줄 끝 물건이 임시 상자여도 이어짐은 보인다).
+ */
+export function drawTether(ctx: CanvasRenderingContext2D, line: TetherLine): void {
+  const px = linePixels(line.from, line.to);
+  ctx.fillStyle = TETHER_UNDER;
+  for (const p of px) ctx.fillRect(p.x, p.y + 1, 1, 1);
+  ctx.fillStyle = TETHER_TOP;
+  for (const p of px) ctx.fillRect(p.x, p.y, 1, 1);
 }
 
 /** 칸 하나를 (x, y)에 정수 배율로 그린다(HUD 든 물건 배지, 6-4-6a절). 외곽선 없음. 시트가 아직이면 false. */

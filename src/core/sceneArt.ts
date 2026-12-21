@@ -49,6 +49,12 @@ export interface ScenePicture {
    * 몇 %라 `COST_EPS` 안에 묻힌다. 빌드가 그 줄 칸 상자 안인지 본다. 안 그리는 모습에는 없다.
    */
   keep?: [number, number, number, number][];
+  /**
+   * 줄 선 고정점(20절, 개정 19): 화면 좌표 [x, y]. 이 모습의 물건을 쭉이가 들었거나 내려놓은 동안 엔진이 이 점에서 그린 칸의
+   * 왼쪽 위 픽셀(줄 끝)까지 1px 선을 긋는다(`tetherLines`). 제자리에서는 안 긋는다. 빌드가 칸(든 칸 포함) 왼쪽 위 픽셀이 잉크인지,
+   * 제자리 줄 끝이 이 점 1px 안인지 본다. 대상 있는 물건의 그리는 모습에만 둔다. 퍼즐 판정은 안 읽는다.
+   */
+  tether?: [number, number];
 }
 
 export interface ScenePictureObject {
@@ -189,6 +195,10 @@ export function parseSceneArt(raw: unknown): SceneArtMeta {
         && p.keep.every((b) => Array.isArray(b) && b.length === 4 && b.every(isInt) && b[2]! > 0 && b[3]! > 0);
       if (!ok) fail(`${where}.keep: 그리는 모습의 [x, y, w, h] 정수 상자 목록`);
     }
+    if (p.tether !== undefined) {
+      const ok = Array.isArray(p.tether) && p.tether.length === 2 && p.tether.every(isInt) && p.frame !== null;
+      if (!ok) fail(`${where}.tether: 그리는 모습의 [x, y] 정수 점`);
+    }
     layer(p.layer, where);
     if (p.loop !== undefined) timed(p.loop, `${where}.loop`);
   };
@@ -221,6 +231,8 @@ export function parseSceneArt(raw: unknown): SceneArtMeta {
     picture(o.default, `${w}.default`, Array.isArray(o.ids) && o.ids.length === 0);
     // 17절(개정 14): 든 물건 칸은 대상 있는 물건만(장식 물건은 들 수 없다).
     if (o.ids?.length === 0 && [o.default, ...(o.states ?? [])].some((p) => p?.carry !== undefined)) fail(`${w}: 장식 물건에 carry`);
+    // 20절(개정 19): 줄 선도 들거나 놓는 물건만.
+    if (o.ids?.length === 0 && [o.default, ...(o.states ?? [])].some((p) => p?.tether !== undefined)) fail(`${w}: 장식 물건에 tether`);
     for (const [j, s] of (o.states ?? []).entries()) {
       picture(s, `${w}.states[${j}]`, true);
       when(s.when, `${w}.states[${j}]`);
@@ -586,6 +598,63 @@ export function carriedProp(meta: SceneArtMeta, item: string, flagsOf: (objectKe
   const o = objectOf(meta, item);
   const p = o ? pictureOf(o, flagsOf(o.key)) : null;
   return p?.prop ?? null;
+}
+
+/** 줄 선 하나(20절, 개정 19): 고정점 `from`에서 줄 끝 `to`까지(둘 다 화면 정수 좌표, 양 끝 포함). */
+export interface TetherLine {
+  item: string;
+  from: { x: number; y: number };
+  to: { x: number; y: number };
+}
+
+/**
+ * 줄 선(20절, 개정 19, #1711 H1): 지금 모습 줄에 `tether`가 있는 물건 중 **든 물건**과 **내려놓은 물건**마다, 고정점에서 그린 칸의
+ * 왼쪽 위 픽셀까지. 줄 끝 = 든 물건은 `carriedPlace` 결과 왼쪽 위, 놓인 물건은 멈춘 모습 칸 `at` + `placedShifts` 옮김이다
+ * (그림 쪽이 줄 꼬리 첫 점을 칸 왼쪽 위에 둔다, 빌드 검사). 제자리 물건, 줄 끝이 고정점 1px 안이면 안 긋는다.
+ * 모습 줄이 `present`로 꺼지면(묶여 사라짐) 들지도 놓지도 않으니 같이 없다. 그리기 전용이라 퍼즐 상태·BFS·세이브와 상관없다.
+ */
+export function tetherLines(
+  meta: SceneArtMeta,
+  flagsOf: (objectKey: string) => Flags,
+  carried: { item: string; place: { frame: number; x: number; y: number } | null } | null,
+  shifts: Readonly<Record<string, { dx: number; dy: number }>>,
+): TetherLine[] {
+  const out: TetherLine[] = [];
+  const add = (item: string, end: (p: ScenePicture) => { x: number; y: number } | null): void => {
+    const o = objectOf(meta, item);
+    const p = o ? pictureOf(o, flagsOf(o.key)) : null;
+    if (!p?.tether) return;
+    const to = end(p);
+    if (!to) return;
+    const from = { x: p.tether[0], y: p.tether[1] };
+    if (Math.max(Math.abs(to.x - from.x), Math.abs(to.y - from.y)) <= 1) return;
+    out.push({ item, from, to });
+  };
+  if (carried?.place) add(carried.item, () => ({ x: carried.place!.x, y: carried.place!.y }));
+  for (const [id, sh] of Object.entries(shifts)) {
+    if (id === carried?.item) continue;
+    add(id, (p) => {
+      const f = p.frame === null ? undefined : meta.frames[p.frame];
+      return f ? { x: f.at[0] + sh.dx, y: f.at[1] + sh.dy } : null;
+    });
+  }
+  return out;
+}
+
+/** 두 정수 점 사이 1px 선의 픽셀(브레젠험, 양 끝 포함, `from`부터). 엔진이 줄 선(`tetherLines`)을 칠할 때 쓴다. */
+export function linePixels(from: { x: number; y: number }, to: { x: number; y: number }): { x: number; y: number }[] {
+  const out: { x: number; y: number }[] = [];
+  let { x, y } = from;
+  const dx = Math.abs(to.x - x), dy = -Math.abs(to.y - y);
+  const sx = x < to.x ? 1 : -1, sy = y < to.y ? 1 : -1;
+  let err = dx + dy;
+  for (;;) {
+    out.push({ x, y });
+    if (x === to.x && y === to.y) return out;
+    const e2 = 2 * err;
+    if (e2 >= dy) { err += dy; x += sx; }
+    if (e2 <= dx) { err += dx; y += sy; }
+  }
 }
 
 /** `placedShifts`가 놓인 동안 붙잡아 두는 옮김(#1669). 놓인 점 `at`이 같으면 다음 프레임에도 이 dx·dy를 쓴다. */
