@@ -2,7 +2,7 @@
 schema: 1
 id: 3a2478c5-26d9-4c25-abb0-54c24ee221bf
 title: 12/20 21시 다시 셈에서 Ⓑ로는 리셋 전 95%를 넘어서 12/24 04시까지 정기 실행을 3시간마다(Ⓒ)로 줄인다
-status: accepted
+status: superseded
 accepted_via: pr-merge
 decided_at: 2026-12-20
 owner: "@zaffrex"
