@@ -2,7 +2,7 @@
 schema: 1
 id: 3b6235be-34d9-4211-9e5d-b22a265f2fa3
 title: 양말 트리 R1·R6 우체통 뱉기 전 떨림은 공용 fx가 아니라 시트 칸 RATTLE_DX ±2px 4칸(200ms)으로 하고, 새 칸 0·전체 틱 +0을 지킨다
-status: accepted
+status: superseded
 accepted_via: pr-merge
 decided_at: 2026-12-15
 owner: "@zaffrex"

@@ -175,9 +175,9 @@ const S = {
   const cx = 30, cy = 130, cw = 130, ch = 120;
   const cut = (im) => { const o = new Image(cw, ch); for (let y = 0; y < ch; y++) for (let x = 0; x < cw; x++) o.set(x, y, im.get(cx + x, cy + y)); return o; };
   const frames = [{ img: cut(S.before), ms: 900 }];
-  PLUG_FULL.pop.forEach((p, i) => frames.push({ img: cut(scene(tree, BUCKET_FULL.default, i < 2 ? MAILBOX_FULL.rattle[i] : MAILBOX_FULL.empty, CORD_FULL.default, p)), ms: POP_MS[i] }));
+  PLUG_FULL.pop.forEach((p, i) => frames.push({ img: cut(scene(tree, BUCKET_FULL.default, i < RATTLE_DX.length ? MAILBOX_FULL.rattle[i] : MAILBOX_FULL.empty, CORD_FULL.default, p)), ms: POP_MS[i] }));
   frames.push({ img: cut(S.plugOut), ms: 1200 }, { img: cut(S.slot), ms: 1200 });
-  SOCK_FLOOR_FULL.pop.forEach((s, i) => frames.push({ img: cut(scene(after, BUCKET_FULL["N6'"], i < 2 ? MAILBOX_FULL.rattle[i] : MAILBOX_FULL.empty, CORD_FULL.N5, s)), ms: POP_MS[i] }));
+  SOCK_FLOOR_FULL.pop.forEach((s, i) => frames.push({ img: cut(scene(after, BUCKET_FULL["N6'"], i < RATTLE_DX.length ? MAILBOX_FULL.rattle[i] : MAILBOX_FULL.empty, CORD_FULL.N5, s)), ms: POP_MS[i] }));
   frames.push({ img: cut(S.floor), ms: 1200 });
   writeFileSync(join(HERE, 'shop_tree-mailbox-r1r6-2x.png'), animatedPng(frames, 2));
 }
