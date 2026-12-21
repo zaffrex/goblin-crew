@@ -7,8 +7,8 @@
 // 모습(전부 480×270 투명 화면에 제자리로, 빌드가 잘라 at을 넣는다. 형식 기록 3절):
 //   물통  default  차양 끝에 반 걸쳐 왼쪽으로 기움(장면 몫, 시안 BUCKET_ROWS 그대로 + 칠)
 //         N6'      바닥에 똑바로 섬. 입구 안쪽 tealD 한 줄이 "받는 그릇"을 말한다(R5 대상)
-//         N9       N6' + 양말 하나가 왼쪽 테에 걸쳐 발끝이 밖으로 달랑(R5·R8' 결과)
-//         N9'      N9에 걸친 양말을 오른쪽에 뒤집어 한 번 더 찍은 합성(0칸, 클리어)
+//         N9       N6' + 양말 하나가 앞 테에 고무단으로 걸려 앞면으로 늘어짐(R5·R8' 결과, #1711 H3-가 다시 칠함)
+//         N9'      N9에 왼 짝을 하나 더 건 합성(0칸, 클리어)
 //         fall[]   기운 물통을 낙하선 자리 2곳에 구움(N6 = 0칸, 설계 3-3 `bucket.fall` "기운 물통 2자리 → N6'")
 //   줄    default  EXIT → 트리 앞으로 늘어져 → 화분 옆 → 바닥에 두 번 감겨 → 우체통 발치(장면 몫, 시안 그대로)
 //         N4       EXIT → 처음 손잡이 곧은 줄(처짐 0, 전구 없음), 손잡이에 매듭 + 플러그 머리(R3 결과 "묶였다")
@@ -90,22 +90,43 @@ export const LANDED_HANDLE = [BUCKET_X + 8, UP_Y];
 /** `bucket.fall` 기운 물통 2자리의 위 끝 y(처음 123 → 바닥 217 사이를 셋으로). 끝 칸은 N6'. */
 export const FALL_Y = [TILT_Y + 31, TILT_Y + 62];
 
-// 테에 걸친 양말(6×9): 왼 다리가 테 밖으로 늘어져 발끝이 바깥에 달랑, 오른 다리는 입구 안으로 들어감(앞 테에 가려짐).
-// 빛은 왼쪽 위(pinkL), 밑·오른쪽 pink. 발끝만 보이는 덩이는 1배에서 "분홍 뭔가"로 읽혀서(미리보기 4배) 걸친 모양으로 그렸다.
-const DRAPE_ROWS = [
-  '.pppp.',
-  'ppPPpP',
-  'pP..pP',
-  'pP..pP',
-  'pP....',
-  'pP....',
-  'ppP...',
-  'pppP..',
-  '.PPP..',
+// 앞 테에 걸린 양말(8×11, #1711 H3-가): 고무단이 앞 테에 걸리고 다리가 물통 앞면으로 늘어져 발이 바깥으로 꺾인 L자.
+// 트리 대롱 양말(SOCK_V)·든 양말(flySock)과 같은 말(white 고무단 결 + pinkL 다리 + pink 그늘)이라 "그 짝"으로 읽힌다.
+// 전 그림(6×9 발끝이 왼쪽 테에 걸침)은 줄 매듭·N5 줄 끝과 같은 왼쪽 위 테에 붙어서, 물통이 "줄 묶인 통"으로 먼저 읽혔다(묶음 2-2 #23).
+// 그래서 앞면 가운데(줄·매듭이 없는 맨 teal 면)로 내리고 2.4배 크게 칠했다. 빛은 왼쪽 위(pinkL), 그늘은 오른쪽·아래 pink(ADR-0007 3-3).
+const HANG_R = [ // 발끝이 오른쪽
+  'wwwww...',
+  'wPwPw...',
+  '.pppP...',
+  '.pppP...',
+  '.pppP...',
+  '.pppP...',
+  '.ppppP..',
+  '.pppppP.',
+  '.ppppppP',
+  '..pppppP',
+  '...PPPP.',
 ];
-const TOE_KEY = { p: C.pinkL, P: C.pink };
-/** 걸친 양말 자리 [x, y, 좌우 뒤집기]. N9은 왼쪽만, N9'은 오른쪽에 뒤집어 하나 더(0칸 합성). y = 손잡이 둘째 줄. */
-export const TOES = [[286, 218, false], [296, 218, true]];
+// 왼 짝(발끝이 왼쪽): 그냥 뒤집으면 그늘이 왼쪽으로 가서 따로 칠했다(트리 SOCK_V_L과 같은 이유).
+const HANG_L = [
+  '...wwwww',
+  '...wPwPw',
+  '...pppP.',
+  '...pppP.',
+  '...pppP.',
+  '...pppP.',
+  '..ppppP.',
+  '.pppppP.',
+  'pppppppP',
+  'pppppPP.',
+  '.PPPP...',
+];
+const TOE_KEY = { p: C.pinkL, P: C.pink, w: C.white };
+/**
+ * 걸린 양말 자리 [x, y, 왼 짝?]. y 220 = 앞 테 윗줄(고무단이 테를 덮음). N9은 오른 짝 하나(줄이 들어오는 왼쪽 반대),
+ * N9'은 왼 짝을 하나 더(0칸 합성, 다리 사이 1px teal로 두 덩이). 오른 짝 발끝은 몸 밖으로 2px 달랑.
+ */
+export const TOES = [[294, 220, false], [286, 220, true]];
 
 /** 플러그 머리(5×4, 핀이 아래). N11과 같은 줄을 쓴다. */
 export const PLUG_ROWS = [
@@ -115,7 +136,6 @@ export const PLUG_ROWS = [
   '.w.w.',
 ];
 const PLUG_KEY = { d: C.dusk, L: C.lav, w: C.white };
-const flipRows = (rows) => rows.map((r) => [...r].reverse().join(''));
 
 // ───────────── 물통 ─────────────
 
@@ -123,7 +143,7 @@ function bucketAt(rows, x, y, toes = []) {
   const body = rows.map((r) => r.replace(/h/g, '.'));
   const t = new Image(W, H);
   stamp(t, x, y, body, BUCKET_KEY);
-  for (const [tx, ty, f] of toes) stamp(t, tx, ty, f ? flipRows(DRAPE_ROWS) : DRAPE_ROWS, TOE_KEY);
+  for (const [tx, ty, left] of toes) stamp(t, tx, ty, left ? HANG_L : HANG_R, TOE_KEY);
   const out = outlined(t);
   // 손잡이는 외곽선 없는 1px 철사로 얹는다: 외곽선을 두르면 고리 안 빈칸이 ink로 다 차서 "뚜껑 덮인 통"으로 읽힌다(미리보기 4배)
   const handle = new Image(W, H);
