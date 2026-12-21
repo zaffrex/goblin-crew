@@ -97,6 +97,8 @@ export const OBJECTS = {
   plug: {
     draw: pic(PLUG_FULL.N11),
     carry: plugCarry,
+    // H1-b(#1711): 든 동안·놓인 동안 우체통 발치에서 플러그 꼬리 첫 점까지 줄 선(형식 20절).
+    tether: CORD_FOOT,
   },
   sock_floor: {
     draw: pic(SOCK_FLOOR_FULL.floor),

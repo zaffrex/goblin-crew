@@ -943,7 +943,11 @@
       "default": {
         "frame": 13,
         "layer": "back",
-        "carry": 14
+        "carry": 14,
+        "tether": [
+          80,
+          228
+        ]
       }
     },
     {
