@@ -1038,6 +1038,68 @@
       "note": "T5 되돌리기(정답 밖, H5 skip). 물통은 ノビー 끝에 차양 끝으로"
     },
     {
+      "id": "bucket_reach_sock",
+      "target": "bucket",
+      "verb": "stretch",
+      "when": {
+        "flags": {
+          "sock_a.in_bucket": true
+        }
+      },
+      "show": [
+        {
+          "anim": [
+            "jjuk",
+            "common.stretch"
+          ]
+        },
+        {
+          "fx": [
+            "rattle",
+            "bucket"
+          ]
+        },
+        {
+          "say": [
+            "jjuk",
+            "shop_tree.bucket_reach_sock"
+          ]
+        }
+      ],
+      "note": "R5 뒤 물통(양말 한 짝): 그림은 bucket_reach_tied 그대로, 글만 '줄' 대신 '한 짝은 들어 있다'(묶음 2-2 #18·#19가 '줄 빼야 하는 통'으로 읽음, H3 나). 0칸"
+    },
+    {
+      "id": "bucket_reach_sock_b",
+      "target": "bucket",
+      "verb": "stretch",
+      "when": {
+        "flags": {
+          "sock_b.in_bucket": true
+        }
+      },
+      "show": [
+        {
+          "anim": [
+            "jjuk",
+            "common.stretch"
+          ]
+        },
+        {
+          "fx": [
+            "rattle",
+            "bucket"
+          ]
+        },
+        {
+          "say": [
+            "jjuk",
+            "shop_tree.bucket_reach_sock"
+          ]
+        }
+      ],
+      "note": "R8' 뒤 물통(양말 B만): bucket_reach_sock과 같은 줄. 0칸"
+    },
+    {
       "id": "bucket_reach_tied",
       "target": "bucket",
       "verb": "stretch",
@@ -1353,6 +1415,44 @@
       ]
     },
     {
+      "id": "tree_reach_tied",
+      "target": "tree",
+      "verb": "stretch",
+      "when": {
+        "flags": {
+          "tree.spun": false,
+          "bucket.tied": true
+        }
+      },
+      "show": [
+        {
+          "anim": [
+            "jjuk",
+            "common.reach_wobble"
+          ]
+        },
+        {
+          "fx": [
+            "stretch_text",
+            "jjuk"
+          ]
+        },
+        {
+          "anim": [
+            "tree",
+            "tug_spin"
+          ]
+        },
+        {
+          "say": [
+            "jjuk",
+            "shop_tree.tree_reach_tied"
+          ]
+        }
+      ],
+      "note": "T1을 R3 뒤에 다시 누름(묶음 2-1 #22). 그림은 T1 그대로, 글만 '줄이 팽팽' 쪽으로(되풀이 からまってる가 '방금 한 게 틀림'으로 읽힘). 0칸"
+    },
+    {
       "id": "tree_reach",
       "target": "tree",
       "verb": "stretch",
@@ -1422,6 +1522,44 @@
           ]
         }
       ]
+    },
+    {
+      "id": "tree_stomp_tied",
+      "target": "tree",
+      "verb": "stomp",
+      "when": {
+        "flags": {
+          "tree.spun": false,
+          "bucket.tied": true
+        }
+      },
+      "show": [
+        {
+          "anim": [
+            "mukjik",
+            "common.stomp"
+          ]
+        },
+        {
+          "fx": [
+            "stomp_text",
+            "mukjik"
+          ]
+        },
+        {
+          "anim": [
+            "tree",
+            "burst_short"
+          ]
+        },
+        {
+          "say": [
+            "mukjik",
+            "shop_tree.tree_stomp_tied"
+          ]
+        }
+      ],
+      "note": "T2를 R3 뒤에 다시 누름(묶음 2-1 #23). 그림은 T2 그대로, 글만 바꿈. 0칸"
     },
     {
       "id": "tree_stomp",
