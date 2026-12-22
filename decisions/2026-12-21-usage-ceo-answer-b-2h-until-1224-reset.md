@@ -2,7 +2,7 @@
 schema: 1
 id: 886c4cfd-09d3-463a-8215-226bdf933a17
 title: 진마씨 답 Ⓑ로 12/24 04:00 리셋까지 정기 실행을 2시간마다·쉼 KST 01~06시로 되돌리고, PM 임의 Ⓒ 전환은 하지 않는다
-status: accepted
+status: superseded
 accepted_via: pr-merge
 decided_at: 2026-12-21
 owner: "@zaffrex"
