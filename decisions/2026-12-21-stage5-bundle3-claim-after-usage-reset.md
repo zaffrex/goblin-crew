@@ -2,7 +2,7 @@
 schema: 1
 id: 8db99d00-3463-4bc7-8047-17c3ae38aadc
 title: 스테이지 5 Mia 묶음 3은 12/24 04:00 리셋 뒤·스테이지 4 요청 PR 배포 다음에 claim하고, shop_tree 판 머지 멈춤은 12/21부터 건다
-status: accepted
+status: superseded
 accepted_via: pr-merge
 decided_at: 2026-12-21
 owner: "@zaffrex"
