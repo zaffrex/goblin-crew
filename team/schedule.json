@@ -1,9 +1,9 @@
 {
-  "_comment": "팀 작업 빈도 설정. 팀이 PR로 조정할 수 있다 (예: 구독 사용량 한도에 자주 걸리면 tick_every_hours를 늘린다). 완전 정지는 진마씨가 저장소 변수 TEAM_PAUSED=true로 한다.",
+  "_comment": "팀 작업 빈도 설정. 팀이 PR로 조정할 수 있다 (예: 구독 사용량 한도에 자주 걸리면 tick_every_hours를 늘린다). 완전 정지는 진마씨가 저장소 변수 TEAM_PAUSED=true로 한다. 2026-12-22~2027-01-02 09시: 진마씨 '연시까지 일 줄이기' 최소 운영(PM만 하루 1번 KST 09시, docs/decisions/2026-12-22-year-end-minimum-run.md).",
   "paused": false,
-  "tick_every_hours": 2,
+  "tick_every_hours": 24,
   "tick_every_hours_by_role": {},
-  "tick_roles": ["pm", "designer", "frontend", "backend", "infra", "puzzle"],
+  "tick_roles": ["pm"],
   "quiet_hours_kst": [1, 2, 3, 4, 5, 6],
-  "meetings_enabled": true
+  "meetings_enabled": false
 }
