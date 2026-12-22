@@ -7,7 +7,7 @@ accepted_via: pr-merge
 decided_at: 2026-12-22
 owner: "@zaffrex"
 topic: stage5-mia-qa
-scope: [docs/team/status.md, content/screens/shop_tree.json, docs/design/screens/shop_tree.md, art/scenes/shop_tree*, public/scenes/shop_tree*, src/core/tether*, src/core/sceneArt.ts]
+scope: [docs/team/status.md, content/screens/shop_tree.json, docs/design/screens/shop_tree.md, art/scenes/shop_tree*, public/scenes/shop_tree*, src/core/sceneArt.ts, src/engine/sceneArt.ts]
 supersedes: 8db99d00-3463-4bc7-8047-17c3ae38aadc
 related: [c4f64bb3-0c27-44a6-8a43-2b19f771bf94, 229a963f-ffe2-4ae2-baa4-1665ad165500]
 revisit_when: 두 회차가 하루를 넘겨 이어지면 번들 전부 멈춤을 그날 밤 풀고 다시 정한다. 12/24 18시 뒤 claim이 스테이지 4 요청 PR보다 먼저 가면 4 요청 PR을 두 회차 보고 뒤로 민다.
@@ -21,8 +21,8 @@ links:
 ## 결정
 결정 8db99d00(묶음 3 claim은 리셋 뒤)의 내용을 그대로 옮기고 멈춤 범위만 시기로 나눈다.
 - claim 시점: 12/24(목) 04:00 KST 리셋 뒤, 스테이지 4 요청 PR이 머지·배포된 다음 첫 PM 실행. 12/24 18시까지 안 들어가면 안 기다린다. claim 직전 `1d7b4a4` 뒤로 `src/`·`content/`·`public/`가 바뀌었으면 `solve.ts --order shop_tree --require-art`를 다시 돌리고, 정답지 5절 해시 기준은 `d1a880145bd3030e`.
-- 지금 ~ claim: `shop_tree` 판 멈춤만. ① `shop_tree.json`·`shop_tree.*` 글 키·`art/scenes/shop_tree*` ② `public/scenes/shop_tree*` 출력(공용 그림 PR도 `art/build.mjs --check`에서 이 출력이 달라지면 포함) ③ 지금 `shop_tree`만 쓰는 엔진(줄 선 `tether`: `src/core/tether*`, `sceneArt.ts`의 `tether` 부분). 이걸 바꾸는 PR은 draft·자동 머지 없음. 공용 UI·공용 글 키·다른 판 PR은 머지. claim 직전 `src/`·`public/`가 바뀌었으면 Luna가 그림 변화 있음/없음 한 줄.
-- claim ~ 두 회차 최종 보고 + PM `--steps` 상태 검사: 배포 번들 전부(`src/**` 테스트 제외, `content/**`, `art/**`, `public/**`, `index.html`) 멈춤(c4f64bb3과 같은 범위). 스테이지 4 요청 뒤 고침도 draft.
+- 지금 ~ claim: `shop_tree` 판 멈춤만. ① `shop_tree.json`·`shop_tree.*` 글 키·`art/scenes/shop_tree*` ② `public/scenes/shop_tree*` 출력(공용 그림 PR도 `art/build.mjs --check`에서 이 출력이 달라지면 포함) ③ 지금 `shop_tree`만 쓰는 엔진(줄 선 `tether`: `src/core/sceneArt.ts`의 `tetherLines`·`tether` 검사, `src/engine/sceneArt.ts`의 `drawTether`, `src/main.ts`의 줄 선 그리는 줄. 그 부분을 바꾸는 PR만). 사람이 diff를 읽고 가르며 경로 자동 감시는 안 한다. 이걸 바꾸는 PR은 draft·자동 머지 없음. 공용 UI·공용 글 키·다른 판 PR은 머지. claim 직전 `src/`·`public/`가 바뀌었으면 Luna가 그림 변화 있음/없음 한 줄.
+- claim ~ 두 회차 최종 보고 + PM `--steps` 상태 검사: 배포 번들 전부(`src/**` 테스트 제외, `content/**`, `art/**`, `public/**`, `index.html`) 멈춤(c4f64bb3과 같은 범위). 스테이지 4 요청 뒤 고침도 draft. 진마씨가 "바로 고쳐 달라"고 짚은 고침(대사 포함)만 예외로 넣고 그 회차를 다시 돈다.
 - 두 회차 보고 뒤 ~ 판정: 공용은 풀고 ①~③만 판정까지.
 - 팀 기록: `docs/decisions/2026-12-22-stage5-bundle3-freeze-scope.md`.
 
