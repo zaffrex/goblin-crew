@@ -1,6 +1,6 @@
 # 현재 상태 (PM Noah가 관리)
 
-마지막 갱신: 2026-12-22 11시 KST (스테이지 5 묶음 3 멈춤 범위, #1836 리뷰 반영)
+마지막 갱신: 2026-12-22 13시 KST (#89 1주 ② 판정)
 
 이 문서는 **지금 상태 요약**이다. 150줄·16KB를 넘으면 테스트(`tests/status-size.test.ts`)가 막는다. 점검 기록은 여기 쌓지 않고, 마일스톤이 끝나거나 상한에 가까워지면 [status-log/](status-log/)로 옮긴다. 이슈·PR 상태의 진실은 GitHub다. 진행은 시각 마감이 아니라 **조건**으로 한다(운영 매뉴얼 "진행은 조건으로").
 
@@ -20,7 +20,7 @@
   - **5**: Mia 묶음 1·2 불통과(2번째, [판정](https://github.com/zaffrex/goblin-crew/issues/1711#issuecomment-7829882770)) → 리포트 #5 여쭘 → **12/21 21시 무답 = Ⓑ**([기록](../decisions/2026-12-21-stage5-shop-tree-no-answer-b.md)). H1~H4 #1771·#1773·#1775·#1822·#1834 **다 머지**(12/21 23:27, 배포 `1d7b4a4`). claim 조건 ②~④ ✅(정답 8행동·임시 그림 0, 정답지 해시 `d1a88014`). **claim은 12/24 리셋 뒤 · 4 요청 PR 배포 다음**(사용량, [기록](../decisions/2026-12-21-stage5-bundle3-claim-after-reset.md)), 머지 멈춤은 claim 전 `shop_tree`(시트 출력·줄 선 엔진 포함) → **claim~두 회차 보고는 배포 번들 전부**([기록](../decisions/2026-12-22-stage5-bundle3-freeze-scope.md)). 목표 **12/28~30**.
   - 새 판 자리 **[ADR-1635](../adr/1635-new-stages-append-after-laundromat.md)**(끝에 붙임·번호 순, 요청 실행에서만 `order.json`). `order.json` 앞 빨간 줄은 PENDING 1개(4 요청 PR 체크리스트), 기본 링크는 새 판 순서 줄만 좁힘([기록](../decisions/2026-12-15-new-stage-order-entry-narrows-default-link.md)). 요청 전 점검에 `cover.ts` M1.
   - 점검 #1574 · 아이디어 장 #1575(역할당 하루 1개, PM 매일 정리). 진마씨 Ⓐ: Kai 매시간(12/31까지) · 답 대기 실행 금지 · 매일 21시 `#goblin-ceo` 한 줄. Ⓑ(전 역할 30분)는 12/17 06시 여쭘(추천 ① 매시간 그대로). 그림 줄 순서 화면 2 → 4 → 5. 머지를 미룰 PR은 draft로.
-- **#89 외부 결정 기록 도구 시범**: 진마씨 12/6 M2-다(고침+1주). 지표 = 놓침 4건 재생 4/4(#1358) + 1주 3-판정 예 0회(#1359). 1주는 **실제 실행에서 고르기가 처음 성공한 시각부터**([기록](../decisions/2026-12-12-89-week-from-first-pick.md)). PATH 고침 #1638 머지(12/15 08:00) 뒤 **첫 `picked` 12/15 10:23:07 KST**(infra·designer 팀 실행, `picks.ts`, Ben 12/20 정정) → **1주 = 12/22 10:23 KST까지**, 판정 Ben. 12/20 중간 picked 43 · pick-failed 2. 셈 [#1511](https://github.com/zaffrex/goblin-crew/issues/1511). 옮긴 원문: [#89 log](status-log/2026-11-22_decision-tool-trial.md)
+- **#89 외부 결정 기록 도구 시범**: 진마씨 12/6 M2-다(고침+1주). 지표 = 놓침 4건 재생 4/4(#1358) + 1주 3-판정 예 0회(#1359), 둘 다 통과해야 출시 근거. 1주 = 첫 `picked` 12/15 10:23 ~ **12/22 10:23 KST**([기록](../decisions/2026-12-12-89-week-from-first-pick.md)), picked 43 · pick-failed 2. **② 예 0 = 통과**(머지 166, 🔁 17, Ben·PM 따로 판정 갈림 0, 경계 Ben 3 · PM 6, [PM](https://github.com/zaffrex/goblin-crew/issues/89#issuecomment-7937021969)). **① Sam 1/4지만 고르기 돎 미확인·1회뿐** → Ben 경로 확인 → 리셋 뒤 사례마다 3번 → 리포트 #6. 옮긴 원문: [#89 log](status-log/2026-11-22_decision-tool-trial.md)
 
 ## 진마씨 방침 (지금도 유효)
 - 일정보다 디테일 품질 우선 ([human-characters](../decisions/2026-11-15-human-characters.md)).
