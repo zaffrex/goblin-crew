@@ -454,7 +454,7 @@ const ORDER_JSON = load<string[]>("content", "screens", "order.json");
  * 그 전에 Mia 묶음이 돌면 판이 묶이니, H5·H6를 묶음 전에 같은 검사로 잠근다(#1584, 12/15).
  * 요청 PR에서 order.json에 넣을 때 여기서 뺀다(아래 검사가 알려 준다).
  */
-const PENDING = ["rooftop_scarf", "shop_tree"];
+const PENDING = ["shop_tree"];
 const ORDER = [
   ...ORDER_JSON,
   ...PENDING.filter((id) => !ORDER_JSON.includes(id)),
