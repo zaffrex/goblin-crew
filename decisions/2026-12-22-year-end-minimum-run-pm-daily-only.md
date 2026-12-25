@@ -2,7 +2,7 @@
 schema: 1
 id: b8d1e43b-0219-45d2-8544-88ec4f991b18
 title: 연시(2027-01-02 09시)까지 정기 실행은 PM 하루 한 번만 두고, 팀은 진마씨 답·열린 PR 마무리·스테이지 4 부탁만 한다
-status: accepted
+status: superseded
 accepted_via: pr-merge
 decided_at: 2026-12-22
 owner: "@zaffrex"
