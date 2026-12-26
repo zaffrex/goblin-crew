@@ -1,3 +1,5 @@
+> 일부 대체됨(스테이지 5 줄만): [2026-12-25-ceo-stage5-proceed-in-minimum-run.md](2026-12-25-ceo-stage5-proceed-in-minimum-run.md)
+
 # 결정: 연시(2027-01-02 09시)까지 최소 운영 — 정기 실행은 PM 하루 한 번, 이미 만든 것 마무리만
 
 - 레벨: L3(진마씨 요청·답) + 기록(PM)
